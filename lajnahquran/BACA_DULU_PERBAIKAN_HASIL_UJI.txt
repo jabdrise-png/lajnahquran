@@ -1,0 +1,16 @@
+PERBAIKAN HASIL UJI PERALIHAN DATA LAMA (2 Des 2026)
+
+Tidak ada migrasi database baru. Salin file-file ini ke proyek (timpa yang lama).
+
+1. hooks/useSupabaseData.absensi.tsx + lib/ambilKeyset.ts
+   Riwayat absensi diambil dengan kursor (tanggal, id), bukan offset. Sebelumnya tabel besar kena
+   statement timeout 8 detik Supabase dan absensi terbaru terbuang diam-diam.
+2. pages/Dashboard.logika.tsx
+   "Santri-Santri Perlu Perhatian" membaca halaqah dari keanggotaan aktif v2 (bukan kolom santri.halaqah_id).
+3. tests/v2/f8d-perbaikan-uji.test.ts  (5 pengujian baru)
+4. database/migrations/2026_11_27_06_f2_migrasi_data_lama.sql
+   Patch ayat terbalik/ayat < 1 untuk migrasi data lama (wajib ada saat hari peralihan).
+
+Uji: tsc lulus; tests/v2 f2, f7, f7b, f8, f8c, f8d, migrasi-umum lulus.
+Cek setelah deploy: buka Buku Absensi lalu Sesi Halaqah tanggal 1 Des (absensi harus tetap tampil)
+dan Dasbor (santri tidak lagi "Tanpa halaqah").
