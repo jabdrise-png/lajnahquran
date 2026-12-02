@@ -248,10 +248,15 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const santriPerluPerhatian = useMemo(() => {
     // Map halaqah
     const halaqahMap = new Map<number, { nama: string; musammiNama: string }>();
+    // Halaqah santri = keanggotaan aktif v2 (kolom santri.halaqah_id sudah tidak diisi di v2)
+    const halaqahSantri = new Map<number, number>();
     (halaqah || []).forEach((h) => {
       halaqahMap.set(h.id, {
         nama: h.nama,
         musammiNama: h.musammi?.nama || 'Musammi'
+      });
+      (h.active_santri || h.santri || []).forEach((x) => {
+        if (!halaqahSantri.has(Number(x.id))) halaqahSantri.set(Number(x.id), h.id);
       });
     });
 
@@ -309,7 +314,8 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
           total: 0
         };
 
-        const hInfo = s.halaqah_id ? halaqahMap.get(s.halaqah_id) : null;
+        const halaqahIdSantri = halaqahSantri.get(Number(s.id)) ?? s.halaqah_id;
+        const hInfo = halaqahIdSantri ? halaqahMap.get(halaqahIdSantri) : null;
         const attRate =
           stats.total > 0
             ? Math.round(((stats.hadir + stats.terlambat) / stats.total) * 100)

@@ -283,8 +283,13 @@ begin
   )
   select x.organization_id, x.academic_year_id, ss.id, x.halaqah_id, x.santri_id,
          x.tanggal, x.slot, x.kind,
-         least(x.s1, x.s2), case when x.s1 <= x.s2 then x.a1 else x.a2 end,
-         greatest(x.s1, x.s2), case when x.s1 <= x.s2 then x.a2 else x.a1 end,
+         least(x.s1, x.s2),
+         -- Perbaikan data lama: pada surat yang sama, ayat mulai/selesai yang terbalik ditukar; ayat < 1 dijadikan 1
+         case when (case when x.s1 < x.s2 then x.a1 when x.s1 > x.s2 then x.a2 else least(x.a1, x.a2) end) < 1 then 1
+              else (case when x.s1 < x.s2 then x.a1 when x.s1 > x.s2 then x.a2 else least(x.a1, x.a2) end) end,
+         greatest(x.s1, x.s2),
+         case when (case when x.s1 < x.s2 then x.a2 when x.s1 > x.s2 then x.a1 else greatest(x.a1, x.a2) end) < 1 then 1
+              else (case when x.s1 < x.s2 then x.a2 when x.s1 > x.s2 then x.a1 else greatest(x.a1, x.a2) end) end,
          x.jumlah_halaman, x.kesalahan_kabir, x.kesalahan_shoghir, x.nilai, x.keterangan,
          x.status, 1, x.created_by, x.reviewed_by, x.review_reason, x.created_at, x.updated_at,
          x.id, x.payload

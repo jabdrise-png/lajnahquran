@@ -17,6 +17,7 @@ import {
     type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport,
 } from '../lib/ujian';
 import { NotificationStore } from '../lib/NotificationStore';
+import { ambilKeyset, kursorBerikut, type Kursor, type HasilHalaman } from '../lib/ambilKeyset';
 import {
     recitationToSetoranRow, setoranInputToRpcArgs, attendanceToLegacy, attendanceInputToRpcRecords, isUuid,
     DEFAULT_KINDS, DEFAULT_STATUSES,
@@ -49,6 +50,9 @@ export async function ambilBertahap(buat: (dari: number, sampai: number) => any,
     }
     return { data: semua, error: null };
 }
+
+export { ambilKeyset, kursorBerikut };
+export type { Kursor };
 
 /** Nama/marhalah/kelas untuk baris absensi bentuk lama. */
 export function beriNamaAbsensi(rows: any[], k: { santriAktif: any[]; semuaSantri: any[]; musammiList: any[]; musammiData: any[] }): AttendanceRecord[] {
@@ -101,11 +105,20 @@ export async function ambilAbsensiSetoran(k: Pick<KonteksAbsensi, 'orgId' | 'yea
         if (r.error) catatGalat(nama, r.error);
         return r.data;
     };
+    const tabelKeyset = async (nama: string, buat: (kursor: Kursor | null) => HasilHalaman) => {
+        const r = await ambilKeyset(buat, 'attendance_date');
+        if (r.error) catatGalat(nama, r.error);
+        return r.data;
+    };
     const [santriAtt, musammiAtt, setoran, terakhir] = await Promise.all([
-        tabel('attendance_records', (a, b) => saring(sb.from('attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date')
-            .order('attendance_date', { ascending: true }).order('id', { ascending: true }).range(a, b)),
-        tabel('musammi_attendance_records', (a, b) => saring(sb.from('musammi_attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date')
-            .order('attendance_date', { ascending: true }).order('id', { ascending: true }).range(a, b)),
+        tabelKeyset('attendance_records', (kursor) => {
+            const q = saring(sb.from('attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date');
+            return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);
+        }),
+        tabelKeyset('musammi_attendance_records', (kursor) => {
+            const q = saring(sb.from('musammi_attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date');
+            return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);
+        }),
         tabel('recitation_entries', (a, b) => {
             let q = sb.from('recitation_entries').select('*').eq('organization_id', k.orgId).neq('status', 'voided');
             if (!lengkap) q = q.gte('recitation_date', mulai);
