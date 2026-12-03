@@ -37,7 +37,7 @@ export async function processProsesAntrian(
   if (!ctx.adminClient) {
     return {
       status: 503,
-      data: { error: "Pengiriman otomatis belum aktif: SUPABASE_SERVICE_ROLE_KEY belum diatur di Netlify." },
+      data: { error: "Pengiriman otomatis belum aktif: SUPABASE_SERVICE_ROLE_KEY belum diatur di Environment Variables hosting (Vercel), tanpa awalan VITE_." },
     };
   }
   const now = Date.now();

@@ -10,6 +10,7 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 export interface Musyrif {
     id: number;
@@ -135,6 +136,7 @@ const MusyrifDataPage: React.FC = () => {
     };
 
     const handleDelete = async (id: number) => {
+        if (!(await konfirmasiHapus('data musyrif ini'))) return;
         const orgId = await getOrgId();
         if (!orgId) return;
         await (supabase as any).from('musyrifs').delete().eq('id', id).eq('organization_id', orgId);

@@ -11,6 +11,7 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 const MusammiPage: React.FC = () => {
     const { musammi, santri, fetchData, loading, error, getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -305,6 +306,7 @@ const MusammiPage: React.FC = () => {
     };
 
     const handleDelete = async (id: number) => {
+        if (!(await konfirmasiHapus(`musammi' ${musammi.find((m) => m.id === id)?.nama || ''}`.trim()))) return;
         const orgId = await getOrgId();
         if (!orgId) return;
         await supabase.from('musammi').delete().eq('id', id).eq('organization_id', orgId);
@@ -315,6 +317,7 @@ const MusammiPage: React.FC = () => {
 
     const handleBulkDelete = async () => {
         if (selectedIds.length === 0) return;
+        if (!(await konfirmasiHapus(`${selectedIds.length} musammi' terpilih`))) return;
         const orgId = await getOrgId();
         if (!orgId) return;
         await supabase.from('musammi').delete().in('id', selectedIds).eq('organization_id', orgId);

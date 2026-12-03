@@ -11,6 +11,7 @@ import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { PageShell, PageHeader, StatCard, StatusBadge, ConfirmDialog } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { statusSantriAktif } from '../../lib/statusAktif';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 
 export type AcademicYearLifecycleStatus = 'draft' | 'setup' | 'active' | 'closing' | 'closed';
@@ -524,6 +525,7 @@ export function useTahunAjaranPageLogika() {
     };
 
     const handleDeleteMarhalah = async (m: any) => {
+        if (!(await konfirmasiHapus(`marhalah ${m.nama}`))) return;
         try {
             const orgId = await getOrgId();
             if (!orgId) return;
@@ -668,6 +670,7 @@ export function useTahunAjaranPageLogika() {
     };
 
     const handleDeleteKelas = async (k: any) => {
+        if (!(await konfirmasiHapus(`kelas ${k.nama_kelas}`))) return;
         try {
             const orgId = await getOrgId();
             if (!orgId) return;

@@ -5,7 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { EmptyState, StatCard } from '../ui/SaaSPrimitives';
 import { exportToExcel } from '../../lib/utils';
-import { jawabanKuesioner, type RingkasanProgresHalaqah } from '../../lib/progresHalaqah';
+import { jawabanKuesioner, teksJawaban, type RingkasanProgresHalaqah } from '../../lib/progresHalaqah';
 import { STATUS_FORM_LABEL, type PeriodForm, type PeriodFormField } from '../../lib/rekapAdapter';
 
 const badge: Record<string, string> = {
@@ -26,6 +26,13 @@ export const ProgresHalaqahTab: React.FC<{
   const aktif = baris.find((b) => b.halaqahId === dipilih) || null;
   const form = aktif ? forms.find((f) => f.period_id === periodId && Number(f.halaqah_id) === aktif.halaqahId) : null;
   const kuesioner = useMemo(() => jawabanKuesioner(fields, form), [fields, form]);
+  // Pertanyaan kuesioner musammi' (aktif) sebagai kolom tabel
+  const pertanyaan = useMemo(() => jawabanKuesioner(fields, null), [fields]);
+  const formPeta = useMemo(() => new Map(forms.filter((f) => f.period_id === periodId).map((f) => [Number(f.halaqah_id), f])), [forms, periodId]);
+  const jawab = (hid: number, fid: string) => {
+    const f = formPeta.get(hid);
+    return f && f.status !== 'belum_diisi' ? teksJawaban(f.activity_answers?.[fid]) : '';
+  };
 
   const total = useMemo(() => ({
     santri: baris.reduce((n, b) => n + b.jumlahSantri, 0),
@@ -37,6 +44,7 @@ export const ProgresHalaqahTab: React.FC<{
     No: i + 1, Halaqah: b.nama, Marhalah: b.marhalah, Jenis: b.jenis, "Musammi'": b.musammi, Santri: b.jumlahSantri,
     'Ziyadah (hal)': b.ziyadah, 'Murojaah (hal)': b.murojaah, 'Kehadiran (%)': b.kehadiranPersen ?? '',
     'Jumlah setoran': b.jumlahSetoran, 'Hari ada setoran': b.hariSetoran, 'Status form': STATUS_FORM_LABEL[b.statusForm],
+    ...Object.fromEntries(pertanyaan.map((q) => [q.pertanyaan, jawab(b.halaqahId, q.id)])),
   })), `Progres_Halaqah_${namaPeriode.replace(/\s+/g, '_')}`);
 
   if (baris.length === 0) return <EmptyState title="Tidak ada halaqah" description="Tidak ada halaqah aktif yang cocok dengan filter." />;
@@ -57,6 +65,7 @@ export const ProgresHalaqahTab: React.FC<{
           <thead><tr>
             <th>Halaqah</th><th>Musammi'</th><th className="text-right">Santri</th><th className="text-right">Ziyadah</th>
             <th className="text-right">Murojaah</th><th className="text-right">Kehadiran</th><th className="text-right">Setoran</th><th>Form</th>
+            {pertanyaan.map((q) => <th key={q.id} className="min-w-40">{q.pertanyaan}</th>)}
           </tr></thead>
           <tbody>
             {baris.map((b) => (
@@ -70,6 +79,7 @@ export const ProgresHalaqahTab: React.FC<{
                 <td data-label="Kehadiran" className="text-right tabular-nums">{tampil(b.kehadiranPersen, '%')}</td>
                 <td data-label="Setoran" className="text-right tabular-nums">{b.jumlahSetoran} <span className="text-xs text-slate-500">({b.hariSetoran} hari)</span></td>
                 <td data-label="Form"><span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${badge[b.statusForm]}`}>{STATUS_FORM_LABEL[b.statusForm]}</span></td>
+                {pertanyaan.map((q) => <td key={q.id} data-label={q.pertanyaan} className="text-sm">{jawab(b.halaqahId, q.id) || <span className="text-slate-400">-</span>}</td>)}
               </tr>
             ))}
           </tbody>
@@ -119,7 +129,7 @@ export const ProgresHalaqahTab: React.FC<{
           </section>
         </div>
       ) : (
-        <p className="text-xs text-slate-500">Klik satu halaqah untuk melihat kuesioner musammi' dan rincian santrinya.</p>
+        <p className="text-xs text-slate-500">Jawaban kuesioner musammi' tampil di kolom kanan tabel. Klik satu halaqah untuk melihat rincian santrinya.</p>
       )}
     </div>
   );

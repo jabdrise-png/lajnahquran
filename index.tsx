@@ -8,6 +8,7 @@ import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './index.css';
+import { KonfirmasiGlobal } from './components/ui/Konfirmasi';
 
 const originalConsoleError = console.error;
 console.error = (...args) => {
@@ -34,6 +35,7 @@ root.render(
   <React.StrictMode>
     <BrowserRouter>
       <App />
+      <KonfirmasiGlobal />
     </BrowserRouter>
   </React.StrictMode>
 );

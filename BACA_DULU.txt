@@ -1,2 +1,5 @@
-SUSULAN CEK ULANG (setelah tahap-3-4-dan-tab-halaqah.zip)
-Tidak ada migrasi database baru. Timpa file repo dengan isi ZIP ini, lalu commit dan push.
+SUSULAN CEK ULANG 2 (setelah tahap-1-sampai-4-final.zip / perbaikan-cek-ulang.zip)
+1. Supabase SQL Editor, berurutan:
+   a. database/migrations/2026_12_04_03_t5_predikat_per_halaman.sql
+   b. database/migrations/2026_12_04_04_cek_ulang_mutasi_kenaikan.sql
+2. Timpa file repo dengan isi ZIP ini, lalu commit dan push.

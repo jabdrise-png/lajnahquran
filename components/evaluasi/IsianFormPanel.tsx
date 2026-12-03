@@ -11,6 +11,7 @@ import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import type { FieldOption, FieldType, PeriodFormField } from '../../lib/rekapAdapter';
+import { konfirmasiHapus } from '../ui/Konfirmasi';
 
 const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const JENIS: Record<Exclude<FieldType, 'system'>, string> = { number: 'Angka', choice: 'Pilihan', boolean: 'Ya / Tidak', text: 'Teks' };
@@ -117,8 +118,8 @@ const IsianFormPanel: React.FC = () => {
               <button type="button" title="Naik" disabled={busy || i === 0} onClick={() => pindah(list, i, -1)} className="disabled:opacity-30"><ArrowUp size={14} /></button>
               <button type="button" title="Turun" disabled={busy || i === list.length - 1} onClick={() => pindah(list, i, 1)} className="disabled:opacity-30"><ArrowDown size={14} /></button>
               <button type="button" title="Ubah" onClick={() => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order })}><Pencil size={14} /></button>
-              <button type="button" title="Hapus" className="hover:text-red-600" onClick={() => {
-                if (window.confirm(`Hapus isian "${f.label}"? Jawaban yang sudah tersimpan tidak tampil lagi.`)) jalankan(() => hapusIsianForm(f.id), 'Isian dihapus.');
+              <button type="button" title="Hapus" className="hover:text-red-600" onClick={async () => {
+                if (await konfirmasiHapus(`isian "${f.label}"`, 'Jawaban yang sudah tersimpan tidak tampil lagi.')) jalankan(() => hapusIsianForm(f.id), 'Isian dihapus.');
               }}><Trash2 size={14} /></button>
             </div>
           )}

@@ -99,3 +99,26 @@ test('cek ulang: absensi & setoran santri/halaqah non-aktif disembunyikan di kon
   for (const p of ['pages/Laporan/LaporanMudirPage.tsx', 'pages/UjianRaport/PengaturanNilaiPage.tsx']) assert.match(read(p), /useFilterAkademik/, p);
   assert.match(read('pages/Laporan/LaporanMudirPage.tsx'), /sIds\.has\(Number\(r\.santri_id\)\)/, 'rekap santri non-aktif tidak ikut dihitung');
 });
+
+test('cek ulang 2: dasbor hanya absensi santri; buku absensi waktu ikut jenis; konfirmasi hapus; kuesioner di tabel', async () => {
+  const { hitungPredikat, DEFAULT_FLUENCY_RULES } = await import('../../lib/kelancaran');
+  assert.equal(hitungPredikat(DEFAULT_FLUENCY_RULES, 2, 0, 1).predicate, 'Maqbul');
+  assert.notEqual(hitungPredikat(DEFAULT_FLUENCY_RULES, 2, 0, 5).predicate, 'Maqbul');
+  assert.equal(hitungPredikat(DEFAULT_FLUENCY_RULES, 2, 0, 0.5).predicate, 'Maqbul', 'kurang dari 1 halaman dihitung 1 halaman');
+  const dasbor = read('pages/Dashboard.logika.tsx');
+  assert.match(dasbor, /const absensiSantri = attendanceSantri/);
+  assert.doesNotMatch(dasbor, /\(attendance \|\| \[\]\)\.forEach/);
+  assert.match(read('hooks/useSupabaseData.tsx'), /const attendanceSantri = useMemo/);
+  const buku = read('pages/BukuAbsensiPage.logika.tsx');
+  assert.match(buku, /filterJenisHalaqah === 'all' \|\| \(h\.jenis \|\| ''\) === filterJenisHalaqah/);
+  for (const p of ['pages/DataMaster/MusammiPage.tsx', 'pages/DataMaster/MusyrifDataPage.tsx', 'pages/DataMaster/WaliKelasPage.tsx',
+    'pages/DataMaster/SantriPage.logika.tsx', 'pages/DataMaster/TahunAjaranPage.logika.tsx', 'pages/SettingsPage.tsx',
+    'pages/DataMaster/HalaqahPage.logika.tsx', 'components/ReferensiLembagaPanel.tsx', 'pages/UjianRaport/PengaturanNilaiPage.tsx']) {
+    assert.match(read(p), /konfirmasi(Hapus)?\(/, p);
+  }
+  for (const p of ['pages/UjianRaport/UjianBulananPage.tsx', 'components/evaluasi/IsianFormPanel.tsx', 'components/evaluasi/PeriodeEvaluasiPanel.tsx']) {
+    assert.doesNotMatch(read(p), /window\.confirm/, p);
+  }
+  assert.match(read('index.tsx'), /<KonfirmasiGlobal \/>/);
+  assert.match(read('components/evaluasi/ProgresHalaqahTab.tsx'), /pertanyaan\.map\(\(q\) => <th/);
+});

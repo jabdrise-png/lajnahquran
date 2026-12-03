@@ -683,11 +683,14 @@ function useSupabaseDataInternal() {
         const musammiRec = r.kind === 'musammi' || String(r.peran || '').toLowerCase().startsWith('musammi');
         return musammiRec || !santriNonaktif.has(Number(r.personId));
     }), [attendance, santriNonaktif, halaqahNonaktif]);
+    // Dasbor: semua absensi SANTRI aktif tanpa memandang halaqah (halaqah non-aktif/arsip tetap terhitung)
+    const attendanceSantri = useMemo(() => attendance.filter((r) => r.kind !== 'musammi'
+        && String(r.peran || 'Santri') === 'Santri' && !santriNonaktif.has(Number(r.personId))), [attendance, santriNonaktif]);
     const setoranAktif = useMemo(() => setoranHarian.filter((r) => !santriNonaktif.has(Number(r.santri_id))
         && !(r.halaqah_id && halaqahNonaktif.has(Number(r.halaqah_id)))), [setoranHarian, santriNonaktif, halaqahNonaktif]);
 
     return {
-        santri, allSantri, musammi, waliKelas, musyrifs, halaqah: halaqahAktifList, halaqahSemua: halaqah, attendance: attendanceAktif, studentProgress, classTargets, 
+        santri, allSantri, musammi, waliKelas, musyrifs, halaqah: halaqahAktifList, halaqahSemua: halaqah, attendance: attendanceAktif, attendanceSantri, studentProgress, classTargets, 
         studentEvaluations, evaluationSettings, halaqahEvalQuestions, halaqahEvaluations, appSettings,
         masterKelas, masterMarhalahs, masterKelasRelasi,
         studentEnrollments, halaqahMemberships, musammiAssignments, queryErrors,

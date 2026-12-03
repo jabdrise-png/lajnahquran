@@ -10,6 +10,7 @@ import { useMintaAlasan } from '../ui/AlasanDialog';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { periodeBentrok, type EvaluationPeriod } from '../../lib/rekapAdapter';
+import { konfirmasiHapus } from '../ui/Konfirmasi';
 
 const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 
@@ -65,7 +66,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
     if (n > 0) {
       alasan = await mintaAlasan({ title: `Hapus periode "${p.name}"`, description: `Periode ini berisi ${n} rekap santri yang ikut terhapus permanen.`, danger: true, confirmLabel: 'Hapus' });
       if (alasan === null) return;
-    } else if (!window.confirm(`Hapus periode "${p.name}"?`)) return;
+    } else if (!(await konfirmasiHapus(`periode "${p.name}"`))) return;
     try {
       await hapusPeriode(p.id, alasan);
       NotificationStore.addNotification(`Periode "${p.name}" dihapus.`, 'success');

@@ -14,6 +14,7 @@ import { tampilkanError } from '../../lib/pesanError';
 import { PageHeader, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { cekBobot, nilaiJuz, predikatNilai, type Rubrik } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 const inputCls = 'field';
 const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode }> = ({ judul, ket, children, aksi }) => (
@@ -210,7 +211,7 @@ const PengaturanNilaiPage: React.FC = () => {
           {pengujiSemester.map((p) => (
             <div key={p.id} className="flex items-center gap-2 px-4 py-2.5 text-sm">
               <span className="flex-1"><b>{namaMusammi(p.musammi_id)}</b> menguji <b>{namaHalaqah(p.halaqah_id)}</b> <span className="text-slate-400">· {p.exam_type === 'semua' ? 'bulanan & semester' : p.exam_type}</span></span>
-              <button type="button" title="Hapus" aria-label="Hapus penguji" className="btn-icon text-slate-400 hover:text-red-600" onClick={() => hapusPenguji(p.id).catch((e) => tampilkanError(e, 'Gagal menghapus penguji'))}><Trash2 size={14} /></button>
+              <button type="button" title="Hapus" aria-label="Hapus penguji" className="btn-icon text-slate-400 hover:text-red-600" onClick={async () => { if (!(await konfirmasiHapus(`penugasan penguji ${namaMusammi(p.musammi_id)}`))) return; hapusPenguji(p.id).catch((e) => tampilkanError(e, 'Gagal menghapus penguji')); }}><Trash2 size={14} /></button>
             </div>
           ))}
         </div>

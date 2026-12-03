@@ -11,6 +11,7 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 const WaliKelasPage: React.FC = () => {
     const { getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, fetchData, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -182,6 +183,7 @@ const WaliKelasPage: React.FC = () => {
     };
 
     const handleDelete = async (id: number) => {
+        if (!(await konfirmasiHapus('data wali kelas ini'))) return;
         const orgId = await getOrgId();
         if (!orgId) return;
         await supabase.from('wali_kelas').delete().eq('id', id).eq('organization_id', orgId);

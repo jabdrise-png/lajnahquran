@@ -117,21 +117,37 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // ---------------------------------------------------------------------------
   // 2. SESI WAKTU (Dropdown Multiselect, Default Terpilih Semua)
   // ---------------------------------------------------------------------------
-  // Tahap 1: waktu dari referensi lembaga + waktu lama yang masih ada di jadwal halaqah
+  const [filterMarhalah, setFilterMarhalah] = useState<string>('all');
+  const [filterKelas, setFilterKelas] = useState<string>('all');
+  const [filterJenisHalaqah, setFilterJenisHalaqah] = useState<string>('all');
+  // Tahap 1: waktu dari referensi lembaga + waktu lama yang masih ada di jadwal halaqah.
+  // Bila Jenis halaqah (atau Marhalah) dipilih, hanya waktu yang tertaut ke halaqah jenis/marhalah itu yang tampil.
   const availableWaktuList: string[] = useMemo(() => {
+    const aktif = (halaqah || []).filter(h => h.is_active !== false && !h.is_archived);
+    const tersaring = filterJenisHalaqah !== 'all' || filterMarhalah !== 'all';
+    if (tersaring) {
+      const dipakai = new Set<string>();
+      aktif.filter(h => (filterJenisHalaqah === 'all' || (h.jenis || '') === filterJenisHalaqah)
+        && (filterMarhalah === 'all' || h.marhalah === filterMarhalah))
+        .forEach(h => (h.waktu || []).forEach(w => { if (w) dipakai.add(w); }));
+      const urut = (globalWaktuHalaqah || []).filter(w => dipakai.has(w));
+      dipakai.forEach(w => { if (!urut.includes(w)) urut.push(w); });
+      return urut;
+    }
     const list = [...(globalWaktuHalaqah || [])];
-    (halaqah || []).filter(h => h.is_active !== false && !h.is_archived).forEach(h => (h.waktu || []).forEach(w => { if (w && !list.includes(w)) list.push(w); }));
+    aktif.forEach(h => (h.waktu || []).forEach(w => { if (w && !list.includes(w)) list.push(w); }));
     return list;
-  }, [globalWaktuHalaqah, halaqah]);
+  }, [globalWaktuHalaqah, halaqah, filterJenisHalaqah, filterMarhalah]);
 
   const [selectedWaktuSessions, setSelectedWaktuSessions] = useState<string[]>([]);
 
-  // Default: semua waktu terpilih begitu referensi termuat
+  // Default: semua waktu terpilih begitu referensi termuat, dan dipilih ulang semuanya
+  // setiap kali daftar waktu berubah (mis. Jenis halaqah diganti)
+  const kunciWaktu = availableWaktuList.join('|');
   useEffect(() => {
-    if (availableWaktuList.length > 0) {
-      setSelectedWaktuSessions(prev => (prev.length === 0 ? availableWaktuList : prev));
-    }
-  }, [availableWaktuList]);
+    setSelectedWaktuSessions(availableWaktuList);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kunciWaktu]);
 
   const [isWaktuDropdownOpen, setIsWaktuDropdownOpen] = useState(false);
   const waktuDropdownRef = useRef<HTMLDivElement>(null);
@@ -175,9 +191,6 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // ---------------------------------------------------------------------------
   // 3. FILTER-FILTER: Marhalah, Kelas, Jenis Halaqah, Pencarian
   // ---------------------------------------------------------------------------
-  const [filterMarhalah, setFilterMarhalah] = useState<string>('all');
-  const [filterKelas, setFilterKelas] = useState<string>('all');
-  const [filterJenisHalaqah, setFilterJenisHalaqah] = useState<string>('all');
   const [filterPeran, setFilterPeran] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -225,13 +238,17 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // Daftar opsi Kelas unik
   const availableKelasList = useMemo(() => {
     const setKelas = new Set<string>();
-    (santri || []).forEach(s => {
+    (santri || []).filter(s => filterMarhalah === 'all' || s.marhalah === filterMarhalah).forEach(s => {
       if (s.kelas && s.kelas !== '-') {
         setKelas.add(s.kelas);
       }
     });
     return Array.from(setKelas).sort();
-  }, [santri]);
+  }, [santri, filterMarhalah]);
+  // Tahap 3: Kelas mengikuti Marhalah
+  useEffect(() => {
+    if (filterKelas !== 'all' && !availableKelasList.includes(filterKelas)) setFilterKelas('all');
+  }, [availableKelasList, filterKelas]);
 
   // Reset all filters to default
   const handleResetFilters = () => {

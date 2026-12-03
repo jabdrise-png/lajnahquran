@@ -18,6 +18,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { statusSantriAktif } from '../../lib/statusAktif';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 
 /** Terima tanggal "2012-05-01", "01/05/2012", atau angka tanggal Excel. */
@@ -384,6 +385,8 @@ export function useSantriPageLogika() {
     };
 
     const handleDelete = async (id: number) => {
+        const nama = allSantri.find((s) => s.id === id)?.nama || 'santri ini';
+        if (!(await konfirmasiHapus(nama, 'Bila santri sudah punya riwayat (absensi, setoran, nilai), ia dinonaktifkan saja: tidak tampil di halaman mana pun, riwayatnya tetap tersimpan.'))) return;
         try {
             const orgId = await getOrgId();
             const { error } = await supabase.from('santri').delete().eq('id', id).eq('organization_id', orgId);

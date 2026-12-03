@@ -136,7 +136,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   }, [santriId, kind, sisiKunci]); // eslint-disable-line
 
   const halaman = useMemo(() => calculateHalamanSetoran(s1, a1, s2, a2)?.halaman ?? 0, [s1, a1, s2, a2]);
-  const pred = hitungPredikat(fluencyRules, kabir, shoghir);
+  const pred = hitungPredikat(fluencyRules, kabir, shoghir, halaman);
   const maxA = (s: number) => SURAHS_DATA[s - 1]?.totalAyah || 1;
   const lastAtt = santriId ? statusOf(santriId) : undefined;
   const santriBolehSetor = !lastAtt || bolehSetor(lastAtt, attendanceStatuses);

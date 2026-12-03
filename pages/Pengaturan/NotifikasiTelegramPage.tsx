@@ -25,6 +25,7 @@ import {
 } from '../../lib/telegramPesan';
 import { statusSantriAktif } from '../../lib/statusAktif';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { konfirmasi } from '../../components/ui/Konfirmasi';
 
 type Tab = 'pengaturan' | 'kode' | 'antrian';
 interface Pengaturan {
@@ -202,7 +203,7 @@ const NotifikasiTelegramPage: React.FC = () => {
   }, [undangan]);
   const bukaUndangan = (s: any) => setUndangan({ nama: s.nama, teks: pesanUndangan({ nama: s.nama, kode: s.kode_telegram, lembaga: orgName, username }) });
   const buatUlang = async (s: any) => {
-    if (!window.confirm(`Buat ulang kode Telegram ${s.nama}? Kode lama tidak bisa dipakai lagi. Wali yang sudah tertaut tetap menerima pesan.`)) return;
+    if (!(await konfirmasi({ title: `Buat ulang kode Telegram ${s.nama}?`, description: 'Kode lama tidak bisa dipakai lagi. Wali yang sudah tertaut tetap menerima pesan.', confirmLabel: 'Buat ulang', tone: 'primary' }))) return;
     try {
       const { error } = await (supabase as any).rpc('rpc_buat_ulang_kode_telegram', { p_santri_id: s.id, p_putuskan: false });
       if (error) throw error;
@@ -211,7 +212,7 @@ const NotifikasiTelegramPage: React.FC = () => {
     } catch (e) { tampilkanError(e, 'Gagal membuat ulang kode'); }
   };
   const putuskan = async (s: any) => {
-    if (!window.confirm(`Putuskan Telegram wali ${s.nama}? Wali tidak lagi menerima pesan sampai mengirim kode lagi.`)) return;
+    if (!(await konfirmasi({ title: `Putuskan Telegram wali ${s.nama}?`, description: 'Wali tidak lagi menerima pesan sampai mengirim kode lagi.', confirmLabel: 'Putuskan' }))) return;
     try {
       const { error } = await (supabase as any).rpc('rpc_putus_telegram', { p_santri_id: s.id });
       if (error) throw error;
@@ -275,7 +276,7 @@ const NotifikasiTelegramPage: React.FC = () => {
     await rpcAntrian('rpc_kirim_progres_periode', { p_period: periodeKirim, p_halaqah: null, p_ulang: ulang }, '{n} pesan progres periode diantrikan.');
   };
   const batalPesan = async (q: any) => {
-    if (!window.confirm(`Batalkan pesan ${JENIS_LABEL[q.jenis] || q.jenis} untuk wali ${namaSantri(q.santri_id)}? Pesan tidak akan dikirim.`)) return;
+    if (!(await konfirmasi({ title: `Batalkan pesan ${JENIS_LABEL[q.jenis] || q.jenis}?`, description: `Pesan untuk wali ${namaSantri(q.santri_id)} tidak akan dikirim.`, confirmLabel: 'Batalkan pesan' }))) return;
     await rpcAntrian('rpc_antrian_batal', { p_id: q.id }, 'Pesan dibatalkan.');
   };
 
@@ -318,7 +319,7 @@ const NotifikasiTelegramPage: React.FC = () => {
             <div className="flex items-center gap-2 text-sm font-bold text-slate-800"><Send size={16} /> Pengiriman server</div>
             <p className="text-xs text-slate-600 mt-1">
               {otomatis === 'siap' ? 'Siap: pesan dikirim otomatis tiap menit.' : otomatis === 'belum_diatur'
-                ? 'Belum aktif: SUPABASE_SERVICE_ROLE_KEY belum diatur di Netlify (lihat panduan Fase 6).'
+                ? 'Belum aktif: SUPABASE_SERVICE_ROLE_KEY belum diatur di Environment Variables Vercel (lihat panduan Fase 6).'
                 : 'Status server tidak terbaca.'}
             </p>
           </div>

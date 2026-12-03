@@ -20,6 +20,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { WaktuDropdown, SearchableMusammiSelect } from './HalaqahPage.pilihan';
+import { konfirmasi } from '../../components/ui/Konfirmasi';
 export * from './HalaqahPage.pilihan';
 
 export function useHalaqahPageLogika() {
@@ -236,6 +237,7 @@ export function useHalaqahPageLogika() {
 
     const handleBulkDelete = async () => {
         if (selectedHalaqahIds.length === 0) return;
+        if (!(await konfirmasi({ title: `Arsipkan ${selectedHalaqahIds.length} halaqah?`, description: 'Halaqah yang diarsipkan tidak tampil di halaman mana pun. Riwayatnya tetap tersimpan dan bisa dikembalikan dari filter Diarsipkan.', confirmLabel: 'Arsipkan' }))) return;
         setIsSubmitting(true);
         try {
             await deleteHalaqahBatch(selectedHalaqahIds);
@@ -457,6 +459,8 @@ export function useHalaqahPageLogika() {
     }, [halaqah]);
 
     const handleDelete = async (id: number) => {
+        const nama = halaqah.find((h) => h.id === id)?.nama || 'halaqah ini';
+        if (!(await konfirmasi({ title: `Arsipkan ${nama}?`, description: 'Halaqah yang diarsipkan tidak tampil di halaman mana pun. Riwayatnya tetap tersimpan dan bisa dikembalikan dari filter Diarsipkan.', confirmLabel: 'Arsipkan' }))) return;
         await deleteHalaqah(id);
         if(selectedHalaqah?.id === id) setSelectedHalaqah(null);
         NotificationStore.addNotification("Halaqah berhasil diarsipkan.", "info");

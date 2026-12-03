@@ -9,6 +9,7 @@ import {
     Save, Trash2, Plus, Edit
 } from 'lucide-react';
 import ReferensiLembagaPanel from '../components/ReferensiLembagaPanel';
+import { konfirmasiHapus } from '../components/ui/Konfirmasi';
 
 type SettingsTab = 'organization' | 'methodology' | 'integrations';
 
@@ -92,6 +93,7 @@ const SettingsPage: React.FC = () => {
     };
 
     const handleDeleteMarhalah = async (id: string) => {
+        if (!(await konfirmasiHapus('marhalah ini'))) return;
         setIsSaving(true);
         try {
             await deleteMasterMarhalah(id);
@@ -136,6 +138,7 @@ const SettingsPage: React.FC = () => {
     };
 
     const handleDeleteKelas = async (id: string) => {
+        if (!(await konfirmasiHapus('kelas ini'))) return;
         setIsSaving(true);
         try {
             await deleteMasterKelasRelasi(id);

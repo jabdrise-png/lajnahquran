@@ -16,6 +16,7 @@ import { useSupabaseData } from '../hooks/useSupabaseData';
 import { NotificationStore } from '../lib/NotificationStore';
 import { slug } from '../lib/v2Adapter';
 import { hitungPredikat } from '../lib/kelancaran';
+import { konfirmasiHapus } from './ui/Konfirmasi';
 
 type TableName = 'recitation_kinds' | 'session_slots' | 'attendance_statuses' | 'halaqah_types' | 'fluency_rules';
 
@@ -52,7 +53,7 @@ const ReferensiLembagaPanel: React.FC = () => {
   const [newType, setNewType] = useState('');
   const pakaiJenis = (id?: string) => (id ? halaqah.filter((h) => h.jenis_id === id).length : 0);
   const [newRule, setNewRule] = useState({ predicate: '', major: '0', minor: '0' });
-  const [uji, setUji] = useState({ kabir: 0, shoghir: 0 });
+  const [uji, setUji] = useState({ kabir: 0, shoghir: 0, halaman: 1 });
   // Baris fluency_rules yang belum tersimpan di database (fallback bawaan) tidak punya id.
   const aturanTersimpan = fluencyRules.some((r) => r.id);
   const numOrNull = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.floor(Number(v)) || 0));
@@ -74,8 +75,10 @@ const ReferensiLembagaPanel: React.FC = () => {
   const update = (table: TableName, id: string | undefined, patch: Record<string, any>) =>
     run(() => (supabase as any).from(table).update(patch).eq('id', id), 'Perubahan referensi disimpan.');
 
-  const remove = (table: TableName, id: string | undefined, name: string) =>
-    run(() => (supabase as any).from(table).delete().eq('id', id), `"${name}" dihapus.`);
+  const remove = async (table: TableName, id: string | undefined, name: string) => {
+    if (!(await konfirmasiHapus(`"${name}"`, 'Referensi yang masih dipakai tidak bisa dihapus; nonaktifkan saja bila tidak dipakai lagi.'))) return;
+    return run(() => (supabase as any).from(table).delete().eq('id', id), `"${name}" dihapus.`);
+  };
 
   const insert = async (table: TableName, row: Record<string, any>, ok: string) => {
     const orgId = await getOrgId();
@@ -219,7 +222,7 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Tabel Kelancaran (Fase 3) */}
       <Section
         title="Tabel Kelancaran"
-        hint="Predikat dipilih otomatis: baris pertama (urut nomor) yang batas khoto kabir & shoghirnya terpenuhi. Selebihnya masuk baris “Ulang” (Rasib): setoran diulang dan tidak menambah hafalan. Predikat setoran lama tidak berubah saat tabel diubah."
+        hint="Predikat dipilih otomatis: baris pertama (urut nomor) yang batas khoto kabir & shoghirnya terpenuhi. Batas berlaku per halaman: makin banyak halaman yang disetor, makin besar toleransinya (batas × jumlah halaman). Selebihnya masuk baris “Ulang” (Rasib): setoran diulang dan tidak menambah hafalan. Predikat setoran lama tidak berubah saat tabel diubah."
       >
         {!aturanTersimpan && (
           <p className="text-2xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
@@ -282,6 +285,9 @@ const ReferensiLembagaPanel: React.FC = () => {
         )}
         <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-600 border-t border-slate-100">
           <span className="font-semibold">Coba:</span>
+          <label className="flex items-center gap-1">halaman
+            <input type="number" min={1} step="any" className={`${inputCls} w-16`} value={uji.halaman} onChange={(e) => setUji({ ...uji, halaman: Number(e.target.value) || 1 })} />
+          </label>
           <label className="flex items-center gap-1">kabir
             <input type="number" min={0} className={`${inputCls} w-16`} value={uji.kabir} onChange={(e) => setUji({ ...uji, kabir: Number(e.target.value) || 0 })} />
           </label>
@@ -289,7 +295,7 @@ const ReferensiLembagaPanel: React.FC = () => {
             <input type="number" min={0} className={`${inputCls} w-16`} value={uji.shoghir} onChange={(e) => setUji({ ...uji, shoghir: Number(e.target.value) || 0 })} />
           </label>
           {(() => {
-            const h = hitungPredikat(fluencyRules, uji.kabir, uji.shoghir);
+            const h = hitungPredikat(fluencyRules, uji.kabir, uji.shoghir, uji.halaman);
             return (
               <span className={`px-2 py-0.5 rounded-full font-semibold ${h.isRepeat ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
                 {h.predicate}{h.isRepeat ? ' · diulang' : ''}

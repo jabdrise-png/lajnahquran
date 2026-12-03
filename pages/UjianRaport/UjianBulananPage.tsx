@@ -20,6 +20,7 @@ import {
   halaqahPenguji, percobaanRaport, percobaanTerakhir, predikatNilai, riwayatPercobaan, tampilNilai, type PercobaanUjian,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 interface Draf { nilai: string; materi: string; mode: Mode }
@@ -313,8 +314,8 @@ const UjianBulananPage: React.FC = () => {
               <span className="text-xs font-semibold text-slate-500 w-12">Ke-{p.ke}</span>
               <input className={inputCls} defaultValue={p.label}
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.label && simpanPeriodeUjian({ id: p.id, ke: p.ke, label: e.target.value }).catch((er) => tampilkanError(er, 'Gagal menyimpan'))} />
-              <button type="button" title="Hapus" className="text-slate-400 hover:text-red-600" onClick={() => {
-                if (window.confirm(`Hapus ${p.label}?`)) hapusPeriodeUjian(p.id).catch((er) => tampilkanError(er, 'Gagal menghapus'));
+              <button type="button" title="Hapus" className="text-slate-400 hover:text-red-600" onClick={async () => {
+                if (await konfirmasiHapus(p.label, 'Nilai ujian bulanan pada periode ini ikut terhapus.')) hapusPeriodeUjian(p.id).catch((er) => tampilkanError(er, 'Gagal menghapus'));
               }}><Trash2 size={14} /></button>
             </div>
           ))}
