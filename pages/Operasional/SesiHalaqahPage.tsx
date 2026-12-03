@@ -226,12 +226,12 @@ const SesiHalaqahPage: React.FC = () => {
       )}
 
       {active && tab === 'santri' && (
-        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-100">
           {progresSantri.filter((p) => cocokNama(p.santri)).map((p) => (
             <div key={p.santri.id} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-slate-800">{p.santri.nama}</div>
-                <div className="text-sm sm:text-2xs text-slate-500">{labelArah((p.santri as any).arah_hafalan)} · posisi terakhir: {p.posisi}</div>
+                <div className="text-sm sm:text-xs text-slate-500">{labelArah((p.santri as any).arah_hafalan)} · posisi terakhir: {p.posisi}</div>
               </div>
               <div className="text-sm sm:text-xs text-slate-700">Ziyadah <b>{p.ziyadah}</b> hal</div>
               <div className="text-sm sm:text-xs text-slate-700">Murojaah <b>{p.murojaah}</b> hal</div>
@@ -244,11 +244,11 @@ const SesiHalaqahPage: React.FC = () => {
       )}
 
       {active && tab === 'riwayat' && (
-        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
+        <div className="card divide-y divide-slate-100">
           {riwayatSesi.length === 0 && <p className="px-4 py-3 text-sm sm:text-xs text-slate-500">Belum ada sesi tercatat pada tahun ajaran ini.</p>}
           {riwayatSesi.map((r) => (
             <button key={`${r.date}-${r.slot}`} type="button" onClick={() => { setDate(r.date); setSlot(r.slot); setTab('absensi'); }}
-              className="w-full text-left px-4 py-2.5 flex items-center justify-between hover:bg-slate-50">
+              className="menu-item justify-between">
               <span className="text-sm font-medium text-slate-800">{r.date} · {r.slot}</span>
               <span className="text-sm sm:text-xs text-slate-600">Hadir {r.hadir}/{r.total} · {r.setoran} setoran</span>
             </button>

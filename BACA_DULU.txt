@@ -1,5 +1,20 @@
-SUSULAN CEK ULANG 2 (setelah tahap-1-sampai-4-final.zip / perbaikan-cek-ulang.zip)
-1. Supabase SQL Editor, berurutan:
-   a. database/migrations/2026_12_04_03_t5_predikat_per_halaman.sql
-   b. database/migrations/2026_12_04_04_cek_ulang_mutasi_kenaikan.sql
-2. Timpa file repo dengan isi ZIP ini, lalu commit dan push.
+UI v2 TAHAP 2 - TATA LETAK SEIMBANG
+===================================
+ZIP susulan: terapkan SETELAH ui-v2-tahap-1.zip (yang sudah Anda terapkan).
+Isi: 15 file. Hanya tampilan; logika dan data tidak berubah.
+
+TIDAK ADA SQL yang perlu dijalankan.
+Tidak ada environment variable baru. Tidak ada file yang perlu dihapus.
+
+Halaman yang berubah:
+- Data Santri, Data Musammi (tabel ringkas)
+- Setoran & Murojaah (filter 2 x 4, kartu kosong)
+- Ujian Bulanan, Ujian Semester (filter 4 dimensi, Cari di bilah tabel)
+- Laporan Mudir (filter 3 kolom)
+- Form Evaluasi Periode (isian rata per baris)
+- Tahun Ajaran (tindakan satu baris + menu)
+- Pengaturan: Profil, Referensi Data Dasar, Integrasi Telegram
+- Pengaturan Nilai (rubrik dua kolom, Simpan di bawah)
+- Akses & Undangan (kolom lembaga hanya untuk Superadmin)
+
+File baru: lib/tampilan.ts

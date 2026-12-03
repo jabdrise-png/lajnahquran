@@ -227,13 +227,13 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
                             ) : (
                                 sortedSantri.map((s, index) => (
                                     <tr key={s.id}>
-                                        <td className="text-center text-sm font-medium text-slate-400 bg-white group-hover:bg-blue-50 w-[50px] min-w-[50px] max-w-[50px] sticky left-0 z-30 shadow-xs transition-colors">{index + 1}</td>
-                                        <td className="bg-white shadow-xs w-[200px] min-w-[200px] max-w-[200px] sticky left-[50px] z-30 group-hover:bg-blue-50 transition-colors">
-                                            <div className="font-bold text-slate-800 text-sm whitespace-nowrap overflow-hidden text-ellipsis">{s.nama}</div>
-                                            <div className="text-2xs text-slate-500 overflow-hidden text-ellipsis">{s.nis || '-'}</div>
+                                        <td className="text-center text-sm font-medium text-slate-400 bg-white group-hover:bg-blue-50 w-[50px] min-w-[50px] max-w-[50px] sticky left-0 z-30 transition-colors">{index + 1}</td>
+                                        <td className="bg-white w-[200px] min-w-[200px] max-w-[200px] sticky left-[50px] z-30 group-hover:bg-blue-50 transition-colors">
+                                            <div className="font-semibold text-slate-800 text-sm whitespace-nowrap overflow-hidden text-ellipsis">{s.nama}</div>
+                                            <div className="text-xs text-slate-500 overflow-hidden text-ellipsis">{s.nis || '-'}</div>
                                         </td>
-                                        <td className="text-center w-[100px] min-w-[100px] max-w-[100px] sticky left-[250px] z-30 bg-white group-hover:bg-blue-50 shadow-xs transition-colors">
-                                            <span className="inline-flex items-center justify-center px-2 py-1 rounded text-2xs font-bold tracking-wide bg-slate-100 text-slate-600 whitespace-nowrap">
+                                        <td className="text-center w-[100px] min-w-[100px] max-w-[100px] sticky left-[250px] z-30 bg-white group-hover:bg-blue-50 transition-colors">
+                                            <span className="inline-flex items-center justify-center px-2 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap">
                                                 <KelasLabel text={s.kelas} id={s.kelas_id} />
                                             </span>
                                         </td>

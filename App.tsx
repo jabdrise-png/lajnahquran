@@ -259,7 +259,7 @@ const App: React.FC = () => {
           <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Lock size={32} className="text-yellow-600" />
           </div>
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Akun Menunggu Aktivasi / Ditangguhkan</h2>
+          <h2 className="text-xl font-semibold text-slate-800 mb-2">Akun Menunggu Aktivasi / Ditangguhkan</h2>
           <p className="text-slate-600 mb-6 text-sm leading-relaxed">
             Akun ini belum diaktifkan atau akses keanggotaan Anda sedang ditangguhkan oleh Admin Lembaga.
           </p>
@@ -295,7 +295,7 @@ const App: React.FC = () => {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-neutral p-4">
         <div className="bg-white p-8 rounded-xl shadow-lg border border-slate-200 max-w-md w-full text-center">
-          <h2 className="text-xl font-bold text-slate-800 mb-2">Masuk sebagai</h2>
+          <h2 className="text-xl font-semibold text-slate-800 mb-2">Masuk sebagai</h2>
           <p className="text-slate-600 mb-6 text-sm">
             Akun Anda memiliki lebih dari satu peran. Pilih peran untuk sesi ini; Anda bisa menggantinya kapan saja dari bagian atas layar.
           </p>

@@ -9,6 +9,7 @@ import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { PageShell, PageHeader, StatCard, StatusBadge, ConfirmDialog } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { useTahunAjaranPageLogika, type TahunAjaranPageLogika, LIFECYCLE_LABELS, type AcademicYearLifecycleStatus, type ClosingPrerequisite, type ClosingReadinessReport } from './TahunAjaranPage.logika';
+import { MenuLainnya, type ItemMenu } from '../../components/ActionDropdown';
 
 export * from './TahunAjaranPage.logika';
 
@@ -69,7 +70,7 @@ const TahunAjaranPage: React.FC = () => {
                             </div>
                             <p className="text-xs text-blue-700 mt-0.5">
                                 Anda sedang meninjau data historis tahun ajaran arsip. Tahun ajaran operasional yang sedang aktif adalah{' '}
-                                <span className="font-bold">{activeAcademicYear?.name || '-'}</span>.
+                                <span className="font-semibold">{activeAcademicYear?.name || '-'}</span>.
                             </p>
                         </div>
                     </div>
@@ -84,27 +85,19 @@ const TahunAjaranPage: React.FC = () => {
             )}
 
             {/* Segmented Tab Switch */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-2">
-                <div className="inline-flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg">
+            <div className="card flex flex-wrap items-center justify-between gap-3 p-2">
+                <div className="tabs">
                     <button
                         type="button"
                         onClick={() => setActiveSection('years')}
-                        className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                            activeSection === 'years'
-                                ? 'bg-white text-slate-900 shadow-xs'
-                                : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`tab ${activeSection === 'years' ? 'tab-aktif' : ''}`}
                     >
                         Tahun Ajaran & Semester ({localAcademicYears.length})
                     </button>
                     <button
                         type="button"
                         onClick={() => setActiveSection('structure')}
-                        className={`px-4 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                            activeSection === 'structure'
-                                ? 'bg-white text-slate-900 shadow-xs'
-                                : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className={`tab ${activeSection === 'structure' ? 'tab-aktif' : ''}`}
                     >
                         Marhalah & Kelas ({masterMarhalahs?.length || 0} Marhalah • {masterKelasRelasi?.length || 0} Kelas)
                     </button>
@@ -114,7 +107,7 @@ const TahunAjaranPage: React.FC = () => {
             {activeSection === 'structure' ? (
                 <div className="space-y-4">
                     {(masterMarhalahs || []).length === 0 ? (
-                        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
+                        <div className="card p-10 text-center">
                             <p className="text-sm font-semibold text-slate-800">Belum Ada Struktur Marhalah</p>
                             <p className="text-xs text-slate-500 mt-1 mb-4">
                                 Tambahkan jenjang Marhalah terlebih dahulu (mis. Mutawassithah, Aliyah, Jamiah) sebelum membuat daftar kelas.
@@ -135,11 +128,11 @@ const TahunAjaranPage: React.FC = () => {
                                     <div key={m.id} className="card overflow-hidden">
                                         <div className="px-5 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                                             <div className="flex items-center gap-3">
-                                                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-bold tabular-nums">
+                                                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-semibold tabular-nums">
                                                     {m.urutan || 1}
                                                 </span>
                                                 <div>
-                                                    <h3 className="text-sm font-bold text-slate-900">{m.nama}</h3>
+                                                    <h3 className="judul-bagian">{m.nama}</h3>
                                                     <p className="text-xs text-slate-500">
                                                         {classesForM.length} rombongan belajar terdaftar
                                                     </p>
@@ -286,21 +279,22 @@ const TahunAjaranPage: React.FC = () => {
                                     Santri belum punya kelas ({selectedAcademicYear?.name})
                                 </div>
                                 <p className="text-xs text-amber-700 mt-0.5">
-                                    Terdapat <span className="font-bold">{enrollmentReadiness.unassignedCount}</span> santri aktif yang belum ditempatkan di kelas pada tahun ajaran ini. Santri tersebut belum muncul di daftar kelas/halaqah sampai diberi kelas.
+                                    Terdapat <span className="font-semibold">{enrollmentReadiness.unassignedCount}</span> santri aktif yang belum ditempatkan di kelas pada tahun ajaran ini. Santri tersebut belum muncul di daftar kelas/halaqah sampai diberi kelas.
                                 </p>
                             </div>
                         </div>
                     )}
 
                     <div className="wadah-tabel">
-                        <div className="wadah-tabel overflow-x-auto">
+                        <div className="overflow-x-auto">
                             <table className="tabel">
                                 <thead>
                                     <tr>
-                                        <th>Tahun Ajaran</th>
-                                        <th>Semester Berjalan & Rentang Tanggal</th>
+                                        <th>Tahun ajaran</th>
+                                        <th>Semester berjalan</th>
+                                        <th>Rentang tanggal semester</th>
                                         <th>Status</th>
-                                        <th className="text-right">Tindakan Tata Kelola</th>
+                                        <th className="text-right">Tindakan</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -309,117 +303,48 @@ const TahunAjaranPage: React.FC = () => {
                                         const badgeMeta = LIFECYCLE_LABELS[lifecycle] || LIFECYCLE_LABELS.setup;
                                         const isClosed = lifecycle === 'closed';
                                         const isCurrentlyViewed = selectedAcademicYear?.id === ay.id;
+                                        // UI v2: 2 tindakan terpenting tampil sebagai tombol, sisanya di menu ⋮ (satu baris).
+                                        const aksi: ItemMenu[] = [];
+                                        if (!isClosed && ay.is_active) {
+                                            aksi.push({ label: `Aktifkan ${ay.active_semester === 'Ganjil' ? 'Genap' : 'Ganjil'}`, ikon: <RefreshCw size={16} />, onClick: () => handleToggleSemester(ay) });
+                                            aksi.push({ label: 'Tutup semester', ikon: <Lock size={16} />, onClick: () => handleCloseSemester(ay, ay.active_semester) });
+                                        }
+                                        if (!ay.is_active && !isCurrentlyViewed) aksi.push({ label: 'Buka arsip', ikon: <Archive size={16} />, onClick: () => openArchivedYear(ay.id) });
+                                        if (!ay.is_active && !isClosed) aksi.push({ label: 'Aktifkan tahun', onClick: () => handleSetActive(ay.id) });
+                                        if (isClosed) aksi.push({ label: 'Buka kembali', onClick: () => setBukaKembali(ay) });
+                                        if (!isClosed && !ay.is_active) {
+                                            aksi.push({ label: `Aktifkan ${ay.active_semester === 'Ganjil' ? 'Genap' : 'Ganjil'}`, ikon: <RefreshCw size={16} />, onClick: () => handleToggleSemester(ay) });
+                                            aksi.push({ label: 'Tutup semester', ikon: <Lock size={16} />, onClick: () => handleCloseSemester(ay, ay.active_semester) });
+                                        }
+                                        if (!isClosed) aksi.push({ label: 'Tutup tahun ajaran', onClick: () => handleOpenClosingModal(ay) });
+                                        aksi.push({ label: 'Ubah tahun ajaran', ikon: <Edit size={16} />, onClick: () => openModal(ay) });
+                                        if (!ay.is_active && !isClosed) aksi.push({ label: 'Hapus tahun ajaran', ikon: <Trash size={16} />, bahaya: true, onClick: () => handleDelete(ay.id) });
+                                        const tombol = aksi.filter((x) => !x.bahaya && !x.label.startsWith('Ubah')).slice(0, 2);
+                                        const menu = aksi.filter((x) => !tombol.includes(x));
                                         return (
-                                            <tr key={ay.id} className={`hover:bg-slate-50/70 transition-colors ${isCurrentlyViewed ? 'bg-blue-50/20' : ''}`}>
+                                            <tr key={ay.id} className={isCurrentlyViewed ? 'bg-blue-50/30' : ''}>
                                                 <td>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-slate-900 tabular-nums">
-                                                            {ay.name}
-                                                        </span>
-                                                        {isCurrentlyViewed && (
-                                                            <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-2xs font-bold uppercase">
-                                                                Sedang Ditinjau
-                                                            </span>
-                                                        )}
-                                                    </div>
+                                                    <div className="font-medium text-slate-900 tabular-nums">{ay.name}</div>
                                                     {ay.closed_at && (
-                                                        <div className="text-2xs text-slate-500 mt-0.5">
-                                                            Ditutup: {new Date(ay.closed_at).toLocaleDateString('id-ID')}
-                                                        </div>
+                                                        <div className="text-xs text-slate-500">Ditutup {new Date(ay.closed_at).toLocaleDateString('id-ID')}</div>
                                                     )}
                                                 </td>
-                                                <td>
-                                                    <div className="flex flex-wrap items-center justify-between gap-3">
-                                                        <div>
-                                                            <span className="text-xs font-semibold text-slate-800">
-                                                                Semester {ay.active_semester}
-                                                            </span>
-                                                            {getSemesterDateDisplay(ay) ? (
-                                                                <div className="text-xs text-slate-600 mt-0.5 tabular-nums">
-                                                                    {getSemesterDateDisplay(ay)}
-                                                                </div>
-                                                            ) : (
-                                                                <div className="text-xs text-slate-400 mt-0.5">
-                                                                    Rentang tanggal semester belum diatur
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        {!isClosed && (
-                                                            <div className="flex items-center gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleToggleSemester(ay)}
-                                                                    className="btn btn-secondary btn-sm"
-                                                                >
-                                                                    <RefreshCw size={12} /> Aktifkan {ay.active_semester === 'Ganjil' ? 'Genap' : 'Ganjil'}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleCloseSemester(ay, ay.active_semester)}
-                                                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-600 inline-flex items-center gap-1 transition-colors"
-                                                                    title={`Tutup Semester ${ay.active_semester}`}
-                                                                >
-                                                                    <Lock size={12} /> Tutup Sem.
-                                                                </button>
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                                <td>Semester {ay.active_semester}</td>
+                                                <td className="tabular-nums">
+                                                    {getSemesterDateDisplay(ay) || <span className="text-slate-400">Belum diatur</span>}
                                                 </td>
                                                 <td>
-                                                    <StatusBadge label={badgeMeta.label} tone={badgeMeta.tone} />
+                                                    <span className="inline-flex flex-wrap items-center gap-1.5">
+                                                        <StatusBadge label={badgeMeta.label} tone={badgeMeta.tone} />
+                                                        {isCurrentlyViewed && <StatusBadge label="Sedang ditinjau" tone="info" />}
+                                                    </span>
                                                 </td>
                                                 <td className="text-right">
-                                                    <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                                                        {!ay.is_active && !isCurrentlyViewed && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openArchivedYear(ay.id)}
-                                                                className="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-                                                            >
-                                                                <Archive size={13} /> Buka Arsip
-                                                            </button>
-                                                        )}
-                                                        {!ay.is_active && !isClosed && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleSetActive(ay.id)}
-                                                                className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors"
-                                                            >
-                                                                Aktifkan Tahun
-                                                            </button>
-                                                        )}
-                                                        {isClosed && (
-                                                            <button type="button" onClick={() => setBukaKembali(ay)} className="btn btn-secondary btn-sm">
-                                                                Buka kembali
-                                                            </button>
-                                                        )}
-                                                        {!isClosed && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleOpenClosingModal(ay)}
-                                                                className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-xs font-semibold transition-colors"
-                                                            >
-                                                                Tutup tahun ajaran
-                                                            </button>
-                                                        )}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => openModal(ay)}
-                                                            className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
-                                                            title="Edit Konfigurasi Tahun Ajaran"
-                                                        >
-                                                            <Edit size={14} />
-                                                        </button>
-                                                        {!ay.is_active && !isClosed && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleDelete(ay.id)}
-                                                                className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors"
-                                                                title="Hapus Tahun Ajaran"
-                                                            >
-                                                                <Trash size={14} />
-                                                            </button>
-                                                        )}
+                                                    <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
+                                                        {tombol.map((x) => (
+                                                            <button key={x.label} type="button" onClick={x.onClick} className="btn btn-secondary btn-sm">{x.ikon}{x.label}</button>
+                                                        ))}
+                                                        <MenuLainnya items={menu} />
                                                     </div>
                                                 </td>
                                             </tr>
@@ -427,8 +352,8 @@ const TahunAjaranPage: React.FC = () => {
                                     })}
                                     {localAcademicYears.length === 0 && (
                                         <tr>
-                                            <td colSpan={4} className="px-6 py-12 text-center text-xs text-slate-500">
-                                                Belum ada data tahun ajaran pada lembaga ini.
+                                            <td colSpan={5} className="py-12 text-center text-sm text-slate-500">
+                                                Belum ada tahun ajaran pada lembaga ini.
                                             </td>
                                         </tr>
                                     )}
@@ -448,24 +373,24 @@ const TahunAjaranPage: React.FC = () => {
                 <form onSubmit={handleSubmit} className="space-y-4 mt-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Nama Tahun Ajaran <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="text"
                                 required
                                 placeholder="Contoh: 2026/2027"
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+                                className="field w-full"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Status Siklus (Lifecycle)
                             </label>
                             <select
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 focus:outline-none focus:border-blue-600"
+                                className="field w-full"
                                 value={formData.status}
                                 onChange={(e) =>
                                     setFormData({
@@ -483,11 +408,11 @@ const TahunAjaranPage: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="field-label">
                             Semester Aktif <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 focus:outline-none focus:border-blue-600"
+                            className="field w-full"
                             value={formData.active_semester}
                             onChange={(e) => setFormData({ ...formData, active_semester: e.target.value })}
                         >
@@ -498,14 +423,14 @@ const TahunAjaranPage: React.FC = () => {
 
                     <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/60 space-y-3">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-slate-800">Periode Semester Ganjil</h4>
+                            <h4 className="text-xs font-semibold text-slate-800">Periode Semester Ganjil</h4>
                             {formData.active_semester === 'Ganjil' && (
                                 <StatusBadge label="SEMESTER AKTIF" tone="primary" />
                             )}
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-2xs font-semibold text-slate-600 mb-1">
+                                <label className="field-label">
                                     Tanggal Mulai
                                 </label>
                                 <input
@@ -514,11 +439,11 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, ganjil_start_date: e.target.value })
                                     }
-                                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-800"
+                                    className="field w-full"
                                 />
                             </div>
                             <div>
-                                <label className="block text-2xs font-semibold text-slate-600 mb-1">
+                                <label className="field-label">
                                     Tanggal Berakhir
                                 </label>
                                 <input
@@ -527,7 +452,7 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, ganjil_end_date: e.target.value })
                                     }
-                                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-800"
+                                    className="field w-full"
                                 />
                             </div>
                         </div>
@@ -535,14 +460,14 @@ const TahunAjaranPage: React.FC = () => {
 
                     <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/60 space-y-3">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-bold text-slate-800">Periode Semester Genap</h4>
+                            <h4 className="text-xs font-semibold text-slate-800">Periode Semester Genap</h4>
                             {formData.active_semester === 'Genap' && (
                                 <StatusBadge label="SEMESTER AKTIF" tone="primary" />
                             )}
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-2xs font-semibold text-slate-600 mb-1">
+                                <label className="field-label">
                                     Tanggal Mulai
                                 </label>
                                 <input
@@ -551,11 +476,11 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, genap_start_date: e.target.value })
                                     }
-                                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-800"
+                                    className="field w-full"
                                 />
                             </div>
                             <div>
-                                <label className="block text-2xs font-semibold text-slate-600 mb-1">
+                                <label className="field-label">
                                     Tanggal Berakhir
                                 </label>
                                 <input
@@ -564,7 +489,7 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, genap_end_date: e.target.value })
                                     }
-                                    className="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white text-xs text-slate-800"
+                                    className="field w-full"
                                 />
                             </div>
                         </div>
@@ -574,7 +499,7 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setIsModalOpen(false)}
-                            className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="btn btn-secondary"
                         >
                             Batal
                         </button>
@@ -598,7 +523,7 @@ const TahunAjaranPage: React.FC = () => {
                 <form onSubmit={handleConfirmCloseAcademicYear} className="space-y-4">
                     <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-slate-800">
+                            <span className="text-xs font-semibold text-slate-800">
                                 Daftar 6 Prasyarat Penutupan Tahun Ajaran (Server-Side Gate)
                             </span>
                             {closingTargetYear && (
@@ -606,7 +531,7 @@ const TahunAjaranPage: React.FC = () => {
                                     type="button"
                                     onClick={() => handleOpenClosingModal(closingTargetYear)}
                                     disabled={checkingReadiness}
-                                    className="text-2xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+                                    className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
                                 >
                                     <RefreshCw size={11} className={checkingReadiness ? 'animate-spin' : ''} /> Periksa Ulang
                                 </button>
@@ -636,14 +561,14 @@ const TahunAjaranPage: React.FC = () => {
                                             )}
                                             <span className="font-medium">{item.label}</span>
                                         </div>
-                                        <span className="font-bold">
+                                        <span className="font-semibold">
                                             {item.passed ? '0 (Tuntas)' : `${item.count} Belum Selesai`}
                                         </span>
                                     </div>
                                 ))}
 
                                 {!closingReadiness.can_close && (
-                                    <div className="p-2.5 rounded-lg bg-red-100/80 border border-red-300 text-2xs text-red-900 font-medium">
+                                    <div className="p-2.5 rounded-lg bg-red-100/80 border border-red-300 text-xs text-red-900 font-medium">
                                         Penutupan Tahun Ajaran dikunci oleh server hingga seluruh prasyarat di atas bernilai 0.
                                     </div>
                                 )}
@@ -656,7 +581,7 @@ const TahunAjaranPage: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="field-label">
                             Catatan Berita Acara Penutupan Tahun Ajaran <span className="text-red-600">*</span>
                         </label>
                         <textarea
@@ -665,7 +590,7 @@ const TahunAjaranPage: React.FC = () => {
                             value={closingReason}
                             onChange={(e) => setClosingReason(e.target.value)}
                             placeholder="Contoh: Seluruh sesi, ujian, remedial, publikasi raport, dan penempatan kelas telah tuntas."
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-600"
+                            className="field w-full"
                         />
                     </div>
 
@@ -673,7 +598,7 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setIsClosingModalOpen(false)}
-                            className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="btn btn-secondary"
                         >
                             Batal
                         </button>
@@ -701,7 +626,7 @@ const TahunAjaranPage: React.FC = () => {
             >
                 <form onSubmit={handleSaveMarhalah} className="space-y-4">
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="field-label">
                             Nama Marhalah <span className="text-red-600">*</span>
                         </label>
                         <input
@@ -710,11 +635,11 @@ const TahunAjaranPage: React.FC = () => {
                             placeholder="Contoh: Mutawassithah / Aliyah / Jamiah"
                             value={marhalahForm.nama}
                             onChange={(e) => setMarhalahForm({ ...marhalahForm, nama: e.target.value })}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                            className="field w-full"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="field-label">
                             Urutan Jenjang
                         </label>
                         <input
@@ -722,14 +647,14 @@ const TahunAjaranPage: React.FC = () => {
                             min={1}
                             value={marhalahForm.urutan}
                             onChange={(e) => setMarhalahForm({ ...marhalahForm, urutan: Number(e.target.value) })}
-                            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                            className="field w-full"
                         />
                     </div>
                     <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                         <button
                             type="button"
                             onClick={() => setIsMarhalahModalOpen(false)}
-                            className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="btn btn-secondary"
                         >
                             Batal
                         </button>
@@ -753,14 +678,14 @@ const TahunAjaranPage: React.FC = () => {
                 <form onSubmit={handleSaveKelas} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Marhalah <span className="text-red-600">*</span>
                             </label>
                             <select
                                 required
                                 value={kelasForm.marhalah_id}
                                 onChange={(e) => setKelasForm({ ...kelasForm, marhalah_id: e.target.value })}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                                className="field w-full"
                             >
                                 <option value="">-- Pilih Marhalah --</option>
                                 {(masterMarhalahs || []).map((m) => (
@@ -771,7 +696,7 @@ const TahunAjaranPage: React.FC = () => {
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Nama Kelas <span className="text-red-600">*</span>
                             </label>
                             <input
@@ -780,7 +705,7 @@ const TahunAjaranPage: React.FC = () => {
                                 placeholder="Contoh: 1A / 10-IPA"
                                 value={kelasForm.nama_kelas}
                                 onChange={(e) => setKelasForm({ ...kelasForm, nama_kelas: e.target.value })}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                                className="field w-full"
                             />
                         </div>
                     </div>
@@ -793,7 +718,7 @@ const TahunAjaranPage: React.FC = () => {
                             <StatusBadge label="ARSITEKTUR 3-ROLE" tone="primary" />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Nama Wali Kelas (Tercetak di Raport)
                             </label>
                             <input
@@ -801,12 +726,12 @@ const TahunAjaranPage: React.FC = () => {
                                 placeholder="Contoh: Ustadz Ahmad Fauzi, Lc."
                                 value={kelasForm.wali_kelas_name}
                                 onChange={(e) => setKelasForm({ ...kelasForm, wali_kelas_name: e.target.value })}
-                                className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                                className="field w-full"
                             />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className="field-label">
                                     No. WhatsApp Wali Kelas
                                 </label>
                                 <input
@@ -814,11 +739,11 @@ const TahunAjaranPage: React.FC = () => {
                                     placeholder="0812xxxxxxxx"
                                     value={kelasForm.wali_kelas_phone}
                                     onChange={(e) => setKelasForm({ ...kelasForm, wali_kelas_phone: e.target.value })}
-                                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                                    className="field w-full"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className="field-label">
                                     Nama Musyrif Pembina
                                 </label>
                                 <input
@@ -826,7 +751,7 @@ const TahunAjaranPage: React.FC = () => {
                                     placeholder="Contoh: Ustadz Zaid"
                                     value={kelasForm.musyrif_name}
                                     onChange={(e) => setKelasForm({ ...kelasForm, musyrif_name: e.target.value })}
-                                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                                    className="field w-full"
                                 />
                             </div>
                         </div>
@@ -836,7 +761,7 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => setIsKelasModalOpen(false)}
-                            className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="btn btn-secondary"
                         >
                             Batal
                         </button>

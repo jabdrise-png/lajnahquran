@@ -12,6 +12,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import { namaRapi } from '../../lib/tampilan';
 
 const MusammiPage: React.FC = () => {
     const { musammi, santri, fetchData, loading, error, getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -439,19 +440,19 @@ const MusammiPage: React.FC = () => {
                             </button>
                         )}
                         <ActionDropdown label="Ekspor">
-                            <button onClick={() => exportToExcel(musammi, 'Data_Musammi')} className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left transition-colors">
+                            <button onClick={() => exportToExcel(musammi, 'Data_Musammi')} className="menu-item">
                                 <FileSpreadsheet size={15} className="mr-2 text-emerald-600"/> Ekspor Excel
                             </button>
-                            <button onClick={handleExportPDF} className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left border-t border-slate-100 transition-colors">
+                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
                                 <FileText size={15} className="mr-2 text-red-600"/> Ekspor PDF
                             </button>
                         </ActionDropdown>
 
                         <ActionDropdown label="Impor">
-                            <button onClick={() => fileInputRef.current?.click()} className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left transition-colors">
+                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
                                 <FileSpreadsheet size={15} className="mr-2 text-emerald-600"/> Unggah Excel/CSV
                             </button>
-                            <button onClick={handleDownloadTemplate} className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left border-t border-slate-100 transition-colors">
+                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
                                 <Download size={15} className="mr-2 text-blue-600"/> Unduh Template
                             </button>
                         </ActionDropdown>
@@ -502,7 +503,7 @@ const MusammiPage: React.FC = () => {
               </div>
             </div>
             <div className="wadah-tabel">
-                <div className="min-h-[400px] hide-scrollbar overflow-x-auto">
+                <div className="overflow-x-auto">
                     <table className="tabel tabel-kartu">
                         <thead>
                             <tr>
@@ -517,81 +518,64 @@ const MusammiPage: React.FC = () => {
                                 <th className="w-[60px] text-center">
                                     No
                                 </th>
-                                <th className="min-w-[200px]">Nama Musammi</th>
-                                <th>Marhalah & Kelas</th>
-                                <th>No HP</th>
-                                <th>Status akun</th>
-                                <th className="text-right">Aksi</th>
+                                <th className="min-w-[220px]">Musammi'</th>
+                                <th className="min-w-[140px]">Kelas</th>
+                                <th className="min-w-[130px]">No HP</th>
+                                <th className="min-w-[220px]">Akun</th>
+                                <th className="w-24 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             {paginatedData.map((m, index) => {
                                 const linkedProfile = authProfiles.find((p) => p.id === m.user_id);
+                                const noHp = (m as typeof m & { no_hp?: string | null }).no_hp;
                                 return (
-                                <tr key={m.id} className={`hover:bg-blue-50/30 transition-colors group ${selectedIds.includes(m.id) ? 'bg-blue-50/50' : ''}`}>
+                                <tr key={m.id} className={selectedIds.includes(m.id) ? 'bg-blue-50/50' : ''}>
                                     <td>
-                                        <input 
-                                            type="checkbox" 
-                                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        <input
+                                            type="checkbox"
+                                            className="cursor-pointer"
                                             checked={selectedIds.includes(m.id)}
                                             onChange={() => toggleSelection(m.id)}
+                                            aria-label={`Pilih ${m.nama}`}
                                         />
                                     </td>
-                                    <td data-label="No" className="text-center text-sm font-medium text-slate-500">
+                                    <td data-label="No" className="text-center text-slate-400 tabular-nums">
                                         {(currentPage - 1) * itemsPerPage + index + 1}
                                     </td>
-                                    <td>
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex-shrink-0 h-9 w-9 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200/60 shadow-sm relative overflow-hidden group-hover:border-blue-200 group-hover:bg-blue-50 transition-colors">
-                                                <span className="text-xs font-bold text-slate-600 group-hover:text-blue-600 transition-colors">
-                                                    {m.nama.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <p className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{m.nama}</p>
-                                                {m.santri_id && (
-                                                    <span className="text-2xs font-semibold text-blue-600">Santri Senior (#{m.santri_id})</span>
-                                                )}
-                                            </div>
+                                    <td data-label="Musammi'">
+                                        <div>
+                                            <div className="font-medium text-slate-900">{namaRapi(m.nama)}</div>
+                                            {m.santri_id && <div className="text-xs text-slate-500 tabular-nums">Santri senior · ID {m.santri_id}</div>}
                                         </div>
                                     </td>
-                                    <td data-label="Marhalah & kelas">
-                                        <div className="flex flex-col">
-                                            <span className="text-sm font-semibold text-slate-700"><MarhalahLabel text={m.marhalah} id={m.marhalah_id} /></span>
-                                            <span className="text-xs text-slate-500 font-semibold">Kelas <KelasLabel text={m.kelas} id={m.kelas_id} /></span>
-                                        </div>
+                                    <td data-label="Kelas">
+                                        <span className="text-slate-900"><KelasLabel text={m.kelas} id={m.kelas_id} /></span>
+                                        <span className="text-slate-500"> · <MarhalahLabel text={m.marhalah} id={m.marhalah_id} /></span>
                                     </td>
-                                    <td data-label="No HP" className="text-sm font-medium text-slate-600">
-                                        {(m as any).no_hp || '-'}
+                                    <td data-label="No HP" className="tabular-nums">
+                                        {noHp || <span className="text-slate-400">—</span>}
                                     </td>
-                                    <td data-label="Status akun">
+                                    <td data-label="Akun">
                                         {m.user_id ? (
-                                            <div className="flex flex-col gap-0.5">
-                                                <StatusBadge label="TERTAUT AKUN" tone="success" />
-                                                {linkedProfile?.email && (
-                                                    <span className="text-2xs text-slate-500">{linkedProfile.email}</span>
-                                                )}
-                                            </div>
+                                            <span className="inline-flex items-center gap-2">
+                                                <StatusBadge label="Tertaut" tone="success" />
+                                                {linkedProfile?.email && <span className="truncate text-xs text-slate-500">{linkedProfile.email}</span>}
+                                            </span>
                                         ) : (
-                                            <div className="flex items-center gap-2">
-                                                <StatusBadge label="BELUM ADA AKUN" tone="neutral" />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openAccountModal(m)}
-                                                    className="text-2xs font-semibold text-blue-600 hover:underline"
-                                                >
-                                                    + Buat Akun
-                                                </button>
-                                            </div>
+                                            <span className="inline-flex items-center gap-2">
+                                                <StatusBadge label="Belum ada akun" tone="neutral" />
+                                                <button type="button" onClick={() => openAccountModal(m)} className="text-xs font-medium text-blue-700 hover:underline">Buat akun</button>
+                                            </span>
                                         )}
                                     </td>
                                     <td data-label="Aksi" className="text-right">
-                                        <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex justify-end gap-2">
-                                            <button onClick={() => openModal(m)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-500 hover:text-white transition-all shadow-sm">
-                                                <Edit size={14} strokeWidth={2.5}/>
+                                        <div className="inline-flex items-center justify-end gap-1">
+                                            <button type="button" onClick={() => openModal(m)} className="btn-icon" aria-label="Ubah musammi'" title="Ubah">
+                                                <Edit size={16} />
                                             </button>
-                                            <button onClick={() => handleDelete(m.id)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
-                                                <Trash size={14} strokeWidth={2.5}/>
+                                            <button type="button" onClick={() => handleDelete(m.id)} className="btn-icon btn-icon-bahaya" aria-label="Hapus musammi'" title="Hapus">
+                                                <Trash size={16} />
                                             </button>
                                         </div>
                                     </td>
@@ -600,8 +584,8 @@ const MusammiPage: React.FC = () => {
                             })}
                             {paginatedData.length === 0 && (
                                 <tr>
-                                    <td colSpan={7} className="text-center py-16 text-sm text-slate-500 font-medium">
-                                        Tidak ada data yang ditemukan.
+                                    <td colSpan={7} className="py-16 text-center text-sm text-slate-500">
+                                        Tidak ada musammi' yang cocok dengan filter ini.
                                     </td>
                                 </tr>
                             )}
@@ -611,10 +595,10 @@ const MusammiPage: React.FC = () => {
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
-                    <div className="flex justify-between items-center bg-slate-50 border-t border-slate-100 p-4">
-                        <p className="text-xs font-medium text-slate-500">
-                            Menampilkan <span className="font-bold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-bold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-bold text-slate-700">{filteredData.length}</span> data
-                        </p>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
+                        <span className="tabular-nums">
+                            Menampilkan {((currentPage - 1) * itemsPerPage) + 1}–{Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length}
+                        </span>
                         <div className="flex gap-2">
                             <button 
                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
@@ -623,9 +607,7 @@ const MusammiPage: React.FC = () => {
                             >
                                 Sebelumnya
                             </button>
-                            <span className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-200/80 rounded-md">
-                                {currentPage} / {totalPages}
-                            </span>
+                            <span className="tabular-nums">{currentPage} / {totalPages}</span>
                             <button 
                                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                 disabled={currentPage === totalPages}
@@ -641,14 +623,14 @@ const MusammiPage: React.FC = () => {
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-1.5">Marhalah</label>
+                            <label className="field-label">Marhalah</label>
                             <select className="kontrol" value={modalMarhalah} onChange={e => setModalMarhalah(e.target.value as any)}>
                                 <option value="all">Semua</option>
                                 {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map(m => <option key={m} value={m}>{m}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-1.5">Kelas</label>
+                            <label className="field-label">Kelas</label>
                             <select className="kontrol" value={modalKelas} onChange={e => setModalKelas(e.target.value)}>
                                 <option value="all">Semua</option>
                                 {modalMarhalah !== 'all' && availableModalFilterKelasList.map(k => <option key={k} value={k}>{k}</option>)}
@@ -656,25 +638,25 @@ const MusammiPage: React.FC = () => {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-1.5">Pilih Santri (Tautkan Data)</label>
-                        <select className="w-full border-slate-300 rounded-md text-sm" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
-                            <option value="null" className="font-bold text-blue-600">Bukan Santri (Input Manual / Independen)</option>
+                        <label className="field-label">Pilih Santri (Tautkan Data)</label>
+                        <select className="w-full border-slate-300 rounded-lg text-sm" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
+                            <option value="null" className="font-semibold text-blue-600">Bukan Santri (Input Manual / Independen)</option>
                             <option value="" disabled>-- Pilih Santri --</option>
                             {filteredSantri.map(s => <option key={s.id} value={s.id}>{s.nama} ({s.kelas})</option>)}
                         </select>
-                        {editingPerson && <p className="text-2xs text-amber-600 mt-1">Jika Musammi ini adalah Santri, pastikan data Santrinya dipilih di atas agar rekap absen terintegrasi.</p>}
+                        {editingPerson && <p className="text-xs text-amber-600 mt-1">Jika Musammi ini adalah Santri, pastikan data Santrinya dipilih di atas agar rekap absen terintegrasi.</p>}
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-1.5">Nama Lengkap</label>
-                        <input type="text" placeholder="Nama Lengkap" className="w-full border-slate-300 rounded-md text-sm" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null'} />
+                        <label className="field-label">Nama Lengkap</label>
+                        <input type="text" placeholder="Nama Lengkap" className="w-full border-slate-300 rounded-lg text-sm" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null'} />
                     </div>
                     
                     {(formData.santriId === 'null' || editingPerson) && (
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 mb-1.5">Marhalah</label>
+                                <label className="field-label">Marhalah</label>
                                 <select 
-                                    className="w-full border-slate-300 rounded-md text-sm" 
+                                    className="w-full border-slate-300 rounded-lg text-sm" 
                                     value={formData.marhalah || ''} 
                                     onChange={e => {
                                         setFormData({...formData, marhalah: e.target.value, kelas: ''});
@@ -687,18 +669,18 @@ const MusammiPage: React.FC = () => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 mb-1.5">Kelas</label>
+                                <label className="field-label">Kelas</label>
                                 {isCustomKelas ? (
                                     <input 
                                         type="text" 
                                         placeholder="Ketik Kelas..." 
-                                        className="w-full border-slate-300 rounded-md text-sm" 
+                                        className="w-full border-slate-300 rounded-lg text-sm" 
                                         value={customKelas} 
                                         onChange={e => setCustomKelas(e.target.value)} 
                                     />
                                 ) : (
                                     <select 
-                                        className="w-full border-slate-300 rounded-md text-sm" 
+                                        className="w-full border-slate-300 rounded-lg text-sm" 
                                         value={formData.kelas || ''} 
                                         onChange={e => {
                                             if (e.target.value === 'custom') {
@@ -719,19 +701,19 @@ const MusammiPage: React.FC = () => {
                     )}
                     
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-1.5">No HP</label>
-                        <input type="text" placeholder="08..." className="w-full border-slate-300 rounded-md text-sm" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null' && formData.no_hp !== ''} />
+                        <label className="field-label">No HP</label>
+                        <input type="text" placeholder="08..." className="w-full border-slate-300 rounded-lg text-sm" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null' && formData.no_hp !== ''} />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-1.5">Akun Login Terkait (Opsional)</label>
-                        <select className="w-full border-slate-300 rounded-md text-sm" value={formData.user_id || ''} onChange={e => setFormData({...formData, user_id: e.target.value || null})}>
+                        <label className="field-label">Akun Login Terkait (Opsional)</label>
+                        <select className="w-full border-slate-300 rounded-lg text-sm" value={formData.user_id || ''} onChange={e => setFormData({...formData, user_id: e.target.value || null})}>
                             <option value="">-- Tidak dikaitkan --</option>
                             {authProfiles.map(p => <option key={p.id} value={p.id}>{p.full_name} ({p.email})</option>)}
                         </select>
-                        <p className="text-2xs text-slate-400 mt-1">Mengaitkan profil musammi dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
+                        <p className="text-xs text-slate-400 mt-1">Mengaitkan profil musammi dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
                     </div>
                     <div className="flex justify-end pt-5 gap-3 border-t">
-                        <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
+                        <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">{isSubmitting ? 'Menyimpan...' : 'Simpan'}</button>
                     </div>
                 </div>
@@ -743,38 +725,38 @@ const MusammiPage: React.FC = () => {
                         Akun ini digunakan oleh musammi untuk masuk ke aplikasi, melihat daftar halaqah mereka, dan memberikan evaluasi hafalan ke santri.
                     </p>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Email <span className="text-red-500">*</span></label>
+                        <label className="field-label">Email <span className="text-red-500">*</span></label>
                         <input
                             type="email"
-                            className="w-full border-slate-300 rounded-md shadow-sm"
+                            className="w-full border-slate-300 rounded-lg"
                             value={accountData.email}
                             onChange={(e) => setAccountData({ ...accountData, email: e.target.value })}
                             placeholder="nama@email.com"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Kode Verifikasi Awal (Opsional)</label>
+                        <label className="field-label">Kode Verifikasi Awal (Opsional)</label>
                         <input
                             type="password"
-                            className="w-full border-slate-300 rounded-md shadow-sm"
+                            className="w-full border-slate-300 rounded-lg"
                             value={accountData.password}
                             onChange={(e) => setAccountData({ ...accountData, password: e.target.value })}
                             placeholder="Kosongkan untuk kode kriptografis otomatis (min. 8 karakter)"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap <span className="text-red-500">*</span></label>
+                        <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>
                         <input
                             type="text"
-                            className="w-full border-slate-300 rounded-md shadow-sm"
+                            className="w-full border-slate-300 rounded-lg"
                             value={accountData.full_name}
                             onChange={(e) => setAccountData({ ...accountData, full_name: e.target.value })}
                         />
                     </div>
                     <div className="pt-2">
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Kaitkan dengan Profil Musammi</label>
+                        <label className="field-label">Kaitkan dengan Profil Musammi</label>
                         <select
-                            className="w-full border-slate-300 rounded-md shadow-sm"
+                            className="w-full border-slate-300 rounded-lg"
                             value={accountData.musammi_id}
                             onChange={(e) => setAccountData({ ...accountData, musammi_id: e.target.value })}
                         >
@@ -793,7 +775,7 @@ const MusammiPage: React.FC = () => {
                     </div>
 
                     <div className="flex justify-end pt-5 gap-3 border-t">
-                        <button onClick={() => setIsAccountModalOpen(false)} className="px-5 py-2.5 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
+                        <button onClick={() => setIsAccountModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleCreateAccount} disabled={isCreatingAccount} className="btn btn-primary">{isCreatingAccount ? 'Membuat Akun...' : 'Buat Akun'}</button>
                     </div>
                 </div>

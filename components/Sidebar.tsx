@@ -237,7 +237,7 @@ const Sidebar: React.FC<SidebarProps> = ({
       isCollapsed ? 'justify-center px-2' : 'px-3.5'
     } py-2.5 mb-1.5 rounded-lg transition-all duration-150 group relative`;
     const activeClasses = isPlatformSuperadmin
-      ? 'bg-blue-50 text-blue-600 font-semibold shadow-2xs'
+      ? 'bg-blue-50 text-blue-600 font-semibold '
       : 'bg-blue-50/90 text-blue-700 font-semibold';
     const inactiveClasses = isPlatformSuperadmin
       ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 font-medium'
@@ -330,7 +330,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               </span>
             )}
             {!isCollapsed && item.badge && (
-              <span className="ml-2 px-1.5 py-0.5 text-2xs font-bold rounded bg-amber-100 text-amber-800 border border-amber-300">
+              <span className="ml-2 px-1.5 py-0.5 text-xs font-semibold rounded bg-amber-100 text-amber-800 border border-amber-300">
                 {item.badge}
               </span>
             )}
@@ -371,7 +371,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         className={`print:hidden flex flex-col h-full bg-white z-40 border-r border-slate-200
           fixed md:relative inset-y-0 left-0
           transform transition-all duration-300 ease-in-out
-          overflow-hidden shadow-xs
+          overflow-hidden 
           w-[288px]
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           md:transform-none
@@ -386,7 +386,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <div className="flex items-center min-w-0">
-              <div className="w-10 h-10 flex-shrink-0 relative flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 bg-blue-50 shadow-2xs">
+              <div className="w-10 h-10 flex-shrink-0 relative flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 bg-blue-50">
                 <img
                   src={
                     isPlatformSuperadmin
@@ -401,11 +401,11 @@ const Sidebar: React.FC<SidebarProps> = ({
               {!isCollapsed && (
                 <div className="ml-3 truncate">
                   <div className="flex items-center gap-1.5">
-                    <h1 className="text-base font-bold text-slate-900 tracking-tight leading-tight truncate">
+                    <h1 className="text-base font-semibold text-slate-900 leading-tight truncate">
                       {isPlatformSuperadmin ? 'Lajnah Quran' : orgName || 'Lajnah Quran'}
                     </h1>
                   </div>
-                  <p className="text-2xs text-slate-500 mt-0.5 font-medium truncate">
+                  <p className="text-xs text-slate-500 mt-0.5 font-medium truncate">
                     {isPlatformSuperadmin
                       ? 'Platform Control Plane'
                       : 'Sistem Manajemen Tahfidz'}
@@ -416,7 +416,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
             <button
               type="button"
-              className="md:hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+              className="btn-icon md:hidden"
               onClick={() => setOpen(false)}
               aria-label="Tutup menu navigasi"
             >
@@ -426,7 +426,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setCollapsed(!isCollapsed)}
-              className="hidden md:inline-flex p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              className="btn-icon hidden md:inline-flex"
               aria-label={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
               title={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
             >
@@ -449,12 +449,12 @@ const Sidebar: React.FC<SidebarProps> = ({
               className={`p-2 flex items-center ${
                 isCollapsed ? 'justify-center' : 'justify-between'
               } rounded-xl hover:bg-white border border-transparent hover:border-slate-200 transition-all w-full focus:outline-none cursor-pointer ${
-                isProfileMenuOpen ? 'bg-white border-slate-200 shadow-2xs' : ''
+                isProfileMenuOpen ? 'bg-white border-slate-200 ' : ''
               }`}
             >
               <div className="flex items-center space-x-2.5 overflow-hidden">
                 {isPlatformSuperadmin && !orgLogo ? (
-                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex-shrink-0 flex items-center justify-center text-xs font-bold shadow-2xs">
+                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex-shrink-0 flex items-center justify-center text-xs font-semibold">
                     {userInitials || 'SA'}
                   </div>
                 ) : (
@@ -471,10 +471,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                 )}
                 {!isCollapsed && (
                   <div className="flex flex-col truncate text-left">
-                    <span className="text-sm font-bold text-slate-900 truncate leading-tight">
+                    <span className="text-sm font-semibold text-slate-900 truncate leading-tight">
                       {userName || (isPlatformSuperadmin ? 'Superadmin Platform' : 'Administrator')}
                     </span>
-                    <span className="text-2xs text-slate-500 truncate mt-0.5 font-medium">
+                    <span className="text-xs text-slate-500 truncate mt-0.5 font-medium">
                       {formatCanonicalRoleLabel(canonicalRole)}
                     </span>
                   </div>
@@ -488,14 +488,14 @@ const Sidebar: React.FC<SidebarProps> = ({
             </button>
 
             {isProfileMenuOpen && (
-              <div className="absolute bottom-full left-3 right-3 mb-2 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+              <div className="absolute bottom-full left-3 right-3 mb-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
                 <div className="p-4 border-b border-slate-200 bg-blue-50/60">
-                  <h3 className="text-sm font-bold text-slate-900 truncate">
+                  <h3 className="text-sm font-semibold text-slate-900 truncate">
                     {isPlatformSuperadmin && !supportSession
                       ? 'Konsol Platform Global'
                       : orgName || 'Lajnah Quran'}
                   </h3>
-                  <p className="text-2xs text-slate-500 font-medium mt-0.5 truncate">
+                  <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
                     {userName || 'Administrator'} · {formatCanonicalRoleLabel(canonicalRole)}
                   </p>
                 </div>
@@ -515,7 +515,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                             type="button"
                             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between group ${
                               selectedAcademicYear?.id === ay.id
-                                ? 'bg-blue-50 text-blue-600 font-bold'
+                                ? 'bg-blue-50 text-blue-600 font-semibold'
                                 : 'text-slate-600 hover:bg-slate-100 font-medium'
                             }`}
                             onClick={() => {
@@ -554,7 +554,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         setPage('PlatformSupport');
                         setProfileMenuOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50/70 flex items-center gap-2 transition-colors"
+                      className="menu-item text-blue-600"
                     >
                       <KeyRound size={14} />
                       Buka sesi bantuan lembaga
@@ -565,7 +565,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         setPage('PlatformSettings');
                         setProfileMenuOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition-colors"
+                      className="menu-item"
                     >
                       <Settings size={14} />
                       Kebijakan Global Platform
@@ -581,7 +581,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         onLogout();
                         setProfileMenuOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center text-red-600 hover:bg-red-50 font-semibold transition-colors"
+                      className="menu-item text-red-600 hover:bg-red-50"
                     >
                       <LogOut size={16} className="mr-2" />
                       Keluar (Logout)

@@ -6,7 +6,7 @@
  * Tidak ada lagi alur validasi (accepted/returned).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Download } from 'lucide-react';
+import { Plus, Download, BookOpen } from 'lucide-react';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { normalizeRole } from '../lib/permissions';
 import { PageHeader, LoadingState } from '../components/ui/SaaSPrimitives';
@@ -85,40 +85,60 @@ export default function SetoranHarianPage() {
         ))}
       </div>
 
+      {/* UI v2 · 2 baris × 4 kontrol, tanpa celah */}
       <div className="panel-filter">
         <div className="grid-filter">
-          {fa.kontrol}
-          <label className="kontrol-label"><span>Dari</span><input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="kontrol-dalam" /></label>
-          <label className="kontrol-label"><span>Sampai</span><input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="kontrol-dalam" /></label>
-          <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} className="kontrol">
-            <option value="all">Semua Halaqah</option>
-            {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
-          </select>
+          <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari" />
+          <label className="kontrol-label"><span>Periode</span>
+            <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="kontrol-dalam pr-1" aria-label="Dari tanggal" />
+            <span className="text-slate-400">–</span>
+            <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="kontrol-dalam" aria-label="Sampai tanggal" />
+          </label>
           <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol">
-            <option value="all">Semua Jenis</option>
+            <option value="all">Semua jenis setoran</option>
             {recitationKinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
           </select>
-          <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari sm:col-span-2 lg:col-span-2" />
-          {tab === 'daftar' && (
-            <label className="flex h-11 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-xs cursor-pointer hover:border-slate-300 hover:bg-slate-50 transition-colors sm:col-span-2 lg:col-span-2">
-              <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
-              <span>Hanya yang diulang (Rasib)</span>
+          {tab === 'daftar' ? (
+            <label className="kontrol-label cursor-pointer gap-2.5">
+              <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4" />
+              <span className="text-sm text-slate-900">Hanya yang diulang (Rasib)</span>
             </label>
-          )}
-          {tab === 'rekap' && (
-            <button type="button" onClick={() => rekapRef.current?.exportData()} className="btn btn-secondary h-11 w-full sm:col-span-2 lg:col-span-2">
-              <Download size={14} /> Ekspor Excel
+          ) : (
+            <button type="button" onClick={() => rekapRef.current?.exportData()} className="btn btn-secondary w-full">
+              <Download size={16} /> Ekspor Excel
             </button>
           )}
+          {fa.kontrol}
+          <label className="kontrol-label"><span>Halaqah</span>
+            <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} className="kontrol-dalam">
+              <option value="all">Semua</option>
+              {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
+            </select>
+          </label>
         </div>
       </div>
 
       {tab === 'daftar' ? (
-        <>
-          <p className="text-sm sm:text-xs text-slate-600">{rows.length} setoran · {totalHal} halaman (ziyadah yang menambah hafalan: {totalZiyadah} hal)</p>
-          <DaftarSetoran rows={rows.slice(0, 500)} isAdmin={isAdmin} halaqahOptions={halaqah} santriList={allSantri} showDate emptyText="Tidak ada setoran pada filter ini." />
-          {rows.length > 500 && <p className="text-sm sm:text-xs text-slate-500">Menampilkan 500 terbaru. Persempit rentang tanggal untuk melihat lainnya.</p>}
-        </>
+        <div className="wadah-tabel">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <span className="text-sm text-slate-600">
+              <span className="font-medium text-slate-900 tabular-nums">{rows.length}</span> setoran · {totalHal} halaman · ziyadah yang menambah hafalan: {totalZiyadah} halaman
+            </span>
+            {rows.length > 500 && <span className="text-xs text-slate-500">Menampilkan 500 terbaru. Persempit periode untuk melihat lainnya.</span>}
+          </div>
+          {rows.length === 0 ? (
+            <div className="px-6 py-14 text-center">
+              <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-500"><BookOpen size={20} /></div>
+              <h3 className="judul-bagian">Belum ada setoran</h3>
+              <p className="mt-1 text-sm text-slate-500">Tidak ada setoran pada periode dan filter ini. Ubah filter{mine.length > 0 ? ' atau catat setoran baru' : ''}.</p>
+              {mine.length > 0 && (
+                <button type="button" onClick={() => setCatat(true)} className="btn btn-primary mt-4"><Plus size={16} /> Catat setoran</button>
+              )}
+            </div>
+          ) : (
+            <DaftarSetoran rows={rows.slice(0, 500)} isAdmin={isAdmin} halaqahOptions={halaqah} santriList={allSantri} showDate tanpaBingkai emptyText="Tidak ada setoran pada filter ini." />
+          )}
+        </div>
       ) : (
         <SetoranHarianRekap
           ref={rekapRef}

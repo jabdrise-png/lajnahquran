@@ -138,13 +138,13 @@ const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={handleMenuClick}
-            className="text-slate-500 mr-2.5 p-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 focus:outline-none transition-colors md:hidden flex-shrink-0"
+            className="btn-icon mr-2.5 md:hidden"
             aria-label="Toggle sidebar"
           >
             <Menu size={20} />
           </button>
 
-          <div className="flex items-center text-sm sm:text-sm min-w-0">
+          <div className="flex items-center text-sm min-w-0">
             {breadcrumbs[0] && (
               <>
                 <span className="text-blue-600 font-semibold hidden md:inline truncate max-w-[160px] lg:max-w-none">
@@ -153,7 +153,7 @@ const Header: React.FC<HeaderProps> = ({
                 <span className="mx-2 text-slate-300 hidden md:inline">/</span>
               </>
             )}
-            <span className="text-slate-900 font-bold truncate max-w-[180px] sm:max-w-[260px] md:max-w-none">
+            <span className="text-slate-900 font-semibold truncate max-w-[180px] sm:max-w-[260px] md:max-w-none">
               {breadcrumbs[1] || currentPage}
             </span>
           </div>
@@ -167,7 +167,7 @@ const Header: React.FC<HeaderProps> = ({
               <span className="hidden md:inline">Masuk sebagai</span>
               <select
                 aria-label="Ganti peran"
-                className="border border-slate-200 rounded-lg px-2 py-1 text-xs font-semibold bg-white"
+                className="field w-auto"
                 value={normalizeRole(userRole)}
                 onChange={(e) => onSwitchRole(e.target.value)}
               >
@@ -190,10 +190,10 @@ const Header: React.FC<HeaderProps> = ({
               onChange={handleSearch}
               onFocus={() => setIsSearchOpen(true)}
               placeholder={isPlatformSuperadmin ? 'Cari modul platform (⌘K)...' : 'Cari fitur atau rute...'}
-              className="w-full bg-slate-50 focus:bg-white border border-slate-200 text-slate-900 placeholder:text-slate-500 text-xs sm:text-sm rounded-lg pl-9 pr-4 md:pr-14 py-2 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 transition-all font-medium"
+              className="field w-full pl-9"
             />
             <div className="absolute right-2.5 top-1/2 transform -translate-y-1/2 hidden md:flex items-center gap-1 opacity-75 pointer-events-none">
-              <kbd className="border border-slate-200 bg-white rounded px-1.5 py-0.5 text-2xs font-mono text-slate-500 shadow-2xs leading-none">
+              <kbd className="border border-slate-200 bg-white rounded px-1.5 py-0.5 text-xs font-mono text-slate-500 leading-none">
                 ⌘K
               </kbd>
             </div>
@@ -204,7 +204,7 @@ const Header: React.FC<HeaderProps> = ({
                   <span className="text-xs font-semibold text-slate-500">
                     Navigasi Cepat
                   </span>
-                  <span className="text-2xs text-slate-500">ESC untuk tutup</span>
+                  <span className="text-xs text-slate-500">ESC untuk tutup</span>
                 </div>
                 {searchResults.length > 0 ? (
                   <ul className="py-1 divide-y divide-slate-100">
@@ -213,13 +213,13 @@ const Header: React.FC<HeaderProps> = ({
                         <button
                           type="button"
                           onClick={() => executeSearchNav(result.page)}
-                          className="w-full text-left px-4 py-2.5 hover:bg-blue-50/60 transition-colors flex items-center justify-between gap-2"
+                          className="menu-item justify-between"
                         >
                           <div>
                             <div className="text-slate-900 text-sm font-semibold">{result.title}</div>
-                            <div className="text-2xs text-slate-500">{result.group}</div>
+                            <div className="text-xs text-slate-500">{result.group}</div>
                           </div>
-                          <span className="text-2xs font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
+                          <span className="text-xs font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200/60">
                             {result.path}
                           </span>
                         </button>
@@ -238,7 +238,7 @@ const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={handleNotifClick}
-              className="relative p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center border border-slate-200 bg-white"
+              className="btn-icon relative"
               aria-label="Notifikasi"
             >
               <Bell size={18} />
@@ -248,9 +248,9 @@ const Header: React.FC<HeaderProps> = ({
             </button>
 
             {isNotifOpen && (
-              <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+              <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
                 <div className="p-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-                  <h3 className="font-bold text-slate-900 text-xs sm:text-sm">Notifikasi Sistem</h3>
+                  <h3 className="font-semibold text-slate-900 text-xs sm:text-sm">Notifikasi Sistem</h3>
                   <button
                     type="button"
                     onClick={() => NotificationStore.clearAll()}
@@ -277,7 +277,7 @@ const Header: React.FC<HeaderProps> = ({
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm text-slate-900 leading-snug">{n.message}</p>
-                            <p className="text-2xs text-slate-500 mt-1">
+                            <p className="text-xs text-slate-500 mt-1">
                               {formatDistanceToNow(n.timestamp, { addSuffix: true, locale: id })}
                             </p>
                           </div>

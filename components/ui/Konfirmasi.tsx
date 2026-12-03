@@ -10,6 +10,7 @@ export interface OpsiKonfirmasi {
   title: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   tone?: 'primary' | 'danger';
 }
 type Permintaan = OpsiKonfirmasi & { selesai: (ya: boolean) => void };
@@ -36,7 +37,7 @@ export const KonfirmasiGlobal: React.FC = () => {
   const tutup = (ya: boolean) => { p?.selesai(ya); setP(null); };
   return (
     <ConfirmDialog isOpen={!!p} title={p?.title || ''} description={p?.description || ''}
-      confirmLabel={p?.confirmLabel || 'Ya, lanjutkan'} tone={p?.tone || 'danger'}
+      confirmLabel={p?.confirmLabel || 'Ya, lanjutkan'} cancelLabel={p?.cancelLabel || 'Batal'} tone={p?.tone || 'danger'}
       onCancel={() => tutup(false)} onConfirm={() => tutup(true)} />
   );
 };

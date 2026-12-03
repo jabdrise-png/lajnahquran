@@ -67,7 +67,7 @@ const EditorTemplate: React.FC<{
   return (
     <section className="card">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-slate-100">
-        <div><h3 className="text-sm font-bold text-slate-900">{judul}</h3><p className="text-xs text-slate-500 mt-0.5">{ket}</p></div>
+        <div><h3 className="judul-bagian">{judul}</h3><p className="text-xs text-slate-500 mt-0.5">{ket}</p></div>
         <label className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
           <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" checked={aktif} onChange={(e) => onAktif(e.target.checked)} /> Aktif
         </label>
@@ -75,14 +75,14 @@ const EditorTemplate: React.FC<{
       <div className="p-5 grid gap-4 lg:grid-cols-2">
         <div className="space-y-2">
           {children}
-          <label className="block text-xs font-semibold text-slate-600">Template pesan
+          <label className="field-label">Template pesan
             <textarea ref={ref} rows={9} className="field !h-auto py-2 mt-1 font-mono text-xs" value={template} maxLength={2000}
               onChange={(e) => onTemplate(e.target.value)} />
           </label>
           <div className="flex flex-wrap gap-1">
             {VARIABEL[jenis].map((v) => (
               <button key={v.nama} type="button" title={v.ket} onClick={() => sisipkan(v.nama)}
-                className="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-2xs font-mono text-slate-600 hover:bg-blue-50 hover:border-blue-200">{`{${v.nama}}`}</button>
+                className="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-xs font-mono text-slate-600 hover:bg-blue-50 hover:border-blue-200">{`{${v.nama}}`}</button>
             ))}
           </div>
           {asing.length > 0 && <p className="text-xs text-amber-700">Variabel tidak dikenal (akan tampil apa adanya): {asing.map((a) => `{${a}}`).join(', ')}</p>}
@@ -93,7 +93,7 @@ const EditorTemplate: React.FC<{
         <div>
           <div className="text-xs font-semibold text-slate-600 mb-1">Pratinjau (contoh data)</div>
           <div className="rounded-xl bg-slate-200 p-3 min-h-[10rem]">
-            <div className="max-w-sm rounded-lg bg-white px-3 py-2 text-sm text-slate-800 whitespace-pre-wrap shadow-sm">
+            <div className="max-w-sm rounded-lg bg-white px-3 py-2 text-sm text-slate-800 whitespace-pre-wrap">
               {renderTemplate(template, contohVariabel(jenis))}
             </div>
           </div>
@@ -272,7 +272,7 @@ const NotifikasiTelegramPage: React.FC = () => {
   };
   const kirimProgres = async () => {
     if (!periodeKirim) { NotificationStore.addNotification('Pilih periode dulu.', 'error'); return; }
-    const ulang = window.confirm('Kirim ULANG ke wali yang sudah menerima pesan periode ini?\n\nOK = kirim ulang ke semua · Batal = hanya yang belum menerima');
+    const ulang = await konfirmasi({ title: 'Kirim ulang ke wali yang sudah menerima?', description: 'Pilih "Kirim ke semua" untuk mengirim ulang ke seluruh wali periode ini, atau "Hanya yang belum" untuk wali yang belum menerima pesan.', confirmLabel: 'Kirim ke semua', cancelLabel: 'Hanya yang belum', tone: 'primary' });
     await rpcAntrian('rpc_kirim_progres_periode', { p_period: periodeKirim, p_halaqah: null, p_ulang: ulang }, '{n} pesan progres periode diantrikan.');
   };
   const batalPesan = async (q: any) => {
@@ -295,9 +295,9 @@ const NotifikasiTelegramPage: React.FC = () => {
 
       {/* Status */}
       <div className="grid gap-4 md:grid-cols-3">
-        <div className={`rounded-2xl border p-4 h-full flex flex-col justify-between ${siap ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
+        <div className={`rounded-xl border p-4 h-full flex flex-col justify-between ${siap ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
           <div>
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-800"><Bot size={16} /> Bot Telegram</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Bot size={16} /> Bot Telegram</div>
             <p className="text-xs text-slate-600 mt-1">{siap ? `Token aktif${username ? ` · @${username.replace(/^@/, '')}` : ''}.` : 'Token bot belum diatur atau dinonaktifkan.'}</p>
           </div>
           <div>
@@ -307,16 +307,16 @@ const NotifikasiTelegramPage: React.FC = () => {
         </div>
         <div className="card p-4 h-full flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-800"><Link2 size={16} /> Penautan otomatis</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Link2 size={16} /> Penautan otomatis</div>
             <p className="text-xs text-slate-600 mt-1">Sambungkan sekali setelah token disimpan atau diganti. Wali lalu bisa mengirim kode ke bot.</p>
           </div>
           <div className="mt-3">
             <button type="button" className="btn btn-secondary btn-sm" disabled={!siap || menyambung} onClick={sambungkan}><Link2 size={14} /> {menyambung ? 'Menyambungkan…' : 'Sambungkan bot'}</button>
           </div>
         </div>
-        <div className={`rounded-2xl border p-4 h-full flex flex-col justify-between ${otomatis === 'siap' ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
+        <div className={`rounded-xl border p-4 h-full flex flex-col justify-between ${otomatis === 'siap' ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/70'}`}>
           <div>
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-800"><Send size={16} /> Pengiriman server</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><Send size={16} /> Pengiriman server</div>
             <p className="text-xs text-slate-600 mt-1">
               {otomatis === 'siap' ? 'Siap: pesan dikirim otomatis tiap menit.' : otomatis === 'belum_diatur'
                 ? 'Belum aktif: SUPABASE_SERVICE_ROLE_KEY belum diatur di Environment Variables Vercel (lihat panduan Fase 6).'
@@ -339,12 +339,12 @@ const NotifikasiTelegramPage: React.FC = () => {
           <EditorTemplate jenis="mingguan" judul="Rekap kehadiran mingguan" ket="Rekap 7 hari terakhir dari absensi, otomatis pada hari & jam di bawah (waktu lembaga)."
             aktif={set.mingguan_aktif} template={set.mingguan_template} onAktif={(v) => ubahSet({ mingguan_aktif: v })} onTemplate={(v) => ubahSet({ mingguan_template: v })}>
             <div className="flex flex-wrap gap-2 items-end">
-              <label className="text-xs font-semibold text-slate-600">Hari<br />
+              <label className="field-label">Hari<br />
                 <select className={inputCls} value={set.mingguan_hari} onChange={(e) => ubahSet({ mingguan_hari: Number(e.target.value) })}>
                   {HARI.map((h, i) => <option key={h} value={i}>{h}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-semibold text-slate-600">Jam<br />
+              <label className="field-label">Jam<br />
                 <select className={inputCls} value={set.mingguan_jam} onChange={(e) => ubahSet({ mingguan_jam: Number(e.target.value) })}>
                   {Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}.00</option>)}
                 </select>
@@ -363,7 +363,7 @@ const NotifikasiTelegramPage: React.FC = () => {
 
       {tab === 'kode' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-slate-700">
+          <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm text-slate-700">
             Bagikan <b>pesan undangan</b> ke wali (WhatsApp/kertas). Wali membuka bot lalu mengirim kode; balasan bot memuat nama ananda.
             Satu Telegram wali boleh untuk beberapa anak (kirim semua kodenya). Wali bisa berhenti dengan /berhenti.
           </div>
@@ -389,8 +389,8 @@ const NotifikasiTelegramPage: React.FC = () => {
                 <tbody>
                   {baris.slice(0, 400).map((s) => (
                     <tr key={s.id}>
-                      <td data-label="Santri"><div className="font-semibold text-slate-800">{s.nama}</div><div className="text-2xs text-slate-400">{s.kode || '-'} · {halaqahSantri.get(Number(s.id)) || s.kelas || '-'}</div></td>
-                      <td data-label="Kode" className="font-mono tracking-wider text-slate-700">{tampilKode(s.kode_telegram)}</td>
+                      <td data-label="Santri"><div className="font-semibold text-slate-800">{s.nama}</div><div className="text-xs text-slate-400">{s.kode || '-'} · {halaqahSantri.get(Number(s.id)) || s.kelas || '-'}</div></td>
+                      <td data-label="Kode" className="font-mono text-slate-700">{tampilKode(s.kode_telegram)}</td>
                       <td data-label="Telegram wali">{s.telegram_chat_id
                         ? <span className="inline-flex items-center gap-1 text-emerald-700 text-xs font-semibold"><CheckCircle2 size={14} /> Tertaut{s.telegram_linked_at ? ` · ${new Date(s.telegram_linked_at).toLocaleDateString('id-ID')}` : ''}</span>
                         : <span className="text-xs text-slate-400">Belum</span>}</td>
@@ -409,8 +409,8 @@ const NotifikasiTelegramPage: React.FC = () => {
           )}
           {undangan && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={() => setUndangan(null)}>
-              <div className="w-full max-w-lg rounded-2xl bg-white p-5 space-y-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between"><h3 className="font-bold text-slate-900">Undangan wali · {undangan.nama}</h3>
+              <div className="w-full max-w-lg rounded-xl bg-white p-5 space-y-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between"><h3 className="font-semibold text-slate-900">Undangan wali · {undangan.nama}</h3>
                   <button type="button" onClick={() => setUndangan(null)} className="text-slate-400 hover:text-slate-700"><XCircle size={18} /></button></div>
                 <textarea readOnly rows={9} className="field !h-auto py-2 text-sm" value={undangan.teks} onFocus={(e) => e.target.select()} />
                 <div className="flex justify-end gap-2">

@@ -321,7 +321,7 @@ const KenaikanKelasPage: React.FC = () => {
         <div className="space-y-5 pb-12 font-sans">
             {notification && (
                 <div
-                    className={`p-4 rounded-2xl flex items-start gap-3 shadow-xs ${
+                    className={`p-4 rounded-xl flex items-start gap-3 ${
                         notification.type === 'success'
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : 'bg-red-50 text-red-800 border border-red-200'
@@ -478,11 +478,11 @@ const KenaikanKelasPage: React.FC = () => {
                                                 />
                                             </td>
                                             <td>
-                                                <div className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
+                                                <div className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">
                                                     {s.nama}
                                                 </div>
                                                 {s.nis && (
-                                                    <div className="text-2xs font-mono text-slate-400">NIS: {s.nis}</div>
+                                                    <div className="text-xs font-mono text-slate-400">NIS: {s.nis}</div>
                                                 )}
                                             </td>
                                             <td data-label="Kelas Asal">
@@ -495,7 +495,7 @@ const KenaikanKelasPage: React.FC = () => {
                                                     </span>
                                                     {renderSourceEnrollmentStatusBadge(s.source_enrollment_status)}
                                                     {s.source_left_at && (
-                                                        <span className="text-2xs font-mono text-slate-400">
+                                                        <span className="text-xs font-mono text-slate-400">
                                                             ({s.source_left_at})
                                                         </span>
                                                     )}
@@ -523,8 +523,8 @@ const KenaikanKelasPage: React.FC = () => {
                     <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row justify-between items-center gap-4">
                         <div className="flex flex-wrap items-center gap-4">
                             <span className="text-sm font-medium text-slate-600">
-                                Terpilih: <span className="text-blue-600 font-bold tabular-nums">{selectedStudentIds.length}</span> dari{' '}
-                                <span className="font-bold tabular-nums">{filteredStudents.length}</span> santri
+                                Terpilih: <span className="text-blue-600 font-semibold tabular-nums">{selectedStudentIds.length}</span> dari{' '}
+                                <span className="font-semibold tabular-nums">{filteredStudents.length}</span> santri
                             </span>
                             {filteredStudents.length > itemsPerPage && (
                                 <div className="inline-flex items-center gap-1.5 text-xs">
@@ -565,10 +565,10 @@ const KenaikanKelasPage: React.FC = () => {
             <Modal isOpen={confirmModalOpen} onClose={() => setConfirmModalOpen(false)} title="Proses Transisi Akademik Santri">
                 <div className="space-y-5">
                     <p className="text-slate-600 text-xs">
-                        Anda akan memproses <span className="font-bold text-slate-900">{selectedStudentIds.length} santri</span> dari Tahun Ajaran sumber. Riwayat kelas pada tahun ajaran lama tetap tersimpan.
+                        Anda akan memproses <span className="font-semibold text-slate-900">{selectedStudentIds.length} santri</span> dari Tahun Ajaran sumber. Riwayat kelas pada tahun ajaran lama tetap tersimpan.
                     </p>
 
-                    <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
                         <div>
                             <label className="field-label">
                                 Jenis Keputusan Akademik
@@ -606,11 +606,11 @@ const KenaikanKelasPage: React.FC = () => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-500 mb-2">
+                                    <label className="field-label">
                                         Marhalah Tujuan
                                     </label>
                                     <select
-                                        className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-white outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
+                                        className="card w-full px-4 py-2.5 outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
                                         value={targetMarhalah}
                                         onChange={(e) => {
                                             setTargetMarhalah(e.target.value as Marhalah);
@@ -626,12 +626,12 @@ const KenaikanKelasPage: React.FC = () => {
                                 </div>
 
                                 <div>
-                                    <label className="block text-xs font-semibold text-slate-500 mb-2">
+                                    <label className="field-label">
                                         Kelas Tujuan
                                     </label>
                                     <div className="flex flex-col gap-3">
                                         <select
-                                            className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-white outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
+                                            className="card w-full px-4 py-2.5 outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
                                             value={isCustomTargetKelas ? 'NEW_CLASS' : targetKelas}
                                             onChange={(e) => {
                                                 if (e.target.value === 'NEW_CLASS') {
@@ -649,7 +649,7 @@ const KenaikanKelasPage: React.FC = () => {
                                                     {k}
                                                 </option>
                                             ))}
-                                            <option value="NEW_CLASS" className="font-extrabold text-blue-600">
+                                            <option value="NEW_CLASS" className="font-semibold text-blue-600">
                                                 + Buat Kelas Baru
                                             </option>
                                         </select>
@@ -667,7 +667,7 @@ const KenaikanKelasPage: React.FC = () => {
                                 </div>
 
                                 {sourceYearId === targetYearId && sourceYearId !== '' && (
-                                    <p className="text-xs font-bold text-red-500 mt-1">
+                                    <p className="text-xs font-semibold text-red-500 mt-1">
                                         Tahun ajaran sumber dan tujuan tidak boleh sama.
                                     </p>
                                 )}
@@ -677,13 +677,13 @@ const KenaikanKelasPage: React.FC = () => {
                                 <GraduationCap size={16} className="text-amber-700 mt-0.5 shrink-0" />
                                 <div>
                                     Enrollment santri terpilih pada Tahun Ajaran sumber akan ditandai sebagai{' '}
-                                    <span className="font-bold uppercase">{actionType}</span> dengan tanggal selesai hari ini, dan santri tidak akan di-enroll otomatis ke Tahun Ajaran baru.
+                                    <span className="font-semibold">{actionType}</span> dengan tanggal selesai hari ini, dan santri tidak akan di-enroll otomatis ke Tahun Ajaran baru.
                                 </div>
                             </div>
                         )}
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-1.5">
+                            <label className="field-label">
                                 Catatan Transisi Akademik (Opsional)
                             </label>
                             <input
@@ -691,7 +691,7 @@ const KenaikanKelasPage: React.FC = () => {
                                 placeholder="Contoh: Kenaikan kelas reguler akhir tahun ajaran..."
                                 value={actionNotes}
                                 onChange={(e) => setActionNotes(e.target.value)}
-                                className="w-full border border-slate-200/80 rounded-xl px-4 py-2 bg-white text-xs text-slate-800 outline-none focus:border-blue-500"
+                                className="card w-full px-4 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
                             />
                         </div>
                     </div>
@@ -699,7 +699,7 @@ const KenaikanKelasPage: React.FC = () => {
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200/80">
                         <button
                             onClick={() => setConfirmModalOpen(false)}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors"
+                            className="btn btn-secondary"
                         >
                             Batal
                         </button>

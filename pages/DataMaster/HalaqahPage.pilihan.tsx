@@ -43,7 +43,7 @@ export const WaktuDropdown = ({ selected, options, onChange }: { selected: strin
 
     return (
         <div className="relative" ref={containerRef}>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Waktu Halaqah</label>
+            <label className="field-label">Waktu Halaqah</label>
             <button 
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
@@ -62,7 +62,7 @@ export const WaktuDropdown = ({ selected, options, onChange }: { selected: strin
                                 <div 
                                     key={w} 
                                     onClick={() => onChange(w)}
-                                    className="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer rounded-md"
+                                    className="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer rounded-lg"
                                 >
                                     <div className={`w-4 h-4 border rounded mr-3 flex items-center justify-center transition-colors ${isSelected ? 'bg-secondary border-secondary' : 'border-slate-300'}`}>
                                         {isSelected && <Check size={10} className="text-white" />}
@@ -122,7 +122,7 @@ export const SearchableMusammiSelect = ({
 
     return (
         <div className="relative" ref={containerRef}>
-            <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Pilih Musammi</label>
+            <label className="field-label">Pilih Musammi</label>
             <div className="relative">
                 <input
                     type="text"
@@ -151,8 +151,8 @@ export const SearchableMusammiSelect = ({
                             className={`px-4 py-2.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-0 ${String(m.id) === selectedId ? 'bg-blue-50' : ''}`}
                         >
                             <div>
-                                <p className="text-sm font-medium text-slate-800 uppercase">{m.nama}</p>
-                                <p className="text-2xs text-slate-500"><MarhalahLabel text={m.marhalah} id={m.marhalah_id} /></p>
+                                <p className="text-sm font-medium text-slate-800">{m.nama}</p>
+                                <p className="text-xs text-slate-500"><MarhalahLabel text={m.marhalah} id={m.marhalah_id} /></p>
                             </div>
                             {String(m.id) === selectedId && <Check size={16} className="text-secondary"/>}
                         </div>

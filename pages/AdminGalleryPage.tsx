@@ -125,12 +125,12 @@ const AdminGalleryPage: React.FC = () => {
                 {/* Form Section */}
                 <div className="lg:col-span-1">
                     <div className="card p-5 sticky top-6">
-                        <h2 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <h2 className="text-base font-semibold text-slate-800 mb-4 flex items-center gap-2">
                             <Plus size={18} className="text-blue-600" /> Tambah Gambar
                         </h2>
                         <form onSubmit={handleAddImage} className="space-y-4">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">URL Gambar *</label>
+                                <label className="field-label">URL Gambar *</label>
                                 <input 
                                     type="url" 
                                     required
@@ -150,7 +150,7 @@ const AdminGalleryPage: React.FC = () => {
                                 )}
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Judul (Opsional)</label>
+                                <label className="field-label">Judul (Opsional)</label>
                                 <input 
                                     type="text" 
                                     placeholder="Kegiatan Santri"
@@ -160,7 +160,7 @@ const AdminGalleryPage: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1.5">Deskripsi Singkat (Opsional)</label>
+                                <label className="field-label">Deskripsi Singkat (Opsional)</label>
                                 <textarea 
                                     placeholder="Deskripsi kegiatan..."
                                     rows={3}
@@ -183,7 +183,7 @@ const AdminGalleryPage: React.FC = () => {
                 {/* Gallery List */}
                 <div className="lg:col-span-2">
                     <div className="card p-5 min-h-[420px]">
-                        <h2 className="text-base font-bold text-slate-800 mb-5 flex items-center gap-2">
+                        <h2 className="text-base font-semibold text-slate-800 mb-5 flex items-center gap-2">
                             <ImageIcon size={18} className="text-blue-600" /> Daftar Gambar Galeri
                         </h2>
 
@@ -197,17 +197,17 @@ const AdminGalleryPage: React.FC = () => {
                         ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {images.map((img) => (
-                                    <div key={img.id} className="group relative rounded-xl overflow-hidden border border-slate-200 bg-white transition-all">
+                                    <div key={img.id} className="card group relative overflow-hidden transition-all">
                                         <div className="aspect-video bg-slate-100">
                                             <img src={img.image_url} alt={img.title || 'Gambar Galeri'} className="w-full h-full object-cover" />
                                         </div>
                                         <div className="p-4">
-                                            <h3 className="font-bold text-sm text-slate-800 truncate">{img.title || 'Tanpa Judul'}</h3>
+                                            <h3 className="font-semibold text-sm text-slate-800 truncate">{img.title || 'Tanpa Judul'}</h3>
                                             <p className="text-xs text-slate-500 line-clamp-2 mt-1">{img.description || 'Tidak ada deskripsi'}</p>
                                         </div>
                                         <button 
                                             onClick={() => handleDelete(img.id)}
-                                            className="absolute top-2 right-2 p-2 bg-white/90 text-red-500 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 border border-slate-200/80"
+                                            className="btn-icon btn-icon-bahaya absolute top-2 right-2 opacity-0 group-hover:opacity-100"
                                             title="Hapus Gambar"
                                         >
                                             <Trash2 size={15} />

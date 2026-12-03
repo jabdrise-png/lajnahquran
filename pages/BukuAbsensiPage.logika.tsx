@@ -458,42 +458,42 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     const sLower = status.toLowerCase();
     if (sLower === 'hadir') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-emerald-100 text-emerald-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">
           H
         </span>
       );
     }
     if (sLower === 'izin') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-blue-100 text-blue-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-blue-100 text-blue-800">
           I
         </span>
       );
     }
     if (sLower === 'sakit') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-amber-100 text-amber-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800">
           S
         </span>
       );
     }
     if (sLower === 'alpa' || sLower === 'alpha') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-red-100 text-red-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-red-100 text-red-800">
           A
         </span>
       );
     }
     if (sLower === 'terlambat') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-yellow-100 text-yellow-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-yellow-100 text-yellow-800">
           T
         </span>
       );
     }
 
     return (
-      <span className="inline-flex items-center justify-center w-6 h-6 rounded-md text-2xs font-bold bg-slate-100 text-slate-800">
+      <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-slate-100 text-slate-800">
         {status.charAt(0).toUpperCase()}
       </span>
     );

@@ -17,6 +17,7 @@ import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSP
 import { NotificationStore } from '../../lib/NotificationStore';
 import { useSantriPageLogika, type SantriPageLogika, normalizeTanggal } from './SantriPage.logika';
 import { statusSantriAktif } from '../../lib/statusAktif';
+import { namaRapi } from '../../lib/tampilan';
 
 export * from './SantriPage.logika';
 
@@ -24,6 +25,9 @@ const SantriPage: React.FC = () => {
   const s = useSantriPageLogika();
   const { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF } = s;
 
+
+  const tampilStatus = filterStatus !== 'active';
+  const waliBelumLengkap = filteredData.filter((x) => !x.nama_wali || !x.no_hp_wali).length;
 
     if (loading) return <LoadingState label="Memuat data…" />;
     if (error) return <p className="text-error">{error}</p>;
@@ -35,21 +39,18 @@ const SantriPage: React.FC = () => {
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
                 actions={
                     <>
-                        <ActionDropdown label="Ekspor data" icon={<Download size={14}/>}>
-                            <button onClick={() => exportToExcel(filteredData, 'Data_Santri')} className="flex items-center w-full px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-left">
-                                <FileSpreadsheet size={16} className="mr-3 text-emerald-600"/> Ekspor Excel
+                        <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
+                            <button onClick={() => exportToExcel(filteredData, 'Data_Santri')} className="menu-item">
+                                <FileSpreadsheet size={16} className="text-emerald-600"/> Ekspor Excel
                             </button>
-                            <button onClick={handleExportPDF} className="flex items-center w-full px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-left border-t border-slate-100">
-                                <FileText size={16} className="mr-3 text-red-600"/> Ekspor PDF
+                            <button onClick={handleExportPDF} className="menu-item">
+                                <FileText size={16} className="text-red-600"/> Ekspor PDF
                             </button>
-                        </ActionDropdown>
-
-                        <ActionDropdown label="Impor data" icon={<Upload size={14}/>}>
-                            <button onClick={() => fileInputRef.current?.click()} className="flex items-center w-full px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-left">
-                                <FileSpreadsheet size={16} className="mr-3 text-emerald-600"/> Unggah file Excel/CSV
+                            <button onClick={() => fileInputRef.current?.click()} className="menu-item border-t border-slate-100">
+                                <Upload size={16} className="text-blue-600"/> Impor dari Excel/CSV
                             </button>
-                            <button onClick={handleDownloadTemplate} className="flex items-center w-full px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-left border-t border-slate-100">
-                                <Download size={16} className="mr-3 text-blue-600"/> Unduh template
+                            <button onClick={handleDownloadTemplate} className="menu-item">
+                                <Download size={16} className="text-slate-500"/> Unduh templat impor
                             </button>
                         </ActionDropdown>
 
@@ -57,7 +58,7 @@ const SantriPage: React.FC = () => {
                             onClick={() => openModal(null)}
                             className="btn btn-primary justify-center"
                         >
-                            <Plus size={16} strokeWidth={2.5}/> Tambah Data
+                            <Plus size={16}/> Tambah Santri
                         </button>
                     </>
                 }
@@ -65,33 +66,21 @@ const SantriPage: React.FC = () => {
 
             <PeringatanLangganan />
 
-            {/* Banner Kesiapan Penempatan Kelas Tahun Ajaran Aktif */}
-            <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${unenrolledCount > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50/70 border-emerald-200 text-emerald-900'}`}>
-                <div className="flex items-center gap-3">
-                    <StatusBadge
-                        label={unenrolledCount > 0 ? `${unenrolledCount} belum punya kelas` : 'Semua sudah punya kelas'}
-                        tone={unenrolledCount > 0 ? 'warning' : 'success'}
-                    />
-                    <span className="text-xs font-medium">
-                        {unenrolledCount > 0
-                            ? `Terdapat ${unenrolledCount} santri aktif yang belum memiliki penempatan kelas pada Tahun Ajaran ${selectedAcademicYear?.name || 'ini'}.`
-                            : `Seluruh ${enrolledIdSet.size} santri aktif telah memiliki penempatan kelas pada Tahun Ajaran ${selectedAcademicYear?.name || 'ini'}.`}
+            {/* Banner hanya bila ada santri aktif tanpa kelas */}
+            {unenrolledCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900">
+                    <span className="text-sm">
+                        <span className="font-semibold">{unenrolledCount} santri aktif</span> belum punya kelas pada Tahun Ajaran {selectedAcademicYear?.name || 'ini'}.
                     </span>
-                </div>
-                {unenrolledCount > 0 && (
                     <button
                         type="button"
                         onClick={() => setFilterUnenrolledOnly((prev) => !prev)}
-                        className={`btn btn-sm ${
-                            filterUnenrolledOnly
-                                ? 'bg-amber-900 text-white border-amber-900'
-                                : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
-                        }`}
+                        className="btn btn-secondary btn-sm"
                     >
-                        {filterUnenrolledOnly ? 'Tampilkan Semua Santri' : 'Tampilkan yang belum punya kelas'}
+                        {filterUnenrolledOnly ? 'Tampilkan semua santri' : 'Tampilkan yang belum punya kelas'}
                     </button>
-                )}
-            </div>
+                </div>
+            )}
 
             {/* Content Wrap */}
             <div className="panel-filter">
@@ -132,104 +121,87 @@ const SantriPage: React.FC = () => {
               </div>
             </div>
             <div className="wadah-tabel">
-                <div className="min-h-[400px] hide-scrollbar overflow-x-auto">
-                                        <table className="tabel tabel-kartu">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+                    <span className="text-sm text-slate-600">
+                        <span className="font-medium text-slate-900 tabular-nums">{filteredData.length}</span> santri
+                        {unenrolledCount === 0 && <span className="text-slate-500"> · semua sudah punya kelas</span>}
+                    </span>
+                    {waliBelumLengkap > 0 && <StatusBadge label={`${waliBelumLengkap} data wali belum lengkap`} tone="warning" />}
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="tabel tabel-kartu">
                         <thead>
                             <tr>
                                 <th className="w-12 text-center">No</th>
-                                <th className="w-16 text-center"><div onClick={() => handleSort('id')} className="flex items-center justify-center gap-1.5 group cursor-pointer hover:text-slate-600 transition-colors"><span>ID</span>{getSortIcon('id')}</div></th>
-                                <th className="min-w-[200px]"><div onClick={() => handleSort('nama')} className="flex items-center justify-start gap-1.5 group cursor-pointer hover:text-slate-600 transition-colors"><span>Nama Santri</span>{getSortIcon('nama')}</div></th>
-                                <th className="min-w-[140px]"><div onClick={() => handleSort('marhalah_kelas')} className="flex items-center justify-start gap-1.5 group cursor-pointer hover:text-slate-600 transition-colors"><span>Marhalah & Kelas</span>{getSortIcon('marhalah_kelas')}</div></th>
-                                <th className="text-center w-24"><div onClick={() => handleSort('status')} className="flex items-center gap-1.5 justify-center group cursor-pointer hover:text-slate-600 transition-colors"><span>Status Santri</span>{getSortIcon('status')}</div></th>
-                                <th className="min-w-[160px]"><div onClick={() => handleSort('nama_wali')} className="flex items-center justify-start gap-1.5 group cursor-pointer hover:text-slate-600 transition-colors"><span>Nama Wali</span>{getSortIcon('nama_wali')}</div></th>
-                                <th className="min-w-[140px]"><div onClick={() => handleSort('no_hp_wali')} className="flex items-center justify-start gap-1.5 group cursor-pointer hover:text-slate-600 transition-colors"><span>No HP Wali</span>{getSortIcon('no_hp_wali')}</div></th>
-                                <th className="text-center min-w-[140px]"><div onClick={() => handleSort('telegram_chat_id')} className="flex items-center gap-1.5 justify-center group cursor-pointer hover:text-slate-600 transition-colors"><span>Telegram Wali</span>{getSortIcon('telegram_chat_id')}</div></th>
-                                <th className="text-right w-24">Aksi</th>
+                                <th className="min-w-[220px]"><button type="button" onClick={() => handleSort('nama')} className="inline-flex items-center gap-1.5 hover:text-slate-900">Santri {getSortIcon('nama')}</button></th>
+                                <th className="min-w-[140px]"><button type="button" onClick={() => handleSort('marhalah_kelas')} className="inline-flex items-center gap-1.5 hover:text-slate-900">Kelas {getSortIcon('marhalah_kelas')}</button></th>
+                                {tampilStatus && <th className="w-28 text-center"><button type="button" onClick={() => handleSort('status')} className="inline-flex items-center gap-1.5 hover:text-slate-900">Status {getSortIcon('status')}</button></th>}
+                                <th className="min-w-[180px]"><button type="button" onClick={() => handleSort('nama_wali')} className="inline-flex items-center gap-1.5 hover:text-slate-900">Wali {getSortIcon('nama_wali')}</button></th>
+                                <th className="min-w-[160px]"><button type="button" onClick={() => handleSort('telegram_chat_id')} className="inline-flex items-center gap-1.5 hover:text-slate-900">Telegram wali {getSortIcon('telegram_chat_id')}</button></th>
+                                <th className="w-24 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {paginatedData.map((s, idx) => (
+                            {paginatedData.map((s, idx) => {
+                                const kodeTg = (s as Santri & { kode_telegram?: string | null }).kode_telegram;
+                                return (
                                 <tr key={s.id}>
-                                    <td data-label="No" className="text-xs font-medium text-slate-500 text-center">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
-                                    <td data-label="ID" className="text-xs font-medium text-slate-400 text-center group-hover:text-blue-500 transition-colors">#{s.id}</td>
-                                    <td className="cursor-pointer" onClick={() => openDetailTimeline(s)}>
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-br from-blue-50 to-blue-50 border border-blue-100 flex items-center justify-center shadow-sm">
-                                                <span className="text-xs font-extrabold text-blue-600">
-                                                    {s.nama.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-                                                </span>
+                                    <td data-label="No" className="text-center text-slate-400 tabular-nums">{(currentPage - 1) * itemsPerPage + idx + 1}</td>
+                                    <td data-label="Santri">
+                                        <div>
+                                            <button type="button" onClick={() => openDetailTimeline(s)} className="text-left font-medium text-slate-900 hover:text-blue-700">{namaRapi(s.nama)}</button>
+                                            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
+                                                <span>ID {s.id}{s.kode ? ` · NIS ${s.kode}` : ''}</span>
+                                                {!enrolledIdSet.has(s.id) && <StatusBadge label="Belum punya kelas" tone="warning" />}
                                             </div>
+                                        </div>
+                                    </td>
+                                    <td data-label="Kelas">
+                                        <span className="text-slate-900"><KelasLabel text={s.kelas} id={s.kelas_id} /></span>
+                                        <span className="text-slate-500"> · <MarhalahLabel text={s.marhalah} id={s.marhalah_id} /></span>
+                                    </td>
+                                    {tampilStatus && (
+                                        <td data-label="Status" className="text-center">
+                                            <StatusBadge label={statusSantriAktif(s.status) ? 'Aktif' : 'Tidak aktif'} tone={statusSantriAktif(s.status) ? 'success' : 'neutral'} />
+                                        </td>
+                                    )}
+                                    <td data-label="Wali">
+                                        {s.nama_wali || s.no_hp_wali ? (
                                             <div>
-                                                <p className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{s.nama}</p>
-                                                <div className="flex items-center gap-2 mt-0.5">
-                                                    {s.kode && <span className="text-2xs font-medium text-slate-500">NIS: {s.kode}</span>}
-                                                    {!enrolledIdSet.has(s.id) && (
-                                                        <StatusBadge label="Belum punya kelas" tone="warning" />
-                                                    )}
-                                                </div>
+                                                <div className="text-slate-900">{s.nama_wali ? namaRapi(s.nama_wali) : <span className="text-slate-400">—</span>}</div>
+                                                {s.no_hp_wali && (
+                                                    <button type="button" onClick={() => handleWA(s.no_hp_wali!)} className="text-xs text-slate-500 tabular-nums hover:text-blue-700" title="Kirim WhatsApp">{s.no_hp_wali}</button>
+                                                )}
                                             </div>
-                                        </div>
+                                        ) : (
+                                            <span className="text-slate-400">—</span>
+                                        )}
                                     </td>
-                                    <td data-label="Marhalah & kelas">
-                                        <div className="flex flex-col gap-1">
-                                            <span className="inline-flex self-start items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-600"><MarhalahLabel text={s.marhalah} id={s.marhalah_id} /></span>
-                                            <span className="text-sm font-bold text-slate-700">Kelas <KelasLabel text={s.kelas} id={s.kelas_id} /></span>
-                                        </div>
-                                    </td>
-                                    
-                                    <td data-label="Status" className="text-center">
-                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold uppercase tracking-wider ${statusSantriAktif(s.status) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                            {statusSantriAktif(s.status) ? 'Aktif' : 'Tidak Aktif'}
+                                    <td data-label="Telegram wali">
+                                        <span className="inline-flex items-center gap-2">
+                                            {s.telegram_chat_id
+                                                ? <StatusBadge label="Terhubung" tone="success" />
+                                                : <StatusBadge label="Belum" tone="neutral" />}
+                                            {!s.telegram_chat_id && kodeTg && <span className="font-mono text-xs text-slate-500">{tampilKode(kodeTg)}</span>}
                                         </span>
                                     </td>
-                                    <td data-label="Nama wali">
-                                        {s.nama_wali ? (
-                                            <span className="text-sm font-bold text-slate-700">{s.nama_wali}</span>
-                                        ) : (
-                                            <span className="text-xs italic text-slate-400 font-medium">Belum ada data</span>
-                                        )}
-                                    </td>
-                                    <td data-label="No HP wali">
-                                        {s.no_hp_wali ? (
-                                            <button onClick={(e) => { e.stopPropagation(); handleWA(s.no_hp_wali!); }} className="inline-flex items-center text-2xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-md hover:bg-emerald-100 transition-colors tracking-wide border border-emerald-200/60 shadow-sm">
-                                                <Send size={12} className="mr-1.5" strokeWidth={2.5}/> {s.no_hp_wali}
-                                            </button>
-                                        ) : (
-                                            <span className="text-xs italic text-slate-400 font-medium">Belum ada data</span>
-                                        )}
-                                    </td>
-                                    <td data-label="Telegram" className="text-center" onClick={(e) => e.stopPropagation()}>
-                                        {/* Fase 6: status tautan wali + kode santri (kelola di Notifikasi Telegram) */}
-                                        {s.telegram_chat_id ? (
-                                            <span className="text-xs font-semibold text-emerald-700">Tertaut</span>
-                                        ) : (
-                                            <span className="text-xs text-slate-400 font-medium">Belum</span>
-                                        )}
-                                        {(s as any).kode_telegram && <div className="text-2xs font-mono text-slate-400 tracking-wider">{tampilKode((s as any).kode_telegram)}</div>}
-                                    </td>
                                     <td data-label="Aksi" className="text-right">
-                                        <div className="flex justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
-                                            <button
-                                                onClick={() => openDetailTimeline(s)}
-                                                className="px-2.5 h-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-600 hover:bg-slate-200 text-2xs font-bold transition-all shadow-sm"
-                                                title="Lihat riwayat kelas"
-                                            >
-                                                Linimasa
+                                        <div className="inline-flex items-center justify-end gap-1">
+                                            <button type="button" onClick={() => openModal(s)} className="btn-icon" aria-label="Ubah santri" title="Ubah">
+                                                <Edit size={16} />
                                             </button>
-                                            <button onClick={() => openModal(s)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-500 hover:text-white transition-all shadow-sm">
-                                                <Edit size={14} strokeWidth={2.5}/>
-                                            </button>
-                                            <button onClick={() => handleDelete(s.id)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
-                                                <Trash size={14} strokeWidth={2.5}/>
+                                            <button type="button" onClick={() => handleDelete(s.id)} className="btn-icon btn-icon-bahaya" aria-label="Hapus santri" title="Hapus">
+                                                <Trash size={16} />
                                             </button>
                                         </div>
                                     </td>
                                 </tr>
-                            ))}
+                                );
+                            })}
                             {paginatedData.length === 0 && (
                                 <tr>
-                                    <td colSpan={9} className="text-center py-16 text-sm text-slate-500 font-medium">
-                                        Tidak ada data yang ditemukan.
+                                    <td colSpan={tampilStatus ? 7 : 6} className="py-16 text-center text-sm text-slate-500">
+                                        Tidak ada santri yang cocok dengan filter ini.
                                     </td>
                                 </tr>
                             )}
@@ -237,30 +209,15 @@ const SantriPage: React.FC = () => {
                     </table>
                 </div>
 
-                {/* Pagination Controls */}
                 {totalPages > 1 && (
-                    <div className="flex justify-between items-center bg-slate-50/50 border-t border-slate-100 p-5 px-6">
-                        <p className="text-sm font-medium text-slate-500">
-                            Menampilkan <span className="font-bold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-bold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-bold text-slate-700">{filteredData.length}</span> data
-                        </p>
-                        <div className="flex gap-2">
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="btn btn-secondary"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span className="px-4 py-2 text-sm font-bold text-slate-700 bg-white border border-slate-200/80 rounded-xl shadow-sm flex items-center justify-center min-w-[3rem]">
-                                {currentPage} / {totalPages}
-                            </span>
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="btn btn-secondary"
-                            >
-                                Selanjutnya
-                            </button>
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
+                        <span className="tabular-nums">
+                            Menampilkan {((currentPage - 1) * itemsPerPage) + 1}–{Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <button type="button" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} className="btn btn-secondary btn-sm">Sebelumnya</button>
+                            <span className="tabular-nums">{currentPage} / {totalPages}</span>
+                            <button type="button" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="btn btn-secondary btn-sm">Berikutnya</button>
                         </div>
                     </div>
                 )}
@@ -270,25 +227,25 @@ const SantriPage: React.FC = () => {
                 <div className="space-y-5">
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">NIS <span className="text-red-500">*</span></label>
-                            <input type="text" placeholder="Masukkan NIS" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
+                            <label className="field-label">NIS <span className="text-red-500">*</span></label>
+                            <input type="text" placeholder="Masukkan NIS" className="field w-full" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Nama Lengkap <span className="text-red-500">*</span></label>
-                            <input type="text" placeholder="Nama Lengkap" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                            <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>
+                            <input type="text" placeholder="Nama Lengkap" className="field w-full" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
                         </div>
                         <div className="grid grid-cols-2 gap-5">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 mb-2">Tanggal Lahir</label>
-                                <input type="date" max={new Date().toISOString().slice(0, 10)} className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white text-sm font-semibold text-slate-800" value={formData.tanggal_lahir} onChange={e => setFormData({...formData, tanggal_lahir: e.target.value})} />
+                                <label className="field-label">Tanggal Lahir</label>
+                                <input type="date" max={new Date().toISOString().slice(0, 10)} className="field w-full" value={formData.tanggal_lahir} onChange={e => setFormData({...formData, tanggal_lahir: e.target.value})} />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 mb-2">Asal</label>
-                                <input type="text" placeholder="Kota/kabupaten asal" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.asal} onChange={e => setFormData({...formData, asal: e.target.value})} />
+                                <label className="field-label">Asal</label>
+                                <input type="text" placeholder="Kota/kabupaten asal" className="field w-full" value={formData.asal} onChange={e => setFormData({...formData, asal: e.target.value})} />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Arah Hafalan</label>
+                            <label className="field-label">Arah Hafalan</label>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 {([
                                     { v: 'maju', t: 'Maju', d: 'Dari Al-Fatihah ke An-Nas' },
@@ -297,18 +254,18 @@ const SantriPage: React.FC = () => {
                                 ] as const).map(o => (
                                     <button key={o.v} type="button" onClick={() => setFormData({...formData, arah_hafalan: o.v})}
                                         className={`text-left border rounded-xl px-3 py-2 transition-all ${formData.arah_hafalan === o.v ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-500/10' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}`}>
-                                        <span className="block text-sm font-bold text-slate-800">{o.t}</span>
-                                        <span className="block text-2xs text-slate-500">{o.d}</span>
+                                        <span className="block text-sm font-semibold text-slate-800">{o.t}</span>
+                                        <span className="block text-xs text-slate-500">{o.d}</span>
                                     </button>
                                 ))}
                             </div>
-                            <p className="text-2xs text-slate-400 mt-1">Dipakai untuk menebak ayat awal setoran berikutnya dan menghitung posisi hafalan. Dua arah: setiap ziyadah otomatis menambah sisi (depan/belakang) yang paling dekat.</p>
+                            <p className="text-xs text-slate-400 mt-1">Dipakai untuk menebak ayat awal setoran berikutnya dan menghitung posisi hafalan. Dua arah: setiap ziyadah otomatis menambah sisi (depan/belakang) yang paling dekat.</p>
                         </div>
                         <div className="grid grid-cols-2 gap-5">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-500 mb-2">Marhalah <span className="text-red-500">*</span></label>
+                                <label className="field-label">Marhalah <span className="text-red-500">*</span></label>
                                 <select 
-                                    className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 cursor-pointer" 
+                                    className="field w-full" 
                                     value={formData.marhalah} 
                                     onChange={e => {
                                         const newMarhalah = e.target.value;
@@ -330,9 +287,9 @@ const SantriPage: React.FC = () => {
                                 </select>
                             </div>
                             <div className="flex flex-col">
-                                <label className="block text-xs font-semibold text-slate-500 mb-2">Kelas <span className="text-red-500">*</span></label>
+                                <label className="field-label">Kelas <span className="text-red-500">*</span></label>
                                 <select 
-                                    className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 cursor-pointer" 
+                                    className="field w-full" 
                                     value={formData.kelas} 
                                     onChange={e => setFormData({...formData, kelas: e.target.value})}
                                 >
@@ -349,17 +306,17 @@ const SantriPage: React.FC = () => {
                             <p className="text-xs font-semibold text-slate-700">Data Wali</p>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Nama Wali</label>
-                            <input type="text" placeholder="Nama Wali Santri" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.nama_wali} onChange={e => setFormData({...formData, nama_wali: e.target.value})} />
+                            <label className="field-label">Nama Wali</label>
+                            <input type="text" placeholder="Nama Wali Santri" className="field w-full" value={formData.nama_wali} onChange={e => setFormData({...formData, nama_wali: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">No HP / WhatsApp</label>
-                            <input type="text" placeholder="08xxxxxxxxxx" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.no_hp_wali} onChange={e => setFormData({...formData, no_hp_wali: e.target.value})} />
+                            <label className="field-label">No HP / WhatsApp</label>
+                            <input type="text" placeholder="08xxxxxxxxxx" className="field w-full" value={formData.no_hp_wali} onChange={e => setFormData({...formData, no_hp_wali: e.target.value})} />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Telegram Chat ID <span className="normal-case font-medium text-slate-400">(terisi otomatis saat wali mengirim kode ke bot)</span></label>
-                            <input type="text" placeholder="Contoh: 123456789" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.telegram_chat_id} onChange={e => setFormData({...formData, telegram_chat_id: e.target.value})} />
+                            <label className="field-label">Telegram Chat ID <span className="normal-case font-medium text-slate-400">(terisi otomatis saat wali mengirim kode ke bot)</span></label>
+                            <input type="text" placeholder="Contoh: 123456789" className="field w-full" value={formData.telegram_chat_id} onChange={e => setFormData({...formData, telegram_chat_id: e.target.value})} />
                         </div>
                     </div>
 
@@ -369,8 +326,8 @@ const SantriPage: React.FC = () => {
                             <p className="text-xs font-semibold text-slate-700">Status Santri</p>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Status <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 cursor-pointer appearance-none" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})}>
+                            <label className="field-label">Status <span className="text-red-500">*</span></label>
+                            <select className="field w-full" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})}>
                                 <option value="active">Aktif</option>
                                 <option value="inactive">Tidak Aktif</option>
                             </select>
@@ -378,7 +335,7 @@ const SantriPage: React.FC = () => {
                     </div>
                     
                     <div className="flex justify-end pt-6 gap-3 border-t border-slate-200/80">
-                        <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
+                        <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary justify-center min-w-[120px]">
                             {isSubmitting ? (
                                 <><div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2"></div> Menyimpan...</>
@@ -401,7 +358,7 @@ const SantriPage: React.FC = () => {
                     <div className="space-y-4">
                         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <div className="text-sm font-bold text-slate-900">{detailSantri.nama}</div>
+                                <div className="text-sm font-semibold text-slate-900">{detailSantri.nama}</div>
                                 <div className="text-xs text-slate-500 mt-0.5">
                                     ID #{detailSantri.id} • NIS: {detailSantri.kode || '-'} • Wali: {detailSantri.nama_wali || '-'}
                                 </div>
@@ -437,7 +394,7 @@ const SantriPage: React.FC = () => {
                                                     </td>
                                                     <td>
                                                         <span className="text-slate-600">{row.marhalah}</span> •{' '}
-                                                        <span className="font-bold text-blue-700">Kelas {row.kelas}</span>
+                                                        <span className="font-semibold text-blue-700">Kelas {row.kelas}</span>
                                                     </td>
                                                     <td>
                                                         <StatusBadge
@@ -451,7 +408,7 @@ const SantriPage: React.FC = () => {
                                                             }
                                                         />
                                                     </td>
-                                                    <td className="font-mono text-2xs text-slate-500">
+                                                    <td className="font-mono text-xs text-slate-500">
                                                         {row.enrolled_at || '-'} {row.left_at ? `s/d ${row.left_at}` : '(Aktif)'}
                                                     </td>
                                                 </tr>
@@ -475,8 +432,8 @@ const SantriPage: React.FC = () => {
                             </h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div className="p-3 rounded-lg border border-slate-200 bg-white">
-                                    <div className="text-2xs font-semibold text-slate-500 uppercase">Halaqah Binaan</div>
-                                    <div className="text-xs font-bold text-slate-900 mt-1">
+                                    <div className="text-xs font-semibold text-slate-500">Halaqah Binaan</div>
+                                    <div className="text-xs font-semibold text-slate-900 mt-1">
                                         {(halaqah || [])
                                             .filter((h) => (h.active_santri || h.santri).some((st) => st.id === detailSantri.id))
                                             .map((h) => `${h.nama} (${h.musammi?.nama || '-'})`)
@@ -484,8 +441,8 @@ const SantriPage: React.FC = () => {
                                     </div>
                                 </div>
                                 <div className="p-3 rounded-lg border border-slate-200 bg-white">
-                                    <div className="text-2xs font-semibold text-slate-500 uppercase">Transaksi Setoran Tercatat</div>
-                                    <div className="text-xs font-bold text-slate-900 mt-1">
+                                    <div className="text-xs font-semibold text-slate-500">Transaksi Setoran Tercatat</div>
+                                    <div className="text-xs font-semibold text-slate-900 mt-1">
                                         {(setoranHarian || []).filter((st) => st.santri_id === detailSantri.id).length} kali setoran pada periode aktif
                                     </div>
                                 </div>
@@ -511,7 +468,7 @@ const SantriPage: React.FC = () => {
                                     setDetailSantri(null);
                                     if (studentId) navigate('/app/students', { replace: true });
                                 }}
-                                className="px-4 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                className="btn btn-secondary"
                             >
                                 Tutup
                             </button>

@@ -351,7 +351,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                             <button 
                                 onClick={() => handleGenerateWAReports(true)} 
                                 disabled={isGenerating} 
-                                className="w-full sm:w-auto bg-[#25D366] hover:bg-[#20bd5a] active:scale-[0.98] disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                                className="w-full sm:w-auto bg-[#25D366] hover:bg-[#20bd5a] disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
                                 title="Buka preview & kirim laporan WhatsApp"
                             >
                                 {isGenerating ? (
@@ -372,7 +372,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                             <tr>
                                 <th className="sticky top-0 left-0 z-20 w-12">
                                     <button 
-                                        className="h-full w-full flex items-center justify-center p-1 rounded-md hover:bg-slate-200/50 transition-colors"
+                                        className="h-full w-full flex items-center justify-center p-1 rounded-lg hover:bg-slate-200/50 transition-colors"
                                         onClick={() => setSelectedClassKeys(selectedClassKeys.length === classRecapData.length ? [] : classRecapData.map((c) => c.key))}
                                     >
                                         {selectedClassKeys.length > 0 ? <CheckSquare size={18} className="text-blue-600"/> : <Square size={18} className="text-slate-400"/>}
@@ -395,23 +395,23 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                             {classRecapData.map((item) => (
                                 <tr key={item.key} className="cursor-pointer" onClick={() => setSelectedClassKeys(p => p.includes(item.key) ? p.filter(k => k !== item.key) : [...p, item.key])}>
                                     <td data-label="Pilih" className="sticky left-0 bg-white group-hover:bg-slate-50/95 backdrop-blur-sm z-10 transition-colors text-center w-12">
-                                        <button className="p-1 rounded-md hover:bg-slate-100 transition-colors">
+                                        <button className="btn-icon">
                                             {selectedClassKeys.includes(item.key) ? <CheckSquare size={18} className="text-blue-600"/> : <Square size={18} className="text-slate-300"/>}
                                         </button>
                                     </td>
                                     <td data-label="Kelas" className="sticky left-[48px] bg-white group-hover:bg-slate-50/95 backdrop-blur-sm z-10 transition-colors min-w-[200px]">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="font-bold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">{item.Kelas}</span>
-                                            <span className="text-2xs font-medium text-slate-500">{item.Marhalah}</span>
+                                            <span className="font-semibold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">{item.Kelas}</span>
+                                            <span className="text-xs font-medium text-slate-500">{item.Marhalah}</span>
                                         </div>
                                     </td>
                                     {globalAttendanceStatus?.map(s => {
                                          const val = item[s] || 0;
                                          return (
-                                            <td key={s} data-label={s} className="text-center text-sm font-bold text-slate-600 tabular-nums">{val}</td>
+                                            <td key={s} data-label={s} className="text-center text-sm font-semibold text-slate-600 tabular-nums">{val}</td>
                                          )
                                     })}
-                                    <td data-label="% Hadir" className="text-center text-sm font-extrabold text-slate-700 bg-slate-50/50 tabular-nums">{item.PersenKehadiran}</td>
+                                    <td data-label="% Hadir" className="text-center text-sm font-semibold text-slate-700 bg-slate-50/50 tabular-nums">{item.PersenKehadiran}</td>
                                 </tr>
                             ))}
                             {classRecapData.length === 0 && (
@@ -428,11 +428,11 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
 
             <div className="card overflow-hidden">
                 <div className="bg-slate-50/50 px-5 py-4 border-b border-slate-100 flex justify-between items-center relative" ref={chartMenuRef}>
-                    <h3 className="text-sm font-bold text-slate-800 tracking-tight">Grafik Kehadiran Per Kelas</h3>
+                    <h3 className="judul-bagian">Grafik Kehadiran Per Kelas</h3>
                     <div className="relative">
-                        <button onClick={() => setIsChartMenuOpen(!isChartMenuOpen)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"><MoreVertical size={16} strokeWidth={2.5}/></button>
-                        {isChartMenuOpen && <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-100 rounded-xl shadow-xs p-1 z-20 animate-in fade-in zoom-in-95 duration-200">
-                            <button onClick={handleDownloadMainChart} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center transition-colors"><Download size={14} className="mr-2" strokeWidth={2.5}/> Unduh PNG</button>
+                        <button onClick={() => setIsChartMenuOpen(!isChartMenuOpen)} className="btn-icon"><MoreVertical size={16} strokeWidth={2.5}/></button>
+                        {isChartMenuOpen && <div className="absolute right-0 top-full mt-1 w-40 bg-white shadow-lg border border-slate-200 rounded-xl p-1 z-20 animate-in fade-in zoom-in-95 duration-200">
+                            <button onClick={handleDownloadMainChart} className="menu-item"><Download size={14} className="mr-2" strokeWidth={2.5}/> Unduh PNG</button>
                         </div>}
                     </div>
                 </div>
@@ -480,7 +480,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
 
                     return (
                         <div key={`chart-${classKey}`} ref={(el) => { hiddenChartRefs.current[classKey] = el; }} className="bg-white p-8 flex flex-col gap-8" style={{ width: calculatedWidth }}>
-                            <div className="text-center border-b pb-4"><h3 className="text-2xl font-bold">LAPORAN KELAS {classItem.Kelas}</h3></div>
+                            <div className="text-center border-b pb-4"><h3 className="text-xl font-semibold">LAPORAN KELAS {classItem.Kelas}</h3></div>
                             <div className="h-[750px] border rounded p-4">
                                 <StudentStackedBarChart 
                                     data={classSpecificData} 
@@ -500,12 +500,12 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                          return (
                             <div key={key} className="flex flex-col md:flex-row gap-4 border-b border-slate-200 pb-6 mb-4 last:border-0">
                                 <div className="w-full md:w-1/2">
-                                    <img src={report.image} alt={`Grafik ${key}`} className="w-full border rounded-xl shadow-xs object-contain bg-slate-50" />
+                                    <img src={report.image} alt={`Grafik ${key}`} className="w-full border rounded-xl object-contain bg-slate-50" />
                                 </div>
                                 <div className="flex-1 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="text-xs font-semibold text-slate-700">
-                                            <span className="text-slate-500 font-normal">Wali Kelas:</span> {report.phone ? <span className="text-slate-800 font-bold ml-1">{report.phone}</span> : <span className="text-amber-600 italic ml-1">No HP belum ada</span>}
+                                            <span className="text-slate-500 font-normal">Wali Kelas:</span> {report.phone ? <span className="text-slate-800 font-semibold ml-1">{report.phone}</span> : <span className="text-amber-600 italic ml-1">No HP belum ada</span>}
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <button 
@@ -527,7 +527,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                                             </button>
                                             <button 
                                                 onClick={() => handleManualSendWA(report.phone, report.caption)} 
-                                                className="bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
+                                                className="bg-[#25D366] hover:bg-[#20bd5a] text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all"
                                                 title="Kirim pesan langsung via WhatsApp (manual redirect)"
                                             >
                                                 <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />

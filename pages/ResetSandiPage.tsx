@@ -55,9 +55,9 @@ const ResetSandiPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div className="card w-full max-w-sm p-6">
         <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-4"><KeyRound className="text-blue-600" /></div>
-        <h1 className="text-xl font-bold text-slate-900">Atur ulang kata sandi</h1>
+        <h1 className="text-xl font-semibold text-slate-900">Atur ulang kata sandi</h1>
 
         {selesai ? (
           <p className="mt-3 text-base text-emerald-700 flex items-center gap-2"><CheckCircle2 size={18} /> Kata sandi tersimpan. Mengalihkan…</p>
@@ -66,21 +66,21 @@ const ResetSandiPage: React.FC = () => {
         ) : siap === 'tidak' ? (
           <div className="mt-3 space-y-4">
             <p className="text-base text-slate-600">{galat || 'Tautan tidak berlaku atau sudah kedaluwarsa.'} Minta tautan baru dari halaman masuk.</p>
-            <button type="button" onClick={() => navigate('/login?lupa=1')} className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold">Minta tautan baru</button>
+            <button type="button" onClick={() => navigate('/login?lupa=1')} className="btn btn-primary btn-lg w-full">Minta tautan baru</button>
           </div>
         ) : (
           <form className="mt-4 space-y-3" onSubmit={simpan}>
             <p className="text-sm text-slate-500">Minimal 8 karakter. Jangan pakai sandi bawaan.</p>
-            <label className="block text-sm font-medium text-slate-700">Kata sandi baru
+            <label className="field-label">Kata sandi baru
               <div className="relative mt-1"><Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-slate-400" />
                 <input type="password" autoComplete="new-password" required value={sandi} onChange={(e) => setSandi(e.target.value)} className={input} /></div>
             </label>
-            <label className="block text-sm font-medium text-slate-700">Ulangi kata sandi
+            <label className="field-label">Ulangi kata sandi
               <div className="relative mt-1"><Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-slate-400" />
                 <input type="password" autoComplete="new-password" required value={ulang} onChange={(e) => setUlang(e.target.value)} className={input} /></div>
             </label>
             {galat && <p className="text-sm text-red-600">{galat}</p>}
-            <button type="submit" disabled={menyimpan} className="w-full py-3 rounded-xl bg-blue-600 text-white font-semibold disabled:opacity-60">{menyimpan ? 'Menyimpan…' : 'Simpan kata sandi'}</button>
+            <button type="submit" disabled={menyimpan} className="btn btn-primary btn-lg w-full">{menyimpan ? 'Menyimpan…' : 'Simpan kata sandi'}</button>
           </form>
         )}
       </div>

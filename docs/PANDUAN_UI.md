@@ -9,7 +9,7 @@ Halaman publik (Landing, Editor Website), konsol Superadmin, dan dokumen cetak (
 | --- | --- | --- |
 | Merek / tombol utama / tautan | `blue-600` (hover `blue-700`), latar lembut `blue-50` | `#1557D5` |
 | Teks utama / sekunder / keterangan | `slate-900` / `slate-600` / `slate-500` | |
-| Garis & latar | garis `slate-200` (input `slate-300`), latar halaman `slate-100`, kartu putih | |
+| Garis & latar | garis `slate-200` (input `slate-300`), latar halaman `slate-50`, kartu putih | |
 | Berhasil / Hadir | `emerald` | |
 | Peringatan / Sakit | `amber` | |
 | Bahaya / Alpa | `red` | |
@@ -19,20 +19,27 @@ Halaman publik (Landing, Editor Website), konsol Superadmin, dan dokumen cetak (
 Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tulis `bg-blue-600`.
 **Dilarang:** warna hex di kelas (`bg-[#...]`), `indigo`, `sky`, `green`, `rose`, `gray`.
 
-## 2. Ukuran
+## 2. Ukuran (UI v2 · aturan baku, dijaga tes)
 
-- **Teks:** `text-2xs` (11 px, hanya label kecil/badge), `text-xs` (12), `text-sm` (14, isi), `text-base` (16), `text-lg`/`xl`/`2xl` (judul). Di layar operasional HP pakai `text-sm sm:text-xs`. Dilarang `text-[13px]` dsb.
-- **Sudut:** tombol & input `rounded-lg` (8 px), kartu `rounded-xl` (12 px), modal/panel besar `rounded-2xl` (16 px), badge/avatar `rounded-full`. Dilarang `rounded-[..]`.
-- **Bayangan:** kartu `shadow-xs`, menu/modal `shadow-lg`/`shadow-xl`. Dilarang `shadow-[...]`. Tanpa efek "melompat" (`hover:-translate-y`).
-- **Huruf:** Inter. `font-mono` hanya untuk kode (kode verifikasi, kode Telegram, ID, templat).
+- **Teks, hanya 4 ukuran:** `text-xs` 12 px (keterangan, badge, kepala tabel), `text-sm` 14 px (isi, tabel, tombol, isian), `text-base` 16 px (judul bagian), `text-xl` 20 px (judul halaman). **Dilarang** `text-2xs`, `text-lg`, `text-2xl` ke atas, `text-[..px]`.
+- **Ketebalan:** normal untuk isi, `font-medium` untuk label & tombol, `font-semibold` untuk judul. **Dilarang** `font-bold`, `font-extrabold`, `font-black`.
+- **Tinggi kontrol:** tombol, isian, pilihan, filter = 40 px (`btn`, `field`, `kontrol`). Kecil 32 px (`btn-sm`), besar 48 px (`btn-lg`). Pilihan status absensi 44 px.
+- **Sudut:** kontrol `rounded-lg` (8 px), kartu/modal/tabel `rounded-xl` (12 px), badge/avatar `rounded-full`. **Dilarang** `rounded-md`, `rounded-2xl`, `rounded-3xl`, `rounded-[..]`.
+- **Bayangan:** kartu tanpa bayangan (cukup garis `slate-200`). Hanya yang melayang (menu tarik-turun, modal) memakai `shadow-lg`/`shadow-xl`. **Dilarang** `shadow-xs/sm/md/2xl`, `shadow-[...]`.
+- **Ornamen dilarang:** huruf kapital + `tracking-*` untuk label, gradasi, efek melompat/membesar saat disentuh, gelembung ikon berwarna di kartu statistik.
+- **Jarak:** kelipatan 4 px. Tepi halaman 24 px (HP 16 px), antarbagian 24 px (`space-y-6`), isi kartu 16–20 px.
+- **Ikon:** 16 px di tombol (otomatis lewat `.btn svg`), 20 px di menu samping.
+- **Huruf:** Inter. `font-mono` hanya untuk kode.
 
 ## 3. Komponen (kelas di `index.css`)
 
 | Kebutuhan | Pakai |
 | --- | --- |
-| Tombol | `btn btn-primary` (satu per layar/area), `btn btn-secondary`, `btn btn-soft`, `btn btn-ghost`, `btn btn-danger`, `btn btn-danger-soft`; ukuran `btn-sm` / `btn-lg`; ikon saja `btn-icon` + `aria-label` |
-| Input / pilihan / teks panjang | `field` (+ `field-label` untuk label) |
-| Kartu | `card` (+ `card-body`) |
+| Tombol | `btn btn-primary` (satu per layar/area), `btn btn-secondary` (termasuk "Batal"), `btn btn-soft`, `btn btn-ghost`, `btn btn-danger`, `btn btn-danger-soft`; ukuran `btn-sm` / `btn-lg`; ikon saja `btn-icon` (+ `btn-icon-bahaya` untuk hapus) + `aria-label` |
+| Item menu tarik-turun | `menu-item` di dalam wadah `absolute … rounded-xl border bg-white shadow-lg` |
+| Input / pilihan / teks panjang | `field` (+ `field-label` untuk label, `field-bantuan` untuk keterangan) |
+| Kartu | `card` (+ `card-header` untuk judul, `card-body` untuk isi) |
+| Judul | `judul-halaman` (20 px), `deskripsi-halaman`, `judul-bagian` (16 px), `keterangan` (12 px) |
 | Label status | `badge badge-hijau / badge-kuning / badge-merah / badge-biru / badge-netral` |
 | Tab | wadah `tabs`, tombol `tab` + `tab-aktif` |
 | Tabel | `tabel`; agar terbaca di HP tambah `tabel-kartu` dan `data-label="…"` di setiap `<td>` |
@@ -52,10 +59,10 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 </div>
 ```
 
-- Tinggi kontrol 44 px, sudut `rounded-xl`, panah pilihan & ikon cari dari CSS (jangan menambah ikon `absolute`).
+- Tinggi kontrol 40 px, sudut `rounded-lg`, panah pilihan & ikon cari dari CSS (jangan menambah ikon `absolute`).
 - Pilihan "Semua …" menggantikan label; bila nilai tidak jelas tanpa label, pakai `kontrol-label` (label kecil di dalam kotak, mis. "Ujian:", "Dari:").
 
-**Tabel** — kartu putih, kepala abu tebal, garis kolom halus:
+**Tabel** — kartu putih, kepala abu muda, garis baris halus (tanpa garis kolom):
 
 ```tsx
 <div className="wadah-tabel">                       {/* + overflow-x-auto bila lebar */}
@@ -77,6 +84,7 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 3. **Isi:** kartu / tabel (kartu di HP).
 4. **Simpan:** tombol utama di kanan; bilah simpan melayang memakai `pr-20` agar tidak tertutup tombol obrolan.
 5. **Memuat:** `LoadingState` ("Memuat data…"); **kosong:** `EmptyState` dengan langkah berikutnya.
+6. **Konfirmasi:** hapus/pindah/arsip/terbitkan selalu lewat `konfirmasi()` / `konfirmasiHapus()` (`components/ui/Konfirmasi.tsx`), tidak pernah `window.confirm`.
 
 ## 5. Bahasa
 

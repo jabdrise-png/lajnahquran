@@ -25,33 +25,33 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
   return (
         <div className="w-full space-y-6 font-sans text-slate-800 antialiased">
             {/* Section 1: Biodata Santri (Paling Atas) */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/80 p-6 shadow-sm">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+            <div className="card w-full p-6">
+                <h1 className="text-xl font-semibold text-slate-900 mb-2">
                     {santri.nama}
                 </h1>
                 <div className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-                    <span>ID Santri: <strong className="font-bold text-slate-900">{santri.id}</strong></span>
+                    <span>ID Santri: <strong className="font-semibold text-slate-900">{santri.id}</strong></span>
                     <span className="text-slate-300 mx-2">•</span>
-                    <span>NIS: <strong className="font-bold text-slate-900">{(santri as any).nis || (santri as any).nisn || santri.kode || '-'}</strong></span>
+                    <span>NIS: <strong className="font-semibold text-slate-900">{(santri as any).nis || (santri as any).nisn || santri.kode || '-'}</strong></span>
                     <span className="text-slate-300 mx-2">•</span>
-                    <span>Marhalah: <strong className="font-bold text-slate-900"><MarhalahLabel text={santri.marhalah} id={santri.marhalah_id} /></strong></span>
+                    <span>Marhalah: <strong className="font-semibold text-slate-900"><MarhalahLabel text={santri.marhalah} id={santri.marhalah_id} /></strong></span>
                     <span className="text-slate-300 mx-2">•</span>
-                    <span>Kelas: <strong className="font-bold text-slate-900"><KelasLabel text={santri.kelas} id={santri.kelas_id} /></strong></span>
+                    <span>Kelas: <strong className="font-semibold text-slate-900"><KelasLabel text={santri.kelas} id={santri.kelas_id} /></strong></span>
                     <br />
                     <div className="mt-2 flex flex-wrap items-center">
-                        <span>Halaqah Saat Ini: <strong className="font-bold text-blue-600">{activeHalaqahInfo?.halaqahNama || '-'}</strong></span>
+                        <span>Halaqah Saat Ini: <strong className="font-semibold text-blue-600">{activeHalaqahInfo?.halaqahNama || '-'}</strong></span>
                         <span className="text-slate-300 mx-2">•</span>
-                        <span>Pengampu: <strong className="font-bold text-slate-900">{activeHalaqahInfo?.musammiNama || '-'}</strong></span>
+                        <span>Pengampu: <strong className="font-semibold text-slate-900">{activeHalaqahInfo?.musammiNama || '-'}</strong></span>
                     </div>
                 </div>
             </div>
 
             {/* Section 2: Grafik Indeks Perkembangan & Capaian Terpadu (Diatas Metrik Evaluasi Periode Ini) */}
-            <div ref={chartRef} className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 relative flex flex-col">
+            <div ref={chartRef} className="card w-full p-6 relative flex flex-col">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-6">
                     <div className="flex flex-col">
-                        <h4 className="text-base font-semibold text-slate-800 tracking-tight mb-1">
+                        <h4 className="text-base font-semibold text-slate-800 mb-1">
                             Grafik Indeks Perkembangan & Capaian Terpadu
                         </h4>
                     </div>
@@ -67,13 +67,13 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 <ChevronDown size={14} className="text-slate-400" />
                             </button>
                             {isChartMetricMenuOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 w-60 bg-white rounded-xl shadow-xs border border-slate-100 py-2 z-[9999] flex flex-col max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                                <div className="absolute right-0 top-full mt-1.5 w-60 bg-white shadow-lg rounded-xl border border-slate-200 py-2 z-[9999] flex flex-col max-h-72 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
                                     <div className="flex items-center justify-between px-3.5 py-1.5 mb-1 border-b border-slate-100 text-xs">
                                         <span className="font-semibold text-slate-400 text-xs">Pilih metrik</span>
                                         <button
                                             type="button"
                                             onClick={toggleAllChartMetrics}
-                                            className="font-bold text-blue-600 hover:text-blue-700 text-xs transition-colors cursor-pointer"
+                                            className="font-semibold text-blue-600 hover:text-blue-700 text-xs transition-colors cursor-pointer"
                                         >
                                             {allChartActive ? 'Kosongkan' : 'Pilih Semua'}
                                         </button>
@@ -85,11 +85,11 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                                 key={m.id}
                                                 type="button"
                                                 onClick={() => toggleChartMetric(m.id)}
-                                                className="w-full text-left px-3.5 py-2 text-sm font-semibold hover:bg-slate-50 flex items-center justify-between transition-colors cursor-pointer"
+                                                className="menu-item justify-between"
                                                 style={{ color: isChecked ? m.color : '#94a3b8' }}
                                             >
                                                 <div className="flex items-center gap-2">
-                                                    <span className="w-3 h-3 rounded-sm flex-shrink-0 shadow-2xs" style={{ backgroundColor: isChecked ? m.color : '#cbd5e1' }} />
+                                                    <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: isChecked ? m.color : '#cbd5e1' }} />
                                                     <span>{m.label}</span>
                                                 </div>
                                                 {isChecked ? (
@@ -109,17 +109,17 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <button 
                                 type="button"
                                 onClick={() => setIsChartMenuOpen(!isChartMenuOpen)}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-lg transition-colors focus:outline-none cursor-pointer"
+                                className="btn-icon"
                                 title="Opsi Grafik"
                             >
                                 <MoreVertical size={18} />
                             </button>
                             {isChartMenuOpen && (
-                                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-xl shadow-xs border border-slate-100 py-1.5 z-50">
+                                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white shadow-lg rounded-xl border border-slate-200 py-1.5 z-50">
                                     <button 
                                         type="button"
                                         onClick={handleDownloadChart}
-                                        className="w-full text-left px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 flex items-center transition-colors cursor-pointer"
+                                        className="menu-item"
                                     >
                                         <Download size={14} className="mr-2 text-slate-400"/> Download Chart
                                     </button>
@@ -205,14 +205,14 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 key={m.id}
                                 type="button"
                                 onClick={() => toggleChartMetric(m.id)}
-                                className={`inline-flex items-center gap-1.5 text-2xs font-semibold transition-all cursor-pointer select-none ${
+                                className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none ${
                                     isActive ? 'hover:opacity-80' : 'line-through opacity-40 hover:opacity-60'
                                 }`}
                                 style={{ color: isActive ? m.color : '#94a3b8' }}
                                 title={`Klik untuk ${isActive ? 'sembunyikan' : 'tampilkan'} ${m.label}`}
                             >
                                 <span 
-                                    className="w-2.5 h-2.5 rounded-sm transition-transform flex-shrink-0 shadow-2xs" 
+                                    className="w-2.5 h-2.5 rounded-sm transition-transform flex-shrink-0" 
                                     style={{ backgroundColor: isActive ? m.color : '#cbd5e1' }}
                                 />
                                 <span>{m.label}</span>
@@ -220,7 +220,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         );
                     })}
                     {/* Target line indicator */}
-                    <div className="inline-flex items-center gap-1.5 text-2xs text-slate-400 font-medium select-none ml-1">
+                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium select-none ml-1">
                         <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-300" />
                         <span>Target (100%)</span>
                     </div>
@@ -228,9 +228,9 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
             </div>
 
             {/* Section 3: Metrik Evaluasi Periode Ini */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
+            <div className="card w-full p-6 space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                    <h2 className="text-base font-bold text-slate-900">
+                    <h2 className="judul-bagian">
                         Metrik Evaluasi Periode Ini
                     </h2>
                     {/* Clickable Date Range Dropdown for Evaluation Period */}
@@ -239,7 +239,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <select
                                 value={selectedPeriod}
                                 onChange={e => onPeriodChange(e.target.value)}
-                                className="appearance-none bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 text-slate-700 font-semibold text-xs rounded-xl pl-3 pr-8 py-1.5 cursor-pointer shadow-2xs outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                                className="field w-auto"
                                 title="Pilih Periode Evaluasi"
                             >
                                 {periods.map(p => (
@@ -264,12 +264,12 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                 {/* 3 Main Cards: Total Hafalan, Murojaah, Ziyadah */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
                     {/* Card 1: Total Hafalan */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Total Hafalan
                             </span>
-                            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                            <div className="text-xl font-semibold text-slate-900">
                                 {totalHafalan} <span className="text-sm font-semibold text-slate-500">Juz</span>
                             </div>
 
@@ -296,19 +296,19 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     style={{ width: `${Math.min(100, Math.max(0, pctHafalan))}%` }}
                                 />
                             </div>
-                            <div className="text-right text-xs font-bold text-slate-700 mt-1.5">
+                            <div className="text-right text-xs font-semibold text-slate-700 mt-1.5">
                                 {pctHafalan.toFixed(1)}%
                             </div>
                         </div>
                     </div>
 
                     {/* Card 2: Murojaah */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Murojaah
                             </span>
-                            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                            <div className="text-xl font-semibold text-slate-900">
                                 {murojaah} <span className="text-sm font-semibold text-slate-500">Juz</span>
                             </div>
 
@@ -328,19 +328,19 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     style={{ width: `${Math.min(100, Math.max(0, pctMurojaah))}%` }}
                                 />
                             </div>
-                            <div className="text-right text-xs font-bold text-slate-700 mt-1.5">
+                            <div className="text-right text-xs font-semibold text-slate-700 mt-1.5">
                                 {pctMurojaah.toFixed(1)}%
                             </div>
                         </div>
                     </div>
 
                     {/* Card 3: Ziyadah */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Ziyadah (Penambahan Hafalan)
                             </span>
-                            <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                            <div className="text-xl font-semibold text-slate-900">
                                 {ziyadah} <span className="text-sm font-semibold text-slate-500">Halaman</span>
                             </div>
 
@@ -352,9 +352,9 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <div className="mt-5 pt-4 border-t border-slate-200/60">
                             <div className="text-xs font-semibold text-slate-500 flex items-center justify-between">
                                 <span>Status Capaian</span>
-                                <span className="text-blue-600 font-bold">{ziyadah > 0 ? 'Tercatat' : '-'}</span>
+                                <span className="text-blue-600 font-semibold">{ziyadah > 0 ? 'Tercatat' : '-'}</span>
                             </div>
-                            <div className="text-right text-xs font-bold text-slate-400 mt-1.5 invisible select-none">
+                            <div className="text-right text-xs font-semibold text-slate-400 mt-1.5 invisible select-none">
                                 0%
                             </div>
                         </div>
@@ -378,14 +378,14 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 const colorHex = evalColors[val] || getOptions(c).find(o => o.label === val)?.color;
 
                                 return (
-                                    <div key={c} className="p-5 rounded-2xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-all flex flex-col justify-between shadow-2xs h-full min-h-[120px] w-full">
+                                    <div key={c} className="p-5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-all flex flex-col justify-between h-full min-h-[120px] w-full">
                                         <div className="text-xs font-semibold text-slate-600 mb-3 leading-snug break-words">
                                             {c}
                                         </div>
                                         <div className="flex items-center justify-between mt-auto pt-2">
                                             {val !== '-' && colorHex ? (
                                                 <span 
-                                                    className="inline-flex items-center px-3 py-1 rounded-lg text-sm font-extrabold border transition-colors shadow-2xs"
+                                                    className="inline-flex items-center px-3 py-1 rounded-lg text-sm font-semibold border transition-colors"
                                                     style={{ 
                                                         backgroundColor: colorHex + '18', 
                                                         color: colorHex,
@@ -395,7 +395,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                                     {val}
                                                 </span>
                                             ) : (
-                                                <span className="text-base font-extrabold text-slate-900">
+                                                <span className="text-base font-semibold text-slate-900">
                                                     {val !== '-' ? val : '-'}
                                                 </span>
                                             )}
@@ -416,19 +416,19 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {currentEval?.catatan_musammi && (
                                 <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
-                                    <span className="font-bold text-blue-700 block mb-1.5">Catatan Musammi:</span>
+                                    <span className="font-semibold text-blue-700 block mb-1.5">Catatan Musammi:</span>
                                     <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{currentEval.catatan_musammi}</p>
                                 </div>
                             )}
                             {currentEval?.catatan_muroqib && (
                                 <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
-                                    <span className="font-bold text-emerald-700 block mb-1.5">Catatan Muroqib:</span>
+                                    <span className="font-semibold text-emerald-700 block mb-1.5">Catatan Muroqib:</span>
                                     <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{currentEval.catatan_muroqib}</p>
                                 </div>
                             )}
                             {currentEval?.catatan_lajnah && (
                                 <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
-                                    <span className="font-bold text-purple-700 block mb-1.5">Catatan Lajnah:</span>
+                                    <span className="font-semibold text-purple-700 block mb-1.5">Catatan Lajnah:</span>
                                     <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{currentEval.catatan_lajnah}</p>
                                 </div>
                             )}
@@ -438,9 +438,9 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
             </div>
 
             {/* Section 4: Ringkasan Capaian, Kelancaran & Kedisiplinan */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-6">
+            <div className="card w-full p-6 space-y-6">
                 <div className="border-b border-slate-100 pb-4">
-                    <h2 className="text-base font-bold text-slate-900">
+                    <h2 className="judul-bagian">
                         Statistik Setoran & Kedisiplinan Periode Ini
                     </h2>
                     <p className="text-xs text-slate-500 font-medium mt-0.5">
@@ -450,7 +450,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Card 1: Frekuensi & Volume Setoran */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -460,21 +460,21 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <div className="space-y-3">
                                 {skemaPeriodStats.map(s => (
                                     <div key={s.skema} className="flex items-center justify-between py-1.5 border-b border-slate-200/40 last:border-0 text-xs">
-                                        <span className="font-bold text-slate-700">{s.skema}:</span>
+                                        <span className="font-semibold text-slate-700">{s.skema}:</span>
                                         <span className="font-semibold text-slate-900">
-                                            {s.amountStr}, <span className="text-blue-600 font-bold">{s.frekuensi} kali</span>
+                                            {s.amountStr}, <span className="text-blue-600 font-semibold">{s.frekuensi} kali</span>
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         </div>
-                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-2xs text-slate-400 font-medium">
+                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-xs text-slate-400 font-medium">
                             Total Seluruh: {skemaPeriodStats.reduce((acc, s) => acc + s.frekuensi, 0)} kali setoran
                         </div>
                     </div>
 
                     {/* Card 2: Persentase Kelancaran & Nilai Rata-rata */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -484,22 +484,22 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <div className="space-y-3">
                                 {skemaPeriodStats.map(s => (
                                     <div key={s.skema} className="flex items-center justify-between py-1.5 border-b border-slate-200/40 last:border-0 text-xs">
-                                        <span className="font-bold text-slate-700">{s.skema}:</span>
+                                        <span className="font-semibold text-slate-700">{s.skema}:</span>
                                         <span className="font-semibold text-slate-900">
                                             {s.avgScore > 0 ? `${s.avgScore.toFixed(1)}%` : '-'},{' '}
-                                            <span className="font-bold text-emerald-700">{s.finalNilaiLabel}</span>
+                                            <span className="font-semibold text-emerald-700">{s.finalNilaiLabel}</span>
                                         </span>
                                     </div>
                                 ))}
                             </div>
                         </div>
-                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-2xs text-slate-400 font-medium">
+                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-xs text-slate-400 font-medium">
                             Rata-rata kelancaran & predikat nilai per skema
                         </div>
                     </div>
 
                     {/* Card 3: Kedisiplinan */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-2xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all shadow-xs">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -509,28 +509,28 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <div className="space-y-3 text-xs">
                                 <div className="flex items-center justify-between py-1.5 border-b border-slate-200/40">
                                     <span className="font-medium text-slate-600">Total Sesi Berjalan:</span>
-                                    <span className="font-bold text-slate-900">{kedisiplinanStats.totalSesi} sesi</span>
+                                    <span className="font-semibold text-slate-900">{kedisiplinanStats.totalSesi} sesi</span>
                                 </div>
                                 <div className="flex items-center justify-between py-1.5 border-b border-slate-200/40">
                                     <span className="font-medium text-slate-600">Total Setoran:</span>
-                                    <span className="font-bold text-blue-600">{kedisiplinanStats.totalSetoran} setoran</span>
+                                    <span className="font-semibold text-blue-600">{kedisiplinanStats.totalSetoran} setoran</span>
                                 </div>
                                 <div className="flex items-center justify-between py-1.5 border-b border-slate-200/40">
                                     <span className="font-medium text-slate-600">Persentase Kehadiran:</span>
-                                    <span className="font-bold text-slate-900">
+                                    <span className="font-semibold text-slate-900">
                                         {kedisiplinanStats.persentaseKehadiran.toFixed(1)}%{' '}
-                                        <span className="text-2xs text-slate-400 font-normal">
+                                        <span className="text-xs text-slate-400 font-normal">
                                             ({kedisiplinanStats.hadirAtt} hadir/terlambat{kedisiplinanStats.totalSesi > 0 ? ` dari ${kedisiplinanStats.totalSesi} sesi` : ''})
                                         </span>
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between py-1.5">
                                     <span className="font-medium text-slate-600">Rasio Setoran : Sesi:</span>
-                                    <span className="font-bold text-slate-900">{kedisiplinanStats.rasioSetoranSesi}x</span>
+                                    <span className="font-semibold text-slate-900">{kedisiplinanStats.rasioSetoranSesi}x</span>
                                 </div>
                             </div>
                         </div>
-                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-2xs text-slate-400 font-medium">
+                        <div className="mt-4 pt-3 border-t border-slate-200/60 text-xs text-slate-400 font-medium">
                             Tingkat komitmen dan keaktifan hadir serta menyetor
                         </div>
                     </div>
@@ -538,9 +538,9 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
             </div>
 
             {/* Section 5: Tabel Riwayat Setoran Harian */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden p-6 space-y-4">
+            <div className="card w-full overflow-hidden p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100">
-                    <h2 className="text-base font-bold text-slate-900">
+                    <h2 className="judul-bagian">
                         Riwayat Setoran Harian
                     </h2>
 
@@ -550,7 +550,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <select
                             value={tablePeriodFilter}
                             onChange={e => setTablePeriodFilter(e.target.value)}
-                            className="text-xs font-bold border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer shadow-2xs"
+                            className="field w-auto"
                             title="Filter Periode"
                         >
                             <option value="all">Semua Periode</option>
@@ -563,7 +563,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <select
                             value={tableSkemaFilter}
                             onChange={e => setTableSkemaFilter(e.target.value)}
-                            className="text-xs font-bold border border-slate-200 rounded-xl px-3 py-2 bg-slate-50 text-slate-700 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 cursor-pointer shadow-2xs"
+                            className="field w-auto"
                             title="Filter Skema"
                         >
                             <option value="all">Semua Skema</option>
@@ -601,14 +601,14 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                         <td className="text-center text-slate-400 font-medium">
                                             {idx + 1}
                                         </td>
-                                        <td className="font-bold text-slate-900 whitespace-nowrap">
+                                        <td className="font-semibold text-slate-900 whitespace-nowrap">
                                             {formatDateDisplay(sh.tanggal)}
                                         </td>
                                         <td className="text-slate-500 whitespace-nowrap font-medium">
                                             {sh.waktu || '-'}
                                         </td>
                                         <td className="whitespace-nowrap">
-                                            <span className="font-bold text-blue-600">
+                                            <span className="font-semibold text-blue-600">
                                                 {sh.skema || '-'}
                                             </span>
                                         </td>
@@ -620,10 +620,10 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="text-center font-bold text-slate-800">
+                                        <td className="text-center font-semibold text-slate-800">
                                             {sh.jumlah_halaman ?? '-'}
                                         </td>
-                                        <td className="text-center font-bold text-slate-700">
+                                        <td className="text-center font-semibold text-slate-700">
                                             {sh.nilai || '-'}
                                         </td>
                                         <td className="text-center text-slate-600 font-semibold">
@@ -631,7 +631,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                             <span className="text-slate-300 mx-1.5">•</span>
                                             <span className="text-amber-600">S:{sh.kesalahan_shoghir || 0}</span>
                                         </td>
-                                        <td className="text-slate-500 text-2xs truncate max-w-[220px]" title={sh.keterangan || ''}>
+                                        <td className="text-slate-500 text-xs truncate max-w-[220px]" title={sh.keterangan || ''}>
                                             {sh.keterangan || '-'}
                                         </td>
                                     </tr>
@@ -650,8 +650,8 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
             </div>
 
             {/* Section 6: Riwayat Penempatan Halaqah & Pengampu (Paling Bawah) */}
-            <div className="w-full bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-4">
-                <h2 className="text-base font-bold text-slate-900">
+            <div className="card w-full p-6 space-y-4">
+                <h2 className="judul-bagian">
                     Riwayat Penempatan Halaqah & Pengampu
                 </h2>
 
@@ -674,7 +674,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <tbody>
                                 {halaqahHistory.map((h, i) => (
                                     <tr key={i}>
-                                        <td className="font-bold text-slate-800">
+                                        <td className="font-semibold text-slate-800">
                                             {h.halaqahNama}
                                         </td>
                                         <td className="text-slate-600 font-medium">
@@ -692,12 +692,12 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                         </td>
                                         <td className="text-right font-medium">
                                             {h.isCurrent ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-2xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
                                                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                     Aktif
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-bold text-slate-500 bg-slate-100">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold text-slate-500 bg-slate-100">
                                                     Selesai
                                                 </span>
                                             )}

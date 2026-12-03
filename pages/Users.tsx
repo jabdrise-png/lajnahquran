@@ -514,6 +514,8 @@ const Users: React.FC = () => {
         }
     };
 
+    // UI v2: kolom lembaga hanya berguna bagi Superadmin (akun lembaga isinya sama di setiap baris).
+    const lihatLembaga = currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin';
     const filteredUsers = users.filter(u => 
         (u.full_name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
         (u.email?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
@@ -538,17 +540,17 @@ const Users: React.FC = () => {
                 }
             />
             {lastIssuedInvite && (
-                <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="space-y-1">
-                        <div className="font-bold text-blue-950">
+                        <div className="font-semibold text-blue-950">
                             Tautan Aktivasi Undangan Sekali Pakai ({lastIssuedInvite.email})
                         </div>
-                        <div className="font-mono text-2xs text-blue-900 break-all">
+                        <div className="font-mono text-xs text-blue-900 break-all">
                             {window.location.origin}{lastIssuedInvite.invitePath}
                         </div>
                         {lastIssuedInvite.temporaryPassword && (
                             <div className="text-slate-700">
-                                Kode Verifikasi Undangan: <span className="font-mono font-bold text-slate-900">{lastIssuedInvite.temporaryPassword}</span>
+                                Kode Verifikasi Undangan: <span className="font-mono font-semibold text-slate-900">{lastIssuedInvite.temporaryPassword}</span>
                             </div>
                         )}
                     </div>
@@ -577,7 +579,7 @@ const Users: React.FC = () => {
             <div className="panel-filter">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <p className="text-sm text-slate-500 font-medium tabular-nums">
-                        Total <span className="font-bold text-slate-800">{filteredUsers.length}</span> dari {users.length} pengguna terdaftar.
+                        Total <span className="font-semibold text-slate-800">{filteredUsers.length}</span> dari {users.length} pengguna terdaftar.
                     </p>
                     <div className="relative w-full sm:w-80">
                         <input 
@@ -595,32 +597,32 @@ const Users: React.FC = () => {
                 <table className="tabel tabel-kartu">
                     <thead>
                         <tr>
-                            <th>Nama Lengkap</th>
-                            <th>Email</th>
-                            <th>Peran / Status</th>
-                            <th>Nama Ma'had & ID</th>
+                            <th>Pengguna</th>
+                            <th>Peran</th>
+                            <th>Status</th>
+                            {lihatLembaga && <th>Lembaga</th>}
                             <th className="text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         {loading ? (
-                            <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">Memuat data pengguna...</td></tr>
+                            <tr><td colSpan={lihatLembaga ? 5 : 4} className="py-10 text-center text-sm text-slate-500">Memuat data pengguna…</td></tr>
                         ) : filteredUsers.length === 0 ? (
-                            <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">Tidak ada pengguna ditemukan.</td></tr>
+                            <tr><td colSpan={lihatLembaga ? 5 : 4} className="py-10 text-center text-sm text-slate-500">Tidak ada pengguna yang cocok.</td></tr>
                         ) : (
                             filteredUsers.map((user) => (
                                 <tr key={user.id} className={user.role === 'pending' || user.grant_status === 'invited' ? 'bg-amber-50/40' : ''}>
-                                    <td className="font-semibold text-slate-900">
-                                        {user.full_name || 'Tanpa Nama'}
+                                    <td data-label="Pengguna">
+                                        <div>
+                                            <div className="font-medium text-slate-900">{user.full_name || 'Tanpa nama'}</div>
+                                            <div className="text-xs text-slate-500">{user.email || '—'}</div>
+                                        </div>
                                     </td>
-                                    <td data-label="Email" className="text-xs text-slate-600">
-                                        {user.email || '-'}
-                                    </td>
-                                    <td data-label="Peran / Status">
+                                    <td data-label="Peran">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             {user.role === 'super_admin' || user.role === 'superadmin' ? (
-                                                <span className="badge bg-slate-900 text-white">
-                                                    Superadmin Platform
+                                                <span className="badge badge-biru">
+                                                    Superadmin platform
                                                 </span>
                                             ) : user.role === 'pending' ? (
                                                 <span className="badge badge-kuning">
@@ -642,7 +644,10 @@ const Users: React.FC = () => {
                                                         + {g.role === 'musammi' ? "Musammi'" : g.role === 'admin' ? 'Admin Lembaga' : g.role}
                                                     </span>
                                                 ))}
-                                            {user.grant_status && (
+                                        </div>
+                                    </td>
+                                    <td data-label="Status">
+                                            {user.grant_status ? (
                                                 <span className={`badge ${
                                                     user.grant_status === 'active'
                                                         ? 'badge-hijau'
@@ -660,9 +665,9 @@ const Users: React.FC = () => {
                                                         ? 'Kedaluwarsa'
                                                         : 'Dicabut'}
                                                 </span>
-                                            )}
-                                        </div>
+                                            ) : <span className="text-slate-400">—</span>}
                                     </td>
+                                    {lihatLembaga && (
                                     <td data-label="Lembaga">
                                         {user.organizations ? (
                                             <div>
@@ -672,7 +677,7 @@ const Users: React.FC = () => {
                                                 </div>
                                                 <button 
                                                     onClick={() => copyToClipboard(user.organizations?.id || '')}
-                                                    className="inline-flex items-center text-xs text-slate-400 hover:text-blue-600 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/80 hover:border-slate-300 transition-all"
+                                                    className="btn btn-secondary btn-sm"
                                                     title="Salin ID Organisasi"
                                                 >
                                                     <Hash size={10} className="mr-1"/>
@@ -684,6 +689,7 @@ const Users: React.FC = () => {
                                             <span className="text-red-400 italic">Tidak ada lembaga</span>
                                         )}
                                     </td>
+                                    )}
                                     <td data-label="Aksi" className="text-right">
                                         <div className="flex justify-end items-center gap-1.5">
                                             {canManageGrant(user) && (user.role === 'pending' || user.grant_status === 'invited' || user.grant_status === 'suspended' || user.grant_status === 'revoked') && (
@@ -735,12 +741,12 @@ const Users: React.FC = () => {
                         <>
                             <div className="grid grid-cols-1 gap-4">
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                                    <label className="field-label">Email</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Mail size={16} className="text-slate-400"/></div>
                                         <input 
                                             type="email" 
-                                            className="pl-10 block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                            className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                             value={formData.email}
                                             onChange={e => setFormData({...formData, email: e.target.value})}
                                             placeholder="email@contoh.com"
@@ -748,12 +754,12 @@ const Users: React.FC = () => {
                                     </div>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                                    <label className="field-label">Password</label>
                                     <div className="relative">
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><KeyRound size={16} className="text-slate-400"/></div>
                                         <input 
                                             type="password" 
-                                            className="pl-10 block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                            className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                             value={formData.password}
                                             onChange={e => setFormData({...formData, password: e.target.value})}
                                             placeholder="Minimal 6 karakter"
@@ -765,7 +771,7 @@ const Users: React.FC = () => {
                             {/* --- PILIHAN TIPE ORGANISASI --- */}
                             {currentUser?.role === 'super_admin' ? (
                                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
-                                    <label className="block text-sm font-bold text-slate-700">Tujuan Organisasi</label>
+                                    <label className="field-label">Tujuan Organisasi</label>
                                     <div className="flex gap-4">
                                         <label className="flex items-center cursor-pointer">
                                             <input 
@@ -791,12 +797,12 @@ const Users: React.FC = () => {
 
                                     {creationType === 'new_org' ? (
                                         <div className="mt-2">
-                                            <label className="block text-xs font-medium text-slate-500 mb-1">Nama Ma'had Baru</label>
+                                            <label className="field-label">Nama Ma'had Baru</label>
                                             <div className="relative">
                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building size={16} className="text-slate-400"/></div>
                                                 <input 
                                                     type="text" 
-                                                    className="pl-10 block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                                    className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                                     value={formData.mahadName}
                                                     onChange={e => setFormData({...formData, mahadName: e.target.value})}
                                                     placeholder="Contoh: Ma'had Al Faruq Cabang X"
@@ -805,9 +811,9 @@ const Users: React.FC = () => {
                                         </div>
                                     ) : (
                                         <div className="mt-2">
-                                            <label className="block text-xs font-medium text-slate-500 mb-1">Pilih Ma'had</label>
+                                            <label className="field-label">Pilih Ma'had</label>
                                             <select
-                                                className="block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                                className="block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                                 value={formData.targetOrgId}
                                                 onChange={e => setFormData({...formData, targetOrgId: e.target.value})}
                                             >
@@ -821,7 +827,7 @@ const Users: React.FC = () => {
                                 </div>
                             ) : (
                                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                                    <label className="block text-sm font-bold text-slate-700 mb-1">Tujuan Organisasi</label>
+                                    <label className="field-label">Tujuan Organisasi</label>
                                     <div className="text-sm text-slate-600 font-medium">
                                         <Building size={14} className="inline mr-2 text-slate-400" />
                                         {currentUser?.organizations?.name || 'Ma\'had Anda'}
@@ -841,12 +847,12 @@ const Users: React.FC = () => {
                             
                             {/* Org Name Editing is only allowed here, not switching orgs */}
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Nama Ma'had</label>
+                                <label className="field-label">Nama Ma'had</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building size={16} className="text-slate-400"/></div>
                                     <input 
                                         type="text" 
-                                        className="pl-10 block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                        className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                         value={formData.mahadName}
                                         onChange={e => setFormData({...formData, mahadName: e.target.value})}
                                         disabled={currentUser?.role !== 'super_admin'}
@@ -858,12 +864,12 @@ const Users: React.FC = () => {
 
                     {/* --- COMMON FIELDS --- */}
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap Pengguna</label>
+                        <label className="field-label">Nama Lengkap Pengguna</label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><User size={16} className="text-slate-400"/></div>
                             <input 
                                 type="text" 
-                                className="pl-10 block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                                className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                                 value={formData.fullName}
                                 onChange={e => setFormData({...formData, fullName: e.target.value})}
                                 placeholder="Contoh: Ustadz Abdullah"
@@ -872,9 +878,9 @@ const Users: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">{modalMode === 'edit' ? 'Peran' : 'Role Kanonik (3-Role SaaS)'}</label>
+                        <label className="field-label">{modalMode === 'edit' ? 'Peran' : 'Role Kanonik (3-Role SaaS)'}</label>
                         {modalMode === 'edit' && formData.role !== 'super_admin' && formData.role !== 'superadmin' ? (
-                            <div className="space-y-2 rounded-md border border-slate-200 p-3">
+                            <div className="space-y-2 rounded-lg border border-slate-200 p-3">
                                 {[
                                     { role: 'admin', label: 'Admin Lembaga' },
                                     { role: 'musammi', label: "Musammi' (Pengampu Halaqah)" },
@@ -899,11 +905,11 @@ const Users: React.FC = () => {
                                         </label>
                                     );
                                 })}
-                                <p className="text-2xs text-slate-500">Satu akun boleh memegang lebih dari satu peran. Setelah login, pengguna memilih peran yang dipakai.</p>
+                                <p className="text-xs text-slate-500">Satu akun boleh memegang lebih dari satu peran. Setelah login, pengguna memilih peran yang dipakai.</p>
                             </div>
                         ) : (
                         <select 
-                            className="block w-full border-slate-300 rounded-md focus:ring-secondary focus:border-secondary sm:text-sm"
+                            className="block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                             value={formData.role}
                             onChange={e => setFormData({...formData, role: e.target.value})}
                             disabled={modalMode === 'edit' && currentUserId === currentUser?.id}
@@ -934,7 +940,7 @@ const Users: React.FC = () => {
                         <button 
                             onClick={handleSubmit}
                             disabled={isSubmitting}
-                            className="bg-secondary text-white font-semibold py-2 px-4 rounded-lg hover:bg-accent transition-colors disabled:bg-slate-400"
+                            className="btn btn-primary"
                         >
                             {isSubmitting ? 'Menyimpan...' : (modalMode === 'add' ? 'Buat User' : 'Simpan Perubahan')}
                         </button>

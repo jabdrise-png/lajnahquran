@@ -21,6 +21,7 @@ import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { tampilNilai, type KomponenRaport } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { konfirmasi } from '../../components/ui/Konfirmasi';
 
 const inputCls = 'bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 
@@ -150,7 +151,7 @@ const RekapNilaiPage: React.FC = () => {
       NotificationStore.addNotification(kurang ? `${kurang} santri terpilih belum lengkap komponennya.` : 'Pilih santri yang lengkap dan belum terbit. Raport terbit yang berubah memakai Amandemen.', 'info');
       return;
     }
-    if (!window.confirm(`Terbitkan ${target.length} raport? Raport terbit tidak bisa diubah kecuali lewat amandemen.${kurang ? ` (${kurang} santri belum lengkap dilewati)` : ''}`)) return;
+    if (!(await konfirmasi({ title: `Terbitkan ${target.length} raport?`, description: `Raport terbit tidak bisa diubah kecuali lewat amandemen.${kurang ? ` ${kurang} santri yang belum lengkap dilewati.` : ''}`, confirmLabel: 'Terbitkan', tone: 'primary' }))) return;
     await terbitkan(target, null);
     setPilih(new Set());
   };
@@ -269,11 +270,11 @@ const RekapNilaiPage: React.FC = () => {
                 {baris.map(({ s, k, rc, berubah }) => (
                   <tr key={s.id} className={pilih.has(s.id) ? 'bg-blue-50/40' : ''}>
                     <td><input type="checkbox" checked={pilih.has(s.id)} onChange={() => setPilih((p) => { const n = new Set(p); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })} /></td>
-                    <td><div className="font-semibold text-slate-800">{s.nama}</div><div className="text-2xs text-slate-400">{s.kelas || '-'} · {halaqahSantri.get(s.id) || '-'}</div></td>
-                    <td data-label="Semester" className="text-right tabular-nums">{tampilNilai(k.semester?.nilai)}{k.semester?.is_remedial ? <span className="text-2xs text-slate-400"> R</span> : null}</td>
-                    <td data-label="Bulanan" className="text-right tabular-nums">{k.bobot.bulanan > 0 ? tampilNilai(k.bulanan.rata_rata) : '-'}<div className="text-2xs text-slate-400">{k.bulanan.jumlah_nilai}/{k.bulanan.jumlah_ujian}</div></td>
+                    <td><div className="font-semibold text-slate-800">{s.nama}</div><div className="text-xs text-slate-400">{s.kelas || '-'} · {halaqahSantri.get(s.id) || '-'}</div></td>
+                    <td data-label="Semester" className="text-right tabular-nums">{tampilNilai(k.semester?.nilai)}{k.semester?.is_remedial ? <span className="text-xs text-slate-400"> R</span> : null}</td>
+                    <td data-label="Bulanan" className="text-right tabular-nums">{k.bobot.bulanan > 0 ? tampilNilai(k.bulanan.rata_rata) : '-'}<div className="text-xs text-slate-400">{k.bulanan.jumlah_nilai}/{k.bulanan.jumlah_ujian}</div></td>
                     <td data-label="Hadir" className="text-right tabular-nums">{k.kehadiran.persen !== null ? `${tampilNilai(k.kehadiran.persen)}%` : '-'}</td>
-                    <td data-label="Nilai akhir" className="text-right"><b className="tabular-nums">{tampilNilai(k.nilai_akhir)}</b>{k.predikat && <div className="text-2xs text-slate-500">{k.predikat}</div>}</td>
+                    <td data-label="Nilai akhir" className="text-right"><b className="tabular-nums">{tampilNilai(k.nilai_akhir)}</b>{k.predikat && <div className="text-xs text-slate-500">{k.predikat}</div>}</td>
                     <td data-label="Kelengkapan" className="text-xs">
                       {k.lengkap ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 size={13} /> Lengkap</span>
                         : <ul className="text-red-700 list-disc pl-4">{k.kekurangan.map((x) => <li key={x}>{x}</li>)}</ul>}
@@ -309,11 +310,11 @@ const RekapNilaiPage: React.FC = () => {
         <div className="fixed inset-0 z-[999999] bg-slate-800/90 overflow-y-auto p-4 sm:p-8 print:hidden">
           <div className="fixed top-4 right-4 z-[1000000] flex gap-2">
             <button type="button" onClick={() => { setPratinjau(false); setTimeout(cetak, 100); }} className="btn btn-primary"><Printer size={16} /> Cetak</button>
-            <button type="button" onClick={() => setPratinjau(false)} className="bg-white text-slate-700 px-4 py-2 rounded-lg font-bold shadow-lg">Tutup</button>
+            <button type="button" onClick={() => setPratinjau(false)} className="btn btn-secondary">Tutup</button>
           </div>
           <div className="flex flex-col gap-8 items-center mt-12">
             {cetakList.map((d) => (
-              <div key={d.santri.id} className="shadow-2xl bg-white">
+              <div key={d.santri.id} className="shadow-xl bg-white">
                 <RaportDocument d={d} semester={semester} tahunAjaran={selectedAcademicYear?.name || ''} orgName={orgName} ttd={ttd} verifyUrl={verifyUrl} />
               </div>
             ))}

@@ -11,7 +11,7 @@ export const TANGGAL_BERLAKU = '3 Desember 2026';
 
 const Bagian: React.FC<{ judul: string; children: React.ReactNode }> = ({ judul, children }) => (
   <section className="space-y-2">
-    <h2 className="text-base font-bold text-slate-900">{judul}</h2>
+    <h2 className="judul-bagian">{judul}</h2>
     <div className="space-y-2 text-base leading-relaxed text-slate-700">{children}</div>
   </section>
 );
@@ -21,7 +21,7 @@ const KebijakanPrivasiPage: React.FC = () => (
     <article className="card mx-auto max-w-2xl p-6 sm:p-8 space-y-6">
       <header className="space-y-2">
         <div className="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center"><ShieldCheck className="text-blue-600" /></div>
-        <h1 className="text-2xl font-bold text-slate-900">Kebijakan Privasi Lajnah Quran</h1>
+        <h1 className="text-xl font-semibold text-slate-900">Kebijakan Privasi Lajnah Quran</h1>
         <p className="text-sm text-slate-500">Berlaku sejak {TANGGAL_BERLAKU}</p>
       </header>
 

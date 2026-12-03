@@ -33,7 +33,7 @@ export const KartuLangganan: React.FC = () => {
   return (
     <section className="card">
       <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><CreditCard size={18} className="text-blue-600" /><h2 className="text-base font-bold text-slate-900">Langganan</h2></div>
+        <div className="flex items-center gap-2"><CreditCard size={18} className="text-blue-600" /><h2 className="judul-bagian">Langganan</h2></div>
         <StatusBadge label={LABEL_STATUS_LANGGANAN[l.status_langganan]} tone={NADA[l.status_langganan]} />
       </div>
       <dl className="p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">

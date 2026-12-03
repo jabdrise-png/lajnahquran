@@ -445,63 +445,48 @@ const SettingsPage: React.FC = () => {
             <KartuLangganan />
             {/* Data Lembaga Section */}
             <section className="card overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50">
-                    <h2 className="text-base font-bold text-slate-800">Data Lembaga (Pesantren / Ma'had)</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Konfigurasi identitas lembaga yang akan muncul pada dokumen cetak.</p>
+                <div className="card-header">
+                    <div>
+                        <h2 className="judul-bagian">Data Lembaga (Pesantren / Ma'had)</h2>
+                        <p className="mt-1 text-xs text-slate-500">Identitas lembaga yang muncul pada dokumen cetak.</p>
+                    </div>
                 </div>
-                <div className="p-5">
-                    <form onSubmit={handleSaveLembaga} className="max-w-2xl">
-                        <div className="flex flex-col sm:flex-row items-start gap-5 mb-5">
-                            <div className="w-24 h-24 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0 sm:mt-6 relative group">
-                                {orgLogo ? (
-                                    <img 
-                                        src={orgLogo} 
-                                        alt="Logo" 
-                                        className="w-full h-full object-contain p-2" 
-                                        onError={(e) => { 
-                                            e.currentTarget.style.display = 'none'; 
-                                            if (e.currentTarget.nextElementSibling) {
-                                                e.currentTarget.nextElementSibling.classList.remove('hidden');
-                                            }
-                                        }} 
-                                    />
-                                ) : null}
-                                <span className={`text-slate-400 text-xs text-center px-2 ${orgLogo ? 'hidden' : ''}`}>Belum ada logo</span>
-                            </div>
-                            <div className="flex-1 w-full space-y-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lembaga (Ma'had)</label>
-                                    <input 
-                                        type="text" 
-                                        value={orgName} 
-                                        onChange={e => setOrgName(e.target.value)}
-                                        className="field"
-                                        placeholder="Contoh: Ma'had Al Faruq Assalafy litahfidzil quran Purwakerta"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">URL Logo</label>
-                                    <input 
-                                        type="text" 
-                                        value={orgLogo} 
-                                        onChange={e => setOrgLogo(e.target.value)}
-                                        className="field"
-                                        placeholder="https://example.com/logo.png"
-                                    />
-                                </div>
-                            </div>
+                <form onSubmit={handleSaveLembaga}>
+                    <div className="grid grid-cols-1 items-start gap-5 p-5 sm:grid-cols-[112px_minmax(0,1fr)]">
+                        <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                            {orgLogo ? (
+                                <img
+                                    src={orgLogo}
+                                    alt="Logo"
+                                    className="h-full w-full object-contain p-2"
+                                    onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        if (e.currentTarget.nextElementSibling) {
+                                            e.currentTarget.nextElementSibling.classList.remove('hidden');
+                                        }
+                                    }}
+                                />
+                            ) : null}
+                            <span className={`px-2 text-center text-xs text-slate-400 ${orgLogo ? 'hidden' : ''}`}>Belum ada logo</span>
                         </div>
-                        <div className="pt-1">
-                            <button 
-                                type="submit" 
-                                disabled={isSaving}
-                                className="btn btn-primary"
-                            >
-                                {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
-                            </button>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div>
+                                <label className="field-label">Nama lembaga (Ma'had)</label>
+                                <input type="text" value={orgName} onChange={e => setOrgName(e.target.value)} className="field" placeholder="Contoh: Ma'had Al Faruq Assalafy" />
+                            </div>
+                            <div>
+                                <label className="field-label">URL logo</label>
+                                <input type="text" value={orgLogo} onChange={e => setOrgLogo(e.target.value)} className="field" placeholder="https://example.com/logo.png" />
+                            </div>
+                            <p className="text-xs text-slate-500 md:col-span-2">Logo tampil di menu samping, raport, dan dokumen cetak. Gunakan gambar persegi.</p>
                         </div>
-                    </form>
-                </div>
+                    </div>
+                    <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                        <button type="submit" disabled={isSaving} className="btn btn-primary">
+                            {isSaving ? 'Menyimpan…' : 'Simpan perubahan'}
+                        </button>
+                    </div>
+                </form>
             </section>
 
             {/* Master Marhalah & Kelas Section */}
@@ -510,7 +495,7 @@ const SettingsPage: React.FC = () => {
                 <div className="card overflow-hidden flex flex-col">
                     <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold text-slate-800">Master Marhalah</h2>
+                            <h2 className="judul-bagian">Master Marhalah</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Kelola data marhalah utama</p>
                         </div>
                         {!isAddingMarhalah && (
@@ -577,7 +562,7 @@ const SettingsPage: React.FC = () => {
                 <div className="card overflow-hidden flex flex-col">
                     <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-base font-bold text-slate-800">Master Kelas</h2>
+                            <h2 className="judul-bagian">Master Kelas</h2>
                             <p className="text-xs text-slate-500 mt-0.5">Kelola kelas per marhalah</p>
                         </div>
                         {!isAddingKelas && (
@@ -675,7 +660,7 @@ const SettingsPage: React.FC = () => {
             <>
                 <section className="card overflow-hidden">
                     <div className="px-5 py-4">
-                        <h2 className="text-base font-bold text-slate-800">Predikat Nilai Ujian & Raport</h2>
+                        <h2 className="judul-bagian">Predikat Nilai Ujian & Raport</h2>
                         <p className="text-xs text-slate-500 mt-1">
                             Skala predikat (Mumtaz, Jayyid, …), KKM, dan rumus nilai juz kini diatur di <b>Ujian &amp; Raport &gt; Pengaturan Nilai</b>
                             dan berlaku untuk ujian bulanan, ujian semester, dan raport.
@@ -689,10 +674,10 @@ const SettingsPage: React.FC = () => {
                 </section>
 
             {/* Referensi Data Dasar Section */}
-            <section className="card overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50">
-                    <h2 className="text-base font-bold text-slate-800">Referensi Data Dasar</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">Jenis setoran, waktu halaqah, status kehadiran, dan jenis halaqah lembaga Anda.</p>
+            <section className="space-y-4">
+                <div>
+                    <h2 className="judul-bagian">Referensi Data Dasar</h2>
+                    <p className="mt-1 text-xs text-slate-500">Jenis setoran, waktu halaqah, status kehadiran, tabel kelancaran, dan jenis halaqah lembaga Anda.</p>
                 </div>
                 
                 {/* Fase 2: referensi disimpan di tabel (bukan app_settings) */}
@@ -702,77 +687,60 @@ const SettingsPage: React.FC = () => {
             )}
 
             {activeTab === 'integrations' && (
-            /* API & Notifikasi Section */
+            /* API & Notifikasi Section (UI v2: isian selebar kartu, Simpan di kanan bawah) */
             <section className="card overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                <div className="card-header">
                     <div>
-                        <h2 className="text-base font-bold text-slate-800">API & Notifikasi</h2>
-                        <p className="text-xs text-slate-500 mt-0.5">Konfigurasi token API pihak ketiga untuk layanan pengiriman pesan.</p>
+                        <h2 className="judul-bagian">API & Notifikasi</h2>
+                        <p className="mt-1 text-xs text-slate-500">Token bot Telegram milik lembaga ini. Token disimpan terenkripsi di server.</p>
                     </div>
-                    <button 
-                        onClick={handleSaveNotifikasi}
-                        disabled={isSaving}
-                        className="btn btn-primary shrink-0"
-                    >
-                        {isSaving ? 'Menyimpan...' : 'Simpan Notifikasi'}
-                    </button>
+                    {secretMetaMap.TELEGRAM_BOT_TOKEN && (
+                        <div className="flex items-center gap-2">
+                            <StatusBadge
+                                label={`${secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Token aktif' : 'Token nonaktif'} · rotasi #${secretMetaMap.TELEGRAM_BOT_TOKEN.rotation_count}`}
+                                tone={secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'success' : 'danger'}
+                            />
+                            <button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={() => handleToggleSecretStatus('TELEGRAM_BOT_TOKEN', secretMetaMap.TELEGRAM_BOT_TOKEN.status)}
+                                className="btn btn-secondary btn-sm"
+                            >
+                                {secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Nonaktifkan token' : 'Aktifkan token'}
+                            </button>
+                        </div>
+                    )}
                 </div>
-                <div className="p-5">
-                    <div className="space-y-6 max-w-2xl">
-                        {/* Telegram Settings */}
-                        <div className="space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <h3 className="font-bold text-slate-800 text-sm">Telegram Bot</h3>
-                                    <p className="text-xs text-slate-500">Pengaturan untuk mengirim notifikasi ke Telegram (Token disimpan terenkripsi/terisolasi di server).</p>
-                                </div>
-                                {secretMetaMap.TELEGRAM_BOT_TOKEN && (
-                                    <div className="flex items-center gap-2">
-                                        <StatusBadge
-                                            label={`${secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Token Aktif' : 'Token Dinonaktifkan'} · Rotasi #${secretMetaMap.TELEGRAM_BOT_TOKEN.rotation_count}`}
-                                            tone={secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'success' : 'danger'}
-                                        />
-                                        <button
-                                            type="button"
-                                            disabled={isSaving}
-                                            onClick={() => handleToggleSecretStatus('TELEGRAM_BOT_TOKEN', secretMetaMap.TELEGRAM_BOT_TOKEN.status)}
-                                            className="btn btn-secondary btn-sm"
-                                        >
-                                            {secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Nonaktifkan Token' : 'Aktifkan Token'}
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="grid gap-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">Bot Token (Masukkan token baru untuk rotasi)</label>
-                                    <input type="text" value={telegramBotToken} onChange={e => setTelegramBotToken(e.target.value)} className="field" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz..." />
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Bot Username</label>
-                                        <input type="text" value={telegramBotUsername} onChange={e => setTelegramBotUsername(e.target.value)} className="field" placeholder="Contoh: @MahadBot" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">Global Group Chat ID</label>
-                                        <input type="text" value={telegramGlobalChatId} onChange={e => setTelegramGlobalChatId(e.target.value)} className="field" placeholder="Contoh: -100123456789" />
-                                    </div>
-                                </div>
-                                <label className="flex items-center gap-3 cursor-pointer mt-1">
-                                    <input type="checkbox" checked={enableTelegram} onChange={e => setEnableTelegram(e.target.checked)} className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer" />
-                                    <div>
-                                        <span className="text-sm font-semibold text-slate-800">Aktifkan Notifikasi Telegram</span>
-                                    </div>
-                                </label>
-                            </div>
+                <div className="space-y-4 p-5">
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                        <div>
+                            <label className="field-label">Bot token (isi token baru untuk rotasi)</label>
+                            <input type="text" value={telegramBotToken} onChange={e => setTelegramBotToken(e.target.value)} className="field" placeholder="123456789:ABCdef…" />
                         </div>
-
-                        {/* Fase 6: integrasi WA Fonnte dinonaktifkan dari tampilan; notifikasi wali lewat Telegram */}
-                        <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-slate-700">
-                            Setelah token disimpan, buka <Link to="/app/telegram" className="font-semibold text-blue-700">Notifikasi Telegram</Link> untuk
-                            menyambungkan bot, membagikan kode wali, dan mengatur pesan setoran, kehadiran mingguan, serta capaian periode.
+                        <div>
+                            <label className="field-label">Username bot</label>
+                            <input type="text" value={telegramBotUsername} onChange={e => setTelegramBotUsername(e.target.value)} className="field" placeholder="Contoh: @MahadBot" />
+                        </div>
+                        <div>
+                            <label className="field-label">Global Group Chat ID</label>
+                            <input type="text" value={telegramGlobalChatId} onChange={e => setTelegramGlobalChatId(e.target.value)} className="field" placeholder="Contoh: -100123456789" />
                         </div>
                     </div>
+                    {/* Fase 6: integrasi WA Fonnte dinonaktifkan dari tampilan; notifikasi wali lewat Telegram */}
+                    <div className="flex flex-col gap-2 rounded-lg bg-blue-50 px-4 py-3 md:flex-row md:items-center md:justify-between">
+                        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-900">
+                            <input type="checkbox" checked={enableTelegram} onChange={e => setEnableTelegram(e.target.checked)} className="h-4 w-4" />
+                            Aktifkan notifikasi Telegram
+                        </label>
+                        <span className="text-xs text-slate-600">
+                            Setelah token disimpan, buka <Link to="/app/telegram" className="font-medium text-blue-700">Notifikasi Telegram</Link> untuk menyambungkan bot dan membagikan kode wali.
+                        </span>
+                    </div>
+                </div>
+                <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                    <button type="button" onClick={handleSaveNotifikasi} disabled={isSaving} className="btn btn-primary">
+                        {isSaving ? 'Menyimpan…' : 'Simpan notifikasi'}
+                    </button>
                 </div>
             </section>
             )}

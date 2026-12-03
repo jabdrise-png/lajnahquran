@@ -321,9 +321,9 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                                     </td>
                                     <td data-label="Waktu"><span className="badge badge-abu">{item.waktu}</span></td>
                                     {globalAttendanceStatus?.map(s => (
-                                        <td key={s} data-label={s} className="text-center text-sm text-slate-600 font-bold tabular-nums">{item[s] || 0}</td>
+                                        <td key={s} data-label={s} className="text-center text-sm text-slate-600 font-semibold tabular-nums">{item[s] || 0}</td>
                                     ))}
-                                    <td data-label="Total" className="text-center text-sm font-extrabold text-slate-700 bg-slate-50/50 tabular-nums">{item.Total}</td>
+                                    <td data-label="Total" className="text-center text-sm font-semibold text-slate-700 bg-slate-50/50 tabular-nums">{item.Total}</td>
                                     {canDeleteSession && (
                                         <td data-label="Aksi" className="text-right">
                                             <div className="flex justify-end">
@@ -387,11 +387,11 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
 
             <div className="card overflow-hidden">
                 <div className="bg-slate-50/50 px-5 py-4 border-b border-slate-100 flex justify-between items-center relative" ref={chartMenuRef}>
-                    <h3 className="text-sm font-bold text-slate-800 tracking-tight">Grafik Total Absensi Per Sesi (Global)</h3>
+                    <h3 className="judul-bagian">Grafik Total Absensi Per Sesi (Global)</h3>
                     <div className="relative">
-                        <button onClick={() => setIsChartMenuOpen(!isChartMenuOpen)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"><MoreVertical size={16} strokeWidth={2.5}/></button>
-                        {isChartMenuOpen && <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-slate-100 rounded-xl shadow-xs p-1 z-20 animate-in fade-in zoom-in-95 duration-200">
-                            <button onClick={handleDownloadChart} className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-lg flex items-center transition-colors"><Download size={14} className="mr-2" strokeWidth={2.5}/> Unduh PNG</button>
+                        <button onClick={() => setIsChartMenuOpen(!isChartMenuOpen)} className="btn-icon"><MoreVertical size={16} strokeWidth={2.5}/></button>
+                        {isChartMenuOpen && <div className="absolute right-0 top-full mt-1 w-40 bg-white shadow-lg border border-slate-200 rounded-xl p-1 z-20 animate-in fade-in zoom-in-95 duration-200">
+                            <button onClick={handleDownloadChart} className="menu-item"><Download size={14} className="mr-2" strokeWidth={2.5}/> Unduh PNG</button>
                         </div>}
                     </div>
                 </div>
@@ -425,24 +425,24 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                             <tbody>
                                 {sessionDetailData.map((cls, idx) => (
                                     <tr key={idx}>
-                                        <td data-label="Kelas" className="font-bold text-sm text-slate-800"><KelasLabel text={cls.kelas} id={cls.kelas_id} /> <span className="text-2xs font-medium text-slate-500 block"><MarhalahLabel text={cls.marhalah} id={cls.marhalah_id} /></span></td>
+                                        <td data-label="Kelas" className="font-semibold text-sm text-slate-800"><KelasLabel text={cls.kelas} id={cls.kelas_id} /> <span className="text-xs font-medium text-slate-500 block"><MarhalahLabel text={cls.marhalah} id={cls.marhalah_id} /></span></td>
                                         {globalAttendanceStatus?.map(s => (
-                                            <td key={s} data-label={s} className="text-center text-sm font-bold text-slate-600 tabular-nums">{cls[s] || 0}</td>
+                                            <td key={s} data-label={s} className="text-center text-sm font-semibold text-slate-600 tabular-nums">{cls[s] || 0}</td>
                                         ))}
-                                        <td data-label="Total" className="text-center text-sm font-extrabold text-slate-700 bg-slate-50/50 tabular-nums">{cls.Total}</td>
+                                        <td data-label="Total" className="text-center text-sm font-semibold text-slate-700 bg-slate-50/50 tabular-nums">{cls.Total}</td>
                                     </tr>
                                 ))}
                                 {sessionDetailData.length === 0 && (
                                     <tr><td colSpan={2 + (globalAttendanceStatus?.length || 0)} className="px-5 py-6 text-center text-sm font-medium text-slate-500">Tidak ada data untuk sesi ini.</td></tr>
                                 )}
                             </tbody>
-                            <tfoot className="bg-slate-100/80 font-semibold text-slate-800 text-xs sticky bottom-0 shadow-xs border-t border-slate-200/80">
+                            <tfoot className="bg-slate-100/80 font-semibold text-slate-800 text-xs sticky bottom-0 border-t border-slate-200/80">
                                 <tr>
                                     <td className="px-5 py-4 border-r border-slate-200/60">Total Global</td>
                                     {globalAttendanceStatus?.map(s => (
                                         <td key={s} className="px-5 py-4 text-center text-slate-700 tabular-nums">{sessionDetailData.reduce((a:number, b:any) => a + (b[s] || 0), 0)}</td>
                                     ))}
-                                    <td className="px-5 py-4 text-center font-extrabold border-l border-slate-200/60 bg-slate-200/50 tabular-nums">{sessionDetailData.reduce((a:number, b:any) => a + (b.Total || 0), 0)}</td>
+                                    <td className="px-5 py-4 text-center font-semibold border-l border-slate-200/60 bg-slate-200/50 tabular-nums">{sessionDetailData.reduce((a:number, b:any) => a + (b.Total || 0), 0)}</td>
                                 </tr>
                             </tfoot>
                         </table>

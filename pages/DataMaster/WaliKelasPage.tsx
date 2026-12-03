@@ -248,19 +248,19 @@ const WaliKelasPage: React.FC = () => {
                 actions={
                     <>
                         <ActionDropdown label="Impor Excel" icon={<Upload size={16}/>}>
-                            <button onClick={() => fileInputRef.current?.click()} className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 text-left">
+                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
                                 <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Unggah File Excel
                             </button>
-                            <button onClick={handleDownloadTemplate} className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 text-left border-t border-slate-100">
+                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
                                 <Download size={14} className="mr-2 text-blue-600"/> Unduh template
                             </button>
                         </ActionDropdown>
 
                         <ActionDropdown label="Ekspor data" icon={<Download size={16}/>}>
-                            <button onClick={() => exportToExcel(waliList, 'Data_Wali_Kelas')} className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 text-left">
+                            <button onClick={() => exportToExcel(waliList, 'Data_Wali_Kelas')} className="menu-item">
                                 <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel
                             </button>
-                            <button onClick={handleExportPDF} className="flex items-center w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 text-left border-t border-slate-100">
+                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
                                 <FileText size={14} className="mr-2 text-red-600"/> Ekspor PDF
                             </button>
                         </ActionDropdown>
@@ -318,7 +318,7 @@ const WaliKelasPage: React.FC = () => {
                         <tbody>
                             {paginatedData.map(w => (
                                 <tr key={w.id}>
-                                    <td className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{w.nama}</td>
+                                    <td className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{w.nama}</td>
                                     <td data-label="Marhalah" className="text-sm font-semibold text-slate-600"><MarhalahLabel text={w.marhalah} id={w.marhalah_id} /></td>
                                     <td data-label="Kelas">
                                         <span className="badge badge-biru">
@@ -328,10 +328,10 @@ const WaliKelasPage: React.FC = () => {
                                     <td data-label="No HP" className="text-sm font-medium text-slate-600">{w.no_hp || '-'}</td>
                                     <td data-label="Aksi" className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                            <button onClick={() => openModal(w)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-blue-500 hover:text-white transition-all shadow-sm">
+                                            <button onClick={() => openModal(w)} className="btn-icon w-9">
                                                 <Edit size={14} strokeWidth={2.5}/>
                                             </button>
-                                            <button onClick={() => handleDelete(w.id)} className="h-9 w-9 inline-flex items-center justify-center rounded-xl bg-slate-50 text-slate-500 hover:bg-red-500 hover:text-white transition-all shadow-sm">
+                                            <button onClick={() => handleDelete(w.id)} className="btn-icon btn-icon-bahaya w-9">
                                                 <Trash size={14} strokeWidth={2.5}/>
                                             </button>
                                         </div>
@@ -356,7 +356,7 @@ const WaliKelasPage: React.FC = () => {
                 {totalPages > 1 && (
                     <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
                         <span className="text-xs font-medium text-slate-500">
-                            Menampilkan <span className="font-bold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-bold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-bold text-slate-700">{filteredData.length}</span> data
+                            Menampilkan <span className="font-semibold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-semibold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-semibold text-slate-700">{filteredData.length}</span> data
                         </span>
                         <div className="flex items-center gap-2">
                             <button 
@@ -384,17 +384,17 @@ const WaliKelasPage: React.FC = () => {
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingWali ? "Edit Wali Kelas" : "Tambah Wali Kelas"}>
                 <div className="space-y-5 mt-2">
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-2">Nama <span className="text-red-500">*</span></label>
-                        <input type="text" placeholder="Masukkan nama wali kelas..." className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                        <label className="field-label">Nama <span className="text-red-500">*</span></label>
+                        <input type="text" placeholder="Masukkan nama wali kelas..." className="field w-full" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-slate-500 mb-2">No HP</label>
-                        <input type="text" placeholder="Contoh: 08123456789" className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 placeholder:text-slate-400" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
+                        <label className="field-label">No HP</label>
+                        <input type="text" placeholder="Contoh: 08123456789" className="field w-full" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-500 mb-2">Marhalah <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 cursor-pointer" value={formData.marhalah} onChange={e => {
+                            <label className="field-label">Marhalah <span className="text-red-500">*</span></label>
+                            <select className="field w-full" value={formData.marhalah} onChange={e => {
                                 const newMarhalah = e.target.value;
                                 const availableForNew = masterKelasRelasi.filter((k) => k.marhalah_id === masterMarhalahs.find((m) => m.nama === newMarhalah)?.id).map((k) => k.nama_kelas);
                                 setFormData({...formData, marhalah: newMarhalah, kelas: availableForNew[0] || ''});
@@ -404,8 +404,8 @@ const WaliKelasPage: React.FC = () => {
                             </select>
                         </div>
                         <div className="flex flex-col gap-2">
-                             <label className="block text-xs font-semibold text-slate-500 mb-2">Kelas <span className="text-red-500">*</span></label>
-                            <select className="w-full border border-slate-200/80 rounded-xl px-4 py-2.5 bg-slate-50 hover:bg-slate-100/50 outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all focus:bg-white text-sm font-semibold text-slate-800 cursor-pointer" value={isCustomKelas ? 'NEW_CLASS' : formData.kelas} onChange={e => {
+                             <label className="field-label">Kelas <span className="text-red-500">*</span></label>
+                            <select className="field w-full" value={isCustomKelas ? 'NEW_CLASS' : formData.kelas} onChange={e => {
                                 if (e.target.value === 'NEW_CLASS') {
                                     setIsCustomKelas(true);
                                     setFormData({...formData, kelas: ''});
@@ -415,7 +415,7 @@ const WaliKelasPage: React.FC = () => {
                                 }
                             }}>
                                 {availableFormKelas.map(k => <option key={k} value={k}>{k}</option>)}
-                                <option value="NEW_CLASS" className="font-extrabold text-blue-600">+ Buat Kelas Baru</option>
+                                <option value="NEW_CLASS" className="font-semibold text-blue-600">+ Buat Kelas Baru</option>
                             </select>
                             {isCustomKelas && (
                                 <input 
@@ -434,7 +434,7 @@ const WaliKelasPage: React.FC = () => {
                         Nama Wali Kelas ini otomatis disinkronkan ke struktur <span className="font-semibold text-slate-800">master_kelas_relasi</span> dan atribut santri pada kelas terkait untuk keperluan cetak raport.
                     </div>
                     <div className="flex justify-end gap-3 pt-6 border-t border-slate-200/80">
-                        <button onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 transition-colors">Batal</button>
+                        <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} className="btn btn-primary justify-center min-w-[120px]">Simpan Data</button>
                     </div>
                 </div>

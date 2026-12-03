@@ -323,7 +323,7 @@ const ProgresEvaluasiPage: React.FC = () => {
                   {statusTampil.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Tidak ada halaqah.</td></tr>}
                   {statusTampil.map((s) => (
                     <tr key={s.halaqah_id}>
-                      <td className="font-semibold text-slate-800">{s.halaqah_nama}<div className="text-2xs font-normal text-slate-400">{s.marhalah || ''}</div></td>
+                      <td className="font-semibold text-slate-800">{s.halaqah_nama}<div className="text-xs font-normal text-slate-400">{s.marhalah || ''}</div></td>
                       <td data-label="Musammi'" className="text-slate-600">{s.musammi_nama || '-'}</td>
                       <td data-label="Mode" className="text-slate-600">{MODE_LABEL[s.recording_mode] || s.recording_mode}</td>
                       <td data-label="Status"><span className={`badge ${badge[s.status]}`}>{STATUS_FORM_LABEL[s.status]}</span></td>
@@ -383,7 +383,7 @@ const ProgresEvaluasiPage: React.FC = () => {
                   <tr key={r.id}>
                     <td>
                       <button type="button" className="font-semibold text-blue-700 hover:underline text-left" onClick={() => setDetail(s)}>{s.nama}</button>
-                      <div className="text-2xs text-slate-400">{s.kelas} · {r.sumber === 'harian' ? 'harian' : r.sumber === 'rekap' ? 'rekap' : 'data lama'}{Object.keys(r.overrides || {}).length ? ' · dikoreksi' : ''}</div>
+                      <div className="text-xs text-slate-400">{s.kelas} · {r.sumber === 'harian' ? 'harian' : r.sumber === 'rekap' ? 'rekap' : 'data lama'}{Object.keys(r.overrides || {}).length ? ' · dikoreksi' : ''}</div>
                     </td>
                     <td data-label="Halaqah" className="text-slate-600">{h?.nama || '-'}</td>
                     <td data-label={label.ziyadah} className="text-right tabular-nums">{r.ziyadah_pages ?? '-'}</td>
@@ -398,7 +398,7 @@ const ProgresEvaluasiPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-          <p className="text-2xs text-slate-400">{label.ziyadah} & {label.murojaah} dalam halaman. Total hafalan dihitung dari posisi hafalan (Mushaf Madinah 15 baris).</p>
+          <p className="text-xs text-slate-400">{label.ziyadah} & {label.murojaah} dalam halaman. Total hafalan dihitung dari posisi hafalan (Mushaf Madinah 15 baris).</p>
         </div>
       )}
 

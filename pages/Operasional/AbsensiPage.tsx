@@ -231,8 +231,8 @@ const AbsensiPage: React.FC = () => {
       )}
 
       {visible.length > 0 && (
-        <div className="bilah-simpan bg-white pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200">
-          <span className="hidden sm:block text-2xs text-slate-500">
+        <div className="card bilah-simpan pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2">
+          <span className="hidden sm:block text-xs text-slate-500">
             {totalBerubah > 0
               ? `${totalBerubah} perubahan di ${kartuBerubah} halaqah belum disimpan.`
               : date < today
@@ -242,7 +242,7 @@ const AbsensiPage: React.FC = () => {
           <div className="flex flex-1 sm:flex-none items-center gap-2">
             {totalBerubah > 0 && (
               <button type="button" onClick={batalSemua}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 text-sm sm:text-xs font-semibold text-slate-700">
+                className="btn btn-secondary">
                 <RefreshCw size={13} /> Batal
               </button>
             )}

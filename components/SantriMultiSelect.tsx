@@ -30,7 +30,7 @@ const SantriMultiSelect: React.FC<SantriMultiSelectProps> = ({
 
     return (
         <div className="space-y-2">
-            <div className="flex justify-between items-center mb-1.5"><label className="block text-xs font-semibold text-slate-500">{label}</label><span className="text-2xs font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{selectedIds.length} terpilih</span></div>
+            <div className="flex justify-between items-center mb-1.5"><label className="field-label">{label}</label><span className="text-xs font-semibold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{selectedIds.length} terpilih</span></div>
             <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <Search size={16} className="text-slate-400" />
@@ -38,7 +38,7 @@ const SantriMultiSelect: React.FC<SantriMultiSelectProps> = ({
                 <input 
                     type="text" 
                     placeholder="Cari nama santri atau kelas..." 
-                    className="block w-full pl-10 pr-3 py-2 border border-slate-200 rounded-lg leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all text-sm"
+                    className="field block w-full pl-10"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     disabled={disabled}
@@ -52,7 +52,7 @@ const SantriMultiSelect: React.FC<SantriMultiSelectProps> = ({
                             <div 
                                 key={s.id} 
                                 onClick={() => !disabled && onToggle(s.id)}
-                                className={`flex items-center px-3 py-2.5 rounded-md cursor-pointer transition-colors border ${isSelected ? 'bg-blue-50/70 border-blue-200 shadow-sm' : 'hover:bg-white border-transparent hover:border-slate-200 hover:shadow-sm'}`}
+                                className={`flex items-center px-3 py-2.5 rounded-lg cursor-pointer transition-colors border ${isSelected ? 'bg-blue-50/70 border-blue-200 ' : 'hover:bg-white border-transparent hover:border-slate-200 '}`}
                             >
                                 <div className={`flex-shrink-0 mr-3 ${isSelected ? 'text-secondary' : 'text-slate-400'}`}>
                                     {isSelected ? <CheckSquare size={18} /> : <Square size={18} />}

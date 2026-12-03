@@ -17,13 +17,15 @@ import { useFilterAkademik } from '../../components/FilterAkademik';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 const inputCls = 'field';
-const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode }> = ({ judul, ket, children, aksi }) => (
+/** UI v2: tombol simpan di bilah bawah kartu (kanan), bukan di kepala. */
+const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode; kaki?: React.ReactNode }> = ({ judul, ket, children, aksi, kaki }) => (
   <section className="card overflow-hidden">
-    <div className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
-      <div><h2 className="text-base font-bold text-slate-900">{judul}</h2><p className="text-xs text-slate-500 mt-0.5">{ket}</p></div>
+    <div className="card-header">
+      <div><h2 className="judul-bagian">{judul}</h2><p className="mt-1 text-xs text-slate-500">{ket}</p></div>
       {aksi}
     </div>
-    <div className="p-5 space-y-4">{children}</div>
+    <div className="space-y-5 p-5">{children}</div>
+    {kaki && <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">{kaki}</div>}
   </section>
 );
 
@@ -108,16 +110,17 @@ const PengaturanNilaiPage: React.FC = () => {
       <PageHeader title="Pengaturan Nilai" description={`Rubrik ujian, bobot raport, tanda tangan Ketua Lajnah, dan penguji · Semester ${semester} ${selectedAcademicYear?.name || ''}`} />
 
       <Kartu judul="Rubrik Penilaian Ujian" ket={`Versi aktif: v${rubrikAktif.version_no ?? '-'} ${rubrikAktif.name ? `· ${rubrikAktif.name}` : ''}. Nilai juz = nilai awal − kabir × pengurang kabir − shoghir × pengurang shoghir (tidak di bawah nilai minimum).`}
-        aksi={<button type="button" disabled={simpanRubrikBusy} onClick={simpanRubrik} className="btn btn-primary"><Save size={15} /> Simpan rubrik</button>}>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        kaki={<button type="button" disabled={simpanRubrikBusy} onClick={simpanRubrik} className="btn btn-primary"><Save size={16} /> Simpan rubrik</button>}>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
           {([['initial_score', 'Nilai awal / juz'], ['deduction_major', 'Pengurang kabir'], ['deduction_minor', 'Pengurang shoghir'], ['min_score', 'Nilai minimum / juz'], ['passing_score', 'KKM (lulus)']] as const).map(([k, l]) => (
-            <label key={k} className="text-xs font-semibold text-slate-600">{l}
-              <input type="number" step="any" min={0} max={100} className={`${inputCls} mt-1`} value={rubrik[k]} onChange={(e) => setRubrik({ ...rubrik, [k]: Number(e.target.value) })} />
+            <label key={k} className="block"><span className="field-label">{l}</span>
+              <input type="number" step="any" min={0} max={100} className={inputCls} value={rubrik[k]} onChange={(e) => setRubrik({ ...rubrik, [k]: Number(e.target.value) })} />
             </label>
           ))}
         </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
-          <div className="text-xs font-semibold text-slate-600 mb-1.5">Skala predikat (dipakai ujian bulanan, ujian semester, dan raport)</div>
+          <div className="field-label">Skala predikat <span className="font-normal text-slate-500">(ujian bulanan, ujian semester, dan raport)</span></div>
           <div className="flex flex-wrap gap-2">
             {[...rubrik.predicates].sort((a, b) => b.minScore - a.minScore).map((p) => (
               <span key={p.label} className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
@@ -126,42 +129,49 @@ const PengaturanNilaiPage: React.FC = () => {
               </span>
             ))}
           </div>
-          <div className="flex gap-2 mt-2 max-w-md">
-            <input className={inputCls} placeholder="Predikat" value={predBaru.label} onChange={(e) => setPredBaru({ ...predBaru, label: e.target.value })} />
+          <div className="mt-3 flex gap-2">
+            <input className={inputCls} placeholder="Nama predikat" value={predBaru.label} onChange={(e) => setPredBaru({ ...predBaru, label: e.target.value })} />
             <input type="number" className="field w-28 shrink-0" placeholder="Min" value={predBaru.min} onChange={(e) => setPredBaru({ ...predBaru, min: e.target.value })} />
-            <button type="button" disabled={!predBaru.label.trim() || predBaru.min === ''} className="btn btn-primary shrink-0"
+            <button type="button" aria-label="Tambah predikat" disabled={!predBaru.label.trim() || predBaru.min === ''} className="btn btn-secondary shrink-0"
               onClick={() => { setRubrik({ ...rubrik, predicates: [...rubrik.predicates.filter((x) => x.label !== predBaru.label.trim()), { label: predBaru.label.trim(), minScore: Number(predBaru.min) }] }); setPredBaru({ label: '', min: '' }); }}><Plus size={15} /></button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
-          <span className="font-semibold text-slate-600">Simulasi:</span> kabir
-          <input type="number" min={0} className="field w-20" value={sim.kabir} onChange={(e) => setSim({ ...sim, kabir: Number(e.target.value) || 0 })} /> shoghir
-          <input type="number" min={0} className="field w-20" value={sim.shoghir} onChange={(e) => setSim({ ...sim, shoghir: Number(e.target.value) || 0 })} />
-          → nilai juz <b className="tabular-nums">{contohNilai}</b> ({predikatNilai(rubrik, contohNilai)}{contohNilai < rubrik.passing_score ? ', perlu remedial' : ''})
+        <div className="space-y-4">
+          <div>
+            <div className="field-label">Simulasi</div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <label className="kontrol-label"><span>Kabir</span><input type="number" min={0} className="kontrol-dalam" value={sim.kabir} onChange={(e) => setSim({ ...sim, kabir: Number(e.target.value) || 0 })} /></label>
+              <label className="kontrol-label"><span>Shoghir</span><input type="number" min={0} className="kontrol-dalam" value={sim.shoghir} onChange={(e) => setSim({ ...sim, shoghir: Number(e.target.value) || 0 })} /></label>
+              <div className={`flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm ${contohNilai < rubrik.passing_score ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                Nilai <b className="tabular-nums">{contohNilai}</b> · {predikatNilai(rubrik, contohNilai)}{contohNilai < rubrik.passing_score ? ' · remedial' : ''}
+              </div>
+            </div>
+          </div>
+          <label className="block"><span className="field-label">Catatan versi (opsional)</span>
+            <input className={inputCls} value={catatanVersi} onChange={(e) => setCatatanVersi(e.target.value)} placeholder="mis. Pengurang shoghir dinaikkan" />
+          </label>
         </div>
-        <label className="block text-xs font-semibold text-slate-600 max-w-md">Catatan versi (opsional)
-          <input className={`${inputCls} mt-1.5`} value={catatanVersi} onChange={(e) => setCatatanVersi(e.target.value)} placeholder="mis. Pengurang shoghir dinaikkan" />
-        </label>
+        </div>
       </Kartu>
 
       <Kartu judul="Raport" ket="Raport per semester terdiri dari 3 komponen dengan bobot total 100%. Raport tidak bisa terbit bila komponen berbobot > 0 masih kosong."
-        aksi={<button type="button" disabled={simpanRaportBusy || Boolean(errBobot)} onClick={simpanRaport} className="btn btn-primary"><Save size={15} /> Simpan raport</button>}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        kaki={<button type="button" disabled={simpanRaportBusy || Boolean(errBobot)} onClick={simpanRaport} className="btn btn-primary"><Save size={16} /> Simpan raport</button>}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {([['bobot_semester', 'Ujian semester (%)'], ['bobot_bulanan', 'Rata-rata ujian bulanan (%)'], ['bobot_kehadiran', 'Kehadiran (%)']] as const).map(([k, l]) => (
-            <label key={k} className="text-xs font-semibold text-slate-600">{l}
-              <input type="number" min={0} max={100} step="any" className={`${inputCls} mt-1.5`} value={raport[k]} onChange={(e) => setRaport({ ...raport, [k]: Number(e.target.value) })} />
+            <label key={k} className="block"><span className="field-label">{l}</span>
+              <input type="number" min={0} max={100} step="any" className={inputCls} value={raport[k]} onChange={(e) => setRaport({ ...raport, [k]: Number(e.target.value) })} />
             </label>
           ))}
         </div>
         <p className={`text-xs font-medium ${errBobot ? 'text-red-700' : 'text-emerald-700'}`}>{errBobot || `Total ${Number(raport.bobot_semester) + Number(raport.bobot_bulanan) + Number(raport.bobot_kehadiran)}% ✓`}</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <label className="text-xs font-semibold text-slate-600">Nama Ketua Lajnah
+          <label className="field-label">Nama Ketua Lajnah
             <input className={`${inputCls} mt-1.5`} value={raport.ketua_lajnah_nama || ''} onChange={(e) => setRaport({ ...raport, ketua_lajnah_nama: e.target.value })} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Jabatan
+          <label className="field-label">Jabatan
             <input className={`${inputCls} mt-1.5`} value={raport.ketua_lajnah_jabatan || ''} onChange={(e) => setRaport({ ...raport, ketua_lajnah_jabatan: e.target.value })} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Kota (di atas tanggal raport)
+          <label className="field-label">Kota (di atas tanggal raport)
             <input className={`${inputCls} mt-1.5`} value={raport.kota_terbit || ''} onChange={(e) => setRaport({ ...raport, kota_terbit: e.target.value })} />
           </label>
         </div>
@@ -175,32 +185,32 @@ const PengaturanNilaiPage: React.FC = () => {
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && unggahTtd(e.target.files[0])} />
             </label>
             {raport.ttd_image && <button type="button" className="block text-xs font-semibold text-red-600" onClick={() => setRaport({ ...raport, ttd_image: null })}>Hapus tanda tangan</button>}
-            <p className="text-2xs text-slate-400 max-w-xs">PNG latar transparan, maks. 280 KB. Tanda tangan tersimpan di server lembaga (bukan di perangkat ini) dan hanya tercetak pada raport yang sudah terbit.</p>
+            <p className="text-xs text-slate-400 max-w-xs">PNG latar transparan, maks. 280 KB. Tanda tangan tersimpan di server lembaga (bukan di perangkat ini) dan hanya tercetak pada raport yang sudah terbit.</p>
           </div>
         </div>
       </Kartu>
 
       <Kartu judul={`Penguji Ujian · Semester ${semester}`} ket="Selain musammi' halaqahnya sendiri, Admin dapat menugaskan musammi' lain sebagai penguji untuk seluruh santri satu halaqah (halaqah ujian).">
-        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4 mb-3">{fa.kontrol}</div>
+        <div className="grid-filter lg:grid-cols-3">{fa.kontrol}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-          <label className="text-xs font-semibold text-slate-600">Halaqah
+          <label className="field-label">Halaqah
             <select className={`${inputCls} mt-1.5`} value={penguji.halaqah} onChange={(e) => setPenguji({ ...penguji, halaqah: e.target.value })}>
               <option value="">— pilih —</option>
               {halaqah.filter((h) => !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">Musammi' penguji
+          <label className="field-label">Musammi' penguji
             <select className={`${inputCls} mt-1.5`} value={penguji.musammi} onChange={(e) => setPenguji({ ...penguji, musammi: e.target.value })}>
               <option value="">— pilih —</option>
               {musammi.map((m) => <option key={m.id} value={m.id}>{m.nama}{m.user_id ? '' : ' (belum punya akun)'}</option>)}
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-600">Ujian
+          <label className="field-label">Ujian
             <select className={`${inputCls} mt-1.5`} value={penguji.jenis} onChange={(e) => setPenguji({ ...penguji, jenis: e.target.value as any })}>
               <option value="semua">Bulanan & semester</option><option value="bulanan">Bulanan saja</option><option value="semester">Semester saja</option>
             </select>
           </label>
-          <button type="button" disabled={!penguji.halaqah || !penguji.musammi} className="btn btn-primary h-[42px] w-full justify-center"
+          <button type="button" disabled={!penguji.halaqah || !penguji.musammi} className="btn btn-primary w-full"
             onClick={async () => {
               try { await tambahPenguji(Number(penguji.halaqah), Number(penguji.musammi), penguji.jenis); setPenguji({ halaqah: '', musammi: '', jenis: 'semua' }); NotificationStore.addNotification('Penguji ditambahkan.', 'success'); }
               catch (e) { tampilkanError(e, 'Gagal menambah penguji'); }

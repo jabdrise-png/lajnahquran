@@ -240,17 +240,17 @@ export const AuditLembagaPage: React.FC = () => {
                     <tr key={rc.id}>
                       <td data-label="Santri" className="font-semibold text-slate-900">
                         <div>{student?.nama || snap.santri_nama || `Santri #${sId}`}</div>
-                        <div className="text-2xs font-normal text-slate-500">
+                        <div className="text-xs font-normal text-slate-500">
                           {snap.marhalah || student?.marhalah || '-'} • Kelas {snap.kelas || student?.kelas || '-'}
                         </div>
                       </td>
                       <td data-label="Semester" className="font-medium text-slate-700">
                         {rc.semester_name || snap.semester || 'Ganjil'}
                       </td>
-                      <td data-label="Versi" className="font-bold text-slate-800 tabular-nums">
+                      <td data-label="Versi" className="font-semibold text-slate-800 tabular-nums">
                         v{rc.version_no || 1}
                       </td>
-                      <td data-label="Nilai Akhir" className="font-bold text-slate-900 tabular-nums">
+                      <td data-label="Nilai Akhir" className="font-semibold text-slate-900 tabular-nums">
                         {finalScore} <span className="text-slate-500 font-sans font-semibold">({predikat})</span>
                       </td>
                       <td data-label="Status">
@@ -291,19 +291,19 @@ export const AuditLembagaPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
               <div>
                 <div className="text-slate-400 font-semibold">Santri</div>
-                <div className="font-bold text-slate-900 mt-0.5">
+                <div className="font-semibold text-slate-900 mt-0.5">
                   {selectedSnapshot.snapshot_json?.santri_nama || `ID #${selectedSnapshot.santri_id}`}
                 </div>
               </div>
               <div>
                 <div className="text-slate-400 font-semibold">Semester</div>
-                <div className="font-bold text-slate-900 mt-0.5">
+                <div className="font-semibold text-slate-900 mt-0.5">
                   {selectedSnapshot.semester_name || selectedSnapshot.snapshot_json?.semester || '-'}
                 </div>
               </div>
               <div>
                 <div className="text-slate-400 font-semibold">Nilai Akhir</div>
-                <div className="font-bold font-mono text-slate-900 mt-0.5">
+                <div className="font-semibold font-mono text-slate-900 mt-0.5">
                   {selectedSnapshot.final_score ?? selectedSnapshot.snapshot_json?.final_score ?? '-'} (
                   {selectedSnapshot.predikat || selectedSnapshot.snapshot_json?.predikat || '-'})
                 </div>
@@ -318,8 +318,8 @@ export const AuditLembagaPage: React.FC = () => {
               </div>
             </div>
             <div>
-              <div className="text-xs font-bold text-slate-700 mb-1.5">Data arsip (JSON)</div>
-              <pre className="bg-slate-900 text-slate-100 p-4 rounded-xl text-2xs font-mono overflow-x-auto max-h-80">
+              <div className="text-xs font-semibold text-slate-700 mb-1.5">Data arsip (JSON)</div>
+              <pre className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto max-h-80">
                 {JSON.stringify(selectedSnapshot.snapshot_json || {}, null, 2)}
               </pre>
             </div>
@@ -350,21 +350,21 @@ export const AuditLembagaPage: React.FC = () => {
               </div>
               <div>
                 <span className="font-semibold text-slate-500">Alasan Audit: </span>
-                <span className="font-bold text-slate-900">{selectedAuditLog.reason || '-'}</span>
+                <span className="font-semibold text-slate-900">{selectedAuditLog.reason || '-'}</span>
               </div>
             </div>
             {selectedAuditLog.before_state && (
               <div>
-                <div className="font-bold text-slate-700 mb-1">Data Sebelum</div>
-                <pre className="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-2xs font-mono overflow-x-auto max-h-48">
+                <div className="font-semibold text-slate-700 mb-1">Data Sebelum</div>
+                <pre className="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-xs font-mono overflow-x-auto max-h-48">
                   {JSON.stringify(selectedAuditLog.before_state, null, 2)}
                 </pre>
               </div>
             )}
             {(selectedAuditLog.after_state || selectedAuditLog.diff_json) && (
               <div>
-                <div className="font-bold text-slate-700 mb-1">Data Sesudah / Perubahan</div>
-                <pre className="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-2xs font-mono overflow-x-auto max-h-60">
+                <div className="font-semibold text-slate-700 mb-1">Data Sesudah / Perubahan</div>
+                <pre className="bg-slate-900 text-slate-100 p-3.5 rounded-xl text-xs font-mono overflow-x-auto max-h-60">
                   {JSON.stringify(selectedAuditLog.after_state || selectedAuditLog.diff_json, null, 2)}
                 </pre>
               </div>

@@ -78,7 +78,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
       {dialogAlasan}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Periode Evaluasi</h2>
+          <h2 className="judul-bagian">Periode Evaluasi</h2>
           <p className="text-xs sm:text-sm text-slate-500">Satu daftar periode per lembaga, tidak boleh tumpang tindih. Dipakai Rekap Periode, target murojaah, dan pesan progres.</p>
         </div>
         {isAdmin && (
@@ -100,10 +100,10 @@ const PeriodeEvaluasiPanel: React.FC = () => {
           <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Nama periode
             <input className={`${inputCls} mt-1`} value={draf.name} placeholder="mis. Periode 1 (Juli)" onChange={(e) => setDraf({ ...draf, name: e.target.value })} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Mulai
+          <label className="field-label">Mulai
             <input type="date" className={`${inputCls} mt-1`} value={draf.start_date} onChange={(e) => setDraf({ ...draf, start_date: e.target.value })} />
           </label>
-          <label className="text-xs font-semibold text-slate-600">Selesai
+          <label className="field-label">Selesai
             <input type="date" className={`${inputCls} mt-1`} value={draf.end_date} min={draf.start_date} onChange={(e) => setDraf({ ...draf, end_date: e.target.value })} />
           </label>
           {bentrok && (
@@ -134,8 +134,8 @@ const PeriodeEvaluasiPanel: React.FC = () => {
               <tr key={p.id} className={p.needs_review ? 'bg-amber-50/50' : ''}>
                 <td className="font-semibold text-slate-800">
                   {p.name}
-                  {p.needs_review && <span className="ml-2 text-2xs font-semibold text-amber-700">perlu dicek</span>}
-                  {p.legacy_key && <div className="text-2xs font-normal text-slate-400">dari aplikasi lama ({p.legacy_key})</div>}
+                  {p.needs_review && <span className="ml-2 text-xs font-semibold text-amber-700">perlu dicek</span>}
+                  {p.legacy_key && <div className="text-xs font-normal text-slate-400">dari aplikasi lama ({p.legacy_key})</div>}
                 </td>
                 <td className="text-slate-600 whitespace-nowrap">{p.start_date} s.d. {p.end_date}</td>
                 <td className="text-right tabular-nums">{jumlahRekap.get(p.id) ?? '-'}</td>
@@ -155,7 +155,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
           </tbody>
         </table>
       </div>
-      <p className="text-2xs text-slate-400">Jumlah rekap dihitung untuk periode tahun ajaran terpilih.</p>
+      <p className="text-xs text-slate-400">Jumlah rekap dihitung untuk periode tahun ajaran terpilih.</p>
     </section>
   );
 };

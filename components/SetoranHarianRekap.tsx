@@ -248,17 +248,17 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                                             className={`hover:bg-slate-50/50 cursor-pointer transition-colors group`}
                                             onClick={() => setSelectedSantriForModal(s)}
                                         >
-                                            <td className="text-slate-400 sticky left-0 z-10 shadow-xs text-center bg-white group-hover:bg-slate-50/50 transition-colors">
+                                            <td className="text-slate-400 sticky left-0 z-10 text-center bg-white group-hover:bg-slate-50/50 transition-colors">
                                                 <ChevronRight size={18} className="mx-auto" />
                                             </td>
-                                            <td className="sticky left-[48px] bg-white group-hover:bg-slate-50 z-10 shadow-xs min-w-[200px] transition-colors">
+                                            <td className="sticky left-[48px] bg-white group-hover:bg-slate-50 z-10 min-w-[200px] transition-colors">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="flex-shrink-0 h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200/60 shadow-xs">
-                                                        <span className="text-2xs font-bold text-slate-600">
+                                                    <div className="flex-shrink-0 h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center border border-slate-200/60">
+                                                        <span className="text-xs font-semibold text-slate-600">
                                                             {(s.nama || '').split(' ').map((n: string) => n[0] || '').join('').substring(0, 2).toUpperCase()}
                                                         </span>
                                                     </div>
-                                                    <p className="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate max-w-[150px]" title={s.nama}>{s.nama}</p>
+                                                    <p className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors truncate max-w-[150px]" title={s.nama}>{s.nama}</p>
                                                 </div>
                                             </td>
                                             <td>
@@ -267,11 +267,11 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                                                     <span className="text-xs text-slate-500 font-medium">Kelas {s.kelas}</span>
                                                 </div>
                                             </td>
-                                            <td className="text-center text-sm font-bold text-blue-600">
+                                            <td className="text-center text-sm font-semibold text-blue-600">
                                                 <div className="flex flex-col items-center justify-center">
                                                     <div>
                                                         {(filterSkema || '').toLowerCase().includes('murojaah') ? (s.totalHalaman / 20).toFixed(2) : s.totalHalaman.toString()}
-                                                        <span className="text-2xs font-normal text-slate-400 ml-1">
+                                                        <span className="text-xs font-normal text-slate-400 ml-1">
                                                             {(filterSkema || '').toLowerCase().includes('murojaah') ? 'Juz' : 'Hal'}
                                                         </span>
                                                     </div>
@@ -279,17 +279,17 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                                             </td>
                                             <td className="text-center">
                                                 <div className="flex flex-col items-center justify-center">
-                                                    <span className="text-sm font-bold text-slate-800">{s.persentaseKelancaran.toFixed(1)}%</span>
+                                                    <span className="text-sm font-semibold text-slate-800">{s.persentaseKelancaran.toFixed(1)}%</span>
                                                 </div>
                                             </td>
                                             <td className="text-center">
-                                                <span className={`inline-flex px-2.5 py-1 rounded-md text-2xs font-bold tracking-wide uppercase ${s.finalNilaiLabel.includes('Mumtaz') ? 'bg-emerald-100 text-emerald-700' : s.finalNilaiLabel.includes('Jayyid') ? 'bg-blue-100 text-blue-700' : s.finalNilaiLabel !== '-' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+                                                <span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-semibold ${s.finalNilaiLabel.includes('Mumtaz') ? 'bg-emerald-100 text-emerald-700' : s.finalNilaiLabel.includes('Jayyid') ? 'bg-blue-100 text-blue-700' : s.finalNilaiLabel !== '-' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
                                                     {s.finalNilaiLabel}
                                                 </span>
                                             </td>
                                             <td className="text-center">
                                                 <div className="flex flex-col items-center justify-center">
-                                                    <span className="text-sm font-bold text-slate-800">{s.persentaseKehadiran.toFixed(1)}%</span>
+                                                    <span className="text-sm font-semibold text-slate-800">{s.persentaseKehadiran.toFixed(1)}%</span>
                                                 </div>
                                             </td>
                                         </tr>
@@ -313,19 +313,19 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
 
             {selectedSantriForModal && typeof document !== 'undefined' && createPortal(
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm" onClick={() => setSelectedSantriForModal(null)}>
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
+                    <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col" onClick={e => e.stopPropagation()}>
                         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
                             <div>
-                                <h3 className="text-lg font-bold text-slate-800">{selectedSantriForModal.nama}</h3>
+                                <h3 className="judul-bagian">{selectedSantriForModal.nama}</h3>
                                 <p className="text-sm text-slate-500 font-medium">Detail Setoran Harian</p>
                             </div>
-                            <button onClick={() => setSelectedSantriForModal(null)} className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors">
+                            <button onClick={() => setSelectedSantriForModal(null)} className="btn-icon">
                                 <X size={20} />
                             </button>
                         </div>
                         <div className="p-6 overflow-y-auto bg-slate-50">
                             {selectedSantriForModal.setoranList.length === 0 ? (
-                                <div className="text-center py-10 bg-white rounded-xl border border-slate-200 border-dashed">
+                                <div className="card text-center py-10 border-dashed">
                                     <p className="text-sm text-slate-500 font-medium">Belum ada data setoran pada periode ini.</p>
                                 </div>
                             ) : (
@@ -348,17 +348,17 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                                                     <td className="whitespace-nowrap text-xs font-medium text-slate-700">{sh.tanggal ? (function(){ try { return format(parseISO(sh.tanggal), 'dd MMM yyyy', { locale: id }); } catch(e) { return sh.tanggal; } })() : '-'}</td>
                                                     <td className="whitespace-nowrap text-xs text-slate-500">{sh.waktu}</td>
                                                     <td className="whitespace-nowrap text-xs font-medium text-blue-600">{sh.skema}</td>
-                                                    <td className="text-xs text-slate-700 font-bold">
+                                                    <td className="text-xs text-slate-700 font-semibold">
                                                         {sh.surat} <span className="font-normal text-slate-500">{sh.ayat ? `Ayat ${sh.ayat}` : ''}</span>
                                                     </td>
-                                                    <td className="text-center text-xs font-bold text-slate-700">{sh.jumlah_halaman || '-'}</td>
+                                                    <td className="text-center text-xs font-semibold text-slate-700">{sh.jumlah_halaman || '-'}</td>
                                                     <td className="text-center">
-                                                        <span className="inline-flex px-2 py-1 bg-slate-100 rounded-md text-xs font-semibold text-slate-600">{sh.nilai}</span>
+                                                        <span className="inline-flex px-2 py-1 bg-slate-100 rounded-lg text-xs font-semibold text-slate-600">{sh.nilai}</span>
                                                     </td>
                                                     <td className="text-center">
-                                                        <div className="flex items-center justify-center gap-2 text-2xs">
-                                                            <span className="text-red-500 font-bold" title="Kesalahan Kabir">K:{sh.kesalahan_kabir || 0}</span>
-                                                            <span className="text-amber-500 font-bold" title="Kesalahan Shoghir">S:{sh.kesalahan_shoghir || 0}</span>
+                                                        <div className="flex items-center justify-center gap-2 text-xs">
+                                                            <span className="text-red-500 font-semibold" title="Kesalahan Kabir">K:{sh.kesalahan_kabir || 0}</span>
+                                                            <span className="text-amber-500 font-semibold" title="Kesalahan Shoghir">S:{sh.kesalahan_shoghir || 0}</span>
                                                         </div>
                                                     </td>
                                                 </tr>

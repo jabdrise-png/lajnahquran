@@ -220,10 +220,10 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-2xl shadow-xs">
+    <section className="card">
       <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-100">
         <button type="button" onClick={() => setOpen(!open)} className="text-left min-w-0">
-          <h3 className="font-bold text-slate-800 text-sm truncate">{halaqah.nama}</h3>
+          <h3 className="font-semibold text-slate-800 text-sm truncate">{halaqah.nama}</h3>
           <p className="text-xs text-slate-500">
             {[halaqah.marhalah, halaqah.jenis].filter(Boolean).join(' · ')}
             {records.length > 0 ? '' : ' · belum tercatat'}
@@ -245,7 +245,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
                     <span className="badge badge-biru shrink-0">Musammi'</span>
                   </div>
                   {musammiRecord?.markedByName && (
-                    <div className="text-2xs text-slate-400 mt-0.5 pl-6">oleh {musammiRecord.markedByName} {jam(musammiRecord.updatedAt)}</div>
+                    <div className="text-xs text-slate-400 mt-0.5 pl-6">oleh {musammiRecord.markedByName} {jam(musammiRecord.updatedAt)}</div>
                   )}
                 </div>
                 <PilihStatus k="m" label={musammi.nama} />
@@ -268,7 +268,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
                     ))}
                   </select>
                 )}
-                {badal.on && !nilai('m') && <span className="text-sm sm:text-2xs text-amber-700">Isi juga status musammi' utama.</span>}
+                {badal.on && !nilai('m') && <span className="text-sm sm:text-xs text-amber-700">Isi juga status musammi' utama.</span>}
               </div>
             </div>
           ) : (
@@ -287,7 +287,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
               <div key={s.id} className={`px-4 py-2.5 flex items-center justify-between gap-3 ${dirty ? 'bg-blue-50/50' : ''}`}>
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-slate-800 truncate">{s.nama}</div>
-                  {ket && <div className="text-2xs text-slate-400 truncate">{ket}</div>}
+                  {ket && <div className="text-xs text-slate-400 truncate">{ket}</div>}
                 </div>
                 <PilihStatus k={k} label={s.nama} />
               </div>
@@ -296,13 +296,13 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
 
           {!massal && (
           <footer className="bilah-simpan bg-white pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200">
-            <span className="hidden sm:block text-2xs text-slate-500">
+            <span className="hidden sm:block text-xs text-slate-500">
               {isPast ? 'Tanggal sudah lewat: perubahan catatan tersimpan = koreksi Admin dengan alasan.' : 'Perubahan hari ini bisa diperbarui Admin maupun Musammi\'.'}
             </span>
             <div className="flex flex-1 sm:flex-none items-center gap-2">
               {jumlahBerubah > 0 && (
                 <button type="button" onClick={() => { setDraft({}); setBadal({ on: Boolean(musammiRecord?.isBadal), id: musammiRecord?.badalMusammiId ?? null }); }}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 text-sm sm:text-xs font-semibold text-slate-700">
+                  className="btn btn-secondary">
                   <RefreshCw size={13} /> Batal
                 </button>
               )}

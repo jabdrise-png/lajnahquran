@@ -21,12 +21,14 @@ interface Props {
   santriList: Santri[];
   showDate?: boolean;
   emptyText?: string;
+  /** UI v2: tanpa kartu sendiri bila sudah berada di dalam wadah-tabel. */
+  tanpaBingkai?: boolean;
 }
 
 const rentang = (r: SetoranRow) =>
   r.surat_mulai === r.surat_selesai ? `${r.surat_mulai} ${r.ayat_mulai}–${r.ayat_selesai}` : `${r.surat_mulai} ${r.ayat_mulai} – ${r.surat_selesai} ${r.ayat_selesai}`;
 
-const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriList, showDate, emptyText }) => {
+const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriList, showDate, emptyText, tanpaBingkai }) => {
   const { deleteSetoranHarianRecord } = useSupabaseData();
   const [koreksi, setKoreksi] = useState<SetoranRow | null>(null);
   const [batal, setBatal] = useState<SetoranRow | null>(null);
@@ -47,7 +49,7 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
 
   return (
     <>
-      <ul className="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
+      <ul className={`${tanpaBingkai ? '' : 'card '}divide-y divide-slate-100`}>
         {rows.map((r) => (
           <li key={r.id} className="px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <div className="min-w-0 flex-1">
@@ -59,15 +61,15 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
                 {halaqahNama(r.halaqah_id) && showDate && <> · {halaqahNama(r.halaqah_id)}</>}
               </div>
             </div>
-            <span className={`text-sm sm:text-2xs font-bold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+            <span className={`text-sm sm:text-xs font-semibold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
               {r.nilai || '-'}{r.is_repeat ? ' · Ulang' : ''}
             </span>
             <div className="flex items-center gap-1">
-              <button type="button" title="Riwayat revisi" onClick={() => bukaRiwayat(r)} className="p-2.5 sm:p-1.5 text-slate-400 hover:text-slate-700"><History size={18} /></button>
+              <button type="button" title="Riwayat revisi" onClick={() => bukaRiwayat(r)} className="btn-icon"><History size={18} /></button>
               {/* Koreksi: Admin & musammi' halaqah itu (server memeriksa); pembatalan hanya Admin */}
-              <button type="button" title="Koreksi" onClick={() => setKoreksi(r)} className="p-2.5 sm:p-1.5 text-slate-400 hover:text-blue-600"><Pencil size={18} /></button>
+              <button type="button" title="Koreksi" onClick={() => setKoreksi(r)} className="btn-icon"><Pencil size={18} /></button>
               {isAdmin && (
-                <button type="button" title="Batalkan" onClick={() => setBatal(r)} className="p-2.5 sm:p-1.5 text-slate-400 hover:text-red-600"><XCircle size={18} /></button>
+                <button type="button" title="Batalkan" onClick={() => setBatal(r)} className="btn-icon btn-icon-bahaya"><XCircle size={18} /></button>
               )}
             </div>
           </li>

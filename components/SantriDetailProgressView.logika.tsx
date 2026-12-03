@@ -650,10 +650,10 @@ export function useSantriDetailProgressViewLogika({
         const dataPoint = payload[0]?.payload;
 
         return (
-            <div className="bg-white rounded-2xl p-4 shadow-xl border border-slate-200/80 text-xs min-w-[260px] z-50 animate-in fade-in zoom-in-95 duration-100">
-                <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-2 mb-2.5 text-sm flex items-center justify-between">
+            <div className="bg-white rounded-xl p-4 shadow-xl border border-slate-200/80 text-xs min-w-[260px] z-50 animate-in fade-in zoom-in-95 duration-100">
+                <div className="font-semibold text-slate-900 border-b border-slate-100 pb-2 mb-2.5 text-sm flex items-center justify-between">
                     <span>{label}</span>
-                    <span className="text-2xs font-semibold text-slate-400">Indeks Capaian</span>
+                    <span className="text-xs font-semibold text-slate-400">Indeks Capaian</span>
                 </div>
                 <div className="space-y-2">
                     {payload
@@ -683,11 +683,11 @@ export function useSantriDetailProgressViewLogika({
                                         <span>{m.label}:</span>
                                     </div>
                                     <div className="text-right">
-                                        <span className="font-extrabold text-slate-900">
+                                        <span className="font-semibold text-slate-900">
                                             {p.value !== null && p.value !== undefined ? `${p.value}%` : '-'}
                                         </span>
                                         {realValueStr && (
-                                            <span className="text-2xs text-slate-500 font-medium ml-1.5">
+                                            <span className="text-xs text-slate-500 font-medium ml-1.5">
                                                 {realValueStr}
                                             </span>
                                         )}

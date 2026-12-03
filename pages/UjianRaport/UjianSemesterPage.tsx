@@ -20,6 +20,7 @@ import {
   ringkasDaftarJuz, tampilNilai, type JuzKhoto,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { konfirmasi } from '../../components/ui/Konfirmasi';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
@@ -149,7 +150,7 @@ const UjianSemesterPage: React.FC = () => {
         per.set(id, list);
       }
       if (!per.size) { NotificationStore.addNotification('Tidak ada baris yang cocok (kolom ID, Juz, Kabir, Shoghir, Nilai Custom opsional).', 'error'); return; }
-      if (!window.confirm(`Simpan nilai semester untuk ${per.size} santri dari file? Santri yang sudah punya nilai disimpan sebagai remedial.`)) return;
+      if (!(await konfirmasi({ title: `Simpan nilai semester ${per.size} santri?`, description: 'Nilai diambil dari file. Santri yang sudah punya nilai disimpan sebagai remedial.', confirmLabel: 'Simpan', tone: 'primary' }))) return;
       let ok = 0; const gagal: string[] = [];
       for (const [sid, juz] of per) {
         try { await simpanUjian({ santriId: sid, jenis: 'semester', juz, mode: nilaiRaport(sid) ? 'remedial' : 'baru' }, { refresh: false }); ok++; }
@@ -181,18 +182,20 @@ const UjianSemesterPage: React.FC = () => {
           </div>
         }
       />
-      <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-5">
+      <div className="panel-filter"><div className="grid-filter">
         {fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
             {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
-        <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
       </div></div>
-      <div className="tabs">
-        {tabBtn('nilai', 'Nilai')}
-        {tabBtn('remedial', `Perlu remedial (${baris.filter(({ s }) => nilaiRaport(s.id)?.passed === false).length})`)}
-        {tabBtn('catatan', 'Catatan raport')}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="tabs">
+          {tabBtn('nilai', 'Nilai')}
+          {tabBtn('remedial', `Perlu remedial (${baris.filter(({ s }) => nilaiRaport(s.id)?.passed === false).length})`)}
+          {tabBtn('catatan', 'Catatan raport')}
+        </div>
+        <input className="kontrol kontrol-cari w-full sm:w-72" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" />
       </div>
 
       {tampil.length === 0 && <EmptyState title={tab === 'remedial' ? 'Tidak ada santri di bawah KKM' : 'Tidak ada santri'} description={tab === 'remedial' ? 'Semua nilai semester sudah memenuhi KKM.' : 'Anda belum menjadi penguji halaqah mana pun pada semester ini.'} />}
@@ -209,7 +212,7 @@ const UjianSemesterPage: React.FC = () => {
                 return (
                   <tr key={s.id}>
                     <td><div className="font-semibold text-slate-800">{s.nama}</div>
-                      <div className="text-2xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}{t?.source === 'migrasi' ? ' · data lama' : ''}</div></td>
+                      <div className="text-xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}{t?.source === 'migrasi' ? ' · data lama' : ''}</div></td>
                     <td data-label="Materi (juz)" className="text-slate-600">{t?.materi_juz || '-'}</td>
                     <td data-label="Nilai" className="text-right font-semibold tabular-nums">{tampilNilai(t?.final_score)}</td>
                     <td data-label="Predikat">{t ? <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${t.passed === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{t.predikat}{t.passed === false ? ' · perlu remedial' : ''}</span> : <span className="text-slate-300">-</span>}</td>
@@ -230,7 +233,7 @@ const UjianSemesterPage: React.FC = () => {
       {tab === 'catatan' && baris.length > 0 && (
         <div className="space-y-2">
           {baris.map(({ s, h }) => (
-            <label key={s.id} className="block rounded-xl border border-slate-200 bg-white p-3 text-xs font-semibold text-slate-600">
+            <label key={s.id} className="card block p-3 text-xs font-semibold text-slate-600">
               {s.nama} <span className="font-normal text-slate-400">· {h.nama}</span>
               <textarea rows={2} className={`${inputCls} mt-1`} value={catatanDraf[s.id] ?? catatanDari(s.id)} placeholder="Catatan untuk raport…"
                 onChange={(e) => setCatatanDraf((d) => ({ ...d, [s.id]: e.target.value }))} />
@@ -245,7 +248,7 @@ const UjianSemesterPage: React.FC = () => {
       <Modal isOpen={Boolean(form)} onClose={() => setForm(null)} title={form ? `${form.mode === 'remedial' ? 'Remedial' : form.mode === 'koreksi' ? 'Koreksi nilai' : 'Nilai ujian semester'} · ${form.s.nama}` : ''} maxWidth="lg">
         {form && (
           <div className="space-y-3 text-sm">
-            <label className="block text-xs font-semibold text-slate-600">Materi juz (mis. 1-5, 30)
+            <label className="field-label">Materi juz (mis. 1-5, 30)
               <input className={`${inputCls} mt-1`} value={form.materi} onChange={(e) => setForm({ ...form, materi: e.target.value })} />
             </label>
             {daftarJuz.length > 0 && (
@@ -264,7 +267,7 @@ const UjianSemesterPage: React.FC = () => {
                         <td data-label="Nilai custom"><input type="number" min={0} max={100} step="any" inputMode="decimal" className={`${inputCls.replace('w-full', 'w-24')}`}
                           value={form.juz[j]?.custom ?? ''} placeholder="otomatis"
                           onChange={(e) => setForm({ ...form, juz: { ...form.juz, [j]: { kabir: form.juz[j]?.kabir ?? '', shoghir: form.juz[j]?.shoghir ?? '', custom: e.target.value } } })} /></td>
-                        <td data-label="Nilai" className="text-right tabular-nums">{tampilNilai(nilaiJuzInput(rubrikAktif, juzIsi.find((x) => x.juz === j) || { juz: j, kabir: 0, shoghir: 0 }))}{(form.juz[j]?.custom ?? '').trim() !== '' && <span className="ml-1 text-2xs text-amber-700">custom</span>}</td>
+                        <td data-label="Nilai" className="text-right tabular-nums">{tampilNilai(nilaiJuzInput(rubrikAktif, juzIsi.find((x) => x.juz === j) || { juz: j, kabir: 0, shoghir: 0 }))}{(form.juz[j]?.custom ?? '').trim() !== '' && <span className="ml-1 text-xs text-amber-700">custom</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -275,11 +278,11 @@ const UjianSemesterPage: React.FC = () => {
               <span className="text-slate-600">Nilai akhir (rata-rata juz)</span>
               <b>{tampilNilai(preview)} {preview !== null ? `· ${predikatNilai(rubrikAktif, preview)}` : ''}</b>
             </div>
-            <label className="block text-xs font-semibold text-slate-600">Catatan raport
+            <label className="field-label">Catatan raport
               <textarea rows={2} className={`${inputCls} mt-1`} value={form.catatan} onChange={(e) => setForm({ ...form, catatan: e.target.value })} />
             </label>
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setForm(null)} className="px-4 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700">Batal</button>
+              <button type="button" onClick={() => setForm(null)} className="btn btn-secondary">Batal</button>
               <button type="button" disabled={menyimpan} onClick={simpan} className="btn btn-primary">{menyimpan ? 'Menyimpan…' : 'Simpan'}</button>
             </div>
           </div>

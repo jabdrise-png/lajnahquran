@@ -19,7 +19,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
                 return (
                     <code
                         key={index}
-                        className={`px-1 py-0.5 rounded text-2xs font-mono ${
+                        className={`px-1 py-0.5 rounded text-xs font-mono ${
                             isUser ? 'bg-white/25 text-white' : 'bg-slate-200/80 text-slate-800'
                         }`}
                     >
@@ -31,7 +31,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
                 return (
                     <strong
                         key={index}
-                        className={`font-bold ${isUser ? 'text-white' : 'text-slate-900'}`}
+                        className={`font-semibold ${isUser ? 'text-white' : 'text-slate-900'}`}
                     >
                         {part.slice(2, -2)}
                     </strong>
@@ -63,7 +63,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
                     return (
                         <h4
                             key={idx}
-                            className={`font-bold text-xs mt-2 pt-1 border-t ${
+                            className={`font-semibold text-xs mt-2 pt-1 border-t ${
                                 isUser ? 'border-white/20 text-white' : 'border-slate-200 text-slate-900'
                             }`}
                         >
@@ -75,7 +75,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
                     return (
                         <h3
                             key={idx}
-                            className={`font-bold text-sm mt-2 ${
+                            className={`font-semibold text-sm mt-2 ${
                                 isUser ? 'text-white' : 'text-slate-900'
                             }`}
                         >
@@ -90,7 +90,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
                     return (
                         <div key={idx} className="flex items-start gap-1.5 ml-0.5 my-1">
                             <span
-                                className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-2xs font-bold shrink-0 mt-0.5 ${
+                                className={`inline-flex items-center justify-center w-4 h-4 rounded-full text-xs font-semibold shrink-0 mt-0.5 ${
                                     isUser ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-700'
                                 }`}
                             >
@@ -227,10 +227,10 @@ const ChatWidget: React.FC = () => {
     return (
         <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
             {isOpen && (
-                <div className="mb-4 w-80 sm:w-[410px] h-[520px] max-h-[82vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-10 duration-200">
+                <div className="mb-4 w-80 sm:w-[410px] h-[520px] max-h-[82vh] bg-white rounded-xl shadow-xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-10 duration-200">
                     {/* Header */}
-                    <div className="bg-secondary px-4 py-3.5 flex justify-between items-center text-white shrink-0 shadow-sm">
-                        <h3 className="font-bold text-sm tracking-tight">Asisten Lajnah Quran</h3>
+                    <div className="bg-secondary px-4 py-3.5 flex justify-between items-center text-white shrink-0">
+                        <h3 className="font-semibold text-sm">Asisten Lajnah Quran</h3>
                         <div className="flex items-center space-x-1">
                             <button
                                 onClick={handleClearChat}
@@ -256,7 +256,7 @@ const ChatWidget: React.FC = () => {
                             return (
                                 <div key={msg.id} className={`flex w-full ${isMe ? 'justify-end' : 'justify-start'}`}>
                                     <div className={`flex max-w-[88%] flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                                        <div className={`relative px-3.5 py-2.5 rounded-2xl shadow-sm ${
+                                        <div className={`relative px-3.5 py-2.5 rounded-xl ${
                                             isMe 
                                             ? 'bg-secondary text-white rounded-tr-none' 
                                             : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none'
@@ -271,8 +271,8 @@ const ChatWidget: React.FC = () => {
                         {/* Loading Indicator */}
                         {loading && (
                             <div className="flex w-full justify-start">
-                                <div className="bg-white border border-slate-200 px-3.5 py-2.5 rounded-2xl rounded-tl-none flex items-center space-x-1.5 shadow-xs">
-                                    <span className="text-2xs text-slate-400 font-medium mr-1">Sedang merumuskan jawaban...</span>
+                                <div className="card px-3.5 py-2.5 rounded-tl-none flex items-center space-x-1.5">
+                                    <span className="text-xs text-slate-400 font-medium mr-1">Sedang merumuskan jawaban...</span>
                                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce"></div>
                                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce delay-100"></div>
                                     <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce delay-200"></div>
@@ -282,7 +282,7 @@ const ChatWidget: React.FC = () => {
 
                         {/* Error Message */}
                         {error && (
-                            <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 flex flex-col gap-1 text-2xs text-red-700 shadow-xs">
+                            <div className="bg-red-50 border border-red-200 rounded-xl p-2.5 flex flex-col gap-1 text-xs text-red-700">
                                 <div className="flex items-center gap-1.5 font-semibold">
                                     <AlertCircle size={14} className="shrink-0 text-red-500" />
                                     <span>Pemberitahuan Sistem</span>
@@ -308,7 +308,7 @@ const ChatWidget: React.FC = () => {
                             <button 
                                 type="submit" 
                                 disabled={!newMessage.trim() || loading}
-                                className="bg-secondary text-white p-2 rounded-full hover:bg-accent disabled:opacity-40 disabled:hover:bg-secondary transition-colors shadow-sm shrink-0"
+                                className="bg-secondary text-white p-2 rounded-full hover:bg-accent disabled:opacity-40 disabled:hover:bg-secondary transition-colors shrink-0"
                             >
                                 <Send size={15} />
                             </button>
@@ -320,7 +320,7 @@ const ChatWidget: React.FC = () => {
             {/* Toggle Floating Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`relative p-3.5 sm:p-4 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 ${isOpen ? 'bg-slate-700 rotate-90' : 'bg-secondary'} text-white`}
+                className={`relative p-3.5 sm:p-4 rounded-full shadow-lg transition-all duration-300 transform ${isOpen ? 'bg-slate-700 rotate-90' : 'bg-secondary'} text-white`}
                 title="Buka Asisten Lajnah Quran"
             >
                 {isOpen ? <X size={22} /> : <MessageCircle size={22} />}

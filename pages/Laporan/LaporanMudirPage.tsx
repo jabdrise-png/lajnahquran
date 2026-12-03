@@ -111,7 +111,7 @@ const LaporanMudirPage: React.FC = () => {
           className="btn btn-primary"><Download size={15} /> Unduh PDF</button>}
       />
       <div className="panel-filter">
-        <div className={`grid-filter ${jenis === 'bulanan' ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-3 lg:grid-cols-5'}`}>
+        <div className="grid-filter lg:grid-cols-3">
           <label className="kontrol-label">
             <span>Jenis</span>
             <select className="kontrol-dalam" value={jenis} onChange={(e) => setJenis(e.target.value as any)}>
@@ -128,9 +128,10 @@ const LaporanMudirPage: React.FC = () => {
             </label>
           )}
           {fa.kontrol}
-          <label className="kontrol flex items-center gap-2.5 cursor-pointer select-none">
-            <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" checked={rincian} onChange={(e) => setRincian(e.target.checked)} />
-            <span className="truncate text-sm font-medium text-slate-700">Sertakan rincian per santri</span>
+          {/* UI v2: bulanan 6 kontrol = 2×3; semester 5 kontrol → kotak centang selebar 2 kolom */}
+          <label className={`kontrol-label cursor-pointer select-none gap-2.5 ${jenis === 'bulanan' ? '' : 'sm:col-span-2'}`}>
+            <input type="checkbox" className="h-4 w-4" checked={rincian} onChange={(e) => setRincian(e.target.checked)} />
+            <span className="truncate text-sm text-slate-900">Sertakan rincian per santri</span>
           </label>
         </div>
       </div>
@@ -143,7 +144,7 @@ const LaporanMudirPage: React.FC = () => {
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <FileText size={18} />
             </div>
-            <div><div className="font-bold text-slate-900">{orgName} · {judul}</div><div className="text-xs text-slate-500 mt-0.5">{subjudul}</div></div>
+            <div><div className="font-semibold text-slate-900">{orgName} · {judul}</div><div className="text-xs text-slate-500 mt-0.5">{subjudul}</div></div>
           </div>
           <div className={`grid grid-cols-2 ${jenis === 'semester' ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-3`}>
             {[
@@ -155,7 +156,7 @@ const LaporanMudirPage: React.FC = () => {
                 ['Raport lengkap / terbit', memuatUjian ? '…' : ujian ? `${ujian.lengkap} / ${ujian.terbit}` : '-'],
               ] : []),
             ].map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"><div className="text-xs text-slate-500">{k}</div><div className="text-sm font-bold text-slate-800 tabular-nums mt-0.5">{v}</div></div>
+              <div key={k} className="rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5"><div className="text-xs text-slate-500">{k}</div><div className="text-sm font-semibold text-slate-800 tabular-nums mt-0.5">{v}</div></div>
             ))}
           </div>
           <div className="wadah-tabel overflow-x-auto">

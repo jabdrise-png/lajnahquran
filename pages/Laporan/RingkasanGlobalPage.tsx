@@ -36,19 +36,19 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                 <Card id="chart-trend" className="lg:col-span-2 p-5 relative">
                      <div className="flex justify-between items-start mb-6">
                         <div>
-                            <h2 className="text-base font-semibold text-slate-800">Tren Persentase Kehadiran</h2>
+                            <h2 className="judul-bagian">Tren Persentase Kehadiran</h2>
                             <p className="text-sm text-slate-500 mt-0.5">Pergerakan data absensi selama 30 hari terakhir.</p>
                         </div>
                         <div className="relative">
-                            <button onClick={() => setShowTrendMenu(!showTrendMenu)} className="p-1 hover:bg-slate-100 rounded-full text-slate-400 transition-colors">
+                            <button onClick={() => setShowTrendMenu(!showTrendMenu)} className="btn-icon">
                                 <MoreVertical size={18}/>
                             </button>
                             {showTrendMenu && (
                                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-100 py-1 z-10 text-sm">
-                                    <button onClick={() => { handleDownloadImage('chart-trend', 'Tren_Kehadiran'); setShowTrendMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Unduh gambar</button>
-                                    <button onClick={() => { handleOpenInNewTab('chart-trend'); setShowTrendMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Buka di Tab Baru</button>
+                                    <button onClick={() => { handleDownloadImage('chart-trend', 'Tren_Kehadiran'); setShowTrendMenu(false); }} className="menu-item">Unduh gambar</button>
+                                    <button onClick={() => { handleOpenInNewTab('chart-trend'); setShowTrendMenu(false); }} className="menu-item">Buka di Tab Baru</button>
                                     <div className="h-px bg-slate-100 my-1"></div>
-                                    <button onClick={() => { setShowAllTrendLines(!showAllTrendLines); setShowTrendMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">
+                                    <button onClick={() => { setShowAllTrendLines(!showAllTrendLines); setShowTrendMenu(false); }} className="menu-item">
                                         {showAllTrendLines ? "Sembunyikan Line Lain" : "Tampilkan Semua Line"}
                                     </button>
                                 </div>
@@ -99,17 +99,17 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                 <Card id="chart-pie" className="p-5 relative">
                      <div className="flex justify-between items-start mb-6">
                         <div>
-                            <h2 className="text-base font-semibold text-slate-800">Distribusi Status</h2>
+                            <h2 className="judul-bagian">Distribusi Status</h2>
                             <p className="text-sm text-slate-500 mt-0.5">Proporsi akumulasi absensi.</p>
                         </div>
                         <div className="relative">
-                            <button onClick={() => setShowPieMenu(!showPieMenu)} className="p-1 hover:bg-slate-100 rounded-full text-slate-400 transition-colors">
+                            <button onClick={() => setShowPieMenu(!showPieMenu)} className="btn-icon">
                                 <MoreVertical size={18}/>
                             </button>
                             {showPieMenu && (
                                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-100 py-1 z-10 text-sm">
-                                    <button onClick={() => { handleDownloadImage('chart-pie', 'Distribusi_Status'); setShowPieMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Unduh gambar</button>
-                                    <button onClick={() => { handleOpenInNewTab('chart-pie'); setShowPieMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Buka di Tab Baru</button>
+                                    <button onClick={() => { handleDownloadImage('chart-pie', 'Distribusi_Status'); setShowPieMenu(false); }} className="menu-item">Unduh gambar</button>
+                                    <button onClick={() => { handleOpenInNewTab('chart-pie'); setShowPieMenu(false); }} className="menu-item">Buka di Tab Baru</button>
                                 </div>
                             )}
                         </div>
@@ -166,17 +166,17 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
             <Card id="chart-bar" className="p-5 relative">
                  <div className="flex justify-between items-start mb-6">
                     <div>
-                        <h2 className="text-base font-semibold text-slate-800">Akumulasi Kehadiran Per Individu</h2>
+                        <h2 className="judul-bagian">Akumulasi Kehadiran Per Individu</h2>
                         <p className="text-sm text-slate-500 mt-0.5">Menampilkan seluruh data santri hasil filter (scroll untuk melihat semua).</p>
                     </div>
                     <div className="relative">
-                        <button onClick={() => setShowBarMenu(!showBarMenu)} className="p-1 hover:bg-slate-100 rounded-full text-slate-400 transition-colors">
+                        <button onClick={() => setShowBarMenu(!showBarMenu)} className="btn-icon">
                             <MoreVertical size={18}/>
                         </button>
                         {showBarMenu && (
                             <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-100 py-1 z-10 text-sm">
-                                <button onClick={() => { handleDownloadImage('chart-bar', 'Akumulasi_Per_Individu'); setShowBarMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Unduh gambar</button>
-                                <button onClick={() => { handleOpenInNewTab('chart-bar'); setShowBarMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700">Buka di Tab Baru</button>
+                                <button onClick={() => { handleDownloadImage('chart-bar', 'Akumulasi_Per_Individu'); setShowBarMenu(false); }} className="menu-item">Unduh gambar</button>
+                                <button onClick={() => { handleOpenInNewTab('chart-bar'); setShowBarMenu(false); }} className="menu-item">Buka di Tab Baru</button>
                             </div>
                         )}
                     </div>
@@ -213,19 +213,19 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
             <Card className="p-0 overflow-hidden">
                 <div className="px-5 py-4 border-b border-slate-100 bg-white flex justify-between items-start">
                     <div>
-                        <h2 className="text-base font-semibold text-slate-800">Statistik Absensi (Berdasarkan Filter)</h2>
+                        <h2 className="judul-bagian">Statistik Absensi (Berdasarkan Filter)</h2>
                         <p className="text-sm text-slate-500 mt-0.5">Rekapitulasi data kehadiran untuk periode terpilih.</p>
                     </div>
                     <div className="relative">
-                        <button onClick={() => setShowStatsMenu(!showStatsMenu)} className="p-1 hover:bg-slate-100 rounded-full text-slate-400 transition-colors">
+                        <button onClick={() => setShowStatsMenu(!showStatsMenu)} className="btn-icon">
                             <MoreVertical size={18}/>
                         </button>
                         {showStatsMenu && (
                             <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-slate-100 py-1 z-10 text-sm">
-                                <button onClick={() => { setShowStatsKelas(!showStatsKelas); setShowStatsMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium">
+                                <button onClick={() => { setShowStatsKelas(!showStatsKelas); setShowStatsMenu(false); }} className="menu-item">
                                     {showStatsKelas ? "Sembunyikan Kelas" : "Tampilkan Kelas"}
                                 </button>
-                                <button onClick={() => { setShowStatsWaktu(!showStatsWaktu); setShowStatsMenu(false); }} className="w-full text-left px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium">
+                                <button onClick={() => { setShowStatsWaktu(!showStatsWaktu); setShowStatsMenu(false); }} className="menu-item">
                                     {showStatsWaktu ? "Sembunyikan Waktu" : "Tampilkan Waktu"}
                                 </button>
                             </div>
@@ -266,7 +266,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                             </td>
                                         )
                                     })}
-                                    <td data-label="Total" className="font-bold text-slate-800 tabular-nums">{row.Total}</td>
+                                    <td data-label="Total" className="font-semibold text-slate-800 tabular-nums">{row.Total}</td>
                                 </tr>
                             ))}
                             {summaryOptions.length === 0 && (
@@ -293,13 +293,13 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                     <div className="flex items-center gap-2 w-full md:w-auto mt-4 md:mt-0 flex-wrap">
                         {selectedSantriIds.length > 0 && (
                             <>
-                                <button type="button" onClick={() => handleGeneratePreview('wa')} className="bg-[#25D366] text-white px-3 py-2 rounded-full text-sm hover:bg-[#128C7E] flex items-center font-bold shadow-sm transition-all" title="Kirim WhatsApp">
+                                <button type="button" onClick={() => handleGeneratePreview('wa')} className="bg-[#25D366] text-white px-3 py-2 rounded-full text-sm hover:bg-[#128C7E] flex items-center font-semibold transition-all" title="Kirim WhatsApp">
                                     <MessageCircle size={16} />
                                 </button>
-                                <button type="button" onClick={() => handleGeneratePreview('telegram')} className="bg-blue-500 text-white px-3 py-2 rounded-full text-sm hover:bg-blue-600 flex items-center font-bold shadow-sm transition-all" title="Kirim Telegram">
+                                <button type="button" onClick={() => handleGeneratePreview('telegram')} className="btn btn-primary" title="Kirim Telegram">
                                     <Send size={16} />
                                 </button>
-                                <span className="text-xs font-bold text-slate-500 mr-2">{selectedSantriIds.length} Terpilih</span>
+                                <span className="text-xs font-semibold text-slate-500 mr-2">{selectedSantriIds.length} Terpilih</span>
                             </>
                         )}
                         <div className="relative">
@@ -325,7 +325,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                         <button
                             onClick={() => setShowAdvancedFilters(prev => !prev)}
                             title="Filter Lanjutan"
-                            className={`h-[44px] w-[44px] rounded-xl border flex items-center justify-center transition-all shadow-xs ${
+                            className={`h-[44px] w-[44px] rounded-xl border flex items-center justify-center transition-all ${
                                 showAdvancedFilters 
                                     ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700' 
                                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -449,22 +449,22 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     </td>
                                     <td data-label="Nama">
                                         <div className="flex items-center">
-                                            <div className="flex-shrink-0 h-9 w-9 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 font-bold text-xs border border-slate-200/80 mr-3">
+                                            <div className="flex-shrink-0 h-9 w-9 rounded-full bg-slate-50 flex items-center justify-center text-slate-500 font-semibold text-xs border border-slate-200/80 mr-3">
                                                 {getInitials(item.Nama)}
                                             </div>
                                             <div>
-                                                <div className="font-bold text-slate-800 text-sm whitespace-nowrap">{item.Nama}</div>
-                                                <div className="text-2xs text-slate-400 font-medium mt-0.5">{item.Peran}</div>
+                                                <div className="font-semibold text-slate-800 text-sm whitespace-nowrap">{item.Nama}</div>
+                                                <div className="text-xs text-slate-400 font-medium mt-0.5">{item.Peran}</div>
                                             </div>
                                         </div>
                                     </td>
                                     <td data-label="Informasi" className="text-slate-500 text-sm">
                                         <div className="flex items-center">
-                                            {item.Kelas && <span className="badge badge-abu mr-2 uppercase">{item.Kelas}</span>}
+                                            {item.Kelas && <span className="badge badge-abu mr-2">{item.Kelas}</span>}
                                             <span className="font-medium text-sm">{item.Marhalah}</span>
                                         </div>
                                     </td>
-                                    <td data-label="Hadir" className="text-center font-bold text-emerald-600 tabular-nums">
+                                    <td data-label="Hadir" className="text-center font-semibold text-emerald-600 tabular-nums">
                                         {item.Hadir > 0 ? item.Hadir : '-'}
                                     </td>
                                     <td data-label="Izin" className="text-center text-slate-400 font-medium tabular-nums">
@@ -479,7 +479,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     <td data-label="Telat" className="text-center text-slate-400 font-medium tabular-nums">
                                         {item.Terlambat > 0 ? item.Terlambat : '-'}
                                     </td>
-                                    <td data-label="Total" className="text-center font-bold text-slate-800 tabular-nums">
+                                    <td data-label="Total" className="text-center font-semibold text-slate-800 tabular-nums">
                                         {item.Total}
                                     </td>
                                 </tr>
@@ -490,7 +490,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
 
                 <div className="p-4 lg:px-5 lg:py-4 bg-white border-t border-slate-100 flex flex-col sm:flex-row justify-between items-center gap-3 text-sm">
                      <p className="text-slate-400 font-medium tabular-nums">
-                         Menampilkan <span className="font-bold text-slate-700">1-{visibleData.length}</span> dari <span className="font-bold text-slate-700">{recapData.length}</span> data
+                         Menampilkan <span className="font-semibold text-slate-700">1-{visibleData.length}</span> dari <span className="font-semibold text-slate-700">{recapData.length}</span> data
                      </p>
                      
                      {visibleData.length < recapData.length && (
@@ -530,7 +530,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     <td className="text-slate-800">{r.date}</td>
                                     <td>{r.waktu}</td>
                                     <td>
-                                        <span className={`inline-flex min-w-[50px] justify-center items-center px-2.5 py-1 rounded-md text-2xs font-bold border tabular-nums shadow-xs ${
+                                        <span className={`inline-flex min-w-[50px] justify-center items-center px-2.5 py-1 rounded-lg text-xs font-semibold border tabular-nums ${
                                             r.status === 'Hadir' ? 'bg-emerald-50 text-emerald-700 border-emerald-100/50' : 
                                             r.status === 'Sakit' ? 'bg-amber-50 text-amber-700 border-amber-100/50' : 
                                             r.status === 'Izin' ? 'bg-blue-50 text-blue-700 border-blue-100/50' : 
@@ -540,8 +540,8 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     </td>
                                     {(userProfile?.role?.toLowerCase() || '') !== 'musammi' && (
                                         <td className="text-right flex justify-end gap-2">
-                                            <button onClick={() => handleEdit(r)} className="text-blue-600 hover:bg-blue-50 p-1.5 rounded"><Edit size={14}/></button>
-                                            <button onClick={() => handleDelete(r.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded"><Trash size={14}/></button>
+                                            <button onClick={() => handleEdit(r)} className="btn-icon"><Edit size={14}/></button>
+                                            <button onClick={() => handleDelete(r.id)} className="btn-icon btn-icon-bahaya"><Trash size={14}/></button>
                                         </td>
                                     )}
                                 </tr>
@@ -562,7 +562,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
 
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal</label>
+                            <label className="field-label">Tanggal</label>
                             <input 
                                 type="date" 
                                 className="field"
@@ -573,7 +573,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Waktu / Sesi</label>
+                                <label className="field-label">Waktu / Sesi</label>
                                 <select 
                                     className="field"
                                     value={newManualRecord.waktu}
@@ -583,7 +583,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-600 mb-1.5">Status</label>
+                                <label className="field-label">Status</label>
                                 <select 
                                     className="field"
                                     value={newManualRecord.status}
@@ -613,15 +613,15 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                 {editingRecord && (
                     <div className="space-y-4">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal</label>
+                            <label className="field-label">Tanggal</label>
                             <input type="date" className="field" value={editingRecord.date} onChange={e => setEditingRecord({...editingRecord, date: e.target.value})} />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Waktu</label>
+                            <label className="field-label">Waktu</label>
                             <select className="field" value={editingRecord.waktu} onChange={e => setEditingRecord({...editingRecord, waktu: e.target.value as Waktu})}>{globalWaktuHalaqah.map(w => <option key={w} value={w}>{w}</option>)}</select>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 mb-1.5">Status</label>
+                            <label className="field-label">Status</label>
                             <select className="field" value={editingRecord.status} onChange={e => setEditingRecord({...editingRecord, status: e.target.value as AttendanceStatus})}>{globalAttendanceStatus?.map(s => <option key={s} value={s}>{s}</option>)}</select>
                         </div>
                         <div className="flex justify-end pt-4 gap-2.5 border-t border-slate-100 mt-4">
@@ -639,7 +639,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                         <div className="flex items-start gap-3">
                             <AlertCircle size={18} className="text-blue-600 mt-0.5" />
                             <div>
-                                <h4 className="font-bold text-blue-900 text-sm mb-1">
+                                <h4 className="font-semibold text-blue-900 text-sm mb-1">
                                     {messageTarget === 'wa' ? 'Kirim via WhatsApp' : 'Kirim via Telegram'}
                                 </h4>
                                 <p className="text-xs text-blue-700/80 leading-relaxed max-w-lg">
@@ -653,7 +653,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                         {messageTarget === 'telegram' && (
                             <button 
                                 onClick={handleSendMassTelegram}
-                                className="bg-blue-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all hover:bg-blue-600 flex items-center shrink-0"
+                                className="btn btn-primary shrink-0"
                             >
                                 <Send size={16} className="mr-2"/> Kirim Massal
                             </button>
@@ -662,10 +662,10 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                     
                     <div className="max-h-[60vh] overflow-y-auto space-y-3 custom-scrollbar pr-2">
                         {generatedMessages.map((msg, idx) => (
-                            <div key={idx} className="bg-white border border-slate-200 p-4 rounded-xl shadow-sm">
+                            <div key={idx} className="card p-4">
                                 <div className="flex justify-between items-start mb-3 pb-3 border-b border-slate-100">
                                     <div>
-                                        <p className="font-bold text-slate-800 text-sm">{msg.name}</p>
+                                        <p className="font-semibold text-slate-800 text-sm">{msg.name}</p>
                                         <p className="text-xs font-medium text-slate-500 mt-0.5 flex items-center gap-2">
                                             {messageTarget === 'wa' ? (msg.phone || 'No HP Kosong') : (msg.telegramChatId || 'Chat ID Kosong')}
                                         </p>
@@ -673,7 +673,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     <div className="flex gap-2">
                                         <button 
                                             onClick={() => navigator.clipboard.writeText(msg.text).then(() => NotificationStore.addNotification('Disalin', 'success'))}
-                                            className="text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 p-1.5 h-8 w-8 rounded-lg transition-colors flex items-center justify-center"
+                                            className="btn-icon w-8"
                                             title="Salin Pesan"
                                         >
                                             <Copy size={14} strokeWidth={2.5}/>
@@ -682,7 +682,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                         {messageTarget === 'wa' ? (
                                             <button 
                                                 onClick={() => sendWA(msg.phone, msg.text)}
-                                                className="bg-[#25D366] text-white px-3 py-1.5 h-8 rounded-lg text-xs font-bold flex items-center hover:bg-[#128C7E] transition-all"
+                                                className="bg-[#25D366] text-white px-3 py-1.5 h-8 rounded-lg text-xs font-semibold flex items-center hover:bg-[#128C7E] transition-all"
                                             >
                                                 <MessageCircle size={14} className="mr-1.5"/> Kirim WA
                                             </button>
@@ -690,7 +690,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                             <button 
                                                 onClick={() => handleSendTelegram(msg.telegramChatId || '', msg.text)}
                                                 disabled={!msg.telegramChatId}
-                                                className="bg-blue-500 text-white px-3 py-1.5 h-8 rounded-lg text-xs font-bold flex items-center hover:bg-blue-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                                                className="btn btn-primary btn-sm"
                                             >
                                                 <Send size={14} className="mr-1.5"/> Kirim
                                             </button>
@@ -701,7 +701,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                     {msg.text}
                                 </div>
                                 {messageTarget === 'telegram' && !msg.telegramChatId && (
-                                    <p className="text-red-500 text-2xs font-bold mt-2">⚠️ Santri ini belum memiliki Chat ID Telegram (atur di profil santri).</p>
+                                    <p className="text-red-500 text-xs font-semibold mt-2">⚠️ Santri ini belum memiliki Chat ID Telegram (atur di profil santri).</p>
                                 )}
                             </div>
                         ))}

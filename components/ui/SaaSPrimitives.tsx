@@ -265,7 +265,7 @@ export const Switch: React.FC<{
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white transition duration-200 ease-in-out ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
@@ -343,7 +343,7 @@ export const TenantContextBar: React.FC<{
       }`}
     >
       <div className="flex items-center gap-3 min-w-0">
-        <span className="inline-flex items-center gap-1.5 font-bold tracking-tight text-white whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-white whitespace-nowrap">
           <span
             className={`w-2 h-2 rounded-full ${
               activeSession ? 'bg-amber-400 animate-pulse' : 'bg-blue-500'
@@ -393,7 +393,7 @@ export const TenantContextBar: React.FC<{
               if (onOpenPlatformConsole) onOpenPlatformConsole();
               else if (onNavigatePath) onNavigatePath('/platform/dashboard');
             }}
-            className="px-3 py-1 rounded-md font-semibold bg-blue-600 hover:bg-blue-600 text-white transition-colors whitespace-nowrap"
+            className="btn btn-primary"
           >
             Kembali ke Konsol Platform
           </button>
@@ -406,7 +406,7 @@ export const TenantContextBar: React.FC<{
               if (onEndSupportSession) onEndSupportSession(activeSession);
               else SupportSessionStore.endSession();
             }}
-            className="px-3 py-1 rounded-md font-semibold bg-red-600 hover:bg-red-700 text-white transition-colors whitespace-nowrap"
+            className="btn btn-danger"
           >
             Akhiri sesi bantuan
           </button>
@@ -457,15 +457,15 @@ export const PageHeader: React.FC<{
   actions?: React.ReactNode;
 }> = ({ title, description, kicker, actions }) => (
   <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
-    <div className="space-y-1 min-w-0">
+    <div className="min-w-0">
       {kicker && (
-        <p className="text-xs font-semibold text-blue-700">{kicker}</p>
+        <p className="mb-1 text-xs text-slate-500">{kicker}</p>
       )}
-      <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight text-balance leading-tight">
+      <h1 className="judul-halaman text-balance">
         {title}
       </h1>
       {description && (
-        <p className="text-sm text-slate-500 max-w-2xl leading-relaxed">{description}</p>
+        <p className="deskripsi-halaman">{description}</p>
       )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
@@ -482,7 +482,7 @@ export const SectionHeading: React.FC<{
   <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${className}`}>
     <div>
       <div className="flex items-center gap-2.5">
-        <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">{title}</h2>
+        <h2 className="judul-bagian">{title}</h2>
         {badge}
       </div>
       {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
@@ -507,9 +507,9 @@ export const Card: React.FC<{
     className={`card overflow-hidden ${className}`}
   >
     {(title || subtitle || actions) && (
-      <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="card-header">
         <div>
-          {title && <h3 className="text-sm sm:text-base font-bold text-slate-900">{title}</h3>}
+          {title && <h3 className="judul-bagian">{title}</h3>}
           {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
         </div>
         {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
@@ -517,7 +517,7 @@ export const Card: React.FC<{
     )}
     <div className={noPadding ? '' : 'p-4 sm:p-5'}>{children}</div>
     {footer && (
-      <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+      <div className="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
         {footer}
       </div>
     )}
@@ -542,28 +542,28 @@ export const StatCard: React.FC<{
   };
 
   const iconBgColors: Record<BadgeTone, string> = {
-    neutral: 'bg-slate-100 text-slate-600',
-    primary: 'bg-blue-50 text-blue-600',
-    info: 'bg-blue-50 text-blue-600',
-    success: 'bg-emerald-50 text-emerald-600',
-    warning: 'bg-amber-50 text-amber-600',
-    danger: 'bg-red-50 text-red-600',
+    neutral: 'text-slate-400',
+    primary: 'text-slate-400',
+    info: 'text-slate-400',
+    success: 'text-slate-400',
+    warning: 'text-slate-400',
+    danger: 'text-slate-400',
   };
 
   return (
     <div className="card h-full p-4 sm:p-5 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-500 leading-snug">{label}</span>
+        <span className="text-xs text-slate-500 leading-snug">{label}</span>
         {icon ? (
-          <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBgColors[tone]}`}>
+          <span className={`shrink-0 [&>svg]:h-4 [&>svg]:w-4 ${iconBgColors[tone]}`}>
             {icon}
-          </div>
+          </span>
         ) : (
           badge
         )}
       </div>
       <div
-        className={`mt-2.5 text-2xl sm:text-3xl font-bold tabular-nums tracking-tight ${valueColors[tone]}`}
+        className={`mt-2 text-xl font-semibold tabular-nums ${valueColors[tone]}`}
       >
         {value}
       </div>
@@ -717,7 +717,7 @@ export const FilterBar: React.FC<{
   className?: string;
 }> = ({ children, onReset, className = '' }) => (
   <div
-    className={`w-full bg-white rounded-2xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3 shadow-2xs ${className}`}
+    className={`w-full bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3 ${className}`}
   >
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-nowrap items-end gap-3 w-full flex-1 [&>*]:flex-1 [&>*]:min-w-0 [&_input]:w-full [&_select]:w-full">
       {children}
@@ -726,7 +726,7 @@ export const FilterBar: React.FC<{
       <button
         type="button"
         onClick={onReset}
-        className="w-full lg:w-auto px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+        className="btn btn-secondary w-full lg:w-auto shrink-0"
       >
         Atur ulang
       </button>
@@ -750,8 +750,8 @@ export const FormField: React.FC<{
       {label} {required && <span className="text-red-600">*</span>}
     </label>
     {children}
-    {hint && !error && <p className="text-2xs text-slate-500">{hint}</p>}
-    {error && <p className="text-2xs font-medium text-red-600">{error}</p>}
+    {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+    {error && <p className="text-xs font-medium text-red-600">{error}</p>}
   </div>
 );
 
@@ -840,12 +840,12 @@ export const EmptyState: React.FC<{
 }> = ({ title, description, actionLabel, onAction, icon }) => (
   <div className="card p-8 sm:p-10 text-center max-w-lg mx-auto my-4">
     {icon && (
-      <div className="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3">
+      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3 [&>svg]:h-5 [&>svg]:w-5">
         {icon}
       </div>
     )}
-    <h3 className="text-base font-bold text-slate-900">{title}</h3>
-    <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{description}</p>
+    <h3 className="judul-bagian">{title}</h3>
+    <p className="text-sm text-slate-500 mt-1 leading-relaxed">{description}</p>
     {actionLabel && onAction && (
       <button
         type="button"
@@ -861,7 +861,7 @@ export const EmptyState: React.FC<{
 export const LoadingState: React.FC<{
   label?: string;
   rows?: number;
-}> = ({ label = 'Memuat data platform...', rows = 3 }) => (
+}> = ({ label = 'Memuat data…', rows = 3 }) => (
   <div className="card p-5 sm:p-6 space-y-4">
     <div className="flex items-center gap-3">
       <div className="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
@@ -879,11 +879,11 @@ export const ErrorState: React.FC<{
   title?: string;
   message: string;
   onRetry?: () => void;
-}> = ({ title = 'Gagal Memuat Data', message, onRetry }) => (
+}> = ({ title = 'Gagal memuat data', message, onRetry }) => (
   <div className="bg-red-50 rounded-xl border border-red-200 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div className="space-y-1">
-      <h3 className="text-sm font-bold text-red-800">{title}</h3>
-      <p className="text-xs text-red-700 leading-relaxed">{message}</p>
+      <h3 className="text-sm font-semibold text-red-800">{title}</h3>
+      <p className="text-sm text-red-700 leading-relaxed">{message}</p>
     </div>
     {onRetry && (
       <button

@@ -8,7 +8,6 @@ import { format, startOfWeek, endOfWeek, eachDayOfInterval } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import {
   Printer,
-  Search,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -43,7 +42,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               <button
                 type="button"
                 onClick={handlePrint}
-                className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left transition-colors"
+                className="menu-item"
               >
                 Cetak Data
               </button>
@@ -51,7 +50,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 <button
                   type="button"
                   onClick={() => onNavigate('CetakBukuFisik')}
-                  className="flex items-center w-full px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 text-left border-t border-slate-100 transition-colors"
+                  className="menu-item border-t border-slate-100"
                 >
                   Cetak Buku Fisik
                 </button>
@@ -69,7 +68,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           <div className="flex items-center gap-3">
             {orgLogo && <img src={orgLogo} alt="Logo" className="h-12 w-12 object-contain" />}
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="judul-bagian">
                 {orgName || "LEMBAGA TAHFIZ AL-QUR'AN"}
               </h2>
               <p className="text-xs text-slate-700 font-medium">
@@ -77,7 +76,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               </p>
             </div>
           </div>
-          <div className="text-right text-2xs text-slate-600">
+          <div className="text-right text-xs text-slate-600">
             <p>
               Periode:{' '}
               <span className="font-semibold text-slate-900">
@@ -98,30 +97,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         <div className="grid-filter items-center">
           {/* 1. Tanggal Mulai */}
           <div className="col-span-1">
-            <div className="relative flex items-center h-11 w-full rounded-xl border border-slate-200/90 bg-white px-3 shadow-xs hover:border-slate-300 hover:bg-slate-50 focus-within:bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
-              <span className="text-2xs font-semibold text-slate-400 mr-2 shrink-0">Dari:</span>
-              <input
-                type="date"
-                value={startDate}
-                onChange={e => setStartDate(e.target.value)}
-                className="w-full flex-1 min-w-0 bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-70 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                title="Tanggal Mulai"
-              />
-            </div>
+            <label className="kontrol-label"><span>Dari</span><input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="kontrol-dalam" title="Tanggal Mulai" /></label>
           </div>
 
           {/* 2. Tanggal Selesai */}
           <div className="col-span-1">
-            <div className="relative flex items-center h-11 w-full rounded-xl border border-slate-200/90 bg-white px-3 shadow-xs hover:border-slate-300 hover:bg-slate-50 focus-within:bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all">
-              <span className="text-2xs font-semibold text-slate-400 mr-2 shrink-0">Sampai:</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={e => setEndDate(e.target.value)}
-                className="w-full flex-1 min-w-0 bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-70 hover:[&::-webkit-calendar-picker-indicator]:opacity-100"
-                title="Tanggal Selesai"
-              />
-            </div>
+            <label className="kontrol-label"><span>Sampai</span><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="kontrol-dalam" title="Tanggal Selesai" /></label>
           </div>
 
           {/* 3. Peran */}
@@ -129,13 +110,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <select
               value={filterPeran}
               onChange={e => setFilterPeran(e.target.value)}
-              className="appearance-none h-11 w-full rounded-xl border border-slate-200/90 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 shadow-xs outline-none cursor-pointer transition-colors hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 truncate"
+              className="kontrol"
             >
               <option value="all">Semua Peran</option>
               <option value="Santri">Santri</option>
               <option value="Musammi">Musammi</option>
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           </div>
 
           {/* 4. Marhalah */}
@@ -143,7 +123,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <select
               value={filterMarhalah}
               onChange={e => setFilterMarhalah(e.target.value)}
-              className="appearance-none h-11 w-full rounded-xl border border-slate-200/90 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 shadow-xs outline-none cursor-pointer transition-colors hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 truncate"
+              className="kontrol"
             >
               <option value="all">Semua Marhalah</option>
               {availableMarhalahList.map(m => (
@@ -152,7 +132,6 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           </div>
 
           {/* 5. Kelas */}
@@ -160,7 +139,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <select
               value={filterKelas}
               onChange={e => setFilterKelas(e.target.value)}
-              className="appearance-none h-11 w-full rounded-xl border border-slate-200/90 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 shadow-xs outline-none cursor-pointer transition-colors hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 truncate"
+              className="kontrol"
             >
               <option value="all">Semua Kelas</option>
               {availableKelasList.map(k => (
@@ -169,7 +148,6 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           </div>
 
           {/* 6. Jenis Halaqah */}
@@ -177,7 +155,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <select
               value={filterJenisHalaqah}
               onChange={e => setFilterJenisHalaqah(e.target.value)}
-              className="appearance-none h-11 w-full rounded-xl border border-slate-200/90 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 shadow-xs outline-none cursor-pointer transition-colors hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 truncate"
+              className="kontrol"
             >
               <option value="all">Semua Jenis Halaqah</option>
               {availableJenisHalaqahList.map(j => (
@@ -186,7 +164,6 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
           </div>
 
           {/* 7. Waktu (Dropdown Multiselect) */}
@@ -194,7 +171,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <button
               type="button"
               onClick={() => setIsWaktuDropdownOpen(prev => !prev)}
-              className="flex h-11 w-full items-center justify-between rounded-xl border border-slate-200/90 bg-white pl-3.5 pr-9 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-left cursor-pointer truncate"
+              className="kontrol flex items-center justify-between gap-2 pr-9 text-left"
             >
               <span className="truncate">
                 {selectedWaktuSessions.length === availableWaktuList.length
@@ -215,11 +192,11 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             {isWaktuDropdownOpen && (
               <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200/90 rounded-xl shadow-xl p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150">
                 <div className="flex items-center justify-between pb-1.5 mb-1 border-b border-slate-100 px-1">
-                  <span className="text-2xs font-semibold text-slate-500">Pilih Sesi Waktu</span>
+                  <span className="text-xs font-semibold text-slate-500">Pilih Sesi Waktu</span>
                   <button
                     type="button"
                     onClick={handleSelectAllWaktu}
-                    className="text-2xs font-semibold text-blue-600 hover:text-blue-800 transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors cursor-pointer"
                   >
                     {selectedWaktuSessions.length === availableWaktuList.length
                       ? 'Kosongkan'
@@ -258,15 +235,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
 
           {/* 8. Cari Nama (Santri / Musammi) */}
           <div className="relative group w-full col-span-1">
-            <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-hover:text-blue-500 transition-colors pointer-events-none"
-            />
             <input
               type="text"
               placeholder="Cari nama..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-slate-200/90 bg-white pl-10 pr-4 text-sm font-medium text-slate-700 shadow-xs transition-all hover:border-slate-300 hover:bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 placeholder:text-slate-400"
+              className="kontrol kontrol-cari"
             />
           </div>
         </div>
@@ -276,16 +250,16 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           TABEL MATRIKS BUKU ABSENSI TUNGGAL (TIDAK DIPISAH PER HALAQAH)
       ===================================================================== */}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center">
+        <div className="card p-12 text-center">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs text-slate-500">Memuat data buku absensi...</p>
+          <p className="text-sm text-slate-500">Memuat data buku absensi…</p>
         </div>
       ) : activeWaktuSessions.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center text-slate-500 text-xs">
+        <div className="card p-12 text-center text-slate-500 text-xs">
           Silakan pilih minimal 1 sesi waktu pada filter Sesi Waktu di atas untuk menampilkan data absensi.
         </div>
       ) : studentRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center text-slate-500 text-xs">
+        <div className="card p-12 text-center text-slate-500 text-xs">
           Tidak ada data santri yang sesuai dengan filter yang dipilih.
         </div>
       ) : (
@@ -296,24 +270,24 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           {studentRows.map((student) => {
             const summary = calculateStudentSummary(student.id, student.peran);
             return (
-              <div key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="bg-white rounded-xl border border-slate-200 p-3.5">
+              <div key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="card p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 text-base truncate">{student.nama}</div>
                     <div className="text-sm text-slate-500">{student.peran} · {student.halaqahNama}{student.kelas && student.kelas !== '-' ? ` · ${student.kelas}` : ''}</div>
                   </div>
-                  <div className="text-xl font-extrabold text-slate-900 tabular-nums">{summary.percentage}%</div>
+                  <div className="text-xl font-semibold text-slate-900 tabular-nums">{summary.percentage}%</div>
                 </div>
                 <div className="mt-2.5 grid grid-cols-5 gap-1.5 text-center text-sm">
                   {([['Hadir', summary.h, 'text-emerald-700 bg-emerald-50'], ['Izin', summary.i, 'text-blue-700 bg-blue-50'], ['Sakit', summary.s, 'text-amber-700 bg-amber-50'], ['Alpa', summary.a, 'text-red-700 bg-red-50'], ['Telat', summary.t, 'text-yellow-700 bg-yellow-50']] as [string, number, string][]).map(([l, v, c]) => (
-                    <div key={l} className={`rounded-lg py-1.5 ${c}`}><div className="font-bold tabular-nums">{v}</div><div className="text-xs">{l}</div></div>
+                    <div key={l} className={`rounded-lg py-1.5 ${c}`}><div className="font-semibold tabular-nums">{v}</div><div className="text-xs">{l}</div></div>
                   ))}
                 </div>
               </div>
             );
           })}
         </div>
-        <div className="hidden sm:block print:block relative z-10 bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden print:border print:border-slate-300 print:shadow-none">
+        <div className="hidden sm:block print:block relative z-10 bg-white rounded-xl border border-slate-200/90 overflow-hidden print:border print:border-slate-300 print:shadow-none">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -321,7 +295,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
                   <th
                     rowSpan={2}
-                    className="sticky left-0 print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3 text-center font-bold text-slate-700 border-r border-slate-200 w-12 min-w-[48px] max-w-[48px] text-xs select-none"
+                    className="sticky left-0 print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3 text-center font-semibold text-slate-700 border-r border-slate-200 w-12 min-w-[48px] max-w-[48px] text-xs select-none"
                   >
                     No
                   </th>
@@ -330,7 +304,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   <th
                     rowSpan={2}
                     onClick={() => handleSort('nama')}
-                    className="sticky left-12 print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3.5 font-bold text-slate-800 border-r border-slate-200 min-w-[180px] text-sm select-none cursor-pointer hover:bg-slate-200/70 transition-colors group shadow-xs print:shadow-none"
+                    className="sticky left-12 print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3.5 font-semibold text-slate-800 border-r border-slate-200 min-w-[180px] text-sm select-none cursor-pointer hover:bg-slate-200/70 transition-colors group print:shadow-none"
                     title="Klik untuk menyortir nama"
                   >
                     <div className="flex items-center justify-between gap-1.5">
@@ -359,7 +333,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   <th
                     rowSpan={2}
                     onClick={() => handleSort('peran')}
-                    className="py-3.5 px-3 font-bold text-slate-800 border-r border-slate-200 w-24 text-center text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
+                    className="py-3.5 px-3 font-semibold text-slate-800 border-r border-slate-200 w-24 text-center text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
                     title="Klik untuk menyortir peran"
                   >
                     <div className="flex items-center justify-center gap-1.5">
@@ -388,7 +362,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   <th
                     rowSpan={2}
                     onClick={() => handleSort('kelas')}
-                    className="py-3.5 px-3 font-bold text-slate-800 border-r border-slate-200 w-24 text-center text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
+                    className="py-3.5 px-3 font-semibold text-slate-800 border-r border-slate-200 w-24 text-center text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
                     title="Klik untuk menyortir kelas"
                   >
                     <div className="flex items-center justify-center gap-1.5">
@@ -417,7 +391,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   <th
                     rowSpan={2}
                     onClick={() => handleSort('halaqah')}
-                    className="py-3.5 px-3.5 font-bold text-slate-800 border-r border-slate-200 min-w-[150px] text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
+                    className="py-3.5 px-3.5 font-semibold text-slate-800 border-r border-slate-200 min-w-[150px] text-xs select-none cursor-pointer hover:bg-slate-200/70 transition-colors group"
                     title="Klik untuk menyortir halaqah"
                   >
                     <div className="flex items-center justify-between gap-1.5">
@@ -447,12 +421,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                     <th
                       key={idx}
                       colSpan={activeWaktuSessions.length}
-                      className="py-2.5 px-2 text-center font-bold text-slate-800 border-r border-slate-200 whitespace-nowrap bg-slate-100"
+                      className="py-2.5 px-2 text-center font-semibold text-slate-800 border-r border-slate-200 whitespace-nowrap bg-slate-100"
                     >
-                      <div className="text-xs font-bold text-slate-800">
+                      <div className="text-xs font-semibold text-slate-800">
                         {format(day, 'EEE', { locale: localeId })}
                       </div>
-                      <div className="text-2xs font-medium text-slate-500">
+                      <div className="text-xs font-medium text-slate-500">
                         {format(day, 'dd/MM')}
                       </div>
                     </th>
@@ -461,14 +435,14 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   {/* Header Ringkasan */}
                   <th
                     colSpan={6}
-                    className="py-3.5 px-3 text-center font-bold text-slate-800 bg-slate-100 text-xs"
+                    className="py-3.5 px-3 text-center font-semibold text-slate-800 bg-slate-100 text-xs"
                   >
                     Rekapitulasi
                   </th>
                 </tr>
 
                 {/* Header Baris 2: Sub-kolom Sesi Waktu & Sub-kolom Ringkasan */}
-                <tr className="bg-slate-50 text-2xs font-semibold text-slate-600 border-b border-slate-200">
+                <tr className="bg-slate-50 text-xs font-semibold text-slate-600 border-b border-slate-200">
                   {daysInRange.map((_, dayIdx) =>
                     activeWaktuSessions.map((session, sIdx) => (
                       <th
@@ -482,22 +456,22 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   )}
 
                   {/* Sub-kolom Ringkasan */}
-                  <th className="py-2 px-1.5 text-center font-bold text-emerald-800 border-r border-slate-200 w-8 text-2xs">
+                  <th className="py-2 px-1.5 text-center font-semibold text-emerald-800 border-r border-slate-200 w-8 text-xs">
                     H
                   </th>
-                  <th className="py-2 px-1.5 text-center font-bold text-blue-800 border-r border-slate-200 w-8 text-2xs">
+                  <th className="py-2 px-1.5 text-center font-semibold text-blue-800 border-r border-slate-200 w-8 text-xs">
                     I
                   </th>
-                  <th className="py-2 px-1.5 text-center font-bold text-amber-800 border-r border-slate-200 w-8 text-2xs">
+                  <th className="py-2 px-1.5 text-center font-semibold text-amber-800 border-r border-slate-200 w-8 text-xs">
                     S
                   </th>
-                  <th className="py-2 px-1.5 text-center font-bold text-red-800 border-r border-slate-200 w-8 text-2xs">
+                  <th className="py-2 px-1.5 text-center font-semibold text-red-800 border-r border-slate-200 w-8 text-xs">
                     A
                   </th>
-                  <th className="py-2 px-1.5 text-center font-bold text-yellow-800 border-r border-slate-200 w-8 text-2xs">
+                  <th className="py-2 px-1.5 text-center font-semibold text-yellow-800 border-r border-slate-200 w-8 text-xs">
                     T
                   </th>
-                  <th className="py-2 px-2 text-center font-bold text-slate-800 w-12 text-2xs">%</th>
+                  <th className="py-2 px-2 text-center font-semibold text-slate-800 w-12 text-xs">%</th>
                 </tr>
               </thead>
 
@@ -516,14 +490,14 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                       </td>
 
                       {/* Nama */}
-                      <td className="sticky left-12 print:static print:left-auto z-20 bg-white group-hover:bg-slate-50 py-3 px-3.5 font-semibold text-slate-900 border-r border-slate-100 whitespace-nowrap text-sm shadow-xs print:shadow-none transition-colors">
+                      <td className="sticky left-12 print:static print:left-auto z-20 bg-white group-hover:bg-slate-50 py-3 px-3.5 font-semibold text-slate-900 border-r border-slate-100 whitespace-nowrap text-sm print:shadow-none transition-colors">
                         {student.nama}
                       </td>
 
                       {/* Peran */}
                       <td className="py-3 px-2.5 text-center border-r border-slate-100 text-xs whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-2xs font-semibold ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
                             student.peran === 'Musammi'
                               ? 'bg-purple-100 text-purple-800 border border-purple-200'
                               : 'bg-blue-100 text-blue-800 border border-blue-200'
@@ -581,22 +555,22 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                       )}
 
                       {/* Rekapitulasi: Hadir, Izin, Sakit, Alpa, Terlambat, Persentase */}
-                      <td className="py-3 px-1.5 text-center font-bold text-emerald-700 bg-emerald-50/30 border-r border-slate-100 text-xs">
+                      <td className="py-3 px-1.5 text-center font-semibold text-emerald-700 bg-emerald-50/30 border-r border-slate-100 text-xs">
                         {summary.h}
                       </td>
-                      <td className="py-3 px-1.5 text-center font-bold text-blue-700 bg-blue-50/30 border-r border-slate-100 text-xs">
+                      <td className="py-3 px-1.5 text-center font-semibold text-blue-700 bg-blue-50/30 border-r border-slate-100 text-xs">
                         {summary.i}
                       </td>
-                      <td className="py-3 px-1.5 text-center font-bold text-amber-700 bg-amber-50/30 border-r border-slate-100 text-xs">
+                      <td className="py-3 px-1.5 text-center font-semibold text-amber-700 bg-amber-50/30 border-r border-slate-100 text-xs">
                         {summary.s}
                       </td>
-                      <td className="py-3 px-1.5 text-center font-bold text-red-700 bg-red-50/30 border-r border-slate-100 text-xs">
+                      <td className="py-3 px-1.5 text-center font-semibold text-red-700 bg-red-50/30 border-r border-slate-100 text-xs">
                         {summary.a}
                       </td>
-                      <td className="py-3 px-1.5 text-center font-bold text-yellow-700 bg-yellow-50/30 border-r border-slate-100 text-xs">
+                      <td className="py-3 px-1.5 text-center font-semibold text-yellow-700 bg-yellow-50/30 border-r border-slate-100 text-xs">
                         {summary.t}
                       </td>
-                      <td className="py-3 px-2 text-center font-extrabold text-slate-900 bg-slate-50/50 text-xs">
+                      <td className="py-3 px-2 text-center font-semibold text-slate-900 bg-slate-50/50 text-xs">
                         {summary.percentage}%
                       </td>
                     </tr>
@@ -643,7 +617,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="field-label">
                 Status Kehadiran Baru
               </label>
               <select
@@ -665,7 +639,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="field-label">
                 Alasan Koreksi (Wajib untuk Audit Log) <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -704,7 +678,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
       <div className="hidden print:grid grid-cols-2 gap-8 pt-8 mt-6 text-center text-xs text-slate-800">
         <div>
           <p className="text-slate-600 mb-16">Pengampu / Musammi Halaqah</p>
-          <p className="font-bold border-b border-slate-800 inline-block min-w-[180px] pb-1">
+          <p className="font-semibold border-b border-slate-800 inline-block min-w-[180px] pb-1">
             ( .................................................. )
           </p>
         </div>
@@ -714,7 +688,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <br />
             Koordinator Kepengasuhan & Tahfiz
           </p>
-          <p className="font-bold border-b border-slate-800 inline-block min-w-[180px] pb-1">
+          <p className="font-semibold border-b border-slate-800 inline-block min-w-[180px] pb-1">
             ( .................................................. )
           </p>
         </div>

@@ -500,7 +500,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
             return (
                 <div className="text-center py-16 px-6 border-2 border-dashed border-slate-300 rounded-xl bg-white">
                     <MessageSquare className="mx-auto h-12 w-12 text-slate-400" />
-                    <h3 className="mt-2 text-lg font-medium text-slate-800">Belum Ada Informasi</h3>
+                    <h3 className="mt-2 text-base font-medium text-slate-800">Belum Ada Informasi</h3>
                         <p className="mt-1 text-sm text-slate-500">
                         {canManagePengumuman 
                             ? "Klik tombol di atas untuk membuat informasi pengumuman baru." 
@@ -512,10 +512,10 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
         return (
             <div className="space-y-6">
                 {informasiList.map(info => (
-                    <Card key={info.id} className={`transition-all duration-300 ${info.is_pinned ? 'border-blue-500 shadow-sm' : ''}`}>
+                    <Card key={info.id} className={`transition-all duration-300 ${info.is_pinned ? 'border-blue-500 ' : ''}`}>
                          <div className="flex justify-between items-start -mt-6 -mx-6 mb-4 px-6 py-4 border-b border-slate-200">
                             <div>
-                                <h3 className="text-lg font-bold text-slate-800 flex items-center">
+                                <h3 className="text-base font-semibold text-slate-800 flex items-center">
                                     {info.is_pinned && <Pin size={16} className="mr-2 text-blue-600" />}
                                     {info.title}
                                 </h3>
@@ -546,7 +546,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 )}
                             </div>
                         </div>
-                        <div className="text-slate-600 prose prose-slate max-w-none prose-sm sm:prose-base prose-img:rounded-xl prose-img:shadow-md mt-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(info.content) }} />
+                        <div className="text-slate-600 prose prose-slate max-w-none prose-sm sm:prose-base prose-img:rounded-xl mt-4" dangerouslySetInnerHTML={{ __html: sanitizeHtml(info.content) }} />
                     </Card>
                 ))}
             </div>
@@ -567,8 +567,8 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                             {/* Header Rilis (Zero-Pill Typography) */}
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-slate-100 pb-4">
                                 <div>
-                                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 tracking-wide">
-                                        <span className="text-slate-900 font-bold text-sm sm:text-base">{release.version}</span>
+                                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                                        <span className="text-slate-900 font-semibold text-sm sm:text-base">{release.version}</span>
                                         <span aria-hidden="true">·</span>
                                         <span>{release.releaseDate}</span>
                                         {release.isLatest && (
@@ -581,7 +581,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                             </>
                                         )}
                                     </div>
-                                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 mt-2">
+                                    <h2 className="text-base sm:text-xl font-semibold text-slate-900 mt-2">
                                         {release.title}
                                     </h2>
                                 </div>
@@ -592,7 +592,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                         <button
                                             type="button"
                                             onClick={() => openReleaseModal(release)}
-                                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                            className="btn-icon"
                                             title="Edit Catatan Rilis"
                                             aria-label="Edit Catatan Rilis"
                                         >
@@ -601,7 +601,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                         <button
                                             type="button"
                                             onClick={() => handleDeleteRelease(release.id)}
-                                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                            className="btn-icon btn-icon-bahaya"
                                             title="Hapus Catatan Rilis"
                                             aria-label="Hapus Catatan Rilis"
                                         >
@@ -785,7 +785,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                     <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className="field-label">
                                     Nomor Versi <span className="text-red-500">*</span>
                                 </label>
                                 <input 
@@ -793,11 +793,11 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                     value={releaseFormData.version} 
                                     onChange={(e) => setReleaseFormData(prev => ({ ...prev, version: e.target.value }))}
                                     placeholder="Contoh: v2.5.0"
-                                    className="block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                    className="field block w-full"
                                 />
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label className="field-label">
                                     Tanggal Rilis <span className="text-red-500">*</span>
                                 </label>
                                 <input 
@@ -805,13 +805,13 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                     value={releaseFormData.releaseDate} 
                                     onChange={(e) => setReleaseFormData(prev => ({ ...prev, releaseDate: e.target.value }))}
                                     placeholder="Contoh: 10 Oktober 2026"
-                                    className="block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                    className="field block w-full"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Judul Pembaruan <span className="text-red-500">*</span>
                             </label>
                             <input 
@@ -819,12 +819,12 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 value={releaseFormData.title} 
                                 onChange={(e) => setReleaseFormData(prev => ({ ...prev, title: e.target.value }))}
                                 placeholder="Contoh: Otomatisasi Absensi & Penyempurnaan Cetak"
-                                className="block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                className="field block w-full"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            <label className="field-label">
                                 Ringkasan Singkat (Muncul di bar sematan atas & kartu) <span className="text-red-500">*</span>
                             </label>
                             <textarea 
@@ -832,7 +832,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 value={releaseFormData.summary} 
                                 onChange={(e) => setReleaseFormData(prev => ({ ...prev, summary: e.target.value }))}
                                 placeholder="Jelaskan secara ringkas perubahan utama pada versi ini..."
-                                className="block w-full border border-slate-300 rounded-md shadow-sm py-2 px-3 text-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                                className="field block w-full"
                             />
                         </div>
 
@@ -872,7 +872,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                                 <select
                                                     value={item.category}
                                                     onChange={(e) => handleReleaseItemChange(idx, 'category', e.target.value as any)}
-                                                    className="w-full text-xs font-medium border border-slate-300 rounded px-2.5 py-1.5 bg-white text-slate-700 focus:ring-blue-500 focus:border-blue-500"
+                                                    className="field w-full"
                                                 >
                                                     <option value="Fitur Baru">Fitur Baru</option>
                                                     <option value="Peningkatan">Peningkatan</option>
@@ -883,7 +883,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRemoveReleaseItem(idx)}
-                                                    className="text-slate-400 hover:text-red-500 p-1 rounded"
+                                                    className="btn-icon btn-icon-bahaya"
                                                     title="Hapus poin ini"
                                                 >
                                                     <X size={14} />
@@ -896,7 +896,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                             value={item.title}
                                             onChange={(e) => handleReleaseItemChange(idx, 'title', e.target.value)}
                                             placeholder="Judul poin (contoh: Auto-Load Absensi Harian)"
-                                            className="w-full text-xs sm:text-sm border border-slate-300 rounded px-3 py-1.5 bg-white text-slate-800 font-medium focus:ring-blue-500 focus:border-blue-500"
+                                            className="field w-full"
                                         />
 
                                         <textarea
@@ -904,7 +904,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                             value={item.description}
                                             onChange={(e) => handleReleaseItemChange(idx, 'description', e.target.value)}
                                             placeholder="Deskripsi penjelasan perubahan..."
-                                            className="w-full text-xs border border-slate-300 rounded px-3 py-1.5 bg-white text-slate-600 focus:ring-blue-500 focus:border-blue-500"
+                                            className="field w-full"
                                         />
                                     </div>
                                 ))}

@@ -53,7 +53,33 @@ test('bahasa: tanpa "Loading..." & istilah teknis di layar', () => {
 
 test('komponen dasar tersedia di index.css (btn, field, card, badge, tabs, tabel-kartu)', () => {
   const css = read('index.css');
-  for (const k of ['.btn ', '.btn-primary', '.btn-secondary', '.field ', '.card ', '.badge ', '.tabs ', '.tab-aktif', '.tabel-kartu']) assert.ok(css.includes(k), k);
+  for (const k of ['.btn ', '.btn-primary', '.btn-secondary', '.btn-icon-bahaya', '.menu-item ', '.field ', '.card ', '.judul-halaman', '.judul-bagian', '.badge ', '.tabs ', '.tab-aktif', '.tabel-kartu']) assert.ok(css.includes(k), k);
+});
+
+// UI v2 · ATURAN BAKU: 4 ukuran teks (12/14/16/20), tanpa bold tebal, sudut 8/12, kartu tanpa bayangan, tanpa ornamen.
+const TOKEN = (nama: string) => new RegExp(`(?<=[\\s"'\`:])(?:[a-z0-9-]+:)*(?:${nama})(?=[\\s"'\`])`, 'g');
+
+test('UI v2: skala teks baku (tanpa text-2xs, text-lg, text-2xl ke atas)', () => {
+  assert.deepEqual(langgar(TOKEN('text-(?:2xs|lg|2xl|3xl|4xl|5xl)')), []);
+});
+
+test('UI v2: ketebalan huruf baku (tanpa font-bold/extrabold/black)', () => {
+  assert.deepEqual(langgar(TOKEN('font-(?:bold|extrabold|black)')), []);
+});
+
+test('UI v2: sudut & bayangan baku (tanpa rounded-md/2xl/3xl, shadow-sm/md/2xl)', () => {
+  assert.deepEqual(langgar(TOKEN('rounded(?:-[tblr])?-(?:md|2xl|3xl)')), []);
+  assert.deepEqual(langgar(TOKEN('shadow-(?:2xs|xs|sm|md|2xl)')), []);
+});
+
+test('UI v2: tanpa ornamen (huruf kapital/tracking, efek melompat, gradasi)', () => {
+  assert.deepEqual(langgar(TOKEN('(?:uppercase|tracking-(?:tighter|tight|wide|wider|widest))')), []);
+  assert.deepEqual(langgar(/hover:-translate-y-[\w.]+|hover:scale-\d+|active:scale-[\w[\].]+/g), []);
+  assert.deepEqual(langgar(/bg-gradient-to-\w+/g).filter((x) => !/Login\.tsx/.test(x)), []);
+});
+
+test('UI v2: konfirmasi selalu lewat jendela baku (tanpa window.confirm)', () => {
+  assert.deepEqual(FILES.filter((f) => !/Konfirmasi\.tsx$/.test(f) && /window\.confirm\(/.test(read(f))), []);
 });
 
 test('pola Buku Absensi: semua tabel memakai kelas tabel, filter memakai panel-filter/kontrol', () => {

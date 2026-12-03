@@ -78,7 +78,7 @@ const IsianFormPanel: React.FC = () => {
       <label className="text-xs font-semibold text-slate-600 sm:col-span-2">{draf.scope === 'kegiatan' ? 'Pertanyaan' : 'Nama isian'}
         <input className={`${inputCls} mt-1`} value={draf.label} onChange={(e) => setDraf({ ...draf, label: e.target.value })} />
       </label>
-      <label className="text-xs font-semibold text-slate-600">Jenis jawaban
+      <label className="field-label">Jenis jawaban
         <select className={`${inputCls} mt-1`} value={draf.field_type} onChange={(e) => setDraf({ ...draf, field_type: e.target.value as Draf['field_type'] })}>
           {Object.entries(JENIS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
@@ -99,13 +99,13 @@ const IsianFormPanel: React.FC = () => {
   );
 
   const daftar = (list: PeriodFormField[]) => (
-    <div className="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+    <div className="card divide-y divide-slate-100">
       {list.length === 0 && <p className="px-3 py-4 text-sm text-slate-400">Belum ada.</p>}
       {list.map((f, i) => (
         <div key={f.id} className={`flex flex-wrap items-center gap-2 px-3 py-2 ${f.is_active ? '' : 'opacity-50'}`}>
           <div className="min-w-0 flex-1">
             <div className="text-sm font-semibold text-slate-800">{f.label}</div>
-            <div className="text-2xs text-slate-400">
+            <div className="text-xs text-slate-400">
               {JENIS[f.field_type as keyof typeof JENIS] || f.field_type}
               {f.field_type === 'choice' && `: ${f.options.map((o) => o.label).join(', ')}`}
               {f.legacy_ref && ' · dari aplikasi lama'}
@@ -131,15 +131,15 @@ const IsianFormPanel: React.FC = () => {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">Isian Form Evaluasi Periode</h2>
+        <h2 className="judul-bagian">Isian Form Evaluasi Periode</h2>
         <p className="text-xs sm:text-sm text-slate-500">Isian sistem dipakai perhitungan (nama boleh diganti). Isian bebas & pertanyaan kegiatan hanya ditampilkan di form dan laporan.</p>
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-bold text-slate-700 flex items-center gap-1.5"><Lock size={13} /> Isian sistem</h3>
+        <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><Lock size={13} /> Isian sistem</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           {sistem.map((f) => (
-            <label key={f.id} className="rounded-lg border border-slate-200 bg-white p-2 text-2xs text-slate-500">
+            <label key={f.id} className="rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-500">
               {f.description || f.system_key}
               <input className={`${inputCls} mt-1`} defaultValue={f.label} disabled={!isAdmin || busy}
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== f.label && jalankan(() => simpanIsianForm({ ...f, label: e.target.value }), 'Nama isian diganti.')} />
@@ -150,7 +150,7 @@ const IsianFormPanel: React.FC = () => {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-700">Isian bebas santri</h3>
+          <h3 className="text-sm font-semibold text-slate-700">Isian bebas santri</h3>
           {isAdmin && <button type="button" onClick={() => baru('santri', bebas)} className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700"><Plus size={14} /> Tambah isian</button>}
         </div>
         {draf?.scope === 'santri' && editor}
@@ -159,7 +159,7 @@ const IsianFormPanel: React.FC = () => {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-700">Evaluasi kegiatan halaqah</h3>
+          <h3 className="text-sm font-semibold text-slate-700">Evaluasi kegiatan halaqah</h3>
           {isAdmin && <button type="button" onClick={() => baru('kegiatan', kegiatan)} className="inline-flex items-center gap-1 text-sm font-semibold text-blue-700"><Plus size={14} /> Tambah pertanyaan</button>}
         </div>
         {draf?.scope === 'kegiatan' && editor}

@@ -20,28 +20,59 @@ import { konfirmasiHapus } from './ui/Konfirmasi';
 
 type TableName = 'recitation_kinds' | 'session_slots' | 'attendance_statuses' | 'halaqah_types' | 'fluency_rules';
 
-const inputCls =
-  'w-full text-sm border border-slate-200 rounded-md px-2 py-1.5 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
+const inputCls = 'field';
 
+/** Kotak centang di sel tabel (label disembunyikan, dibacakan pembaca layar). */
 const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }> = ({
   checked, onChange, label, disabled,
 }) => (
-  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
-    <input type="checkbox" className="rounded border-slate-300" checked={checked} disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)} />
-    {label}
-  </label>
+  <span className="flex justify-center">
+    <input type="checkbox" className="h-4 w-4 cursor-pointer disabled:cursor-not-allowed" aria-label={label} title={label}
+      checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+  </span>
 );
 
-const Section: React.FC<{ title: string; hint: string; children: React.ReactNode }> = ({ title, hint, children }) => (
-  <div className="border border-slate-200 rounded-lg flex flex-col">
-    <div className="p-3 border-b border-slate-200 bg-slate-50 rounded-t-lg">
-      <h3 className="font-bold text-slate-800 text-sm">{title}</h3>
-      <p className="text-2xs text-slate-500 mt-0.5">{hint}</p>
+/** UI v2 · satu referensi = satu kartu; setiap item satu baris tabel dengan kolom tetap. */
+const Section: React.FC<{ title: string; hint: string; kolom: string; kepala: React.ReactNode[]; children: React.ReactNode }> = ({ title, hint, kolom, kepala, children }) => (
+  <div className="card overflow-hidden">
+    <div className="card-header">
+      <div>
+        <h3 className="judul-bagian">{title}</h3>
+        <p className="mt-1 text-xs text-slate-500">{hint}</p>
+      </div>
     </div>
-    <div className="p-3 space-y-2">{children}</div>
+    <div className="overflow-x-auto">
+      <div className="min-w-[640px]">
+        <div className="grid items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-600" style={{ gridTemplateColumns: kolom }}>
+          {kepala.map((k, i) => <span key={i}>{k}</span>)}
+        </div>
+        {children}
+      </div>
+    </div>
   </div>
 );
+
+const Baris: React.FC<{ kolom: string; tambah?: boolean; children: React.ReactNode }> = ({ kolom, tambah, children }) => (
+  <div className={`grid items-center gap-3 px-4 py-2.5 ${tambah ? 'border-t border-slate-200 bg-slate-50/60' : 'border-b border-slate-100 last:border-b-0'}`} style={{ gridTemplateColumns: kolom }}>
+    {children}
+  </div>
+);
+
+const Hapus: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
+  <button type="button" className="btn-icon btn-icon-bahaya" aria-label={`Hapus ${label}`} title="Hapus" onClick={onClick}><Trash2 size={16} /></button>
+);
+
+const Tambah: React.FC<{ onClick: () => void; disabled?: boolean }> = ({ onClick, disabled }) => (
+  <button type="button" className="btn btn-secondary btn-sm px-2" aria-label="Tambah" title="Tambah" disabled={disabled} onClick={onClick}><Plus size={16} /></button>
+);
+
+const Tengah: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="text-center">{children}</span>;
+
+const K_JENIS = 'minmax(0,1fr) 150px 150px 72px 44px';
+const K_WAKTU = '96px minmax(0,1fr) minmax(0,1fr) 140px 72px 44px';
+const K_STATUS = 'minmax(0,1fr) 150px 150px 72px 44px';
+const K_LANCAR = '72px minmax(0,1fr) 130px 130px 72px 44px';
+const K_TIPE = 'minmax(0,1fr) 180px 72px 44px';
 
 const ReferensiLembagaPanel: React.FC = () => {
   const { recitationKinds, sessionSlots, attendanceStatuses, halaqahTypes, fluencyRules, getOrgId, fetchData, userProfile, halaqah, selectedAcademicYear } = useSupabaseData();
@@ -88,9 +119,9 @@ const ReferensiLembagaPanel: React.FC = () => {
   const nextSort = (list: { sort_order?: number }[]) => Math.max(0, ...list.map((x) => Number(x.sort_order) || 0)) + 1;
 
   return (
-    <div className="p-6 grid grid-cols-1 xl:grid-cols-2 gap-6">
+    <div className="space-y-4">
       {busy && (
-        <div className="xl:col-span-2 text-xs text-slate-500 flex items-center gap-2">
+        <div className="flex items-center gap-2 text-xs text-slate-500">
           <Loader2 size={14} className="animate-spin" /> Menyimpan…
         </div>
       )}
@@ -99,10 +130,12 @@ const ReferensiLembagaPanel: React.FC = () => {
       <Section
         title="Jenis Setoran"
         hint="Hanya jenis bertanda “Menambah hafalan” yang menambah total hafalan santri. Jenis yang sudah dipakai tidak bisa dihapus, cukup dinonaktifkan."
+        kolom={K_JENIS}
+        kepala={['Nama', <Tengah key="a">Menambah hafalan</Tengah>, <Tengah key="b">Dihitung murojaah</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
       >
         {recitationKinds.map((k) => (
-          <div key={k.id || k.code} className="flex flex-wrap items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
-            <input className={`${inputCls} max-w-[180px]`} defaultValue={k.name} disabled={!isAdmin || busy}
+          <Baris key={k.id || k.code} kolom={K_JENIS}>
+            <input className={inputCls} defaultValue={k.name} disabled={!isAdmin || busy} aria-label="Nama jenis setoran"
               onBlur={(e) => e.target.value.trim() && e.target.value !== k.name && update('recitation_kinds', k.id, { name: e.target.value.trim() })} />
             <Toggle label="Menambah hafalan" checked={k.adds_memorization} disabled={!isAdmin || busy}
               onChange={(v) => update('recitation_kinds', k.id, { adds_memorization: v })} />
@@ -110,28 +143,25 @@ const ReferensiLembagaPanel: React.FC = () => {
               onChange={(v) => update('recitation_kinds', k.id, { counts_as_murojaah: v })} />
             <Toggle label="Aktif" checked={k.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('recitation_kinds', k.id, { is_active: v })} />
-            {isAdmin && !k.is_system && (
-              <button type="button" title="Hapus" className="ml-auto text-slate-400 hover:text-red-500"
-                onClick={() => remove('recitation_kinds', k.id, k.name)}><Trash2 size={14} /></button>
-            )}
-          </div>
+            <span>{isAdmin && !k.is_system && <Hapus label={k.name} onClick={() => remove('recitation_kinds', k.id, k.name)} />}</span>
+          </Baris>
         ))}
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <input className={`${inputCls} max-w-[180px]`} placeholder="Jenis baru, mis. Tasmi'"
+          <Baris kolom={K_JENIS} tambah>
+            <input className={inputCls} placeholder="Jenis baru, mis. Tasmi'"
               value={newKind.name} onChange={(e) => setNewKind({ ...newKind, name: e.target.value })} />
             <Toggle label="Menambah hafalan" checked={newKind.adds} onChange={(v) => setNewKind({ ...newKind, adds: v })} />
             <Toggle label="Dihitung murojaah" checked={newKind.murojaah} onChange={(v) => setNewKind({ ...newKind, murojaah: v })} />
-            <button type="button" disabled={!slug(newKind.name) || busy}
-              className="bg-slate-800 hover:bg-slate-900 text-white h-8 w-8 flex items-center justify-center rounded-md disabled:opacity-50"
+            <span />
+            <Tambah disabled={!slug(newKind.name) || busy}
               onClick={async () => {
                 await insert('recitation_kinds', {
                   code: slug(newKind.name), name: newKind.name.trim(),
                   adds_memorization: newKind.adds, counts_as_murojaah: newKind.murojaah, sort_order: nextSort(recitationKinds),
                 }, `Jenis setoran "${newKind.name.trim()}" ditambahkan.`);
                 setNewKind({ name: '', adds: false, murojaah: true });
-              }}><Plus size={16} /></button>
-          </div>
+              }} />
+          </Baris>
         )}
       </Section>
 
@@ -139,43 +169,43 @@ const ReferensiLembagaPanel: React.FC = () => {
       <Section
         title="Waktu Halaqah"
         hint="Jenis setoran bawaan dipilih otomatis saat mencatat setoran di waktu tersebut. Kode waktu tidak bisa diganti; ubah labelnya saja."
+        kolom={K_WAKTU}
+        kepala={['Kode', 'Label', 'Jenis setoran bawaan', 'Jam mulai', <Tengah key="a">Aktif</Tengah>, '']}
       >
         {sessionSlots.map((sl) => (
-          <div key={sl.id || sl.code} className="flex flex-wrap items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
-            <span className="text-2xs font-mono text-slate-400 w-16 truncate" title="Kode">{sl.code}</span>
-            <input className={`${inputCls} max-w-[140px]`} defaultValue={sl.name} disabled={!isAdmin || busy}
+          <Baris key={sl.id || sl.code} kolom={K_WAKTU}>
+            <span className="truncate font-mono text-xs text-slate-500" title="Kode">{sl.code}</span>
+            <input className={inputCls} defaultValue={sl.name} disabled={!isAdmin || busy} aria-label="Label waktu"
               onBlur={(e) => e.target.value.trim() && e.target.value !== sl.name && update('session_slots', sl.id, { name: e.target.value.trim() })} />
-            <select className={`${inputCls} max-w-[150px]`} value={sl.default_kind_code || ''} disabled={!isAdmin || busy}
+            <select className={inputCls} value={sl.default_kind_code || ''} disabled={!isAdmin || busy} aria-label="Jenis setoran bawaan"
               onChange={(e) => update('session_slots', sl.id, { default_kind_code: e.target.value || null })}>
-              <option value="">— Jenis bawaan —</option>
+              <option value="">— Tidak ada —</option>
               {recitationKinds.filter((k) => k.is_active).map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
             </select>
-            <input type="time" className={`${inputCls} max-w-[110px]`} defaultValue={sl.start_time?.slice(0, 5) || ''} disabled={!isAdmin || busy}
+            <input type="time" className={inputCls} defaultValue={sl.start_time?.slice(0, 5) || ''} disabled={!isAdmin || busy} aria-label="Jam mulai"
               onBlur={(e) => (e.target.value || null) !== (sl.start_time?.slice(0, 5) || null) && update('session_slots', sl.id, { start_time: e.target.value || null })} />
             <Toggle label="Aktif" checked={sl.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('session_slots', sl.id, { is_active: v })} />
-            {isAdmin && (
-              <button type="button" title="Hapus" className="ml-auto text-slate-400 hover:text-red-500"
-                onClick={() => remove('session_slots', sl.id, sl.name)}><Trash2 size={14} /></button>
-            )}
-          </div>
+            <span>{isAdmin && <Hapus label={sl.name} onClick={() => remove('session_slots', sl.id, sl.name)} />}</span>
+          </Baris>
         ))}
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <input className={`${inputCls} max-w-[160px]`} placeholder="Waktu baru, mis. Dhuha"
+          <Baris kolom={K_WAKTU} tambah>
+            <span className="text-xs text-slate-400">baru</span>
+            <input className={inputCls} placeholder="Waktu baru, mis. Dhuha"
               value={newSlot.name} onChange={(e) => setNewSlot({ ...newSlot, name: e.target.value })} />
-            <select className={`${inputCls} max-w-[150px]`} value={newSlot.kind} onChange={(e) => setNewSlot({ ...newSlot, kind: e.target.value })}>
+            <select className={inputCls} value={newSlot.kind} onChange={(e) => setNewSlot({ ...newSlot, kind: e.target.value })} aria-label="Jenis setoran bawaan">
               {recitationKinds.filter((k) => k.is_active).map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
             </select>
-            <button type="button" disabled={!newSlot.name.trim() || busy}
-              className="bg-slate-800 hover:bg-slate-900 text-white h-8 w-8 flex items-center justify-center rounded-md disabled:opacity-50"
+            <span /><span />
+            <Tambah disabled={!newSlot.name.trim() || busy}
               onClick={async () => {
                 const name = newSlot.name.trim();
                 await insert('session_slots', { code: name, name, default_kind_code: newSlot.kind, sort_order: nextSort(sessionSlots) },
                   `Waktu "${name}" ditambahkan.`);
                 setNewSlot({ name: '', kind: 'murojaah' });
-              }}><Plus size={16} /></button>
-          </div>
+              }} />
+          </Baris>
         )}
       </Section>
 
@@ -183,10 +213,12 @@ const ReferensiLembagaPanel: React.FC = () => {
       <Section
         title="Status Kehadiran"
         hint="“Dihitung hadir” dipakai persentase kehadiran. “Boleh setor” menentukan santri yang bisa dicatat setorannya pada sesi."
+        kolom={K_STATUS}
+        kepala={['Nama', <Tengah key="a">Dihitung hadir</Tengah>, <Tengah key="b">Boleh setor</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
       >
         {attendanceStatuses.map((st) => (
-          <div key={st.id || st.code} className="flex flex-wrap items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
-            <input className={`${inputCls} max-w-[150px]`} defaultValue={st.name} disabled={!isAdmin || busy}
+          <Baris key={st.id || st.code} kolom={K_STATUS}>
+            <input className={inputCls} defaultValue={st.name} disabled={!isAdmin || busy} aria-label="Nama status"
               onBlur={(e) => e.target.value.trim() && e.target.value !== st.name && update('attendance_statuses', st.id, { name: e.target.value.trim() })} />
             <Toggle label="Dihitung hadir" checked={st.counts_as_present} disabled={!isAdmin || busy}
               onChange={(v) => update('attendance_statuses', st.id, { counts_as_present: v })} />
@@ -194,28 +226,25 @@ const ReferensiLembagaPanel: React.FC = () => {
               onChange={(v) => update('attendance_statuses', st.id, { allows_recitation: v })} />
             <Toggle label="Aktif" checked={st.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('attendance_statuses', st.id, { is_active: v })} />
-            {isAdmin && !st.is_system && (
-              <button type="button" title="Hapus" className="ml-auto text-slate-400 hover:text-red-500"
-                onClick={() => remove('attendance_statuses', st.id, st.name)}><Trash2 size={14} /></button>
-            )}
-          </div>
+            <span>{isAdmin && !st.is_system && <Hapus label={st.name} onClick={() => remove('attendance_statuses', st.id, st.name)} />}</span>
+          </Baris>
         ))}
         {isAdmin && (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <input className={`${inputCls} max-w-[150px]`} placeholder="Status baru"
+          <Baris kolom={K_STATUS} tambah>
+            <input className={inputCls} placeholder="Status baru"
               value={newStatus.name} onChange={(e) => setNewStatus({ ...newStatus, name: e.target.value })} />
             <Toggle label="Dihitung hadir" checked={newStatus.present} onChange={(v) => setNewStatus({ ...newStatus, present: v })} />
             <Toggle label="Boleh setor" checked={newStatus.recite} onChange={(v) => setNewStatus({ ...newStatus, recite: v })} />
-            <button type="button" disabled={!slug(newStatus.name) || busy}
-              className="bg-slate-800 hover:bg-slate-900 text-white h-8 w-8 flex items-center justify-center rounded-md disabled:opacity-50"
+            <span />
+            <Tambah disabled={!slug(newStatus.name) || busy}
               onClick={async () => {
                 await insert('attendance_statuses', {
                   code: slug(newStatus.name), name: newStatus.name.trim(),
                   counts_as_present: newStatus.present, allows_recitation: newStatus.recite, sort_order: nextSort(attendanceStatuses),
                 }, `Status "${newStatus.name.trim()}" ditambahkan.`);
                 setNewStatus({ name: '', present: false, recite: false });
-              }}><Plus size={16} /></button>
-          </div>
+              }} />
+          </Baris>
         )}
       </Section>
 
@@ -223,53 +252,47 @@ const ReferensiLembagaPanel: React.FC = () => {
       <Section
         title="Tabel Kelancaran"
         hint="Predikat dipilih otomatis: baris pertama (urut nomor) yang batas khoto kabir & shoghirnya terpenuhi. Batas berlaku per halaman: makin banyak halaman yang disetor, makin besar toleransinya (batas × jumlah halaman). Selebihnya masuk baris “Ulang” (Rasib): setoran diulang dan tidak menambah hafalan. Predikat setoran lama tidak berubah saat tabel diubah."
+        kolom={K_LANCAR}
+        kepala={['Urut', 'Predikat', 'Maks kabir / hal', 'Maks shoghir / hal', <Tengah key="a">Aktif</Tengah>, '']}
       >
         {!aturanTersimpan && (
-          <p className="text-2xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
+          <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
             Tabel kelancaran lembaga belum tersimpan di database (migrasi 2026_11_28_01 belum dijalankan). Yang tampil adalah nilai bawaan.
           </p>
         )}
-        <div className="grid grid-cols-[48px_1fr_72px_72px_auto] gap-2 text-2xs font-semibold uppercase text-slate-400 px-0.5">
-          <span>Urut</span><span>Predikat</span><span>Maks kabir</span><span>Maks shoghir</span><span />
-        </div>
         {[...fluencyRules].sort((a, b) => a.sort_order - b.sort_order).map((r) => {
           const edit = isAdmin && !busy && Boolean(r.id);
           return (
-            <div key={r.id || r.predicate} className="grid grid-cols-[48px_1fr_72px_72px_auto] gap-2 items-center py-1 border-b border-slate-100 last:border-0">
-              <input type="number" min={1} className={inputCls} defaultValue={r.sort_order} disabled={!edit}
+            <Baris key={r.id || r.predicate} kolom={K_LANCAR}>
+              <input type="number" min={1} className={inputCls} defaultValue={r.sort_order} disabled={!edit} aria-label="Urutan"
                 onBlur={(e) => Number(e.target.value) !== r.sort_order && Number(e.target.value) > 0 && update('fluency_rules', r.id, { sort_order: Math.floor(Number(e.target.value)) })} />
-              <input className={inputCls} defaultValue={r.predicate} disabled={!edit}
+              <input className={inputCls} defaultValue={r.predicate} disabled={!edit} aria-label="Predikat"
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== r.predicate && update('fluency_rules', r.id, { predicate: e.target.value.trim() })} />
               {r.is_repeat ? (
-                <span className="col-span-2 text-2xs text-slate-500 italic">Selebihnya → diulang</span>
+                <span className="col-span-2 text-sm text-slate-500">Selebihnya → diulang</span>
               ) : (
                 <>
-                  <input type="number" min={0} className={inputCls} defaultValue={r.max_major ?? ''} disabled={!edit}
+                  <input type="number" min={0} className={inputCls} defaultValue={r.max_major ?? ''} disabled={!edit} aria-label="Maks kabir"
                     onBlur={(e) => numOrNull(e.target.value) !== null && numOrNull(e.target.value) !== r.max_major && update('fluency_rules', r.id, { max_major: numOrNull(e.target.value) })} />
-                  <input type="number" min={0} className={inputCls} defaultValue={r.max_minor ?? ''} disabled={!edit}
+                  <input type="number" min={0} className={inputCls} defaultValue={r.max_minor ?? ''} disabled={!edit} aria-label="Maks shoghir"
                     onBlur={(e) => numOrNull(e.target.value) !== null && numOrNull(e.target.value) !== r.max_minor && update('fluency_rules', r.id, { max_minor: numOrNull(e.target.value) })} />
                 </>
               )}
-              <div className="flex items-center gap-2">
-                <Toggle label="Aktif" checked={r.is_active} disabled={!edit}
-                  onChange={(v) => update('fluency_rules', r.id, { is_active: v })} />
-                {edit && !r.is_repeat && (
-                  <button type="button" title="Hapus" className="text-slate-400 hover:text-red-500"
-                    onClick={() => remove('fluency_rules', r.id, r.predicate)}><Trash2 size={14} /></button>
-                )}
-              </div>
-            </div>
+              <Toggle label="Aktif" checked={r.is_active} disabled={!edit}
+                onChange={(v) => update('fluency_rules', r.id, { is_active: v })} />
+              <span>{edit && !r.is_repeat && <Hapus label={r.predicate} onClick={() => remove('fluency_rules', r.id, r.predicate)} />}</span>
+            </Baris>
           );
         })}
         {isAdmin && aturanTersimpan && (
-          <div className="grid grid-cols-[48px_1fr_72px_72px_auto] gap-2 items-center pt-2">
-            <span className="text-2xs text-slate-400 text-center">baru</span>
+          <Baris kolom={K_LANCAR} tambah>
+            <span className="text-xs text-slate-400">baru</span>
             <input className={inputCls} placeholder="Predikat baru" value={newRule.predicate}
               onChange={(e) => setNewRule({ ...newRule, predicate: e.target.value })} />
-            <input type="number" min={0} className={inputCls} value={newRule.major} onChange={(e) => setNewRule({ ...newRule, major: e.target.value })} />
-            <input type="number" min={0} className={inputCls} value={newRule.minor} onChange={(e) => setNewRule({ ...newRule, minor: e.target.value })} />
-            <button type="button" disabled={!newRule.predicate.trim() || busy}
-              className="bg-slate-800 hover:bg-slate-900 text-white h-8 w-8 flex items-center justify-center rounded-md disabled:opacity-50"
+            <input type="number" min={0} className={inputCls} value={newRule.major} onChange={(e) => setNewRule({ ...newRule, major: e.target.value })} aria-label="Maks kabir" />
+            <input type="number" min={0} className={inputCls} value={newRule.minor} onChange={(e) => setNewRule({ ...newRule, minor: e.target.value })} aria-label="Maks shoghir" />
+            <span />
+            <Tambah disabled={!newRule.predicate.trim() || busy}
               onClick={async () => {
                 const nonUlang = fluencyRules.filter((r) => !r.is_repeat);
                 await insert('fluency_rules', {
@@ -280,70 +303,70 @@ const ReferensiLembagaPanel: React.FC = () => {
                   is_repeat: false,
                 }, `Predikat "${newRule.predicate.trim()}" ditambahkan.`);
                 setNewRule({ predicate: '', major: '0', minor: '0' });
-              }}><Plus size={16} /></button>
-          </div>
+              }} />
+          </Baris>
         )}
-        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-600 border-t border-slate-100">
-          <span className="font-semibold">Coba:</span>
-          <label className="flex items-center gap-1">halaman
-            <input type="number" min={1} step="any" className={`${inputCls} w-16`} value={uji.halaman} onChange={(e) => setUji({ ...uji, halaman: Number(e.target.value) || 1 })} />
+        <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
+          <span className="font-medium text-slate-900">Coba</span>
+          <label className="kontrol-label w-40"><span>Halaman</span>
+            <input type="number" min={1} step="any" className="kontrol-dalam" value={uji.halaman} onChange={(e) => setUji({ ...uji, halaman: Number(e.target.value) || 1 })} />
           </label>
-          <label className="flex items-center gap-1">kabir
-            <input type="number" min={0} className={`${inputCls} w-16`} value={uji.kabir} onChange={(e) => setUji({ ...uji, kabir: Number(e.target.value) || 0 })} />
+          <label className="kontrol-label w-40"><span>Kabir</span>
+            <input type="number" min={0} className="kontrol-dalam" value={uji.kabir} onChange={(e) => setUji({ ...uji, kabir: Number(e.target.value) || 0 })} />
           </label>
-          <label className="flex items-center gap-1">shoghir
-            <input type="number" min={0} className={`${inputCls} w-16`} value={uji.shoghir} onChange={(e) => setUji({ ...uji, shoghir: Number(e.target.value) || 0 })} />
+          <label className="kontrol-label w-40"><span>Shoghir</span>
+            <input type="number" min={0} className="kontrol-dalam" value={uji.shoghir} onChange={(e) => setUji({ ...uji, shoghir: Number(e.target.value) || 0 })} />
           </label>
           {(() => {
             const h = hitungPredikat(fluencyRules, uji.kabir, uji.shoghir, uji.halaman);
-            return (
-              <span className={`px-2 py-0.5 rounded-full font-semibold ${h.isRepeat ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                {h.predicate}{h.isRepeat ? ' · diulang' : ''}
-              </span>
-            );
+            return <span className={`badge ${h.isRepeat ? 'badge-merah' : 'badge-hijau'}`}>{h.predicate}{h.isRepeat ? ' · diulang' : ''}</span>;
           })()}
         </div>
       </Section>
 
       {/* Jenis halaqah */}
-      <Section title={`Jenis Halaqah${selectedAcademicYear?.name ? ` · ${selectedAcademicYear.name}` : ''}`} hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus.">
+      <Section
+        title={`Jenis Halaqah${selectedAcademicYear?.name ? ` · ${selectedAcademicYear.name}` : ''}`}
+        hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus."
+        kolom={K_TIPE}
+        kepala={['Nama', 'Dipakai', <Tengah key="a">Aktif</Tengah>, '']}
+      >
         {halaqahTypes.map((t) => (
-          <div key={t.id || t.name} className="flex flex-wrap items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
-            <input className={`${inputCls} max-w-[220px]`} defaultValue={t.name} disabled={!isAdmin || busy}
+          <Baris key={t.id || t.name} kolom={K_TIPE}>
+            <input className={inputCls} defaultValue={t.name} disabled={!isAdmin || busy} aria-label="Nama jenis halaqah"
               onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && update('halaqah_types', t.id, { name: e.target.value.trim() })} />
+            <span className="text-sm text-slate-500 tabular-nums">{pakaiJenis(t.id)} halaqah tahun ini</span>
             <Toggle label="Aktif" checked={t.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('halaqah_types', t.id, { is_active: v })} />
-            <span className="text-2xs text-slate-400">{pakaiJenis(t.id)} halaqah tahun ini</span>
-            {isAdmin && (
-              <button type="button" title="Hapus" className="ml-auto text-slate-400 hover:text-red-500"
-                onClick={() => remove('halaqah_types', t.id, t.name)}><Trash2 size={14} /></button>
-            )}
-          </div>
+            <span>{isAdmin && <Hapus label={t.name} onClick={() => remove('halaqah_types', t.id, t.name)} />}</span>
+          </Baris>
         ))}
         {halaqahTypes.length === 0 && (
-          <p className="text-xs text-slate-500">Belum ada jenis halaqah untuk tahun ajaran ini.</p>
-        )}
-        {isAdmin && halaqahTypes.length === 0 && selectedAcademicYear?.id && (
-          <button type="button" disabled={busy} className="btn btn-secondary btn-sm"
-            onClick={() => run(async () => {
-              const { data, error } = await (supabase as any).rpc('rpc_salin_jenis_halaqah', { p_tahun: selectedAcademicYear.id });
-              if (error) throw error;
-              if (!data) throw new Error('Tidak ada daftar jenis di tahun ajaran sebelumnya.');
-              return null;
-            }, 'Daftar jenis halaqah disalin dari tahun ajaran sebelumnya.')}>
-            <Copy size={14} /> Salin dari tahun ajaran sebelumnya
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <p className="text-sm text-slate-500">Belum ada jenis halaqah untuk tahun ajaran ini.</p>
+            {isAdmin && selectedAcademicYear?.id && (
+              <button type="button" disabled={busy} className="btn btn-secondary btn-sm"
+                onClick={() => run(async () => {
+                  const { data, error } = await (supabase as any).rpc('rpc_salin_jenis_halaqah', { p_tahun: selectedAcademicYear.id });
+                  if (error) throw error;
+                  if (!data) throw new Error('Tidak ada daftar jenis di tahun ajaran sebelumnya.');
+                  return null;
+                }, 'Daftar jenis halaqah disalin dari tahun ajaran sebelumnya.')}>
+                <Copy size={14} /> Salin dari tahun ajaran sebelumnya
+              </button>
+            )}
+          </div>
         )}
         {isAdmin && (
-          <div className="flex items-center gap-3 pt-2">
-            <input className={`${inputCls} max-w-[220px]`} placeholder="Jenis halaqah baru" value={newType} onChange={(e) => setNewType(e.target.value)} />
-            <button type="button" disabled={!newType.trim() || busy}
-              className="bg-slate-800 hover:bg-slate-900 text-white h-8 w-8 flex items-center justify-center rounded-md disabled:opacity-50"
+          <Baris kolom={K_TIPE} tambah>
+            <input className={inputCls} placeholder="Jenis halaqah baru" value={newType} onChange={(e) => setNewType(e.target.value)} />
+            <span /><span />
+            <Tambah disabled={!newType.trim() || busy}
               onClick={async () => {
                 await insert('halaqah_types', { name: newType.trim(), sort_order: nextSort(halaqahTypes), academic_year_id: selectedAcademicYear?.id ?? null }, `Jenis halaqah "${newType.trim()}" ditambahkan.`);
                 setNewType('');
-              }}><Plus size={16} /></button>
-          </div>
+              }} />
+          </Baris>
         )}
       </Section>
     </div>

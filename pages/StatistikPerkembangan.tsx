@@ -83,7 +83,7 @@ const StatistikPerkembangan: React.FC<StatistikPerkembanganProps> = (props) => {
                                     <div className="flex flex-wrap justify-center gap-3 mt-4 flex-shrink-0">
                                         {(chart.options as string[]).map((opt: string) => (
                                             <div key={opt} className="flex items-center text-xs font-semibold text-slate-600">
-                                                <span className="w-2.5 h-2.5 rounded hover:scale-110 transition-transform mr-2 shadow-sm" style={{ backgroundColor: getOptionColor(chart.categoryKey, opt, chart.options as string[]) }}></span>
+                                                <span className="w-2.5 h-2.5 rounded transition-transform mr-2" style={{ backgroundColor: getOptionColor(chart.categoryKey, opt, chart.options as string[]) }}></span>
                                                 {opt}
                                             </div>
                                         ))}
@@ -123,7 +123,7 @@ const StatistikPerkembangan: React.FC<StatistikPerkembanganProps> = (props) => {
                 {/* HALAQAH EVALUATION CHARTS */}
                 {halaqahChartsData.length > 0 && (
                     <div className="pt-8 mt-8 border-t border-slate-200/60">
-                        <h3 className="text-lg font-extrabold text-slate-800 mb-6 flex items-center"><PieChartIcon size={20} className="mr-2 text-blue-500" strokeWidth={2.5}/> Statistik Evaluasi Halaqah</h3>
+                        <h3 className="text-base font-semibold text-slate-800 mb-6 flex items-center"><PieChartIcon size={20} className="mr-2 text-blue-500" strokeWidth={2.5}/> Statistik Evaluasi Halaqah</h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             {halaqahChartsData.map((chart, idx) => (
                                 <ChartWithDownload key={`halaqah-${idx}`} title={chart.title} height="300px">
@@ -141,8 +141,8 @@ const StatistikPerkembangan: React.FC<StatistikPerkembanganProps> = (props) => {
                                             </div>
                                             <div className="flex flex-wrap justify-center gap-2.5 mt-4 flex-shrink-0">
                                                 {(chart.options as string[]).map((opt: string) => (
-                                                    <div key={opt} className="flex items-center text-2xs font-semibold text-slate-600">
-                                                        <span className="w-2 h-2 rounded hover:scale-110 transition-transform mr-1.5 shadow-sm" style={{ backgroundColor: getOptionColor(chart.categoryKey, opt, chart.options as string[], chart.optionColors) }}></span>
+                                                    <div key={opt} className="flex items-center text-xs font-semibold text-slate-600">
+                                                        <span className="w-2 h-2 rounded transition-transform mr-1.5" style={{ backgroundColor: getOptionColor(chart.categoryKey, opt, chart.options as string[], chart.optionColors) }}></span>
                                                         {opt}
                                                     </div>
                                                 ))}

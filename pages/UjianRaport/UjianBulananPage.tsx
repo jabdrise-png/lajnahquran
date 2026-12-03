@@ -212,26 +212,46 @@ const UjianBulananPage: React.FC = () => {
         }
       />
 
-      <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-6">
-        <label className="kontrol-label"><span>Ujian</span><select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
-            {periodeList.length === 0 && <option value="">Belum ada ujian bulanan</option>}
-            {periodeList.map((p) => <option key={p.id} value={p.id}>Ke-{p.ke} · {p.label}</option>)}
-          </select></label>
+      {/* UI v2 · filter 4 dimensi satu baris; pilihan ujian & cari di bilah atas tabel */}
+      <div className="panel-filter"><div className="grid-filter">
         {fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
             {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
-        <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
       </div></div>
 
+      <div className="wadah-tabel">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            {periodeList.length > 0 ? (
+              <div className="tabs">
+                {periodeList.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setPeriodId(p.id)} className={`tab ${periodId === p.id ? 'tab-aktif' : ''}`} title={p.label}>Ujian ke-{p.ke}</button>
+                ))}
+              </div>
+            ) : <span className="text-sm text-slate-500">Belum ada ujian bulanan</span>}
+            {periodId && <span className="text-sm text-slate-500"><span className="font-medium text-slate-900 tabular-nums">{baris.length}</span> santri</span>}
+          </div>
+          <input className="kontrol kontrol-cari w-full sm:w-72" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" />
+        </div>
+
       {periodeList.length === 0 && (
-        <EmptyState title="Belum ada ujian bulanan" description={isAdmin ? 'Klik "Kelola ujian" untuk menambah Ujian Bulanan ke-1.' : 'Minta Admin menambah ujian bulanan untuk semester ini.'} />
+        <div className="px-6 py-14 text-center">
+          <h3 className="judul-bagian">Belum ada ujian bulanan</h3>
+          <p className="mt-1 text-sm text-slate-500">{isAdmin ? 'Tambahkan Ujian Bulanan ke-1 untuk mulai mencatat nilai.' : 'Minta Admin menambah ujian bulanan untuk semester ini.'}</p>
+          {isAdmin && <button type="button" onClick={() => setKelola(true)} className="btn btn-primary mt-4"><Settings2 size={16} /> Kelola ujian</button>}
+        </div>
       )}
-      {periodId && baris.length === 0 && <EmptyState title="Tidak ada santri" description="Anda belum menjadi penguji halaqah mana pun pada semester ini." />}
+      {periodId && baris.length === 0 && (
+        <div className="px-6 py-14 text-center">
+          <h3 className="judul-bagian">Tidak ada santri</h3>
+          <p className="mt-1 text-sm text-slate-500">Tidak ada santri pada filter ini, atau Anda belum menjadi penguji halaqah mana pun semester ini.</p>
+        </div>
+      )}
 
       {periodId && baris.length > 0 && (
-        <div className="wadah-tabel overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="tabel tabel-kartu">
             <thead>
               <tr>
@@ -254,7 +274,7 @@ const UjianBulananPage: React.FC = () => {
                   <tr key={s.id} className={d ? 'bg-blue-50/30' : ''}>
                     <td>
                       <div className="font-semibold text-slate-800">{s.nama}</div>
-                      <div className="text-2xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}</div>
+                      <div className="text-xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}</div>
                     </td>
                     <td data-label="Materi (juz)">
                       {edit ? <input className={inputCls} value={d?.materi ?? t?.materi_juz ?? ''} placeholder="mis. 30" onChange={(e) => ubah(s.id, { materi: e.target.value })} />
@@ -284,6 +304,7 @@ const UjianBulananPage: React.FC = () => {
           </table>
         </div>
       )}
+      </div>
 
       {periodId && (
         <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pl-4 pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72">
@@ -323,7 +344,7 @@ const UjianBulananPage: React.FC = () => {
             <input className={inputCls} placeholder={`Ujian Bulanan ke-${Math.max(0, ...periodeList.map((p) => p.ke)) + 1} (mis. Agustus)`} value={labelBaru} onChange={(e) => setLabelBaru(e.target.value)} />
             <button type="button" onClick={tambahPeriode} className="btn btn-primary"><Plus size={14} /> Tambah</button>
           </div>
-          <p className="text-2xs text-slate-400">Ujian bulanan yang sudah berisi nilai tidak bisa dihapus.</p>
+          <p className="text-xs text-slate-400">Ujian bulanan yang sudah berisi nilai tidak bisa dihapus.</p>
         </div>
       </Modal>
 
@@ -332,7 +353,7 @@ const UjianBulananPage: React.FC = () => {
           <p className="text-slate-600">{siapKirim.length} santri punya nilai dan Telegram wali. Placeholder: {'{{nama}} {{kelas}} {{periode}} {{materi}} {{nilai}} {{predikat}}'}</p>
           <textarea rows={9} className={`${inputCls} font-mono text-xs`} value={templateDraf} onChange={(e) => setTemplateDraf(e.target.value)} />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setKirimBuka(false)} className="px-4 py-2 rounded-lg border border-slate-300 font-semibold text-slate-700">Batal</button>
+            <button type="button" onClick={() => setKirimBuka(false)} className="btn btn-secondary">Batal</button>
             <button type="button" disabled={mengirim || siapKirim.length === 0} onClick={kirim} className="btn btn-primary">{mengirim ? 'Mengirim…' : `Kirim ${siapKirim.length} pesan`}</button>
           </div>
         </div>

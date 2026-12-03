@@ -42,7 +42,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-100">
-        <div className="text-center p-8 bg-white rounded-2xl shadow-sm border border-slate-200">
+        <div className="card text-center p-8">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs font-semibold text-slate-700">Memuat dashboard operasional...</p>
         </div>
@@ -52,7 +52,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-red-50 rounded-2xl border border-red-200 text-red-700 text-xs font-semibold">
+      <div className="p-8 text-center bg-red-50 rounded-xl border border-red-200 text-red-700 text-xs font-semibold">
         Terjadi kendala saat memuat data: {error}
       </div>
     );
@@ -62,12 +62,12 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       {/* =====================================================================
           HEADER ATAS (Greeting + Tanggal + Action Buttons)
       ===================================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="judul-halaman">
             Assalamualaikum, {userProfile?.name || 'Ustadz'}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 capitalize">
+          <p className="deskripsi-halaman capitalize">
             {format(new Date(), 'EEEE, dd MMMM yyyy', { locale: localeId })}
           </p>
         </div>
@@ -78,53 +78,53 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       ===================================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* KPI 1: Total Santri */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div className="card p-4 flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500">
             Total Santri
           </span>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
             {totalSantriAktif}
           </div>
-          <div className="mt-1 text-2xs text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             santri aktif terdaftar
           </div>
         </div>
 
         {/* KPI 2: Total Musammi' */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div className="card p-4 flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500">
             Total Musammi'
           </span>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
             {totalMusammi}
           </div>
-          <div className="mt-1 text-2xs text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             pengampu halaqah aktif
           </div>
         </div>
 
         {/* KPI 3: Total Halaqah */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div className="card p-4 flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500">
             Total Halaqah
           </span>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
             {totalHalaqahAktif}
           </div>
-          <div className="mt-1 text-2xs text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             kelompok halaqah berjalan
           </div>
         </div>
 
         {/* KPI 4: Sesi Berjalan (Murni Angka & per hari ini, tanpa jadwal sholat) */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+        <div className="card p-4 flex flex-col justify-between">
           <span className="text-xs font-semibold text-slate-500">
             Sesi Berjalan
           </span>
-          <div className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
             {sessionKpi.completed} / {sessionKpi.total}
           </div>
-          <div className="mt-1 text-2xs text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             per hari ini
           </div>
         </div>
@@ -135,25 +135,21 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Kiri (65% / 8 Kolom): Tren Persentase 30 Hari Terakhir */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card lg:col-span-8 p-5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              <h2 className="judul-bagian">
                 Tren Persentase (30 Hari Terakhir)
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">Persentase kehadiran harian santri</p>
             </div>
-            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+            <div className="tabs">
               {(['7', '30', '90'] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setTrendRange(r)}
-                  className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                    trendRange === r
-                      ? 'bg-white text-blue-600 shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
+                  className={`tab ${trendRange === r ? 'tab-aktif' : ''}`}
                 >
                   {r} hari
                 </button>
@@ -218,13 +214,13 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kanan (35% / 4 Kolom): Card Hal-Hal Mendesak Perlu Tindakan */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              <h2 className="judul-bagian">
                 Hal-Hal Mendesak Perlu Tindakan
               </h2>
-              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-2xs font-bold flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold flex items-center justify-center">
                 {actionItems.length}
               </span>
             </div>
@@ -241,7 +237,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`px-1.5 py-0.5 rounded text-2xs font-bold uppercase ${
+                        className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                           item.level === 'mendesak'
                             ? 'bg-red-100 text-red-800'
                             : item.level === 'hari_ini'
@@ -252,8 +248,8 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                         {item.levelLabel}
                       </span>
                     </div>
-                    <div className="text-xs font-bold text-slate-900 truncate">{item.title}</div>
-                    <div className="text-2xs text-slate-500 truncate">{item.subtitle}</div>
+                    <div className="text-xs font-semibold text-slate-900 truncate">{item.title}</div>
+                    <div className="text-xs text-slate-500 truncate">{item.subtitle}</div>
                   </div>
                   <button
                     type="button"
@@ -274,9 +270,9 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Kiri (50%): Stacked Bar Kehadiran Minggu Ini */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card p-5 flex flex-col justify-between">
           <div className="pb-3">
-            <h2 className="text-sm sm:text-base font-bold text-slate-900">
+            <h2 className="judul-bagian">
               Tren Kehadiran Seminggu Terakhir
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">Distribusi status per hari (Senin – Ahad)</p>
@@ -332,10 +328,10 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kanan (50%): Tren Perkembangan Hafalan dan Materi */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card p-5 flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+              <h2 className="judul-bagian">
                 Tren Perkembangan Hafalan dan Materi
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -345,7 +341,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
             <select
               value={progressScheme}
               onChange={(e) => setProgressScheme(e.target.value)}
-              className="border border-slate-200 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-blue-600"
+              className="field w-auto"
             >
               <option value="Total Hafalan">Total hafalan</option>
               <option value="Ziyadah">Ziyadah</option>
@@ -412,16 +408,16 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Kiri (65% / 8 Kolom): SECTION SANTRI-SANTRI PERLU PERHATIAN */}
-        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card lg:col-span-8 p-5 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                  <h2 className="judul-bagian">
                     Santri-Santri Perlu Perhatian
                   </h2>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-2xs font-bold ${
+                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                       santriPerluPerhatian.totalNeedingAttention > 0
                         ? 'bg-red-100 text-red-800'
                         : 'bg-emerald-100 text-emerald-800'
@@ -442,7 +438,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                 <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
                   <CheckCircle2 size={24} />
                 </div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="judul-bagian">
                   Tidak ada santri dengan catatan alpa atau terlambat
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
@@ -471,17 +467,17 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                       >
                         <td>
                           <div className="font-semibold text-slate-900">{s.nama}</div>
-                          <div className="text-2xs text-slate-500">
+                          <div className="text-xs text-slate-500">
                             NIS: {s.nis} · Kelas {s.kelas}
                           </div>
                         </td>
                         <td>
                           <div className="font-medium text-slate-700">{s.halaqahNama}</div>
-                          <div className="text-2xs text-slate-500">{s.musammiNama}</div>
+                          <div className="text-xs text-slate-500">{s.musammiNama}</div>
                         </td>
                         <td className="text-center">
                           {s.alpa > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
                               {s.alpa} Alpa
                             </span>
                           ) : (
@@ -490,7 +486,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                         </td>
                         <td className="text-center">
                           {s.terlambat > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                               {s.terlambat}x
                             </span>
                           ) : (
@@ -498,7 +494,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                           )}
                         </td>
                         <td className="text-center">
-                          <span className="text-2xs text-slate-600 font-medium">
+                          <span className="text-xs text-slate-600 font-medium">
                             {s.izin} Izin · {s.sakit} Sakit
                           </span>
                         </td>
@@ -519,7 +515,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                         </td>
                         <td>
                           <span
-                            className={`inline-block px-2 py-0.5 rounded text-2xs font-semibold ${
+                            className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
                               s.urgency === 'kritis'
                                 ? 'bg-red-50 text-red-700 border border-red-200'
                                 : s.urgency === 'waspada'
@@ -553,10 +549,10 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kanan (35% / 4 Kolom): Statistik Kehadiran */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs flex flex-col justify-between">
+        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
           <div>
             <div className="pb-3 border-b border-slate-200">
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">Statistik Kehadiran</h2>
+              <h2 className="judul-bagian">Statistik Kehadiran</h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Ketercapaian presensi lembaga dan per marhalah
               </p>
@@ -566,7 +562,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mt-3 mb-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-500">Tingkat Kehadiran Global{!riwayatTermuat && ' (14 hari terakhir)'}</span>
-                <span className="text-base font-extrabold text-blue-600 tabular-nums">
+                <span className="text-base font-semibold text-blue-600 tabular-nums">
                   {overallAttendanceStats.rate}%
                 </span>
               </div>
@@ -576,25 +572,25 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                   style={{ width: `${overallAttendanceStats.rate}%` }}
                 />
               </div>
-              <div className="grid grid-cols-5 gap-1 text-center mt-3 pt-2.5 border-t border-slate-200 text-2xs">
+              <div className="grid grid-cols-5 gap-1 text-center mt-3 pt-2.5 border-t border-slate-200 text-xs">
                 <div>
-                  <div className="font-bold text-slate-900">{overallAttendanceStats.hadir}</div>
+                  <div className="font-semibold text-slate-900">{overallAttendanceStats.hadir}</div>
                   <div className="text-slate-500">Hadir</div>
                 </div>
                 <div>
-                  <div className="font-bold text-amber-600">{overallAttendanceStats.terlambat}</div>
+                  <div className="font-semibold text-amber-600">{overallAttendanceStats.terlambat}</div>
                   <div className="text-slate-500">Terlambat</div>
                 </div>
                 <div>
-                  <div className="font-bold text-blue-600">{overallAttendanceStats.izin}</div>
+                  <div className="font-semibold text-blue-600">{overallAttendanceStats.izin}</div>
                   <div className="text-slate-500">Izin</div>
                 </div>
                 <div>
-                  <div className="font-bold text-orange-600">{overallAttendanceStats.sakit}</div>
+                  <div className="font-semibold text-orange-600">{overallAttendanceStats.sakit}</div>
                   <div className="text-slate-500">Sakit</div>
                 </div>
                 <div>
-                  <div className="font-bold text-red-600">{overallAttendanceStats.alpa}</div>
+                  <div className="font-semibold text-red-600">{overallAttendanceStats.alpa}</div>
                   <div className="text-slate-500">Alpa</div>
                 </div>
               </div>
@@ -608,14 +604,14 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                 onChange={(e) =>
                   setMarhalahDateRange({ ...marhalahDateRange, startDate: e.target.value })
                 }
-                className="border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="field w-auto"
               />
               <select
                 value={marhalahDateRange.waktu}
                 onChange={(e) =>
                   setMarhalahDateRange({ ...marhalahDateRange, waktu: e.target.value })
                 }
-                className="border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:border-blue-600"
+                className="field w-auto"
               >
                 <option value="all">Semua Waktu</option>
                 {s.opsiWaktuDasbor.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
@@ -630,8 +626,8 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                   className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-900">{item.marhalah}</span>
-                    <span className="font-bold text-blue-600">
+                    <span className="font-semibold text-slate-900">{item.marhalah}</span>
+                    <span className="font-semibold text-blue-600">
                       {item.percentage}%
                     </span>
                   </div>
@@ -645,7 +641,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                   </div>
 
                   {/* Breakdown Singkat */}
-                  <div className="flex items-center justify-between text-2xs text-slate-500">
+                  <div className="flex items-center justify-between text-xs text-slate-500">
                     <span>
                       Hadir: <b>{item.hadir}</b>
                     </span>

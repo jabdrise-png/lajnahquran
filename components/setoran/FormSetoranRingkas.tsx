@@ -39,11 +39,11 @@ interface Props {
 
 const Stepper: React.FC<{ label: string; value: number; onChange: (n: number) => void }> = ({ label, value, onChange }) => (
   <div className="flex-1">
-    <div className="text-sm sm:text-2xs font-semibold text-slate-600 mb-1">{label}</div>
+    <div className="text-sm sm:text-xs font-semibold text-slate-600 mb-1">{label}</div>
     <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
       <button type="button" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, value - 1))} className="px-3 py-2.5 text-slate-600 active:bg-slate-100"><Minus size={16} /></button>
       <input type="number" inputMode="numeric" min={0} value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className="w-full text-center text-lg font-bold border-0 focus:ring-0 py-1.5" />
+        className="w-full text-center text-base font-semibold border-0 focus:ring-0 py-1.5" />
       <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange(value + 1)} className="px-3 py-2.5 text-slate-600 active:bg-slate-100"><Plus size={16} /></button>
     </div>
   </div>
@@ -199,12 +199,12 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       {!lockContext && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select value={halaqahId ?? ''} disabled={isEdit} onChange={(e) => { setHalaqahId(Number(e.target.value)); setSantriId(null); }}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            className="field">
             {halaqahOptions.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
           </select>
           <input type="date" value={date} max={today} disabled={isEdit} onChange={(e) => setDate(e.target.value || today)}
-            className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
-          <select value={slot} disabled={isEdit} onChange={(e) => setSlot(e.target.value)} className="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            className="field" />
+          <select value={slot} disabled={isEdit} onChange={(e) => setSlot(e.target.value)} className="field">
             {slotOptions.map((w) => <option key={w} value={w}>{sessionSlots.find((s) => s.code === w)?.name || w}</option>)}
           </select>
         </div>
@@ -232,8 +232,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
                 <button key={s.id} type="button" disabled={!boleh} onClick={() => setSantriId(Number(s.id))}
                   title={!boleh ? `Tercatat ${st}: tidak bisa setor` : undefined} className={chip(santriId === Number(s.id), !boleh)}>
                   {s.nama}
-                  {st && <span className="ml-1 text-sm sm:text-2xs font-normal opacity-80">({findStatus(attendanceStatuses, st)?.name || st})</span>}
-                  {n > 0 && <span className="ml-1 text-sm sm:text-2xs font-bold">✓{n}</span>}
+                  {st && <span className="ml-1 text-sm sm:text-xs font-normal opacity-80">({findStatus(attendanceStatuses, st)?.name || st})</span>}
+                  {n > 0 && <span className="ml-1 text-sm sm:text-xs font-semibold">✓{n}</span>}
                 </button>
               );
             })}
@@ -267,26 +267,26 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
                 <span className="inline-flex rounded-lg border border-slate-300 overflow-hidden" role="group" aria-label="Sisi hafalan">
                   {([['maju', 'Depan'], ['mundur', 'Belakang']] as const).map(([v, t]) => (
                     <button key={v} type="button" onClick={() => { sisiPilihan.current = v; setSisi(v); setSisiKunci((k) => k + 1); }}
-                      className={`px-2.5 py-0.5 text-sm sm:text-2xs font-semibold ${arah === v ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>{t}</button>
+                      className={`px-2.5 py-0.5 text-sm sm:text-xs font-semibold ${arah === v ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>{t}</button>
                   ))}
                 </span>
               ) : <span className="font-normal text-slate-400">{labelArah(arahData === 'dua_arah' ? 'dua_arah' : arah)}</span>}
             </div>
             <div className="grid grid-cols-[1fr_5rem] gap-2 items-center">
               <select value={s1} onChange={(e) => { const v = Number(e.target.value); setS1(v); setA1(1); if (v > s2 || arah === 'mundur') { setS2(v); setA2(Math.min(maxA(v), 5)); } }}
-                className="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white" aria-label="Surat mulai">
+                className="field" aria-label="Surat mulai">
                 {SURAHS_DATA.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
               </select>
               <input type="number" inputMode="numeric" min={1} max={maxA(s1)} value={a1} aria-label="Ayat mulai"
                 onChange={(e) => setA1(Math.min(maxA(s1), Math.max(1, Number(e.target.value) || 1)))}
-                className="border border-slate-300 rounded-lg px-2 py-2 text-sm text-center" />
+                className="field text-center" />
               <select value={s2} onChange={(e) => { const v = Number(e.target.value); setS2(v); setA2(Math.min(maxA(v), v === s1 ? Math.max(a1, a2) : a2)); }}
-                className="border border-slate-300 rounded-lg px-2 py-2 text-sm bg-white" aria-label="Surat selesai">
+                className="field" aria-label="Surat selesai">
                 {SURAHS_DATA.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
               </select>
               <input type="number" inputMode="numeric" min={1} max={maxA(s2)} value={a2} aria-label="Ayat selesai"
                 onChange={(e) => setA2(Math.min(maxA(s2), Math.max(1, Number(e.target.value) || 1)))}
-                className="border border-slate-300 rounded-lg px-2 py-2 text-sm text-center" />
+                className="field text-center" />
             </div>
             <div className="mt-1.5 inline-flex items-center gap-1.5 text-sm sm:text-xs text-slate-600">
               <BookOpen size={13} /> {halaman} halaman (Mushaf Madinah 15 baris)
@@ -306,7 +306,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           <details className="text-sm">
             <summary className="text-sm sm:text-xs text-slate-500 cursor-pointer">Catatan (opsional)</summary>
             <textarea rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)}
-              className="mt-1 w-full border border-slate-300 rounded-lg p-2 text-sm" />
+              className="field mt-1 w-full" />
           </details>
 
           <button
