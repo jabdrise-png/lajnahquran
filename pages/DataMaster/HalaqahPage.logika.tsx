@@ -9,6 +9,7 @@ import SantriMultiSelect from '../../components/SantriMultiSelect';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
+import { samaJenis, waktuDariTeks } from '../../lib/referensiHalaqah';
 import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -23,7 +24,7 @@ export * from './HalaqahPage.pilihan';
 export function useHalaqahPageLogika() {
     const location = useLocation();
     const { halaqahId } = useParams<{ halaqahId?: string }>();
-    const { halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, setModeHalaqah } = useSupabaseData();
+    const { halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, setModeHalaqah, sessionSlots } = useSupabaseData();
     const { selectedAcademicYear } = useAcademicYear();
     const fileInputRef = useRef<HTMLInputElement>(null);
     
@@ -95,15 +96,16 @@ export function useHalaqahPageLogika() {
     const [filterSearch, setFilterSearch] = useState('');
 
     const availableTypes = useMemo(() => {
-        const types = new Set<string>([...globalJenisHalaqah]);
-        halaqah.forEach(h => { if(h.jenis) types.add(h.jenis); });
-        return Array.from(types).sort();
+        // Urutan mengikuti referensi jenis di Pengaturan; jenis lama yang belum ada di referensi menyusul
+        const types: string[] = [...globalJenisHalaqah];
+        halaqah.forEach(h => { if (h.jenis && !types.some(t => samaJenis(t, h.jenis))) types.push(h.jenis); });
+        return types;
     }, [halaqah, globalJenisHalaqah]);
 
     // Deteksi Bentrok Jadwal Otomatis (Musammi & Santri di Waktu Sesi yang Sama)
     const scheduleAnalysis = useMemo(() => {
         const activeHalaqahs = halaqah.filter((h) => h.is_active !== false);
-        const timeSlots = globalWaktuHalaqah.length > 0 ? globalWaktuHalaqah : ['Shubuh', 'Dhuha', 'Ashar', 'Maghrib', 'Isya'];
+        const timeSlots = globalWaktuHalaqah;
 
         const musammiConflicts: { waktu: string; musammiName: string; halaqahNames: string[] }[] = [];
         const santriConflicts: { waktu: string; santriName: string; halaqahNames: string[] }[] = [];
@@ -280,7 +282,7 @@ export function useHalaqahPageLogika() {
             for (const santriId of selectedSantriIds) {
                 for (const h of halaqah) {
                     // Check if santri is in another halaqah with the SAME jenis
-                    if (h.jenis === finalJenis && (h.active_santri || h.santri).find(s => s.id === santriId)) {
+                    if (samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
                         const santriName = santri.find(s => s.id === santriId)?.nama || `ID ${santriId}`;
                         mutasiList.push({ santriId, oldHalaqahId: h.id, santriName, oldHalaqahName: h.nama });
                         break;
@@ -371,7 +373,7 @@ export function useHalaqahPageLogika() {
                 for (const santriId of toAdd) {
                     let oldHalaqah: Halaqah | undefined;
                     for (const h of halaqah) {
-                        if (h.id !== selectedHalaqah.id && h.jenis === finalJenis && (h.active_santri || h.santri).find(s => s.id === santriId)) {
+                        if (h.id !== selectedHalaqah.id && samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
                             oldHalaqah = h;
                             break;
                         }
@@ -504,14 +506,18 @@ export function useHalaqahPageLogika() {
 
     // Import/Export Logic
     const handleDownloadTemplate = () => {
+        // Contoh diambil dari referensi lembaga sendiri
+        const contohJenis = globalJenisHalaqah[0] || '';
+        const contohMarhalah = globalMarhalahs[0] || '';
+        const contohWaktu = globalWaktuHalaqah.slice(0, 2).join(', ');
         const data = [
             {
                 'ID Halaqah': '',
                 'No Urut': '1',
                 'Nama Halaqah': 'Halaqah 1',
-                'Jenis': 'Halaqah Utama',
-                'Marhalah': 'Mutawassithah',
-                'Waktu': 'Shubuh, Ashar, Maghrib',
+                'Jenis': contohJenis,
+                'Marhalah': contohMarhalah,
+                'Waktu': contohWaktu,
                 'Peran': 'Musammi',
                 'ID Anggota': '101',
                 'Nama Anggota': 'Ustadz Fulan',
@@ -521,9 +527,9 @@ export function useHalaqahPageLogika() {
                 'ID Halaqah': '',
                 'No Urut': '1',
                 'Nama Halaqah': 'Halaqah 1',
-                'Jenis': 'Halaqah Utama',
-                'Marhalah': 'Mutawassithah',
-                'Waktu': 'Shubuh, Ashar, Maghrib',
+                'Jenis': contohJenis,
+                'Marhalah': contohMarhalah,
+                'Waktu': contohWaktu,
                 'Peran': 'Santri',
                 'ID Anggota': '201',
                 'Nama Anggota': 'Santri A',
@@ -566,8 +572,8 @@ export function useHalaqahPageLogika() {
                 
                 if (!namaHalaqah) continue;
 
-                const jenis = row.jenis || row.jenis_halaqah || 'Halaqah Utama';
-                const marhalah = row.marhalah || row.marhalah_halaqah || 'Mutawassithah';
+                const jenis = String(row.jenis || row.jenis_halaqah || globalJenisHalaqah[0] || '').trim();
+                const marhalah = String(row.marhalah || row.marhalah_halaqah || globalMarhalahs[0] || '').trim();
                 
                 // Collect time columns: comma separated in new template, or multiple columns in old
                 const waktuString = row.waktu || '';
@@ -632,21 +638,12 @@ export function useHalaqahPageLogika() {
                 }
 
                 // Determine Waktu from CSV or Fallback
-                let waktu: Waktu[] = [];
-                if (group.waktuRaw.length > 0) {
-                    group.waktuRaw.forEach(raw => {
-                        const r = raw.toLowerCase();
-                        if (r.includes('shubuh')) waktu.push(Waktu.Shubuh);
-                        if (r.includes('dhuha')) waktu.push(Waktu.Dhuha);
-                        if (r.includes('ashar')) waktu.push(Waktu.Ashar);
-                        if (r.includes('maghrib')) waktu.push(Waktu.Maghrib);
-                        if (r.includes('isya')) waktu.push(Waktu.Isya);
-                    });
-                } else {
-                    waktu = group.jenis.toLowerCase().includes('pagi') ? [Waktu.Dhuha] : [Waktu.Shubuh, Waktu.Ashar, Waktu.Isya];
+                // Waktu dicocokkan dengan referensi waktu lembaga; waktu baru ikut ditambahkan ke referensi oleh database
+                let waktu: Waktu[] = group.waktuRaw.flatMap(raw => waktuDariTeks(sessionSlots, raw));
+                if (waktu.length === 0) {
+                    const lama = halaqah.find(h => (group.id && h.id === group.id) || h.nama.toLowerCase() === group.nama_halaqah.toLowerCase());
+                    waktu = lama?.waktu?.length ? lama.waktu : globalWaktuHalaqah.slice(0, 1);
                 }
-                
-                if (waktu.length === 0) waktu = [Waktu.Shubuh, Waktu.Ashar, Waktu.Isya]; 
                 
                 // Remove duplicates
                 waktu = Array.from(new Set(waktu));
@@ -839,7 +836,7 @@ export function useHalaqahPageLogika() {
                                 <button onClick={() => setIsCustomJenis(false)} className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-500"><X size={16}/></button>
                             </div>
                         ) : (
-                            <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedJenis} onChange={e => e.target.value === 'NEW' ? setIsCustomJenis(true) : setSelectedJenis(e.target.value as any)}>
+                            <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedJenis} onChange={e => e.target.value === 'NEW' ? setIsCustomJenis(true) : setSelectedJenis(e.target.value)}>
                                 {availableTypes.map(t => <option key={t} value={t}>{t}</option>)}
                                 <option value="NEW">+ Tambah Jenis Baru</option>
                             </select>

@@ -58,7 +58,7 @@ const HalaqahPage: React.FC = () => {
                             </button>
                         </ActionDropdown>
                         <button
-                            onClick={() => { setModalType('create'); setNewHalaqahName(''); setNoUrut(999); setSelectedSantriIds([]); setSelectedWaktu([Waktu.Shubuh, Waktu.Ashar, Waktu.Isya]); setSelectedMusammiId(''); }}
+                            onClick={() => { setModalType('create'); setNewHalaqahName(''); setNoUrut(999); setSelectedSantriIds([]); setSelectedWaktu(globalWaktuHalaqah.slice(0, 1)); setSelectedMusammiId(''); }}
                             className="btn btn-primary justify-center"
                         >
                             <Plus size={16} strokeWidth={2.5}/> Buat Baru

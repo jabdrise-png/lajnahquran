@@ -616,6 +616,7 @@ export function useSupabaseDataInternalMuat() {
                     marhalah: (marhalahName || h.marhalah) as Marhalah,
                     marhalah_id: h.marhalah_id,
                     jenis: h.jenis as HalaqahType,
+                    jenis_id: h.halaqah_type_id ?? null,
                     waktu: h.waktu as Waktu[],
                     no_urut: h.no_urut || 999,
                     is_active: h.is_active !== false,

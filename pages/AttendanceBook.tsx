@@ -60,7 +60,7 @@ const AttendanceBook: React.FC<AttendanceBookProps> = ({ onNavigate }) => {
     // Duration is now a number (number of weeks)
     const [durationWeeks, setDurationWeeks] = useState<number>(1);
     const [maxPerPage, setMaxPerPage] = useState<number>(3);
-    const [selectedType, setSelectedType] = useState<string>(HalaqahType.Utama); // Changed type to string to allow custom types
+    const [selectedType, setSelectedType] = useState<string>(''); // jenis pertama dari referensi lembaga (diisi di bawah)
     const [selectedMarhalah, setSelectedMarhalah] = useState<Marhalah | 'all'>('all');
 
     // --- NEW: Calculate Dynamic Available Types ---
@@ -72,8 +72,11 @@ const AttendanceBook: React.FC<AttendanceBookProps> = ({ onNavigate }) => {
                 if (h.jenis) types.add(h.jenis);
             });
         }
-        return Array.from(types).sort();
-    }, [permittedHalaqah]);
+        return Array.from(types);
+    }, [permittedHalaqah, globalJenisHalaqah]);
+    useEffect(() => {
+        if (!selectedType || !availableTypes.includes(selectedType)) setSelectedType(availableTypes[0] || '');
+    }, [availableTypes, selectedType]);
 
     // Filter Halaqah List
     const filteredHalaqah = useMemo(() => {
@@ -137,11 +140,7 @@ const AttendanceBook: React.FC<AttendanceBookProps> = ({ onNavigate }) => {
 
     const getWaktuInitials = (waktuArr: Waktu[]) => {
         return waktuArr.map(w => {
-            if (w === Waktu.Shubuh) return 'S';
-            if (w === Waktu.Dhuha) return 'D';
-            if (w === Waktu.Ashar) return 'A';
-            if (w === Waktu.Isya) return 'I';
-            return (w as string).charAt(0);
+            return String(w).trim().charAt(0).toUpperCase();
         });
     };
 

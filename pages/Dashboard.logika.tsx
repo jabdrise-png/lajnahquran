@@ -1,5 +1,6 @@
 // Dipecah otomatis dari Dashboard.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen Dashboard.
 // Ubah perilaku di sini; tampilan ada di Dashboard.tsx.
+import { daftarWaktu, opsiWaktuReferensi } from '../lib/referensiHalaqah';
 import React, { useEffect, useMemo, useState } from 'react';
 import { normalizeRole } from '../lib/permissions';
 import { useNavigate } from 'react-router-dom';
@@ -56,6 +57,7 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     loading,
     error,
     masterMarhalahs,
+    sessionSlots,
     selectedAcademicYear: dataAcademicYear,
     userProfile
   } = useSupabaseData();
@@ -255,6 +257,8 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
         nama: h.nama,
         musammiNama: h.musammi?.nama || 'Musammi'
       });
+      // Halaqah nonaktif/arsip (sisa tahun lama) tidak dipakai sebagai halaqah santri
+      if (h.is_active === false || h.is_archived) return;
       (h.active_santri || h.santri || []).forEach((x) => {
         if (!halaqahSantri.has(Number(x.id))) halaqahSantri.set(Number(x.id), h.id);
       });
@@ -434,7 +438,7 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
         onAction: () =>
           navigate(
             `/app/sessions?halaqahId=${unrecordedHalaqah.id}&date=${todayStr}&slot=${
-              unrecordedHalaqah.waktu?.[0] || 'Shubuh'
+              unrecordedHalaqah.waktu?.[0] || daftarWaktu(sessionSlots)[0] || ''
             }`
           )
       });
@@ -638,7 +642,9 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
 
     return { hadir, izin, sakit, terlambat, alpa, total, rate };
   }, [attendance]);
-  return { onNavigate, userRole, navigate, santri, musammi, halaqah, attendance, setoranHarian, studentProgress, studentEvaluations, appSettings, periodeEvaluasi, periodForms, loading, error, masterMarhalahs, dataAcademicYear, userProfile, ctxAcademicYear, currentAcademicYear, peranDasbor, dasborAdmin, trendRange, setTrendRange, riwayatTermuat, progressScheme, setProgressScheme, todayStr, marhalahDateRange, setMarhalahDateRange, totalSantriAktif, totalMusammi, totalHalaqahAktif, attendanceKpi, sessionKpi, recitationsVolumeKpi, lineTrendData, santriPerluPerhatian, actionItems, stackedWeeklyData, hafalanTrendData, marhalahStats, overallAttendanceStats };
+  // Tahap 1: pilihan waktu dari referensi lembaga (+ waktu lama yang masih dipakai halaqah)
+  const opsiWaktuDasbor = opsiWaktuReferensi(sessionSlots, halaqah.flatMap((h) => h.waktu || []));
+  return { opsiWaktuDasbor, onNavigate, userRole, navigate, santri, musammi, halaqah, attendance, setoranHarian, studentProgress, studentEvaluations, appSettings, periodeEvaluasi, periodForms, loading, error, masterMarhalahs, dataAcademicYear, userProfile, ctxAcademicYear, currentAcademicYear, peranDasbor, dasborAdmin, trendRange, setTrendRange, riwayatTermuat, progressScheme, setProgressScheme, todayStr, marhalahDateRange, setMarhalahDateRange, totalSantriAktif, totalMusammi, totalHalaqahAktif, attendanceKpi, sessionKpi, recitationsVolumeKpi, lineTrendData, santriPerluPerhatian, actionItems, stackedWeeklyData, hafalanTrendData, marhalahStats, overallAttendanceStats };
 }
 
 export type DashboardLogika = ReturnType<typeof useDashboardLogika>;

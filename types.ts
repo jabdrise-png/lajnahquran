@@ -7,23 +7,10 @@ export const Marhalah = {
 
 export type Marhalah = string;
 
-export const Waktu = {
-  Shubuh: 'Shubuh',
-  Dhuha: 'Dhuha',
-  Ashar: 'Ashar',
-  Maghrib: 'Maghrib',
-  Isya: 'Isya',
-} as const;
-
+/** Kode waktu halaqah dari referensi lembaga (session_slots.code). Tidak ada daftar tetap di kode. */
 export type Waktu = string;
 
-// Mengubah enum menjadi konstanta objek dan tipe string
-// agar fleksibel menerima input custom dari user
-export const HalaqahType = {
-  Utama: 'Halaqah Utama',
-  Pagi: 'Halaqah Pagi',
-} as const;
-
+/** Nama jenis halaqah dari referensi lembaga (halaqah_types.name). Tidak ada daftar tetap di kode. */
 export type HalaqahType = string;
 
 export type AttendanceStatus = string;
@@ -175,6 +162,8 @@ export interface Halaqah {
   marhalah: Marhalah;
   marhalah_id?: string;
   jenis: HalaqahType;
+  /** Tahap 1: ID jenis di referensi (halaqah_types.id) */
+  jenis_id?: string | null;
   waktu: Waktu[];
   no_urut: number;
   is_active?: boolean;

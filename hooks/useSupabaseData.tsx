@@ -1,3 +1,4 @@
+import { daftarJenis, daftarWaktu } from '../lib/referensiHalaqah';
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import type { Santri, Musammi, Halaqah, AttendanceRecord, HalaqahType, Waktu, StudentProgress, ProgressType, WaliKelas, ClassTarget, StudentEvaluation, EvaluationSetting, AppSetting, MasterKelas } from '../types';
@@ -487,33 +488,27 @@ function useSupabaseDataInternal() {
     }, [fetchData, getOrgId]);
 
     const globalMarhalahs = useMemo(() => masterMarhalahs.map((m) => m.nama), [masterMarhalahs]);
-    const [globalWaktuHalaqah, setGlobalWaktuHalaqah] = useState<string[]>(['Shubuh', 'Dhuha', 'Ashar', 'Maghrib', 'Isya']);
-    const [globalJenisHalaqah, setGlobalJenisHalaqah] = useState<string[]>(['Halaqah Utama', 'Halaqah Pagi']);
-    const [globalAttendanceStatus, setGlobalAttendanceStatus] = useState<string[]>(['Hadir', 'Izin', 'Sakit', 'Terlambat', 'Alpa']);
+    // Tahap 1: waktu, jenis halaqah, dan status kehadiran hanya dari tabel referensi lembaga.
+    // app_settings lama dipakai hanya bila tabel referensi belum terisi. Tidak ada nilai bawaan di kode.
+    const daftarSetelan = useCallback((key: string): string[] => {
+        const v = appSettings.find(s => s.key === key)?.value;
+        if (!v) return [];
+        try { const x = JSON.parse(v); return Array.isArray(x) ? x.map(String) : []; } catch { return []; }
+    }, [appSettings]);
+    const globalWaktuHalaqah = useMemo(() => {
+        const ref = daftarWaktu(sessionSlots);
+        return ref.length ? ref : daftarSetelan('GLOBAL_WAKTU_HALAQAH');
+    }, [sessionSlots, daftarSetelan]);
+    const globalJenisHalaqah = useMemo(() => {
+        const ref = daftarJenis(halaqahTypes);
+        return ref.length ? ref : daftarSetelan('GLOBAL_JENIS_HALAQAH');
+    }, [halaqahTypes, daftarSetelan]);
+    const globalAttendanceStatus = useMemo(() => {
+        const ref = [...attendanceStatuses].filter(x => x.is_active).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100)).map(x => x.name);
+        return ref.length ? ref : daftarSetelan('GLOBAL_ATTENDANCE_STATUS');
+    }, [attendanceStatuses, daftarSetelan]);
     // Fase 5: skala predikat nilai = predikat rubrik penilaian aktif (bukan app_settings GLOBAL_PREDIKAT_NILAI)
     const globalPredikatNilai = rubrikAktif.predicates;
-
-    useEffect(() => {
-        if (!loading) {
-            const marhalahSetting = appSettings.find(s => s.key === 'GLOBAL_MARHALAHS')?.value;
-            const waktuSetting = appSettings.find(s => s.key === 'GLOBAL_WAKTU_HALAQAH')?.value;
-            const jenisSetting = appSettings.find(s => s.key === 'GLOBAL_JENIS_HALAQAH')?.value;
-            const statusSetting = appSettings.find(s => s.key === 'GLOBAL_ATTENDANCE_STATUS')?.value;
-            
-            
-            // Fase 2: waktu, jenis halaqah, dan status kehadiran dari tabel referensi.
-            // app_settings lama hanya dipakai bila tabel referensi belum dimigrasikan.
-            const activeSlots = sessionSlots.filter(x => x.is_active).map(x => x.code);
-            const activeTypes = halaqahTypes.filter(x => x.is_active).map(x => x.name);
-            const activeStatuses = attendanceStatuses.filter(x => x.is_active).map(x => x.name);
-            if (activeSlots.length) setGlobalWaktuHalaqah(activeSlots);
-            else if (waktuSetting) { try { setGlobalWaktuHalaqah(JSON.parse(waktuSetting)); } catch(e) {} }
-            if (activeTypes.length) setGlobalJenisHalaqah(activeTypes);
-            else if (jenisSetting) { try { setGlobalJenisHalaqah(JSON.parse(jenisSetting)); } catch(e) {} }
-            if (activeStatuses.length) setGlobalAttendanceStatus(activeStatuses);
-            else if (statusSetting) { try { setGlobalAttendanceStatus(JSON.parse(statusSetting)); } catch(e) {} }
-        }
-    }, [appSettings, loading, sessionSlots, halaqahTypes, attendanceStatuses]);
 
     
     

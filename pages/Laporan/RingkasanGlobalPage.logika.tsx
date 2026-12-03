@@ -80,9 +80,12 @@ export function useRingkasanGlobalPageLogika({
     // Add Manual Form State
     const [newManualRecord, setNewManualRecord] = useState({
         date: format(new Date(), 'yyyy-MM-dd'),
-        waktu: globalWaktuHalaqah[0] || 'Shubuh',
-        status: 'Hadir'
+        waktu: globalWaktuHalaqah[0] || '',
+        status: globalAttendanceStatus?.[0] || ''
     });
+    useEffect(() => {
+        if (globalWaktuHalaqah.length > 0) setNewManualRecord(prev => (prev.waktu ? prev : { ...prev, waktu: globalWaktuHalaqah[0] }));
+    }, [globalWaktuHalaqah]);
 
     useEffect(() => {
         if (globalAttendanceStatus?.length > 0) {

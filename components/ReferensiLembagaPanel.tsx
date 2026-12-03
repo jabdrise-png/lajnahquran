@@ -3,13 +3,14 @@
  *   - Jenis setoran (recitation_kinds) + penanda "menambah hafalan" / "dihitung murojaah"
  *   - Waktu halaqah (session_slots) + jenis setoran bawaan per waktu
  *   - Status kehadiran (attendance_statuses) + penanda "dihitung hadir" / "boleh setor"
- *   - Jenis halaqah (halaqah_types)
+ *   - Jenis halaqah (halaqah_types) — Tahap 1: halaqah menunjuk ID jenis; ganti nama ikut ke semua halaqah;
+ *     jenis kembar bisa digabung (rpc_gabung_jenis_halaqah)
  *   - Fase 3: Tabel Kelancaran (fluency_rules) — predikat otomatis dari khoto kabir/shoghir
  * Hanya Admin yang bisa mengubah (dijaga RLS). Data yang sudah dipakai tidak bisa
  * dihapus, hanya dinonaktifkan (dijaga trigger database).
  */
 import React, { useState } from 'react';
-import { Plus, Trash2, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Loader2, Merge } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { NotificationStore } from '../lib/NotificationStore';
@@ -42,13 +43,15 @@ const Section: React.FC<{ title: string; hint: string; children: React.ReactNode
 );
 
 const ReferensiLembagaPanel: React.FC = () => {
-  const { recitationKinds, sessionSlots, attendanceStatuses, halaqahTypes, fluencyRules, getOrgId, fetchData, userProfile } = useSupabaseData();
+  const { recitationKinds, sessionSlots, attendanceStatuses, halaqahTypes, fluencyRules, getOrgId, fetchData, userProfile, halaqah } = useSupabaseData();
   const isAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(userProfile?.role || '').toLowerCase());
   const [busy, setBusy] = useState(false);
   const [newKind, setNewKind] = useState({ name: '', adds: false, murojaah: true });
   const [newSlot, setNewSlot] = useState({ name: '', kind: 'murojaah' });
   const [newStatus, setNewStatus] = useState({ name: '', present: false, recite: false });
   const [newType, setNewType] = useState('');
+  const [gabung, setGabung] = useState<{ dari: string; ke: string } | null>(null);
+  const pakaiJenis = (id?: string) => (id ? halaqah.filter((h) => h.jenis_id === id).length : 0);
   const [newRule, setNewRule] = useState({ predicate: '', major: '0', minor: '0' });
   const [uji, setUji] = useState({ kabir: 0, shoghir: 0 });
   // Baris fluency_rules yang belum tersimpan di database (fallback bawaan) tidak punya id.
@@ -298,19 +301,45 @@ const ReferensiLembagaPanel: React.FC = () => {
       </Section>
 
       {/* Jenis halaqah */}
-      <Section title="Jenis Halaqah" hint="Pilihan jenis saat membuat halaqah.">
+      <Section title="Jenis Halaqah" hint="Satu-satunya sumber jenis halaqah. Ganti nama berlaku ke semua halaqah. Jenis kembar bisa digabung; jenis yang dipakai tidak bisa dihapus.">
         {halaqahTypes.map((t) => (
           <div key={t.id || t.name} className="flex flex-wrap items-center gap-3 py-1.5 border-b border-slate-100 last:border-0">
             <input className={`${inputCls} max-w-[220px]`} defaultValue={t.name} disabled={!isAdmin || busy}
               onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && update('halaqah_types', t.id, { name: e.target.value.trim() })} />
             <Toggle label="Aktif" checked={t.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('halaqah_types', t.id, { is_active: v })} />
+            <span className="text-2xs text-slate-400">{pakaiJenis(t.id)} halaqah tahun ini</span>
+            {isAdmin && t.id && halaqahTypes.length > 1 && (
+              <select className={`${inputCls} max-w-[200px]`} value="" disabled={busy} aria-label={`Gabungkan ${t.name} ke`}
+                onChange={(e) => e.target.value && setGabung({ dari: t.id as string, ke: e.target.value })}>
+                <option value="">Gabungkan ke…</option>
+                {halaqahTypes.filter((x) => x.id && x.id !== t.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            )}
             {isAdmin && (
               <button type="button" title="Hapus" className="ml-auto text-slate-400 hover:text-red-500"
                 onClick={() => remove('halaqah_types', t.id, t.name)}><Trash2 size={14} /></button>
             )}
           </div>
         ))}
+        {gabung && (() => {
+          const dari = halaqahTypes.find((x) => x.id === gabung.dari);
+          const ke = halaqahTypes.find((x) => x.id === gabung.ke);
+          return (
+            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2">
+              <p>Semua halaqah berjenis <b>{dari?.name}</b> (termasuk tahun ajaran lain) dipindah ke <b>{ke?.name}</b>, lalu <b>{dari?.name}</b> dihapus. Tindakan ini dicatat di log audit.</p>
+              <div className="flex gap-2">
+                <button type="button" disabled={busy} className="btn btn-primary btn-sm"
+                  onClick={async () => {
+                    await run(() => (supabase as any).rpc('rpc_gabung_jenis_halaqah', { p_dari: gabung.dari, p_ke: gabung.ke }),
+                      `"${dari?.name}" digabung ke "${ke?.name}".`);
+                    setGabung(null);
+                  }}><Merge size={14} /> Gabungkan</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setGabung(null)}>Batal</button>
+              </div>
+            </div>
+          );
+        })()}
         {isAdmin && (
           <div className="flex items-center gap-3 pt-2">
             <input className={`${inputCls} max-w-[220px]`} placeholder="Jenis halaqah baru" value={newType} onChange={(e) => setNewType(e.target.value)} />

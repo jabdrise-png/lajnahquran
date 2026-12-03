@@ -213,7 +213,15 @@ export function recitationToSetoranRow(e: any, kinds: RecitationKind[]): Setoran
   };
 }
 
+/** Tahap 1: waktu wajib dipilih dari referensi lembaga; tidak ada waktu bawaan di kode. */
+const requireSlot = (w: unknown): string => {
+  const v = String(w ?? '').trim();
+  if (!v) throw new Error('Waktu halaqah belum dipilih.');
+  return v;
+};
+
 /** Argumen rpc_submit_recitation_entry dari isian form bentuk lama. */
+
 export function setoranInputToRpcArgs(
   input: any,
   opts: { existingEntryId?: string | null; idempotencyKey?: string | null; sessionId?: string | null; reason?: string | null } = {}
@@ -229,7 +237,7 @@ export function setoranInputToRpcArgs(
     p_santri_id: Number(input.santri_id),
     p_halaqah_id: input.halaqah_id === null || input.halaqah_id === undefined || input.halaqah_id === '' ? null : Number(input.halaqah_id),
     p_recitation_date: String(input.tanggal ?? input.recitation_date).slice(0, 10),
-    p_session_slot: input.waktu || input.session_slot || 'Shubuh',
+    p_session_slot: requireSlot(input.waktu || input.session_slot),
     p_kind: input.kind || input.jenis_setoran || input.skema || 'ziyadah',
     p_surah_start_no: forward ? s1 : (s2 as number),
     p_ayah_start: forward ? a1 : a2,

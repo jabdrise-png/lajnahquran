@@ -74,7 +74,7 @@ test('setoranInputToRpcArgs: nama surat -> nomor, arah mundur dibalik, jenis apa
   assert.equal(a.p_kind, 'Tamkin');
   assert.equal(a.p_calculated_pages, 23);
   assert.equal(a.p_minor_mistakes, 1);
-  const b = setoranInputToRpcArgs({ santri_id: 1, halaqah_id: 2, tanggal: '2026-11-20', surat: 'Al-Mulk', ayat: '1-30' });
+  const b = setoranInputToRpcArgs({ santri_id: 1, halaqah_id: 2, tanggal: '2026-11-20', waktu: 'Ashar', surat: 'Al-Mulk', ayat: '1-30' });
   assert.deepEqual([b.p_surah_start_no, b.p_ayah_start, b.p_surah_end_no, b.p_ayah_end], [67, 1, 67, 30]);
   assert.equal(b.p_kind, 'ziyadah');
   assert.throws(() => setoranInputToRpcArgs({ santri_id: 1, tanggal: '2026-11-20', surat_mulai: 'xx' }), /Surat mulai/);

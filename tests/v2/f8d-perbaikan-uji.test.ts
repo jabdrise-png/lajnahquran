@@ -60,4 +60,5 @@ test('Dasbor: halaqah santri diambil dari keanggotaan aktif v2, bukan kolom sant
   const d = read('pages/Dashboard.logika.tsx');
   assert.match(d, /halaqahSantri/);
   assert.match(d, /active_santri/);
+  assert.match(d, /h\.is_active === false \|\| h\.is_archived/, 'halaqah nonaktif/arsip tidak dipakai');
 });

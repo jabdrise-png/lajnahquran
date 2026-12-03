@@ -43,6 +43,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     addAttendanceRecords,
     userProfile,
     globalWaktuHalaqah,
+    globalJenisHalaqah,
     globalAttendanceStatus,
     masterMarhalahs,
     orgName,
@@ -116,28 +117,21 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // ---------------------------------------------------------------------------
   // 2. SESI WAKTU (Dropdown Multiselect, Default Terpilih Semua)
   // ---------------------------------------------------------------------------
+  // Tahap 1: waktu dari referensi lembaga + waktu lama yang masih ada di jadwal halaqah
   const availableWaktuList: string[] = useMemo(() => {
-    if (globalWaktuHalaqah && globalWaktuHalaqah.length > 0) {
-      return globalWaktuHalaqah;
-    }
-    return ['Shubuh', 'Ashar', 'Isya'];
-  }, [globalWaktuHalaqah]);
+    const list = [...(globalWaktuHalaqah || [])];
+    (halaqah || []).filter(h => h.is_active !== false && !h.is_archived).forEach(h => (h.waktu || []).forEach(w => { if (w && !list.includes(w)) list.push(w); }));
+    return list;
+  }, [globalWaktuHalaqah, halaqah]);
 
-  const [selectedWaktuSessions, setSelectedWaktuSessions] = useState<string[]>(() => {
-    return globalWaktuHalaqah && globalWaktuHalaqah.length > 0
-      ? globalWaktuHalaqah
-      : ['Shubuh', 'Ashar', 'Isya'];
-  });
+  const [selectedWaktuSessions, setSelectedWaktuSessions] = useState<string[]>([]);
 
-  // Sinkronkan jika master globalWaktuHalaqah termuat setelah initial render
+  // Default: semua waktu terpilih begitu referensi termuat
   useEffect(() => {
-    if (globalWaktuHalaqah && globalWaktuHalaqah.length > 0) {
-      setSelectedWaktuSessions(prev => {
-        if (prev.length === 0) return globalWaktuHalaqah;
-        return prev;
-      });
+    if (availableWaktuList.length > 0) {
+      setSelectedWaktuSessions(prev => (prev.length === 0 ? availableWaktuList : prev));
     }
-  }, [globalWaktuHalaqah]);
+  }, [availableWaktuList]);
 
   const [isWaktuDropdownOpen, setIsWaktuDropdownOpen] = useState(false);
   const waktuDropdownRef = useRef<HTMLDivElement>(null);
@@ -218,16 +212,15 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
 
   // Daftar opsi Jenis Halaqah unik
   const availableJenisHalaqahList = useMemo(() => {
+    // Jenis dari halaqah yang ada, urut sesuai referensi lembaga
     const setJ = new Set<string>();
     (permittedHalaqah || []).forEach(h => {
       if (h.jenis) setJ.add(h.jenis);
     });
-    if (setJ.size === 0) {
-      setJ.add('Halaqah Utama');
-      setJ.add('Halaqah Pagi');
-    }
-    return Array.from(setJ).filter(Boolean).sort();
-  }, [permittedHalaqah]);
+    const urut = (globalJenisHalaqah || []).filter(j => setJ.has(j));
+    setJ.forEach(j => { if (!urut.includes(j)) urut.push(j); });
+    return urut;
+  }, [permittedHalaqah, globalJenisHalaqah]);
 
   // Daftar opsi Kelas unik
   const availableKelasList = useMemo(() => {
@@ -318,7 +311,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
 
     permittedHalaqah.forEach(h => {
       // Filter Jenis Halaqah
-      const hJenis = h.jenis || 'Halaqah Utama';
+      const hJenis = h.jenis || '';
       if (filterJenisHalaqah !== 'all' && hJenis !== filterJenisHalaqah) {
         return;
       }

@@ -618,10 +618,7 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                 className="border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-700 bg-white focus:outline-none focus:border-blue-600"
               >
                 <option value="all">Semua Waktu</option>
-                <option value="Shubuh">Shubuh</option>
-                <option value="Ashar">Ashar</option>
-                <option value="Maghrib">Maghrib</option>
-                <option value="Isya">Isya</option>
+                {s.opsiWaktuDasbor.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
               </select>
             </div>
 
