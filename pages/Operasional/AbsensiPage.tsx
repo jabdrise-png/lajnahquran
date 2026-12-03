@@ -7,12 +7,15 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Save, RefreshCw } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
-import AbsensiHalaqahCard from '../../components/absensi/AbsensiHalaqahCard';
+import AbsensiHalaqahCard, { type ApiKartu } from '../../components/absensi/AbsensiHalaqahCard';
+import AlasanDialog from '../../components/ui/AlasanDialog';
+import { NotificationStore } from '../../lib/NotificationStore';
+import { tampilkanError } from '../../lib/pesanError';
 import { hariIni, halaqahSaya, halaqahPadaWaktu, opsiWaktu, statusHadir } from '../../lib/sesiHalaqah';
 import FilterSesi, { saringHalaqah, unik } from '../../components/absensi/FilterSesi';
 import { findStatus } from '../../lib/v2Adapter';
@@ -38,6 +41,56 @@ const AbsensiPage: React.FC = () => {
   const [halaqahId, setHalaqahId] = useState<number | null>(null);
   const [sinyalTandai, setSinyalTandai] = useState(0);
   const [bentrok, setBentrok] = useState<Bentrok[]>([]);
+
+  // Simpan satu kali untuk semua halaqah: tiap kartu mendaftarkan API-nya ke sini
+  const apiKartu = React.useRef(new Map<number, ApiKartu>());
+  const [jumlahPerKartu, setJumlahPerKartu] = useState<Record<number, number>>({});
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [mintaAlasan, setMintaAlasan] = useState(false);
+  const daftarKartu = React.useCallback((id: number, api: ApiKartu | null) => {
+    if (api) apiKartu.current.set(id, api);
+    else {
+      apiKartu.current.delete(id);
+      setJumlahPerKartu((m) => { if (!(id in m)) return m; const n = { ...m }; delete n[id]; return n; });
+    }
+  }, []);
+  const laporKartu = React.useCallback((id: number, jumlah: number) => {
+    setJumlahPerKartu((m) => (m[id] === jumlah || (!jumlah && !(id in m)) ? m : { ...m, [id]: jumlah }));
+  }, []);
+  const totalBerubah = Object.keys(jumlahPerKartu).map((k) => jumlahPerKartu[Number(k)]).reduce((a, b) => a + b, 0);
+  const kartuBerubah = Object.keys(jumlahPerKartu).map((k) => jumlahPerKartu[Number(k)]).filter((n) => n > 0).length;
+
+  const simpanSemua = async (reason?: string) => {
+    const semua = Array.from<ApiKartu>(apiKartu.current.values());
+    const galat = semua.map((a) => a.galat()).find(Boolean);
+    if (galat) { NotificationStore.addNotification(galat, 'error'); return; }
+    const payload = semua.flatMap((a) => a.kumpulkan());
+    if (payload.length === 0) return;
+    setMenyimpan(true);
+    try {
+      await addAttendanceRecords(payload as never, reason);
+      semua.forEach((a) => a.reset());
+      setMintaAlasan(false);
+      NotificationStore.addNotification(`Absensi ${kartuBerubah} halaqah (${slot}) tersimpan.`, 'success');
+    } catch (e) {
+      tampilkanError(e, 'Gagal menyimpan absensi');
+    } finally {
+      setMenyimpan(false);
+    }
+  };
+  const klikSimpanSemua = () => {
+    const koreksi = Array.from<ApiKartu>(apiKartu.current.values()).some((a) => a.mengubahTersimpan);
+    if (date < today && koreksi) {
+      if (!isAdmin) {
+        NotificationStore.addNotification('Absensi tanggal yang sudah lewat hanya bisa dikoreksi Admin.', 'error');
+        return;
+      }
+      setMintaAlasan(true);
+      return;
+    }
+    simpanSemua();
+  };
+  const batalSemua = () => Array.from<ApiKartu>(apiKartu.current.values()).forEach((a) => a.reset());
 
   const myMusammiIds = useMemo(
     () => musammi.filter((m) => userProfile?.id && m.user_id === userProfile.id).map((m) => Number(m.id)),
@@ -166,13 +219,50 @@ const AbsensiPage: React.FC = () => {
               allSantri={allSantri}
               musammiList={musammi}
               onSave={(records, reason) => addAttendanceRecords(records as any, reason)}
-              defaultOpen={visible.length <= 6 || Boolean(cariSantri)}
+              massal
+              daftar={daftarKartu}
+              lapor={laporKartu}
+              defaultOpen
               sinyalTandai={sinyalTandai}
               cari={cariSantri}
             />
           ))}
         </div>
       )}
+
+      {visible.length > 0 && (
+        <div className="bilah-simpan bg-white pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200">
+          <span className="hidden sm:block text-2xs text-slate-500">
+            {totalBerubah > 0
+              ? `${totalBerubah} perubahan di ${kartuBerubah} halaqah belum disimpan.`
+              : date < today
+                ? 'Tanggal sudah lewat: perubahan catatan tersimpan = koreksi Admin dengan alasan.'
+                : 'Isi status semua halaqah, lalu simpan sekaligus.'}
+          </span>
+          <div className="flex flex-1 sm:flex-none items-center gap-2">
+            {totalBerubah > 0 && (
+              <button type="button" onClick={batalSemua}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 text-sm sm:text-xs font-semibold text-slate-700">
+                <RefreshCw size={13} /> Batal
+              </button>
+            )}
+            <button type="button" disabled={menyimpan || totalBerubah === 0} onClick={klikSimpanSemua}
+              className="btn btn-primary btn-lg flex-1 sm:flex-none justify-center">
+              <Save size={15} /> {menyimpan ? 'Menyimpan…' : `Simpan semua${totalBerubah ? ` (${totalBerubah})` : ''}`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <AlasanDialog
+        isOpen={mintaAlasan}
+        title={`Koreksi absensi ${date}`}
+        description={<>Anda mengubah absensi yang sudah tersimpan pada tanggal yang sudah lewat ({slot}). Alasan dicatat di log audit.</>}
+        confirmLabel="Simpan koreksi"
+        busy={menyimpan}
+        onCancel={() => setMintaAlasan(false)}
+        onConfirm={(alasan) => simpanSemua(alasan)}
+      />
     </div>
   );
 };

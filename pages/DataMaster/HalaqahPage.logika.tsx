@@ -23,7 +23,7 @@ export * from './HalaqahPage.pilihan';
 export function useHalaqahPageLogika() {
     const location = useLocation();
     const { halaqahId } = useParams<{ halaqahId?: string }>();
-    const { halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
+    const { halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, setModeHalaqah } = useSupabaseData();
     const { selectedAcademicYear } = useAcademicYear();
     const fileInputRef = useRef<HTMLInputElement>(null);
     
@@ -80,6 +80,7 @@ export function useHalaqahPageLogika() {
     const [noUrut, setNoUrut] = useState<number>(999);
     const [selectedMusammiId, setSelectedMusammiId] = useState('');
     const [selectedJenis, setSelectedJenis] = useState<string>('');
+    const [selectedMode, setSelectedMode] = useState<'harian' | 'rekap'>('harian');
     const [selectedMarhalah, setSelectedMarhalah] = useState<string>('');
     const [selectedWaktu, setSelectedWaktu] = useState<string[]>([]); 
     const [selectedSantriIds, setSelectedSantriIds] = useState<number[]>([]);
@@ -163,6 +164,7 @@ export function useHalaqahPageLogika() {
         if (modalType === 'create') {
             setSelectedMarhalah(globalMarhalahs[0] || '');
             setSelectedJenis(availableTypes[0] || '');
+            setSelectedMode('harian');
             if (globalWaktuHalaqah.length > 0) {
                 // Determine implicit defaults based on time if possible, or just the first time
                 setSelectedWaktu([globalWaktuHalaqah[0]]);
@@ -249,6 +251,7 @@ export function useHalaqahPageLogika() {
         setNoUrut(selectedHalaqah.no_urut || 999);
         setSelectedMusammiId(String(selectedHalaqah.musammi.id));
         setSelectedJenis(selectedHalaqah.jenis);
+        setSelectedMode(selectedHalaqah.recording_mode === 'rekap' ? 'rekap' : 'harian');
         setSelectedMarhalah(selectedHalaqah.marhalah);
         setSelectedWaktu(selectedHalaqah.waktu || []); // Load existing times
         setSelectedSantriIds(selectedHalaqah.santri.map(s => s.id));
@@ -300,7 +303,8 @@ export function useHalaqahPageLogika() {
                 marhalah: selectedMarhalah,
                 jenis: finalJenis,
                 waktu: selectedWaktu,
-                no_urut: noUrut
+                no_urut: noUrut,
+                recording_mode: selectedMode
             });
 
             // Tutup keanggotaan lama untuk santri yang dimutasi ke halaqah baru ini (tanpa menelan error)
@@ -350,6 +354,11 @@ export function useHalaqahPageLogika() {
                 waktu: selectedWaktu,
                 no_urut: noUrut
             });
+            // Mode pencatatan lewat RPC (periode berjalan tetap memakai mode sebelumnya)
+            if ((selectedHalaqah.recording_mode === 'rekap' ? 'rekap' : 'harian') !== selectedMode) {
+                await setModeHalaqah(selectedHalaqah.id, selectedMode);
+                NotificationStore.addNotification(`Mode ${selectedMode === 'rekap' ? 'Rekap' : 'Harian'} berlaku mulai periode berikutnya.`, 'success');
+            }
 
             const currentIds = (selectedHalaqah.active_santri || selectedHalaqah.santri).map(s => s.id);
             const newIds = selectedSantriIds;
@@ -847,12 +856,20 @@ export function useHalaqahPageLogika() {
                     </div>
 
                     {/* Row 3: Musammi */}
-                    <div className="md:col-span-12">
+                    <div className="md:col-span-8">
                         <SearchableMusammiSelect 
                             musammiList={musammi} 
                             selectedId={selectedMusammiId} 
                             onChange={setSelectedMusammiId} 
                         />
+                    </div>
+                    <div className="md:col-span-4">
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-1.5">Mode Pencatatan</label>
+                        <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedMode} onChange={e => setSelectedMode(e.target.value === 'rekap' ? 'rekap' : 'harian')}>
+                            <option value="harian">Harian (setoran dicatat tiap hari)</option>
+                            <option value="rekap">Rekap (diisi sekali per periode)</option>
+                        </select>
+                        <p className="text-2xs text-slate-400 mt-1">Perubahan berlaku mulai periode evaluasi berikutnya.</p>
                     </div>
                 </div>
             </div>

@@ -20,6 +20,7 @@ import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { hariIni, halaqahSaya } from '../../lib/sesiHalaqah';
+import { unik } from '../../components/absensi/FilterSesi';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
 import { hitungTotalHafalan } from '../../lib/totalHafalan';
 import {
@@ -145,6 +146,14 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   );
 
   const [periodId, setPeriodId] = useState(params.get('period') || '');
+  const [filterMarhalah, setFilterMarhalah] = useState('');
+  const [filterJenis, setFilterJenis] = useState('');
+  const marhalahOpsi = useMemo(() => unik(halaqahList.map((h) => h.marhalah as string)), [halaqahList]);
+  const jenisOpsi = useMemo(() => unik(halaqahList.map((h) => h.jenis as string)), [halaqahList]);
+  const halaqahTampil = useMemo(
+    () => halaqahList.filter((h) => (!filterMarhalah || String(h.marhalah) === filterMarhalah) && (!filterJenis || String(h.jenis) === filterJenis)),
+    [halaqahList, filterMarhalah, filterJenis]
+  );
   const [halaqahId, setHalaqahId] = useState<number>(Number(params.get('halaqah')) || 0);
   // Tunggu daftar terisi dulu agar pilihan dari URL tidak hilang saat data masih dimuat
   useEffect(() => {
@@ -152,9 +161,9 @@ const FormEvaluasiPeriodePage: React.FC = () => {
     if (!periodId || !periods.some((p) => p.id === periodId)) setPeriodId(periodeBawaan<EvaluationPeriod>(periods, today)?.id || '');
   }, [periods, periodId, today]);
   useEffect(() => {
-    if (halaqahList.length === 0) return;
-    if (!halaqahId || !halaqahList.some((h) => h.id === halaqahId)) setHalaqahId(halaqahList[0]?.id || 0);
-  }, [halaqahList, halaqahId]);
+    if (halaqahTampil.length === 0) return;
+    if (!halaqahId || !halaqahTampil.some((h) => h.id === halaqahId)) setHalaqahId(halaqahTampil[0]?.id || 0);
+  }, [halaqahTampil, halaqahId]);
   useEffect(() => {
     const p = new URLSearchParams(params);
     if (periodId) p.set('period', periodId); else p.delete('period');
@@ -315,7 +324,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       />
 
       <div className="panel-filter">
-        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-2">
+        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4">
           <label className="kontrol-label"><span>Periode</span>
             <select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
               {periods.length === 0 && <option value="">Belum ada periode</option>}
@@ -326,10 +335,22 @@ const FormEvaluasiPeriodePage: React.FC = () => {
               ))}
             </select>
           </label>
+          <label className="kontrol-label"><span>Marhalah</span>
+            <select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => setFilterMarhalah(e.target.value)}>
+              <option value="">Semua</option>
+              {marhalahOpsi.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+          <label className="kontrol-label"><span>Jenis halaqah</span>
+            <select className="kontrol-dalam" value={filterJenis} onChange={(e) => setFilterJenis(e.target.value)}>
+              <option value="">Semua</option>
+              {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
+            </select>
+          </label>
           <label className="kontrol-label"><span>Halaqah</span>
             <select className="kontrol-dalam" value={halaqahId || ''} onChange={(e) => setHalaqahId(Number(e.target.value))}>
-              {halaqahList.length === 0 && <option value="">Tidak ada halaqah</option>}
-              {halaqahList.map((h) => <option key={h.id} value={h.id}>{h.nama}{h.musammi?.nama ? ` · ${h.musammi.nama}` : ''}</option>)}
+              {halaqahTampil.length === 0 && <option value="">Tidak ada halaqah</option>}
+              {halaqahTampil.map((h) => <option key={h.id} value={h.id}>{h.nama}{h.musammi?.nama ? ` · ${h.musammi.nama}` : ''}</option>)}
             </select>
           </label>
         </div>

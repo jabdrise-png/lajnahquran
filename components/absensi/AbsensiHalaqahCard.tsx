@@ -31,6 +31,22 @@ interface Props {
   sinyalTandai?: number;
   /** Fase 8c: saring baris santri menurut nama */
   cari?: string;
+  /** Mode massal: footer simpan per-kartu disembunyikan; halaman induk menyimpan semua sekaligus */
+  massal?: boolean;
+  /** Mode massal: daftarkan/lepas API kartu ke halaman induk */
+  daftar?: (halaqahId: number, api: ApiKartu | null) => void;
+  /** Mode massal: lapor jumlah perubahan belum tersimpan */
+  lapor?: (halaqahId: number, jumlah: number) => void;
+}
+
+export interface ApiKartu {
+  nama: string;
+  kumpulkan: () => Record<string, unknown>[];
+  /** true bila ada perubahan pada catatan yang sudah tersimpan (koreksi) */
+  mengubahTersimpan: boolean;
+  /** pesan galat validasi, atau null bila valid */
+  galat: () => string | null;
+  reset: () => void;
 }
 
 const jam = (iso?: string | null) => {
@@ -44,6 +60,7 @@ const kelasStatus = (st?: AttendanceStatusRef) =>
 
 const AbsensiHalaqahCard: React.FC<Props> = ({
   halaqah, date, slot, today, isAdmin, statuses, attendance, allSantri, musammiList, onSave, defaultOpen = true, sinyalTandai = 0, cari = '',
+  massal = false, daftar, lapor,
 }) => {
   const aktif = useMemo(() => statuses.filter((s) => s.is_active), [statuses]);
   const byName = useMemo(() => new Map(statuses.map((s) => [s.name, s])), [statuses]);
@@ -150,6 +167,29 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
     }
   };
 
+  // Mode massal: sediakan API ke halaman induk (selalu versi terbaru lewat ref)
+  const apiRef = React.useRef<ApiKartu | null>(null);
+  apiRef.current = {
+    nama: halaqah.nama,
+    kumpulkan,
+    mengubahTersimpan: Boolean(mengubahTersimpan || badalBerubah),
+    galat: () => (badal.on && !badal.id ? `${halaqah.nama}: pilih musammi' pengganti (badal) dulu.` : null),
+    reset: () => { setDraft({}); setBadal({ on: Boolean(musammiRecord?.isBadal), id: musammiRecord?.badalMusammiId ?? null }); },
+  };
+  useEffect(() => {
+    if (!daftar) return;
+    const id = Number(halaqah.id);
+    daftar(id, {
+      get nama() { return apiRef.current!.nama; },
+      kumpulkan: () => apiRef.current!.kumpulkan(),
+      get mengubahTersimpan() { return apiRef.current!.mengubahTersimpan; },
+      galat: () => apiRef.current!.galat(),
+      reset: () => apiRef.current!.reset(),
+    });
+    return () => daftar(id, null);
+  }, [halaqah.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { lapor?.(Number(halaqah.id), jumlahBerubah); }, [jumlahBerubah, halaqah.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const onKlikSimpan = () => {
     if (isPast && (mengubahTersimpan || badalBerubah)) {
       if (!isAdmin) {
@@ -254,6 +294,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
             );
           })}
 
+          {!massal && (
           <footer className="bilah-simpan bg-white pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200">
             <span className="hidden sm:block text-2xs text-slate-500">
               {isPast ? 'Tanggal sudah lewat: perubahan catatan tersimpan = koreksi Admin dengan alasan.' : 'Perubahan hari ini bisa diperbarui Admin maupun Musammi\'.'}
@@ -275,9 +316,11 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
               </button>
             </div>
           </footer>
+          )}
         </div>
       )}
 
+      {!massal && (
       <AlasanDialog
         isOpen={askReason}
         title={`Koreksi absensi ${date}`}
@@ -287,6 +330,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
         onCancel={() => setAskReason(false)}
         onConfirm={(alasan) => simpan(alasan)}
       />
+      )}
     </section>
   );
 };

@@ -194,7 +194,8 @@ test('layar Fase 4 terpasang', () => {
   for (const k of ['bukaFormPeriode', 'simpanFormPeriode', 'bukaKembaliFormPeriode', 'Simpan Draft', 'Kirim']) assert.ok(form.includes(k), k);
   assert.match(read('pages/Evaluasi/ProgresEvaluasiPage.tsx'), /statusPeriode/);
   const pengaturan = read('pages/PengaturanEvaluasiPage.tsx');
-  for (const k of ['PeriodeEvaluasiPanel', 'ModePencatatanPanel', 'IsianFormPanel']) assert.ok(pengaturan.includes(k), k);
+  for (const k of ['PeriodeEvaluasiPanel', 'IsianFormPanel']) assert.ok(pengaturan.includes(k), k);
+  assert.ok(!pengaturan.includes('ModePencatatanPanel'), 'mode pencatatan pindah ke Data Halaqah');
   const hook = read('hooks/useSupabaseData.tsx');
   for (const k of ["from('period_recaps')", 'rpc_simpan_form_periode', 'rpc_status_periode', 'rpc_set_mode_halaqah']) assert.ok(hook.includes(k), k);
   // Fase 5: Silabus Hafalan bukan lagi komponen raport (data lama tetap di tabel silabus_scores)

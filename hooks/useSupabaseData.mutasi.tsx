@@ -214,9 +214,9 @@ export function useSupabaseDataInternalMutasi() {
     
     const addHalaqah = useCallback(async (newHalaqahData: Omit<Halaqah, 'id' | 'musammi' | 'no_urut'> & { musammi_id: number, no_urut?: number }) => {
         const orgId = await getOrgId();
-        const { nama, santri: santriList, marhalah, jenis, waktu, no_urut, marhalah_id } = newHalaqahData as any;
+        const { nama, santri: santriList, marhalah, jenis, waktu, no_urut, marhalah_id, recording_mode } = newHalaqahData as any;
         const { data: halaqahResult, error: halaqahError } = await (supabase as any).from('halaqah').insert({
-            organization_id: orgId, academic_year_id: selectedAcademicYear?.id, nama, marhalah, jenis, waktu, musammi_id: newHalaqahData.musammi_id, no_urut: no_urut || 999, marhalah_id: marhalah_id || null
+            organization_id: orgId, academic_year_id: selectedAcademicYear?.id, nama, marhalah, jenis, waktu, musammi_id: newHalaqahData.musammi_id, no_urut: no_urut || 999, marhalah_id: marhalah_id || null, recording_mode: recording_mode === 'rekap' ? 'rekap' : 'harian'
         }).select().single();
 
         if (halaqahError) throw halaqahError;

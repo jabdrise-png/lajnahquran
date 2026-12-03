@@ -64,6 +64,7 @@ const ProgresEvaluasiPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'pemantauan');
   const [periodId, setPeriodId] = useState(params.get('period') || '');
   const [filterMarhalah, setFilterMarhalah] = useState('all');
+  const [filterJenis, setFilterJenis] = useState('all');
   const [filterKelas, setFilterKelas] = useState('all');
   const [filterHalaqah, setFilterHalaqah] = useState('all');
   const [cari, setCari] = useState('');
@@ -101,12 +102,36 @@ const ProgresEvaluasiPage: React.FC = () => {
   }, [periodId, periode?.needs_review, statusPeriode]);
   useEffect(() => { if (tab === 'pemantauan') muatStatus(); }, [tab, muatStatus]);
 
+  const halaqahPeta = useMemo(() => new Map(halaqah.map((h) => [Number(h.id), h])), [halaqah]);
+  const jenisOpsi = useMemo(
+    () => Array.from<string>(new Set<string>(halaqah.filter((h) => !h.is_archived).map((h) => String(h.jenis || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'id')),
+    [halaqah]
+  );
+  // Pilihan halaqah mengikuti marhalah & jenis yang dipilih
+  const halaqahOpsi = useMemo(
+    () => halaqah
+      .filter((h) => !h.is_archived
+        && (filterMarhalah === 'all' || h.marhalah === filterMarhalah)
+        && (filterJenis === 'all' || h.jenis === filterJenis))
+      .sort((a, b) => (a.no_urut || 999) - (b.no_urut || 999) || a.nama.localeCompare(b.nama)),
+    [halaqah, filterMarhalah, filterJenis]
+  );
+  useEffect(() => {
+    if (filterHalaqah !== 'all' && !halaqahOpsi.some((h) => String(h.id) === filterHalaqah)) setFilterHalaqah('all');
+  }, [halaqahOpsi, filterHalaqah]);
+  const statusTampil = useMemo(() => status.filter((s) => {
+    const h = halaqahPeta.get(s.halaqah_id);
+    return (filterMarhalah === 'all' || (s.marhalah || h?.marhalah) === filterMarhalah)
+      && (filterJenis === 'all' || h?.jenis === filterJenis)
+      && (filterHalaqah === 'all' || String(s.halaqah_id) === filterHalaqah);
+  }), [status, halaqahPeta, filterMarhalah, filterJenis, filterHalaqah]);
+
   const ringkas = useMemo(() => ({
-    total: status.length,
-    terkirim: status.filter((s) => s.status === 'submitted').length,
-    draft: status.filter((s) => s.status === 'draft').length,
-    belum: status.filter((s) => s.status === 'belum_diisi').length,
-  }), [status]);
+    total: statusTampil.length,
+    terkirim: statusTampil.filter((s) => s.status === 'submitted').length,
+    draft: statusTampil.filter((s) => s.status === 'draft').length,
+    belum: statusTampil.filter((s) => s.status === 'belum_diisi').length,
+  }), [statusTampil]);
 
   const hitungSemua = async () => {
     if (!periodId) return;
@@ -144,10 +169,11 @@ const ProgresEvaluasiPage: React.FC = () => {
       .filter(({ s, h }) => s
         && (filterMarhalah === 'all' || s.marhalah === filterMarhalah)
         && (filterKelas === 'all' || s.kelas === filterKelas)
+        && (filterJenis === 'all' || h?.jenis === filterJenis)
         && (filterHalaqah === 'all' || String(h?.id) === filterHalaqah)
         && (!q || s.nama.toLowerCase().includes(q)))
       .sort((a, b) => (a.h?.nama || '').localeCompare(b.h?.nama || '') || a.s.nama.localeCompare(b.s.nama));
-  }, [periodRecaps, periodId, santriById, halaqahById, filterMarhalah, filterKelas, filterHalaqah, cari]);
+  }, [periodRecaps, periodId, santriById, halaqahById, filterMarhalah, filterJenis, filterKelas, filterHalaqah, cari]);
 
   const nilaiBebas = (v: any) => (v === true ? 'Ya' : v === false ? 'Tidak' : v ?? '');
 
@@ -213,27 +239,31 @@ const ProgresEvaluasiPage: React.FC = () => {
         }
       />
 
-      <div className="panel-filter"><div className={`grid-filter ${tab === 'pemantauan' ? 'sm:grid-cols-1 lg:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
+      <div className="panel-filter"><div className={`grid-filter ${tab === 'pemantauan' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-6'}`}>
         <label className="kontrol-label"><span>Periode</span><select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
             {periods.length === 0 && <option value="">Belum ada periode</option>}
             {periods.map((p) => <option key={p.id} value={p.id}>{p.name}{p.needs_review ? ' (tanggal perlu dicek)' : ''}</option>)}
           </select></label>
+        <label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => { setFilterMarhalah(e.target.value); setFilterKelas('all'); }}>
+            <option value="all">Semua</option>
+            {(masterMarhalahs || []).map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
+          </select></label>
+        <label className="kontrol-label"><span>Jenis halaqah</span><select className="kontrol-dalam" value={filterJenis} onChange={(e) => setFilterJenis(e.target.value)}>
+            <option value="all">Semua</option>
+            {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
+          </select></label>
         {tab !== 'pemantauan' && (
-          <>
-            <label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => { setFilterMarhalah(e.target.value); setFilterKelas('all'); }}>
-                <option value="all">Semua</option>
-                {(masterMarhalahs || []).map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
-              </select></label>
-            <label className="kontrol-label"><span>Kelas</span><select className="kontrol-dalam" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
-                <option value="all">Semua</option>
-                {kelasList.map((k) => <option key={k} value={k}>{k}</option>)}
-              </select></label>
-            <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
-                <option value="all">Semua</option>
-                {halaqah.filter((h) => !h.is_archived).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
-              </select></label>
-            <label className="kontrol-label sm:col-span-2 lg:col-span-1"><span>Cari santri</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama…" /></label>
-          </>
+          <label className="kontrol-label"><span>Kelas</span><select className="kontrol-dalam" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
+              <option value="all">Semua</option>
+              {kelasList.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select></label>
+        )}
+        <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
+            <option value="all">Semua</option>
+            {halaqahOpsi.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
+          </select></label>
+        {tab !== 'pemantauan' && (
+          <label className="kontrol-label sm:col-span-2 lg:col-span-1"><span>Cari santri</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama…" /></label>
         )}
       </div></div>
       {periode && <p className="text-xs text-slate-500">{periode.start_date} s.d. {periode.end_date}{periode.needs_review ? ' · tanggal periode hasil pemindahan data lama perlu dicek di Pengaturan Evaluasi' : ''}</p>}
@@ -280,8 +310,8 @@ const ProgresEvaluasiPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {status.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Tidak ada halaqah.</td></tr>}
-                  {status.map((s) => (
+                  {statusTampil.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Tidak ada halaqah.</td></tr>}
+                  {statusTampil.map((s) => (
                     <tr key={s.halaqah_id}>
                       <td className="font-semibold text-slate-800">{s.halaqah_nama}<div className="text-2xs font-normal text-slate-400">{s.marhalah || ''}</div></td>
                       <td data-label="Musammi'" className="text-slate-600">{s.musammi_nama || '-'}</td>

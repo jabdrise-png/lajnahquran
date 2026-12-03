@@ -594,6 +594,7 @@ const HalaqahPage: React.FC = () => {
                                                         </div>
                                                         <div className="flex items-center gap-2 mt-1">
                                                             <span className="text-xs font-semibold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md border border-blue-200">{h.jenis}</span>
+                                                            {h.recording_mode === 'rekap' && <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200">Mode Rekap</span>}
                                                             <span className="text-xs font-semibold text-slate-500"><MarhalahLabel text={h.marhalah} id={h.marhalah_id} /></span>
                                                         </div>
                                                     </div>

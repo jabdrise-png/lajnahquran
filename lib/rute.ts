@@ -251,8 +251,8 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     parentGroupLabel: 'Setoran & Evaluasi',
     roles: ['admin', 'superadmin'],
     breadcrumb: ['Akademik', 'Target & Periode Evaluasi'],
-    description: 'Periode evaluasi, mode pencatatan halaqah, target hafalan & murojaah, dan isian form evaluasi periode.',
-    keywords: ['target', 'periode evaluasi', 'mode pencatatan', 'isian evaluasi', 'pengaturan evaluasi'],
+    description: 'Periode evaluasi, target hafalan & murojaah, dan isian form evaluasi periode.',
+    keywords: ['target', 'periode evaluasi', 'isian evaluasi', 'pengaturan evaluasi'],
     showInSidebar: true,
   },
 

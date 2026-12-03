@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import PeriodeEvaluasiPanel from '../components/evaluasi/PeriodeEvaluasiPanel';
-import ModePencatatanPanel from '../components/evaluasi/ModePencatatanPanel';
 import IsianFormPanel from '../components/evaluasi/IsianFormPanel';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
@@ -298,14 +297,11 @@ export const PengaturanEvaluasiPage: React.FC = () => {
         <div className="space-y-6 pb-12 font-sans">
             <PageHeader
                 title="Pengaturan Evaluasi"
-                description="Periode evaluasi, mode pencatatan halaqah, target setoran, isian form evaluasi periode, dan notifikasi setoran."
+                description="Periode evaluasi, target setoran, isian form evaluasi periode, dan notifikasi setoran."
             />
 
             {/* Fase 4: periode dari tabel evaluation_periods */}
             <PeriodeEvaluasiPanel />
-
-            {/* Fase 4: mode pencatatan per halaqah */}
-            <ModePencatatanPanel />
 
             {/* ========================================================================= */}
             {/* SECTION 2: KELOLA TARGET SETORAN */}
