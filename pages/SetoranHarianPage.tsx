@@ -17,6 +17,7 @@ import SetoranHarianRekap, { SetoranHarianRekapRef } from '../components/Setoran
 import { hariIni, halaqahSaya } from '../lib/sesiHalaqah';
 import { santriAktif } from '../lib/statusAktif';
 import { useFilterAkademik } from '../components/FilterAkademik';
+import MusammiSetoran from '../components/musammi/MusammiSetoran';
 
 const shiftHari = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 
@@ -24,6 +25,7 @@ export default function SetoranHarianPage() {
   const { halaqah, setoranHarian, recitationKinds, musammi, allSantri, userProfile, loading } = useSupabaseData();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const [lihatRiwayatMusammi, setLihatRiwayatMusammi] = useState(false);
   const today = hariIni();
 
   const myMusammiIds = useMemo(
@@ -65,6 +67,10 @@ export default function SetoranHarianPage() {
   const totalHal = rows.reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
   const totalZiyadah = rows.filter((r) => r.adds_memorization).reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
 
+  if (role === 'musammi' && !lihatRiwayatMusammi) {
+    return <MusammiSetoran onBukaRiwayatLengkap={() => setLihatRiwayatMusammi(true)} />;
+  }
+
   if (loading) return <LoadingState label="Memuat setoran…" />;
 
   return (
@@ -72,11 +78,24 @@ export default function SetoranHarianPage() {
       <PageHeader
         title="Setoran & Murojaah"
         description="Setoran langsung sah saat dicatat. Koreksi dan pembatalan oleh Admin dengan alasan."
-        actions={mine.length > 0 && (
-          <button type="button" onClick={() => setCatat(true)} className="btn btn-primary">
-            <Plus size={16} /> Catat setoran
-          </button>
-        )}
+        actions={
+          <div className="flex items-center gap-2">
+            {role === 'musammi' && (
+              <button
+                type="button"
+                onClick={() => setLihatRiwayatMusammi(false)}
+                className="btn btn-secondary"
+              >
+                Kembali ke Sesi Setoran
+              </button>
+            )}
+            {mine.length > 0 && (
+              <button type="button" onClick={() => setCatat(true)} className="btn btn-primary">
+                <Plus size={16} /> Catat setoran
+              </button>
+            )}
+          </div>
+        }
       />
 
       <div className="tabs">

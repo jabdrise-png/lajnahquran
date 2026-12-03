@@ -199,7 +199,7 @@ const MusyrifDataPage: React.FC = () => {
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
 
             <PageHeader
-                title="Musyrif Pembina"
+                title="Musyrif Asrama"
                 description="Nama musyrif pendamping per marhalah/santri (hanya data, bukan akun login)."
                 actions={
                     <>

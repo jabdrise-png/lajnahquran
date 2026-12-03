@@ -238,7 +238,7 @@ const ProgresEvaluasiPage: React.FC = () => {
     <div className="space-y-5 pb-12">
       {dialogAlasan}
       <PageHeader
-        title="Progres & Evaluasi"
+        title="Progres Evaluasi"
         description="Rekap Periode: satu angka resmi per santri per periode. Laporan, target, dan raport membaca rekap ini."
         actions={
           <button type="button" onClick={() => navigate(`/app/evaluations?period=${periodId}`)}

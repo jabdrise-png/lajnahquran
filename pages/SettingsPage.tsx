@@ -410,7 +410,7 @@ const SettingsPage: React.FC = () => {
             {/* Header */}
             <div className="space-y-4">
                 <PageHeader
-                    title="Pengaturan Lembaga & Sistem"
+                    title="Pengaturan"
                     description="Profil lembaga, referensi akademik, dan integrasi Telegram."
                 />
 

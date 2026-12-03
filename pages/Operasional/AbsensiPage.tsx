@@ -19,6 +19,7 @@ import { tampilkanError } from '../../lib/pesanError';
 import { hariIni, halaqahSaya, halaqahPadaWaktu, opsiWaktu, statusHadir } from '../../lib/sesiHalaqah';
 import FilterSesi, { saringHalaqah, unik } from '../../components/absensi/FilterSesi';
 import { findStatus } from '../../lib/v2Adapter';
+import MusammiAbsensi from '../../components/musammi/MusammiAbsensi';
 
 interface Bentrok { jenis: string; nama: string; waktu: string; halaqah_nama: string[] }
 
@@ -154,6 +155,7 @@ const AbsensiPage: React.FC = () => {
     return { terisi: rec.length, total, hadir };
   }, [attendance, date, slot, visible, attendanceStatuses]);
 
+  if (role === 'musammi') return <MusammiAbsensi />;
   if (loading) return <LoadingState label="Memuat absensi…" />;
 
   return (

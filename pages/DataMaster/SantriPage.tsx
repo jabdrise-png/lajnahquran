@@ -35,7 +35,7 @@ const SantriPage: React.FC = () => {
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
             <PageHeader
-                title="Data Santri"
+                title="Santri"
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
                 actions={
                     <>

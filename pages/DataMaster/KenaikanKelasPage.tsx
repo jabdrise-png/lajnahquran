@@ -342,7 +342,7 @@ const KenaikanKelasPage: React.FC = () => {
             )}
 
             <PageHeader
-                title="Kenaikan Kelas & Kelulusan"
+                title="Kenaikan Kelas"
                 description="Naikkan kelas atau luluskan santri ke tahun ajaran berikutnya. Riwayat kelas tahun lalu tetap tersimpan."
             />
 

@@ -8,6 +8,7 @@ import ChatWidget from '../ChatWidget';
 import TopUpdateBar from '../TopUpdateBar';
 import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { TenantContextBar } from '../ui/SaaSPrimitives';
+import MusammiShell from '../musammi/MusammiShell';
 import { AcademicYearProvider } from '../../lib/AcademicYearContext';
 import { SupabaseDataProvider, IndikatorRiwayat } from '../../hooks/useSupabaseData';
 import {
@@ -199,9 +200,28 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
     }
   };
 
+  const isMusammiShell = canonicalRole === 'musammi' && !isSuperAdmin;
+
   return (
     <AcademicYearProvider>
       <SupabaseDataProvider>
+        {isMusammiShell ? (
+          <MusammiShell
+            userName={userName}
+            userRole={userRole}
+            orgName={supportSession?.organizationName || orgName}
+            orgLogo={orgLogo}
+            onNavigatePage={handleSetPage}
+            onLogout={onLogout}
+            availableRoles={availableRoles}
+            onSwitchRole={onSwitchRole}
+          >
+            {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/dashboard" replace />}
+            <div className="print:hidden">
+              <ChatWidget />
+            </div>
+          </MusammiShell>
+        ) : (
         <div className="flex h-screen bg-neutral text-base-100 print:h-auto print:bg-white">
           <Sidebar
             currentPage={currentPage}
@@ -254,6 +274,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
             </div>
           </div>
         </div>
+        )}
       </SupabaseDataProvider>
     </AcademicYearProvider>
   );

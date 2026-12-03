@@ -296,7 +296,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
     return (
         <div className="space-y-6 pb-12 font-sans">
             <PageHeader
-                title="Pengaturan Evaluasi"
+                title="Target & Periode"
                 description="Periode evaluasi, target setoran, isian form evaluasi periode, dan notifikasi setoran."
             />
 

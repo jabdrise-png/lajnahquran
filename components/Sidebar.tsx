@@ -3,7 +3,7 @@ import type { Page } from '../types';
 import {
   Home, CheckSquare, BookOpen, X, Megaphone,
   Book, TrendingUp, ShieldCheck, ChevronDown, Database, LogOut, Check, Settings, Layout, Building2, FileCheck2,
-  Users, CreditCard, KeyRound, Activity, Globe, PanelLeftClose, PanelLeftOpen, Send
+  Users, CreditCard, KeyRound, Activity, Globe, Send
 } from 'lucide-react';
 import { useAcademicYear } from '../lib/AcademicYearContext';
 import { hasUnreadUpdates } from '../lib/appUpdates';
@@ -36,16 +36,17 @@ interface NavItemConfig {
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-  currentPage, setPage, isOpen, setOpen, isCollapsed, setCollapsed, isSuperAdmin,
+  currentPage, setPage, isOpen, setOpen, isCollapsed, isSuperAdmin,
   userName, userRole, orgName, orgLogo, onLogout
 }) => {
   const canonicalRole = normalizeRole(isSuperAdmin ? 'superadmin' : userRole);
   const isPlatformSuperadmin = canonicalRole === 'superadmin';
   const [expandedMenus, setExpandedMenus] = useState<string[]>([
-    'operasional_group',
     'perkembangan_group'
   ]);
   const [isProfileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [sedangGulir, setSedangGulir] = useState(false);
+  const gulirTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const { academicYears, selectedAcademicYear, setSelectedAcademicYear } = useAcademicYear();
   const [hasUnread, setHasUnread] = useState(false);
@@ -61,6 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     return () => {
       window.removeEventListener('app_updates_changed', handleUpdateChange);
       unsubSupport();
+      if (gulirTimerRef.current) clearTimeout(gulirTimerRef.current);
     };
   }, []);
 
@@ -74,6 +76,14 @@ const Sidebar: React.FC<SidebarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleNavScroll = () => {
+    if (!sedangGulir) setSedangGulir(true);
+    if (gulirTimerRef.current) clearTimeout(gulirTimerRef.current);
+    gulirTimerRef.current = setTimeout(() => {
+      setSedangGulir(false);
+    }, 700);
+  };
+
   const toggleMenu = (id: string) => {
     setExpandedMenus(prev =>
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
@@ -84,7 +94,7 @@ const Sidebar: React.FC<SidebarProps> = ({
 
   if (canonicalRole === 'superadmin') {
     navStructure.push(
-      { id: 'g_platform', label: 'KONSOL PLATFORM', isGroup: true },
+      { id: 'g_platform', label: 'Konsol platform', isGroup: true },
       { id: 'platform_dashboard', label: 'Ringkasan Platform', icon: <Layout size={18} />, page: 'PlatformDashboard' },
       { id: 'platform_tenants', label: 'Lembaga', icon: <Building2 size={18} />, page: 'PlatformTenants' },
       { id: 'platform_accounts', label: 'Akun & Hak Akses', icon: <Users size={18} />, page: 'PlatformAccounts' },
@@ -106,18 +116,18 @@ const Sidebar: React.FC<SidebarProps> = ({
     {
       id: 'g_ikhtisar',
       label: supportSession
-        ? `SUPPORT: ${supportSession.organizationName.slice(0, 18).toUpperCase()}`
-        : 'IKHTISAR LEMBAGA',
+        ? `Bantuan: ${supportSession.organizationName.slice(0, 18)}`
+        : 'Ringkasan',
       isGroup: true,
     },
-    { id: 'dashboard', label: 'Dashboard', icon: <Home size={18} />, page: 'Dashboard' },
-    { id: 'informasi', label: 'Pusat Informasi', icon: <Megaphone size={18} />, page: 'Pusat Informasi' },
+    { id: 'dashboard', label: 'Beranda', icon: <Home size={18} />, page: 'Dashboard' },
+    { id: 'informasi', label: 'Pengumuman', icon: <Megaphone size={18} />, page: 'Pusat Informasi' },
 
-    { id: 'g_operasional', label: 'OPERASIONAL HARIAN', isGroup: true },
-    { id: 'sesi_halaqah', label: 'Sesi & Ruang Halaqah', icon: <BookOpen size={18} />, page: 'SesiHalaqah' },
+    { id: 'g_operasional', label: 'Operasional harian', isGroup: true },
+    { id: 'sesi_halaqah', label: 'Sesi Halaqah', icon: <BookOpen size={18} />, page: 'SesiHalaqah' },
     {
       id: 'absensi_group',
-      label: 'Absensi & Rekap',
+      label: 'Absensi',
       icon: <CheckSquare size={18} />,
       children: [
         { id: 'absensi', label: 'Absensi', page: 'Absensi' },
@@ -131,10 +141,10 @@ const Sidebar: React.FC<SidebarProps> = ({
       icon: <TrendingUp size={18} />,
       children: [
         { id: 'setoran_harian', label: 'Setoran & Murojaah', page: 'SetoranHarian' },
-        { id: 'perkembangan_input', label: 'Form Evaluasi Periode', page: 'Input Evaluasi' },
-        { id: 'perkembangan_master_data', label: 'Progres & Evaluasi', page: 'Master Data Perkembangan' },
+        { id: 'perkembangan_input', label: 'Form Evaluasi', page: 'Input Evaluasi' },
+        { id: 'perkembangan_master_data', label: 'Progres Evaluasi', page: 'Master Data Perkembangan' },
         ...(canonicalRole !== 'musammi'
-          ? [{ id: 'pengaturan_evaluasi', label: 'Target & Periode Evaluasi', page: 'Pengaturan Evaluasi' as Page }]
+          ? [{ id: 'pengaturan_evaluasi', label: 'Target & Periode', page: 'Pengaturan Evaluasi' as Page }]
           : []),
       ]
     },
@@ -144,7 +154,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   if (canonicalRole === 'musammi') {
     tenantNav.push({
       id: 'ujian_raport_group',
-      label: 'Ujian',
+      label: 'Ujian & Raport',
       icon: <Book size={18} />,
       children: [
         { id: 'ujian_bulanan', label: 'Ujian Bulanan', page: 'UjianBulanan' },
@@ -162,7 +172,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         children: [
           { id: 'ujian_bulanan', label: 'Ujian Bulanan', page: 'UjianBulanan' },
           { id: 'ujian_semester', label: 'Ujian Semester', page: 'UjianSemester' },
-          { id: 'rekap_nilai', label: 'Buku Nilai & Raport', page: 'RekapNilai' },
+          { id: 'rekap_nilai', label: 'Nilai & Raport', page: 'RekapNilai' },
           { id: 'pengaturan_nilai', label: 'Pengaturan Nilai', page: 'PengaturanNilai' },
         ]
       },
@@ -172,39 +182,27 @@ const Sidebar: React.FC<SidebarProps> = ({
         icon: <Send size={18} />,
         children: [
           { id: 'notifikasi_telegram', label: 'Notifikasi Telegram', page: 'NotifikasiTelegram' },
-          { id: 'laporan_mudir', label: 'Laporan Mudir (PDF)', page: 'LaporanMudir' },
+          { id: 'laporan_mudir', label: 'Laporan Mudir', page: 'LaporanMudir' },
         ]
       },
-      { id: 'g_sistem', label: 'STRUKTUR & SISTEM', isGroup: true },
+      { id: 'g_sistem', label: 'Data & sistem', isGroup: true },
       {
         id: 'data',
-        label: 'Master Data & Struktur',
+        label: 'Data Master',
         icon: <Database size={18} />,
         children: [
-          {
-            id: 'data_akademik',
-            label: 'Struktur Akademik',
-            children: [
-              { id: 'tahun_ajaran', label: 'Tahun Ajaran & Semester', page: 'TahunAjaran' },
-              { id: 'data_halaqah', label: 'Data Halaqah', page: 'DataHalaqah' },
-              { id: 'kenaikan_kelas', label: 'Mutasi & Kenaikan Kelas', page: 'KenaikanKelas' },
-            ]
-          },
-          { id: 'data_santri', label: 'Data Santri', page: 'DataSantri' },
-          {
-            id: 'data_sdm',
-            label: 'Musammi & Atribut Staf',
-            children: [
-              { id: 'data_musammi', label: 'Data Musammi', page: 'DataMusammi' },
-              { id: 'data_wali', label: 'Atribut Wali Kelas', page: 'DataWaliKelas' },
-              { id: 'data_musyrif', label: 'Atribut Musyrif Asrama', page: 'DataMusyrif' },
-            ]
-          }
+          { id: 'tahun_ajaran', label: 'Tahun Ajaran', page: 'TahunAjaran' },
+          { id: 'data_halaqah', label: 'Halaqah', page: 'DataHalaqah' },
+          { id: 'kenaikan_kelas', label: 'Kenaikan Kelas', page: 'KenaikanKelas' },
+          { id: 'data_santri', label: 'Santri', page: 'DataSantri' },
+          { id: 'data_musammi', label: "Musammi'", page: 'DataMusammi' },
+          { id: 'data_wali', label: 'Wali Kelas', page: 'DataWaliKelas' },
+          { id: 'data_musyrif', label: 'Musyrif Asrama', page: 'DataMusyrif' },
         ]
       },
       { id: 'users', label: 'Akses & Undangan', icon: <ShieldCheck size={18} />, page: 'Users' },
-      { id: 'audit_lembaga', label: 'Audit & Arsip Raport', icon: <FileCheck2 size={18} />, page: 'AuditLembaga' },
-      { id: 'settings', label: 'Pengaturan Lembaga', icon: <Settings size={18} />, page: 'Settings' }
+      { id: 'audit_lembaga', label: 'Audit & Arsip', icon: <FileCheck2 size={18} />, page: 'AuditLembaga' },
+      { id: 'settings', label: 'Pengaturan', icon: <Settings size={18} />, page: 'Settings' }
     );
   }
 
@@ -213,17 +211,28 @@ const Sidebar: React.FC<SidebarProps> = ({
     navStructure = [...navStructure, ...tenantNav];
   }
 
+  useEffect(() => {
+    const parentWithActiveChild = tenantNav.find(
+      (item) => item.children?.some((child) => child.page === currentPage)
+    );
+    if (parentWithActiveChild) {
+      setExpandedMenus((prev) =>
+        prev.includes(parentWithActiveChild.id) ? prev : [...prev, parentWithActiveChild.id]
+      );
+    }
+  }, [currentPage]);
+
   const renderNavItem = (item: NavItemConfig, depth: number = 0) => {
     if (item.isGroup) {
       if (isCollapsed) return <div key={item.id} className="my-3.5 border-t border-slate-200 mx-4"></div>;
       return (
-        <li key={item.id} className="px-5 mt-7 mb-2.5 first:mt-3">
-          <span className="text-xs font-semibold text-slate-400 px-1.5">{item.label}</span>
+        <li key={item.id} className="px-5 mt-6 mb-2 first:mt-3">
+          <span className="text-xs font-normal text-slate-400 px-1.5">{item.label}</span>
         </li>
       );
     }
 
-    const isParent = item.children && item.children.length > 0;
+    const isParent = Boolean(item.children && item.children.length > 0);
     const isExpanded = expandedMenus.includes(item.id);
 
     const checkActive = (navItem: NavItemConfig): boolean => {
@@ -232,55 +241,35 @@ const Sidebar: React.FC<SidebarProps> = ({
       return false;
     };
     const isActive = checkActive(item);
+    // Hanya beri latar biru penuh pada item akhir (atau induk saat tertutup/terlipat)
+    const showActiveFill = isActive && (!isParent || !isExpanded || isCollapsed);
 
     const baseClasses = `flex items-center w-full ${
       isCollapsed ? 'justify-center px-2' : 'px-3.5'
-    } py-2.5 mb-1.5 rounded-lg transition-all duration-150 group relative`;
+    } py-2.5 mb-1 rounded-lg transition-all duration-150 group relative`;
     const activeClasses = isPlatformSuperadmin
-      ? 'bg-blue-50 text-blue-600 font-semibold '
+      ? 'bg-blue-50 text-blue-600 font-semibold'
       : 'bg-blue-50/90 text-blue-700 font-semibold';
     const inactiveClasses = isPlatformSuperadmin
-      ? 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 font-medium'
-      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-medium';
+      ? 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 font-normal'
+      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-50 font-normal';
 
-    const itemClass = `${baseClasses} ${isActive ? activeClasses : inactiveClasses}`;
+    const itemClass = `${baseClasses} ${showActiveFill ? activeClasses : inactiveClasses}`;
 
     if (depth > 0) {
       return (
         <li key={item.id} className="relative">
-          {isActive && !isParent && (
-            <div className="absolute -left-[13px] top-1/2 transform -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-blue-600"></div>
-          )}
-          {isParent ? (
-            <button
-              onClick={(e) => { e.preventDefault(); toggleMenu(item.id); }}
-              className={`flex items-center justify-between w-full py-2 px-3 rounded-lg text-sm transition-colors ${
-                isActive
-                  ? 'text-blue-600 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 group'
-              }`}
-            >
-              <span className="whitespace-nowrap">{item.label}</span>
-              <ChevronDown size={14} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
-            </button>
-          ) : (
-            <a
-              href="#"
-              onClick={(e) => { e.preventDefault(); if (item.page) setPage(item.page); }}
-              className={`flex items-center py-2 px-3 rounded-lg text-sm transition-colors ${
-                isActive
-                  ? 'text-blue-600 font-semibold bg-blue-50/70'
-                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 group'
-              }`}
-            >
-              <span className="whitespace-nowrap">{item.label}</span>
-            </a>
-          )}
-          {isParent && isExpanded && !isCollapsed && (
-            <ul className="mt-1.5 mb-1 space-y-1 ml-4 border-l border-slate-200 pl-2.5 py-0.5 relative">
-              {item.children?.map(child => renderNavItem(child, depth + 1))}
-            </ul>
-          )}
+          <a
+            href="#"
+            onClick={(e) => { e.preventDefault(); if (item.page) setPage(item.page); }}
+            className={`flex items-center py-2 px-3 rounded-lg text-sm transition-colors ${
+              isActive
+                ? 'text-blue-700 font-semibold bg-blue-50/90'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <span className="whitespace-nowrap truncate">{item.label}</span>
+          </a>
         </li>
       );
     }
@@ -293,14 +282,14 @@ const Sidebar: React.FC<SidebarProps> = ({
             title={isCollapsed ? item.label : undefined}
             className={`${itemClass} justify-between outline-none`}
           >
-            <div className="flex items-center">
-              <div className={`flex-shrink-0 transition-colors ${isActive ? 'text-blue-600' : 'text-slate-500 group-hover:text-slate-900'}`}>
+            <div className="flex items-center min-w-0">
+              <div className={`flex-shrink-0 transition-colors ${showActiveFill ? 'text-blue-600' : 'text-slate-600 group-hover:text-slate-900'}`}>
                 {item.icon}
               </div>
-              {!isCollapsed && <span className="ml-3.5 text-sm whitespace-nowrap leading-none pt-px">{item.label}</span>}
+              {!isCollapsed && <span className="ml-3.5 text-sm whitespace-nowrap leading-none pt-px truncate">{item.label}</span>}
             </div>
             {!isCollapsed && (
-              <div className={`transition-transform duration-200 flex-shrink-0 ${isActive ? 'text-blue-600' : 'text-slate-500 group-hover:text-slate-900'} ${isExpanded ? 'rotate-180' : ''}`}>
+              <div className={`transition-transform duration-200 flex-shrink-0 ${showActiveFill ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-700'} ${isExpanded ? 'rotate-180' : ''}`}>
                 <ChevronDown size={14} />
               </div>
             )}
@@ -315,10 +304,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             }}
             className={itemClass}
           >
-            {isActive && !isCollapsed && (
-              <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-blue-600" />
-            )}
-            <div className={`flex-shrink-0 transition-colors relative ${isActive ? 'text-blue-600' : 'text-slate-500 group-hover:text-slate-900'}`}>
+            <div className={`flex-shrink-0 transition-colors relative ${showActiveFill ? 'text-blue-600' : 'text-slate-600 group-hover:text-slate-900'}`}>
               {item.icon}
               {item.id === 'informasi' && hasUnread && isCollapsed && (
                 <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-500" title="Pembaruan Baru"></span>
@@ -341,7 +327,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {isParent && isExpanded && !isCollapsed && (
-          <ul className="mt-1 mb-2 space-y-1 ml-8 border-l border-slate-200 pl-2.5 py-0.5 relative">
+          <ul className="mt-1 mb-2 space-y-1 ml-6 border-l border-slate-200 pl-3 py-0.5 relative">
             {item.children?.map(child => renderNavItem(child, depth + 1))}
           </ul>
         )}
@@ -350,12 +336,13 @@ const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const displayLogo = orgLogo || "https://i.ibb.co.com/KcYyzZRz/Tanpa-judul-1080-x-1080-piksel-20260116-084021-0000.png";
-  const userInitials = (userName || 'SA')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('');
+  const displayOrgName = isPlatformSuperadmin && !supportSession ? 'Lajnah Quran' : orgName || 'Lajnah Quran';
+  const userInitial = (userName || (isPlatformSuperadmin ? 'S' : 'A')).trim().charAt(0).toUpperCase() || 'A';
+  const roleWithAcademicYear = `${formatCanonicalRoleLabel(canonicalRole)}${
+    (!isPlatformSuperadmin || Boolean(supportSession)) && selectedAcademicYear?.name
+      ? ` · ${selectedAcademicYear.name}`
+      : ''
+  }`;
 
   return (
     <>
@@ -379,109 +366,90 @@ const Sidebar: React.FC<SidebarProps> = ({
         `}
       >
         <div className={`flex-grow flex flex-col min-h-0 ${isCollapsed ? 'w-20' : 'w-[288px]'}`}>
-          {/* Brand Header */}
+          {/* Brand Header: Nama lembaga dua baris penuh tanpa tombol lipat di samping */}
           <div
             className={`flex items-center justify-between pt-5 pb-4 border-b border-slate-200/70 ${
-              isCollapsed ? 'px-2 flex-col gap-2' : 'px-5'
+              isCollapsed ? 'px-2 justify-center' : 'px-4'
             }`}
           >
-            <div className="flex items-center min-w-0">
+            <div className="flex items-center min-w-0 flex-1">
               <div className="w-10 h-10 flex-shrink-0 relative flex items-center justify-center rounded-xl overflow-hidden border border-slate-200 bg-blue-50">
                 <img
                   src={
-                    isPlatformSuperadmin
+                    isPlatformSuperadmin && !supportSession
                       ? 'https://i.ibb.co.com/KcYyzZRz/Tanpa-judul-1080-x-1080-piksel-20260116-084021-0000.png'
                       : displayLogo
                   }
-                  alt="Logo Lajnah Quran"
+                  alt={displayOrgName}
                   className="w-full h-full object-cover"
                 />
               </div>
 
               {!isCollapsed && (
-                <div className="ml-3 truncate">
-                  <div className="flex items-center gap-1.5">
-                    <h1 className="text-base font-semibold text-slate-900 leading-tight truncate">
-                      {isPlatformSuperadmin ? 'Lajnah Quran' : orgName || 'Lajnah Quran'}
-                    </h1>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5 font-medium truncate">
-                    {isPlatformSuperadmin
-                      ? 'Platform Control Plane'
-                      : 'Sistem Manajemen Tahfidz'}
-                  </p>
+                <div className="ml-3 min-w-0 flex-1">
+                  <h1
+                    title={displayOrgName}
+                    className="text-sm font-semibold text-slate-900 leading-snug line-clamp-2 break-words"
+                  >
+                    {displayOrgName}
+                  </h1>
                 </div>
               )}
             </div>
 
-            <button
-              type="button"
-              className="btn-icon md:hidden"
-              onClick={() => setOpen(false)}
-              aria-label="Tutup menu navigasi"
-            >
-              <X size={18} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCollapsed(!isCollapsed)}
-              className="btn-icon hidden md:inline-flex"
-              aria-label={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-              title={isCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-            >
-              {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-            </button>
+            {isOpen && (
+              <button
+                type="button"
+                className="btn-icon md:hidden ml-1"
+                onClick={() => setOpen(false)}
+                aria-label="Tutup menu navigasi"
+              >
+                <X size={18} />
+              </button>
+            )}
           </div>
 
-          {/* Navigation Items */}
-          <nav className="flex-grow overflow-y-auto custom-scrollbar pt-3 pb-8">
+          {/* Navigation Items: batang gulir tipis tanpa panah, baru terlihat saat digulir */}
+          <nav
+            onScroll={handleNavScroll}
+            className={`flex-grow overflow-y-auto gulir-menu pt-3 pb-8 ${sedangGulir ? 'sedang-gulir' : ''}`}
+          >
             <ul>
               {navStructure.map(item => renderNavItem(item))}
             </ul>
           </nav>
 
-          {/* User Profile Footer */}
-          <div className="p-3 relative border-t border-slate-200 bg-slate-50/60" ref={profileMenuRef}>
+          {/* User Profile Footer: menampilkan peran & tahun ajaran aktif */}
+          <div className="p-3 relative border-t border-slate-200 bg-white" ref={profileMenuRef}>
             <button
               type="button"
               onClick={() => setProfileMenuOpen(!isProfileMenuOpen)}
               className={`p-2 flex items-center ${
                 isCollapsed ? 'justify-center' : 'justify-between'
-              } rounded-xl hover:bg-white border border-transparent hover:border-slate-200 transition-all w-full focus:outline-none cursor-pointer ${
-                isProfileMenuOpen ? 'bg-white border-slate-200 ' : ''
+              } rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200 transition-all w-full focus:outline-none cursor-pointer ${
+                isProfileMenuOpen ? 'bg-slate-50 border-slate-200' : ''
               }`}
             >
-              <div className="flex items-center space-x-2.5 overflow-hidden">
-                {isPlatformSuperadmin && !orgLogo ? (
-                  <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex-shrink-0 flex items-center justify-center text-xs font-semibold">
-                    {userInitials || 'SA'}
-                  </div>
-                ) : (
-                  <div className="w-8 h-8 rounded-full bg-slate-100 flex-shrink-0 flex items-center justify-center text-slate-500 overflow-hidden border border-slate-200">
-                    <img
-                      src={displayLogo}
-                      alt="User"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://placehold.co/100x100?text=U';
-                      }}
-                    />
-                  </div>
-                )}
+              <div className="flex items-center space-x-2.5 overflow-hidden min-w-0">
+                <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex-shrink-0 flex items-center justify-center text-xs font-semibold">
+                  {userInitial}
+                </div>
                 {!isCollapsed && (
-                  <div className="flex flex-col truncate text-left">
+                  <div className="flex flex-col truncate text-left min-w-0">
                     <span className="text-sm font-semibold text-slate-900 truncate leading-tight">
                       {userName || (isPlatformSuperadmin ? 'Superadmin Platform' : 'Administrator')}
                     </span>
-                    <span className="text-xs text-slate-500 truncate mt-0.5 font-medium">
-                      {formatCanonicalRoleLabel(canonicalRole)}
+                    <span
+                      title={roleWithAcademicYear}
+                      className="text-xs text-slate-500 truncate mt-0.5"
+                    >
+                      {roleWithAcademicYear}
                     </span>
                   </div>
                 )}
               </div>
               {!isCollapsed && (
-                <div className="text-slate-500">
+                <div className="text-slate-400 flex-shrink-0 ml-1">
                   <ChevronDown size={14} />
                 </div>
               )}
@@ -490,13 +458,13 @@ const Sidebar: React.FC<SidebarProps> = ({
             {isProfileMenuOpen && (
               <div className="absolute bottom-full left-3 right-3 mb-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
                 <div className="p-4 border-b border-slate-200 bg-blue-50/60">
-                  <h3 className="text-sm font-semibold text-slate-900 truncate">
+                  <h3 className="text-sm font-semibold text-slate-900 truncate" title={displayOrgName}>
                     {isPlatformSuperadmin && !supportSession
                       ? 'Konsol Platform Global'
-                      : orgName || 'Lajnah Quran'}
+                      : displayOrgName}
                   </h3>
                   <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                    {userName || 'Administrator'} · {formatCanonicalRoleLabel(canonicalRole)}
+                    {userName || 'Administrator'} · {roleWithAcademicYear}
                   </p>
                 </div>
 
@@ -598,4 +566,5 @@ const Sidebar: React.FC<SidebarProps> = ({
 };
 
 export default Sidebar;
+
 

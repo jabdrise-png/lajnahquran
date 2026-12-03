@@ -1,0 +1,565 @@
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Home,
+  CheckSquare,
+  BookOpen,
+  TrendingUp,
+  LayoutGrid,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  MessageSquare,
+  Calendar,
+  Megaphone,
+  User,
+  LogOut,
+  RefreshCw,
+} from 'lucide-react';
+import type { Page } from '../../types';
+import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { halaqahSaya, hariIni, rosterPadaTanggal } from '../../lib/sesiHalaqah';
+import { bacaHalaqahMusammi, identitasHalaqah, inisialNama } from '../../lib/musammiWorkspace';
+import { labelPeran } from '../../lib/activeRole';
+import TopUpdateBar from '../TopUpdateBar';
+import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
+import { IndikatorRiwayat } from '../../hooks/useSupabaseData';
+
+interface MusammiShellProps {
+  userName?: string;
+  userRole?: string;
+  orgName?: string;
+  orgLogo?: string;
+  onNavigatePage: (page: Page) => void;
+  onLogout: () => void;
+  availableRoles?: string[];
+  onSwitchRole?: (role: string) => void;
+  children: React.ReactNode;
+}
+
+type NavTab = 'beranda' | 'absensi' | 'setoran' | 'evaluasi' | 'lainnya';
+
+const MusammiShell: React.FC<MusammiShellProps> = ({
+  userName,
+  orgName,
+  orgLogo,
+  onNavigatePage,
+  onLogout,
+  availableRoles = [],
+  onSwitchRole,
+  children,
+}) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    halaqah,
+    musammi,
+    attendance,
+    allSantri,
+    userProfile,
+    examAttempts,
+    periodeUjianBulanan,
+    selectedAcademicYear,
+  } = useSupabaseData();
+
+  const [openLainnyaDesktop, setOpenLainnyaDesktop] = useState(false);
+  const [openProfilDesktop, setOpenProfilDesktop] = useState(false);
+  const [openAkunSayaMobile, setOpenAkunSayaMobile] = useState(false);
+  const lainnyaRef = useRef<HTMLDivElement>(null);
+  const profilRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onClickOutside = (e: MouseEvent) => {
+      if (lainnyaRef.current && !lainnyaRef.current.contains(e.target as Node)) {
+        setOpenLainnyaDesktop(false);
+      }
+      if (profilRef.current && !profilRef.current.contains(e.target as Node)) {
+        setOpenProfilDesktop(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  const today = hariIni();
+  const myMusammiIds = useMemo(
+    () =>
+      musammi
+        .filter((m) => userProfile?.id && m.user_id === userProfile.id)
+        .map((m) => Number(m.id)),
+    [musammi, userProfile?.id]
+  );
+  const badalIds = useMemo(
+    () =>
+      attendance
+        .filter((a) => a.date === today && a.isBadal && myMusammiIds.includes(Number(a.badalMusammiId)))
+        .map((a) => Number(a.halaqahId)),
+    [attendance, today, myMusammiIds]
+  );
+  const mine = useMemo(
+    () => halaqahSaya(halaqah, { role: 'musammi', userId: userProfile?.id, myMusammiIds, badalHalaqahIds: badalIds }),
+    [halaqah, userProfile?.id, myMusammiIds, badalIds]
+  );
+
+  const savedId = bacaHalaqahMusammi();
+  const activeHalaqah = useMemo(
+    () => mine.find((h) => Number(h.id) === Number(savedId)) || mine[0] || null,
+    [mine, savedId]
+  );
+  const infoHalaqah = useMemo(() => identitasHalaqah(activeHalaqah), [activeHalaqah]);
+
+  const belumDinilaiUjian = useMemo(() => {
+    if (!activeHalaqah || !selectedAcademicYear?.id) return 0;
+    const roster = rosterPadaTanggal(activeHalaqah, today, allSantri);
+    if (roster.length === 0) return 0;
+    const activePeriod = periodeUjianBulanan[periodeUjianBulanan.length - 1];
+    const dinilaiIds = new Set(
+      examAttempts
+        .filter((e) =>
+          activePeriod
+            ? e.exam_type === 'bulanan' && e.monthly_period_id === activePeriod.id
+            : e.academic_year_id === selectedAcademicYear.id
+        )
+        .map((e) => Number(e.santri_id))
+    );
+    return roster.filter((s) => !dinilaiIds.has(Number(s.id))).length;
+  }, [activeHalaqah, selectedAcademicYear?.id, today, allSantri, periodeUjianBulanan, examAttempts]);
+
+  const isMobileLainnyaOpen = searchParams.get('menu') === 'lainnya';
+
+  const activeTab: NavTab = useMemo(() => {
+    if (isMobileLainnyaOpen) return 'lainnya';
+    const p = location.pathname;
+    if (p.startsWith('/app/dashboard')) return 'beranda';
+    if (p === '/app/attendance') return 'absensi';
+    if (p.startsWith('/app/recitations') || p.startsWith('/app/sessions')) return 'setoran';
+    if (p === '/app/evaluations') return 'evaluasi';
+    return 'lainnya';
+  }, [location.pathname, isMobileLainnyaOpen]);
+
+  const goTab = (tab: NavTab) => {
+    setOpenLainnyaDesktop(false);
+    setOpenProfilDesktop(false);
+    if (tab === 'beranda') navigate('/app/dashboard');
+    else if (tab === 'absensi') navigate('/app/attendance');
+    else if (tab === 'setoran') navigate('/app/recitations');
+    else if (tab === 'evaluasi') navigate('/app/evaluations');
+    else if (tab === 'lainnya') {
+      const next = new URLSearchParams(searchParams);
+      next.set('menu', 'lainnya');
+      setSearchParams(next);
+    }
+  };
+
+  const goPath = (path: string) => {
+    setOpenLainnyaDesktop(false);
+    setOpenProfilDesktop(false);
+    navigate(path);
+  };
+
+  const displayName = userName || userProfile?.full_name || 'Musammi';
+  const displayOrg = orgName || 'Pondok Pesantren';
+  const inisial = inisialNama(displayName);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 print:bg-white">
+      <TopUpdateBar onNavigate={onNavigatePage} />
+      <GlobalPinnedBanner onNavigate={onNavigatePage} />
+      <IndikatorRiwayat />
+
+      {/* =====================================================================
+          BILAH NAVIGASI ATAS (DESKTOP)
+         ===================================================================== */}
+      <header className="hidden md:block sticky top-0 z-30 bg-white border-b border-slate-200 print:hidden">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
+          {/* Kiri: Identitas Aplikasi / Lembaga */}
+          <button
+            type="button"
+            onClick={() => goTab('beranda')}
+            className="flex items-center gap-3 text-left min-w-0 shrink-0"
+          >
+            {orgLogo ? (
+              <img
+                src={orgLogo}
+                alt={displayOrg}
+                referrerPolicy="no-referrer"
+                className="w-9 h-9 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0"
+              />
+            ) : (
+              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
+                <BookOpen size={18} />
+              </div>
+            )}
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-slate-900 truncate">Lajnah Quran</div>
+              <div className="text-xs text-slate-500 truncate">Platform Manajemen Tahfidz</div>
+            </div>
+          </button>
+
+          {/* Tengah: 5 Menu Utama */}
+          <nav className="flex items-center h-full gap-1">
+            {(
+              [
+                ['beranda', 'Beranda', Home],
+                ['absensi', 'Absensi', CheckSquare],
+                ['setoran', 'Setoran', BookOpen],
+                ['evaluasi', 'Evaluasi', TrendingUp],
+              ] as const
+            ).map(([key, label, Icon]) => {
+              const aktif = activeTab === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => goTab(key)}
+                  className={`h-full px-4 inline-flex items-center gap-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                    aktif
+                      ? 'border-blue-600 text-blue-600'
+                      : 'border-transparent text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+
+            {/* Menu Tarik-Turun "Lainnya" di Desktop */}
+            <div ref={lainnyaRef} className="relative h-full flex items-center">
+              <button
+                type="button"
+                onClick={() => setOpenLainnyaDesktop((v) => !v)}
+                className={`h-full px-4 inline-flex items-center gap-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                  activeTab === 'lainnya'
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid size={16} />
+                <span>Lainnya</span>
+                <ChevronDown size={14} className="text-slate-400" />
+              </button>
+
+              {openLainnyaDesktop && (
+                <div className="absolute left-0 top-full mt-1 w-64 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg z-40">
+                  <button
+                    type="button"
+                    onClick={() => goPath('/app/exams-monthly')}
+                    className="menu-item justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <MessageSquare size={16} className="text-slate-400" />
+                      <span>Ujian bulanan & semester</span>
+                    </span>
+                    {belumDinilaiUjian > 0 && (
+                      <span className="badge badge-kuning">{belumDinilaiUjian}</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goPath('/app/attendance-book')}
+                    className="menu-item"
+                  >
+                    <Calendar size={16} className="text-slate-400" />
+                    <span>Buku absensi</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goPath('/app/evaluations-master')}
+                    className="menu-item"
+                  >
+                    <TrendingUp size={16} className="text-slate-400" />
+                    <span>Progres santri</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goPath('/app/announcements')}
+                    className="menu-item justify-between"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Megaphone size={16} className="text-slate-400" />
+                      <span>Pengumuman</span>
+                    </span>
+                    <span className="badge badge-biru">Info</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Kanan: Notifikasi & Profil Musammi' */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => goPath('/app/announcements')}
+              className="btn-icon"
+              aria-label="Pengumuman"
+              title="Pengumuman"
+            >
+              <Bell size={18} />
+            </button>
+
+            <div ref={profilRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenProfilDesktop((v) => !v)}
+                className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-slate-50 transition-colors text-left"
+              >
+                <div className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                  {inisial}
+                </div>
+                <div className="max-w-[180px]">
+                  <div className="text-sm font-medium text-slate-900 truncate">{displayName}</div>
+                  <div className="text-xs text-slate-500 truncate">
+                    Musammi' · {displayOrg}
+                  </div>
+                </div>
+                <ChevronDown size={14} className="text-slate-400 shrink-0" />
+              </button>
+
+              {openProfilDesktop && (
+                <div className="absolute right-0 top-full mt-1 w-64 rounded-xl border border-slate-200 bg-white py-2 shadow-lg z-40">
+                  <div className="px-3.5 py-2 border-b border-slate-100">
+                    <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
+                    <div className="text-xs text-slate-500 truncate">
+                      Musammi' · {infoHalaqah.kode}
+                    </div>
+                    <div className="text-xs text-slate-400 truncate mt-0.5">{displayOrg}</div>
+                  </div>
+
+                  {availableRoles.length > 1 && onSwitchRole && (
+                    <div className="py-1 border-b border-slate-100">
+                      <div className="px-3.5 py-1 text-xs text-slate-400">Ganti peran</div>
+                      {availableRoles.map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => {
+                            setOpenProfilDesktop(false);
+                            onSwitchRole(r);
+                          }}
+                          className="menu-item justify-between"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <RefreshCw size={14} className="text-slate-400" />
+                            <span>{labelPeran(r)}</span>
+                          </span>
+                          {r === 'musammi' && <span className="badge badge-biru">Aktif</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="menu-item text-red-600 hover:bg-red-50 mt-1"
+                  >
+                    <LogOut size={16} />
+                    <span>Keluar</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* =====================================================================
+          ISI HALAMAN UTAMA ATAU LAYAR "LAINNYA" DI HP
+         ===================================================================== */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 print:p-0 print:max-w-none">
+        {isMobileLainnyaOpen ? (
+          <div className="max-w-lg mx-auto space-y-4">
+            <div className="pb-2 border-b border-slate-200">
+              <h1 className="text-base font-semibold text-slate-900">Lainnya</h1>
+            </div>
+
+            {/* Kartu Profil Musammi' */}
+            <div className="card p-4 flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full bg-blue-600 text-white text-sm font-semibold flex items-center justify-center shrink-0">
+                {inisial}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
+                <div className="text-xs text-slate-500 truncate mt-0.5">
+                  Musammi' · {infoHalaqah.kode}
+                </div>
+                <div className="text-xs text-slate-500 truncate">{displayOrg}</div>
+              </div>
+            </div>
+
+            {/* Daftar Menu Lainnya */}
+            <div className="card divide-y divide-slate-100 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => goPath('/app/exams-monthly')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <MessageSquare size={17} className="text-slate-500 shrink-0" />
+                  <span>Ujian bulanan & semester</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  {belumDinilaiUjian > 0 && (
+                    <span className="badge badge-kuning">{belumDinilaiUjian}</span>
+                  )}
+                  <ChevronRight size={16} className="text-slate-400" />
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goPath('/app/attendance-book')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <Calendar size={17} className="text-slate-500 shrink-0" />
+                  <span>Buku absensi</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goPath('/app/evaluations-master')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <TrendingUp size={17} className="text-slate-500 shrink-0" />
+                  <span>Progres santri</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goPath('/app/announcements')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <Megaphone size={17} className="text-slate-500 shrink-0" />
+                  <span>Pengumuman</span>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="badge badge-biru">1 baru</span>
+                  <ChevronRight size={16} className="text-slate-400" />
+                </span>
+              </button>
+            </div>
+
+            {/* Kartu Akun & Keluar */}
+            <div className="card divide-y divide-slate-100 overflow-hidden">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setOpenAkunSayaMobile((v) => !v)}
+                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                    <User size={17} className="text-slate-500 shrink-0" />
+                    <span>Akun saya</span>
+                  </span>
+                  <ChevronRight
+                    size={16}
+                    className={`text-slate-400 transition-transform ${openAkunSayaMobile ? 'rotate-90' : ''}`}
+                  />
+                </button>
+                {openAkunSayaMobile && (
+                  <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+                    <div>
+                      Nama: <span className="font-medium text-slate-900">{displayName}</span>
+                    </div>
+                    <div>
+                      Halaqah aktif: <span className="font-medium text-slate-900">{infoHalaqah.labelLengkap}</span>
+                    </div>
+                    {availableRoles.length > 1 && onSwitchRole && (
+                      <div className="pt-2 space-y-1.5">
+                        <div className="text-slate-500">Beralih peran:</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {availableRoles.map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => onSwitchRole(r)}
+                              className={`btn btn-sm ${r === 'musammi' ? 'btn-primary' : 'btn-secondary'}`}
+                            >
+                              {labelPeran(r)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                className="w-full px-4 py-3.5 flex items-center gap-3 text-left text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <LogOut size={17} className="shrink-0" />
+                <span>Keluar</span>
+              </button>
+            </div>
+
+            <p className="text-center text-xs text-slate-400 pt-2">
+              Lajnah Quran · Platform Manajemen Tahfidz
+            </p>
+          </div>
+        ) : (
+          children
+        )}
+      </main>
+
+      {/* =====================================================================
+          BILAH NAVIGASI BAWAH 5 MENU (HP)
+         ===================================================================== */}
+      <nav
+        aria-label="Navigasi utama Musammi"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 print:hidden"
+      >
+        <div className="grid grid-cols-5 items-center max-w-md mx-auto">
+          {(
+            [
+              ['beranda', 'Beranda', Home],
+              ['absensi', 'Absensi', CheckSquare],
+              ['setoran', 'Setoran', BookOpen],
+              ['evaluasi', 'Evaluasi', TrendingUp],
+              ['lainnya', 'Lainnya', LayoutGrid],
+            ] as const
+          ).map(([key, label, Icon]) => {
+            const aktif = activeTab === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => goTab(key)}
+                className="flex flex-col items-center justify-center py-1 gap-1 min-h-11"
+              >
+                <span
+                  className={`inline-flex items-center justify-center rounded-full px-3.5 py-1 transition-colors ${
+                    aktif ? 'bg-blue-50 text-blue-600' : 'text-slate-500'
+                  }`}
+                >
+                  <Icon size={18} />
+                </span>
+                <span
+                  className={`text-xs leading-none ${
+                    aktif ? 'text-blue-600 font-semibold' : 'text-slate-500'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+};
+
+export default MusammiShell;

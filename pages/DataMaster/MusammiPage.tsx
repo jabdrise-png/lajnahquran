@@ -427,7 +427,7 @@ const MusammiPage: React.FC = () => {
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
             <PageHeader
-                title="Data Musammi'"
+                title="Musammi'"
                 description="Daftar santri senior (Aliyah/Jamiah) yang bertugas menyimak hafalan."
                 actions={
                     <>

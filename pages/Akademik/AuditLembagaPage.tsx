@@ -81,7 +81,7 @@ export const AuditLembagaPage: React.FC = () => {
   return (
     <PageShell>
       <PageHeader
-                title="Audit Perubahan Data & Arsip Raport"
+                title="Audit & Arsip"
         description={`Pantau seluruh aktivitas sensitif (koreksi absensi, review setoran, penerbitan target/rubrik, penutupan tahun) serta arsip raport yang sudah terbit di ${orgName || 'Lembaga'}.`}
         actions={
           <button

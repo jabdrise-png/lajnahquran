@@ -24,7 +24,7 @@ const TahunAjaranPage: React.FC = () => {
   return (
         <PageShell>
             <PageHeader
-                title="Tahun Ajaran, Semester & Struktur Kelas"
+                title="Tahun Ajaran"
                 description="Kelola tahun ajaran & semester, pemeriksaan prasyarat penutupan tahun ajaran, arsip historis, serta struktur Marhalah/Kelas."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">

@@ -183,6 +183,56 @@ body {
   scrollbar-width: none;  /* Firefox */
 }
 
+/* Batang gulir tipis tanpa panah; pada menu samping baru terlihat saat digulir */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.gulir-menu {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.gulir-menu.sedang-gulir {
+  scrollbar-color: #cbd5e1 transparent;
+}
+.gulir-menu::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.gulir-menu::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.gulir-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gulir-menu::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+.gulir-menu.sedang-gulir::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+}
+
 /* Custom UI Standard Classes */
 .tabular-nums {
   font-variant-numeric: tabular-nums;

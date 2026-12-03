@@ -29,7 +29,7 @@ const HalaqahPage: React.FC = () => {
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
             <PageHeader
-                title="Kelompok Halaqah"
+                title="Halaqah"
                 description="Kelola kelompok halaqah, penugasan Musammi, riwayat mutasi anggota, dan deteksi bentrok waktu sesi otomatis."
                 actions={!selectedHalaqah && activeViewTab === 'groups' ? (
                     <>

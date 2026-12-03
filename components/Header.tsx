@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import type { Page } from '../types';
-import { Menu, Search, Bell, CheckCircle, XCircle, Info, Trash2, ShieldCheck } from 'lucide-react';
+import { Menu, Search, Bell, CheckCircle, XCircle, Info, Trash2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { NotificationStore, AppNotification } from '../lib/NotificationStore';
 import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -27,6 +27,7 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({
   currentPage,
   toggleSidebar,
+  isSidebarCollapsed,
   toggleSidebarCollapse,
   onNavigate,
   userName,
@@ -95,7 +96,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   const routeDef = resolveRouteByPageKey(currentPage);
-  const breadcrumbs = routeDef ? routeDef.breadcrumb : ['Ikhtisar', String(currentPage)];
+  const breadcrumbs = routeDef ? routeDef.breadcrumb : ['Ringkasan', String(currentPage)];
   const canonicalRole = normalizeRole(userRole);
   const isPlatformSuperadmin = canonicalRole === 'superadmin';
 
@@ -133,15 +134,21 @@ const Header: React.FC<HeaderProps> = ({
   return (
     <header className="print:hidden bg-white/95 backdrop-blur-xs border-b border-slate-200 z-30 transition-all duration-200 relative">
       <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8 gap-3 sm:gap-4">
-        {/* Left: Hamburger menu + Contextual Breadcrumbs */}
+        {/* Left: Sidebar toggle + Contextual Breadcrumbs */}
         <div className="flex items-center min-w-0 flex-1 sm:flex-initial">
           <button
             type="button"
             onClick={handleMenuClick}
-            className="btn-icon mr-2.5 md:hidden"
-            aria-label="Toggle sidebar"
+            className="btn-icon mr-2.5 -ml-1.5"
+            aria-label={isSidebarCollapsed ? 'Perluas menu' : 'Lipat menu'}
+            title={isSidebarCollapsed ? 'Perluas menu' : 'Lipat menu'}
           >
-            <Menu size={20} />
+            <Menu size={20} className="md:hidden" />
+            {isSidebarCollapsed ? (
+              <PanelLeftOpen size={18} className="hidden md:block" />
+            ) : (
+              <PanelLeftClose size={18} className="hidden md:block" />
+            )}
           </button>
 
           <div className="flex items-center text-sm min-w-0">

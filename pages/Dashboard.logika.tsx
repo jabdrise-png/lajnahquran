@@ -1,40 +1,13 @@
 // Dipecah otomatis dari Dashboard.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen Dashboard.
 // Ubah perilaku di sini; tampilan ada di Dashboard.tsx.
 import { daftarWaktu, opsiWaktuReferensi } from '../lib/referensiHalaqah';
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { normalizeRole } from '../lib/permissions';
 import { useNavigate } from 'react-router-dom';
 import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
 import { useAcademicYear } from '../lib/AcademicYearContext';
-import { formatPeriodName } from '../lib/utils';
-import {
-  Download,
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Lock,
-  ChevronRight,
-  UserX,
-  Phone,
-  ExternalLink,
-  BookOpen
-} from 'lucide-react';
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Line,
-  Area,
-  BarChart,
-  Bar,
-  Legend
-} from 'recharts';
-import { format, startOfWeek, subDays } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
-
 
 export interface DashboardProps {
   onNavigate?: (page: string) => void;
@@ -66,7 +39,6 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const { selectedAcademicYear: ctxAcademicYear } = useAcademicYear();
   const currentAcademicYear = ctxAcademicYear || dataAcademicYear;
 
-  // State Tabs & Filters
   // Fase 7: admin memuat riwayat penuh sesudah dasbor tampil; peran lain (musammi' di HP) tetap
   // memakai data 14 hari & tren 7 hari, riwayat baru dimuat bila memilih 30/90 hari.
   const peranDasbor = normalizeRole(userProfile?.role);
@@ -75,14 +47,14 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const { riwayatTermuat } = useRiwayat({ aktif: dasborAdmin || trendRange !== '7', tunda: dasborAdmin ? 1500 : 0 });
   useEffect(() => { if (dasborAdmin) setTrendRange((t) => (t === '7' ? '30' : t)); }, [dasborAdmin]);
   const [progressScheme, setProgressScheme] = useState<string>('Total Hafalan');
+  const [showAllAttention, setShowAllAttention] = useState(false);
 
-  // Filter Statistik Kehadiran per Marhalah (Row 4 Kanan)
   const todayStr = useMemo(() => format(new Date(), 'yyyy-MM-dd'), []);
-  const [marhalahDateRange, setMarhalahDateRange] = useState({
-    startDate: todayStr,
-    endDate: todayStr,
-    waktu: 'all'
-  });
+  const daysCount = trendRange === '90' ? 90 : trendRange === '30' ? 30 : 7;
+  const rangeStartStr = useMemo(
+    () => format(subDays(new Date(), daysCount - 1), 'yyyy-MM-dd'),
+    [daysCount]
+  );
 
   // --------------------------------------------------------------------------
   // PERHITUNGAN KPI UTAMA — 100% DATA ASLI DARI DATABASE
@@ -93,14 +65,14 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     return (santri || []).filter((s) => s.status !== 'Keluar' && s.status !== 'Lulus').length;
   }, [santri]);
 
-  // 2. Total Musammi'
+  // 2. Total Musammi' Aktif
   const totalMusammi = useMemo(() => {
     return (musammi || []).length;
   }, [musammi]);
 
   // 3. Total Halaqah Aktif
   const totalHalaqahAktif = useMemo(() => {
-    return (halaqah || []).filter((h) => h.is_active !== false).length;
+    return (halaqah || []).filter((h) => h.is_active !== false && !h.is_archived).length;
   }, [halaqah]);
 
   // Grafik & statistik kehadiran: HANYA absensi santri (bukan musammi'), semua santri aktif,
@@ -113,55 +85,51 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   }, [attendanceStatuses]);
   const hadirKah = (status: string | null | undefined) => statusHadir.has(String(status || '').toLowerCase());
 
-  // 4. Kehadiran 7 Hari Terakhir & Perbandingan dengan 7 Hari Sebelumnya
+  // 3. Kehadiran Sesuai Rentang Terpilih (7/30/90 Hari) & Perbandingan dengan Periode Sebelumnya
   const attendanceKpi = useMemo(() => {
     const now = new Date();
-    const last7DaysStart = subDays(now, 6);
-    const prev7DaysStart = subDays(now, 13);
-    const prev7DaysEnd = subDays(now, 7);
+    const curStart = format(subDays(now, daysCount - 1), 'yyyy-MM-dd');
+    const prevStart = format(subDays(now, daysCount * 2 - 1), 'yyyy-MM-dd');
+    const prevEnd = format(subDays(now, daysCount), 'yyyy-MM-dd');
 
-    const l7Str = format(last7DaysStart, 'yyyy-MM-dd');
-    const p7StartStr = format(prev7DaysStart, 'yyyy-MM-dd');
-    const p7EndStr = format(prev7DaysEnd, 'yyyy-MM-dd');
-
-    let l7Total = 0;
-    let l7Hadir = 0;
-    let p7Total = 0;
-    let p7Hadir = 0;
+    let curTotal = 0;
+    let curHadir = 0;
+    let prevTotal = 0;
+    let prevHadir = 0;
 
     absensiSantri.forEach((a) => {
       const d = a.date;
       const isPresent = hadirKah(a.status);
 
-      if (d >= l7Str && d <= todayStr) {
-        l7Total++;
-        if (isPresent) l7Hadir++;
-      } else if (d >= p7StartStr && d <= p7EndStr) {
-        p7Total++;
-        if (isPresent) p7Hadir++;
+      if (d >= curStart && d <= todayStr) {
+        curTotal++;
+        if (isPresent) curHadir++;
+      } else if (d >= prevStart && d <= prevEnd) {
+        prevTotal++;
+        if (isPresent) prevHadir++;
       }
     });
 
-    const currentPct = l7Total > 0 ? Math.round((l7Hadir / l7Total) * 100) : 0;
-    const prevPct = p7Total > 0 ? Math.round((p7Hadir / p7Total) * 100) : 0;
-    const diff = p7Total > 0 ? currentPct - prevPct : 0;
+    const currentPct = curTotal > 0 ? Math.round((curHadir / curTotal) * 100) : 0;
+    const prevPct = prevTotal > 0 ? Math.round((prevHadir / prevTotal) * 100) : 0;
+    const diff = prevTotal > 0 ? currentPct - prevPct : 0;
 
     return {
       currentPct,
+      prevPct,
       diff,
-      hasData: l7Total > 0,
-      hasPrevData: p7Total > 0,
-      l7Total,
-      l7Hadir
+      hasData: curTotal > 0,
+      hasPrevData: prevTotal > 0,
+      curTotal,
+      curHadir
     };
-  }, [absensiSantri, statusHadir, todayStr]);
+  }, [absensiSantri, statusHadir, todayStr, daysCount]);
 
-  // 2. Sesi Selesai Hari Ini
+  // 4. Sesi Hari Ini
   const sessionKpi = useMemo(() => {
-    const activeHalaqahs = (halaqah || []).filter((h) => h.is_active !== false);
+    const activeHalaqahs = (halaqah || []).filter((h) => h.is_active !== false && !h.is_archived);
     const totalExpectedSessions = activeHalaqahs.length;
 
-    // Sesi dianggap selesai jika ada record absensi untuk tanggal hari ini
     const recordedHalaqahIds = new Set(
       (attendance || [])
         .filter((a) => a.date === todayStr)
@@ -177,49 +145,22 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
       unrecordedCount,
       note:
         totalExpectedSessions === 0
-          ? 'Belum ada halaqah aktif'
+          ? 'belum ada halaqah aktif'
           : unrecordedCount > 0
-          ? `${unrecordedCount} halaqah belum tercatat`
-          : 'Semua halaqah telah tercatat'
+          ? `${unrecordedCount} halaqah belum absen`
+          : 'semua halaqah sudah absen'
     };
   }, [halaqah, attendance, todayStr]);
 
-  // 4. Halaman Disetor Pekan Ini
-  const recitationsVolumeKpi = useMemo(() => {
-    const now = new Date();
-    const weekStartStr = format(startOfWeek(now, { weekStartsOn: 1 }), 'yyyy-MM-dd');
-
-    let totalPages = 0;
-    const activeSantriSet = new Set<number>();
-
-    (setoranHarian || []).forEach((r) => {
-      const rDate = r.tanggal || r.created_at?.slice(0, 10);
-      if (rDate && rDate >= weekStartStr && rDate <= todayStr) {
-        const start = Number(r.halaman_mulai || 0);
-        const end = Number(r.halaman_selesai || r.halaman || start);
-        const pages = Math.max(1, end >= start ? end - start + 1 : 1);
-        totalPages += pages;
-        if (r.santri_id) activeSantriSet.add(r.santri_id);
-      }
-    });
-
-    return {
-      totalPages,
-      activeSantriCount: activeSantriSet.size
-    };
-  }, [setoranHarian, todayStr]);
-
   // --------------------------------------------------------------------------
-  // ROW 2: TREN KEHADIRAN (KIRI 65%) & PERLU TINDAKAN (KANAN 35%)
+  // ROW 2 KIRI: KEHADIRAN SANTRI (GARIS BIRU, HANYA HARI DENGAN ABSENSI > 0)
+  // Hari libur, Jumat, dan hari tanpa sesi sama sekali dibuang dari sumbu X
   // --------------------------------------------------------------------------
-
-  // Data Tren Kehadiran Garis (Persentase Per Hari) — 100% Data Aktual
   const lineTrendData = useMemo(() => {
-    const daysCount = trendRange === '90' ? 90 : trendRange === '30' ? 30 : 7;
     const result: Array<{
       date: string;
       name: string;
-      percentage: number | null;
+      percentage: number;
       total: number;
       hadir: number;
     }> = [];
@@ -227,17 +168,13 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = subDays(new Date(), i);
       const str = format(d, 'yyyy-MM-dd');
-      const label = daysCount <= 7 ? format(d, 'eee', { locale: localeId }) : format(d, 'd/M');
+      const label = format(d, 'd MMM', { locale: localeId });
 
       const dayRecords = absensiSantri.filter((a) => a.date === str);
-      // Fase 7b: hari tanpa absensi = kosong (bukan 0%), agar grafik tidak menukik palsu
-      let pct: number | null = null;
-      let hadirCount = 0;
+      if (dayRecords.length === 0) continue;
 
-      if (dayRecords.length > 0) {
-        hadirCount = dayRecords.filter((a) => hadirKah(a.status)).length;
-        pct = Math.round((hadirCount / dayRecords.length) * 100);
-      }
+      const hadirCount = dayRecords.filter((a) => hadirKah(a.status)).length;
+      const pct = Math.round((hadirCount / dayRecords.length) * 100);
 
       result.push({
         date: str,
@@ -249,14 +186,12 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     }
 
     return result;
-  }, [absensiSantri, statusHadir, trendRange]);
+  }, [absensiSantri, statusHadir, daysCount]);
 
   // --------------------------------------------------------------------------
-  // PERHITUNGAN SANTRI PERLU PERHATIAN (MENGGANTIKAN MATRIKS DETAIL KEHADIRAN)
-  // Berdasarkan akumulasi Alpha, izin/sakit beruntun, atau catatan evaluasi
+  // SANTRI PERLU PERHATIAN (MENGIKUTI RENTANG 7/30/90 HARI TERPILIH)
   // --------------------------------------------------------------------------
   const santriPerluPerhatian = useMemo(() => {
-    // Map halaqah
     const halaqahMap = new Map<number, { nama: string; musammiNama: string }>();
     // Halaqah santri = keanggotaan aktif v2 (kolom santri.halaqah_id sudah tidak diisi di v2)
     const halaqahSantri = new Map<number, number>();
@@ -272,7 +207,6 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
       });
     });
 
-    // Akumulasi absensi per santri
     const studentStats = new Map<
       number,
       {
@@ -286,7 +220,11 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
       }
     >();
 
-    absensiSantri.forEach((a) => {
+    // Gunakan catatan dalam rentang terpilih; bila rentang terpilih kosong tapi ada data keseluruhan, pakai keseluruhan
+    const dalamRentang = absensiSantri.filter((a) => a.date >= rangeStartStr && a.date <= todayStr);
+    const sumberAbsensi = dalamRentang.length > 0 ? dalamRentang : absensiSantri;
+
+    sumberAbsensi.forEach((a) => {
       if (a.peran === 'Santri' && a.personId) {
         const existing = studentStats.get(a.personId) || {
           hadir: 0,
@@ -307,13 +245,14 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
           if (!existing.lastAlpaDate || a.date > existing.lastAlpaDate) {
             existing.lastAlpaDate = a.date;
           }
+        } else if (hadirKah(a.status)) {
+          existing.hadir++;
         }
         existing.total++;
         studentStats.set(a.personId, existing);
       }
     });
 
-    // Gabungkan dengan data santri aktif
     const candidates = (santri || [])
       .filter((s) => s.status !== 'Keluar' && s.status !== 'Lulus')
       .map((s) => {
@@ -333,28 +272,6 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
             ? Math.round(((stats.hadir + stats.terlambat) / stats.total) * 100)
             : 100;
 
-        // Ambil catatan evaluasi musammi bila ada
-        const evals = (studentEvaluations || []).filter((e) => e.santri_id === s.id);
-        const latestEval = evals.length > 0 ? evals[evals.length - 1] : null;
-
-        // Tentukan urgensi status
-        let urgency: 'kritis' | 'waspada' | 'pantau' | 'aman' = 'aman';
-        let statusKeterangan = 'Kehadiran tertib';
-
-        if (stats.alpa >= 3) {
-          urgency = 'kritis';
-          statusKeterangan = `${stats.alpa} Alpa terakumulasi`;
-        } else if (stats.alpa >= 1) {
-          urgency = 'waspada';
-          statusKeterangan = `${stats.alpa} Alpa tanpa keterangan`;
-        } else if (stats.sakit + stats.izin >= 4) {
-          urgency = 'pantau';
-          statusKeterangan = `${stats.sakit + stats.izin} hari izin/sakit`;
-        } else if (stats.total > 5 && attRate < 75) {
-          urgency = 'pantau';
-          statusKeterangan = `Kehadiran rendah (${attRate}%)`;
-        }
-
         return {
           id: s.id,
           nama: s.nama,
@@ -363,8 +280,6 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
           marhalah: s.marhalah || '-',
           halaqahNama: hInfo?.nama || 'Tanpa halaqah',
           musammiNama: hInfo?.musammiNama || '-',
-          waliNama: s.nama_wali || 'Wali Santri',
-          waliPhone: s.no_hp_wali || s.no_telepon_wali || '',
           alpa: stats.alpa,
           sakit: stats.sakit,
           izin: stats.izin,
@@ -372,19 +287,14 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
           hadir: stats.hadir,
           total: stats.total,
           attRate,
-          urgency,
-          statusKeterangan,
-          lastAlpaDate: stats.lastAlpaDate,
-          catatanMusammi: latestEval?.catatan_musammi || null
+          lastAlpaDate: stats.lastAlpaDate
         };
       });
 
-    // Filter santri yang memiliki catatan alpa atau terlambat atau kehadiran bermasalah
     const attentionList = candidates.filter(
       (c) => c.alpa > 0 || c.terlambat > 0 || c.sakit + c.izin >= 2 || (c.total > 0 && c.attRate < 80)
     );
 
-    // Urutkan: Terbanyak Alpa DESC -> Terbanyak Terlambat DESC -> Sakit/Izin DESC -> Rasio Kehadiran ASC
     attentionList.sort((a, b) => {
       if (b.alpa !== a.alpa) return b.alpa - a.alpa;
       if (b.terlambat !== a.terlambat) return b.terlambat - a.terlambat;
@@ -395,54 +305,58 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     });
 
     return {
-      items: attentionList.slice(0, 8),
+      items: showAllAttention ? attentionList : attentionList.slice(0, 10),
+      allItems: attentionList,
       totalNeedingAttention: attentionList.length,
-      criticalCount: attentionList.filter((c) => c.urgency === 'kritis').length,
       totalAlpaCount: attentionList.reduce((acc, c) => acc + c.alpa, 0),
       totalTerlambatCount: attentionList.reduce((acc, c) => acc + c.terlambat, 0)
     };
-  }, [santri, halaqah, absensiSantri, studentEvaluations]);
+  }, [santri, halaqah, absensiSantri, rangeStartStr, todayStr, statusHadir, showAllAttention]);
 
-  // Card Perlu Tindakan (Action Items) — 100% Data Aktual
+  // --------------------------------------------------------------------------
+  // ROW 2 KANAN: PERLU TINDAKAN (SATU BARIS PER ITEM + PENANDA WARNA + TAUTAN)
+  // --------------------------------------------------------------------------
   const actionItems = useMemo(() => {
     const list: Array<{
       id: string;
       level: 'mendesak' | 'hari_ini' | 'rutin';
-      levelLabel: string;
       title: string;
       subtitle: string;
       actionLabel: string;
       onAction: () => void;
     }> = [];
 
-    // 1. Santri dengan Alpa Kritis (>= 2 alpa)
-    if (santriPerluPerhatian.items.some((c) => c.alpa >= 2)) {
-      const topAlpa = santriPerluPerhatian.items[0];
+    // 1. Santri sering alpa
+    const alpaStudents = santriPerluPerhatian.allItems.filter((c) => c.alpa >= 1);
+    if (alpaStudents.length > 0) {
+      const topAlpa = alpaStudents[0];
       list.push({
         id: 'critical_alpa_santri',
         level: 'mendesak',
-        levelLabel: 'Mendesak',
-        title: `${santriPerluPerhatian.totalNeedingAttention} santri terakumulasi alpa`,
-        subtitle: `Tertinggi: ${topAlpa.nama} (${topAlpa.alpa} Alpa) · ${topAlpa.kelas}`,
-        actionLabel: 'Tindak lanjuti',
-        onAction: () => navigate('/app/attendance-book')
+        title: `${alpaStudents.length} santri sering alpa`,
+        subtitle: `Tertinggi: ${topAlpa.nama} (${topAlpa.alpa} alpa)`,
+        actionLabel: 'Lihat',
+        onAction: () => {
+          const el = document.getElementById('santri-perlu-perhatian');
+          if (el) el.scrollIntoView({ behavior: 'smooth' });
+          else navigate('/app/attendance-book');
+        }
       });
     }
 
-    // 2. Sesi halaqah aktif yang belum diisi absensi hari ini
-    const activeHalaqahs = (halaqah || []).filter((h) => h.is_active !== false);
-    const unrecordedHalaqah = activeHalaqahs.find((h) =>
-      !(attendance || []).some((a) => a.date === todayStr && a.halaqahId === h.id)
+    // 2. Halaqah aktif yang belum absen hari ini
+    const activeHalaqahs = (halaqah || []).filter((h) => h.is_active !== false && !h.is_archived);
+    const unrecordedHalaqah = activeHalaqahs.find(
+      (h) => !(attendance || []).some((a) => a.date === todayStr && a.halaqahId === h.id)
     );
 
-    if (unrecordedHalaqah) {
+    if (unrecordedHalaqah && sessionKpi.unrecordedCount > 0) {
       list.push({
         id: 'unrecorded_session',
         level: 'mendesak',
-        levelLabel: 'Mendesak',
-        title: `${sessionKpi.unrecordedCount} halaqah belum isi absensi`,
-        subtitle: `${unrecordedHalaqah.nama} · ${unrecordedHalaqah.musammi?.nama || 'Musammi'}`,
-        actionLabel: 'Buka sesi',
+        title: `${sessionKpi.unrecordedCount} halaqah belum absen hari ini`,
+        subtitle: `Mulai dari ${unrecordedHalaqah.nama} · ${unrecordedHalaqah.musammi?.nama || 'Musammi'}`,
+        actionLabel: 'Buka',
         onAction: () =>
           navigate(
             `/app/sessions?halaqahId=${unrecordedHalaqah.id}&date=${todayStr}&slot=${
@@ -452,100 +366,169 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
       });
     }
 
-    // 3. Fase 3: setoran Rasib (diulang) 7 hari terakhir — validasi setoran sudah dihapus
-    const sepekanLalu = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
-    const ulangPekanIni = (setoranHarian || []).filter((s) => s.is_repeat && s.tanggal >= sepekanLalu);
-    if (ulangPekanIni.length > 0) {
-      list.push({
-        id: 'repeat_recitations',
-        level: 'hari_ini',
-        levelLabel: 'Pekan ini',
-        title: `${ulangPekanIni.length} setoran perlu diulang (Rasib)`,
-        subtitle: 'Setoran Rasib tidak menambah hafalan; jadwalkan ulang',
-        actionLabel: 'Lihat',
-        onAction: () => navigate('/app/recitations')
-      });
-    }
-
-    // 4. Fase 4: form evaluasi periode terakhir yang sudah berakhir tetapi belum dikirim
+    // 3. Form evaluasi periode terakhir yang sudah berakhir tetapi belum dikirim
     const periodeSelesai = (periodeEvaluasi || []).filter((p) => !p.needs_review && p.endDate < todayStr).slice(-1)[0];
     if (periodeSelesai) {
       const aktif = (halaqah || []).filter((h) => h.is_active !== false && !h.is_archived && (h.santri?.length || 0) > 0);
-      const terkirim = new Set((periodForms || []).filter((f) => f.period_id === periodeSelesai.id && f.status === 'submitted').map((f) => Number(f.halaqah_id)));
+      const terkirim = new Set(
+        (periodForms || [])
+          .filter((f) => f.period_id === periodeSelesai.id && f.status === 'submitted')
+          .map((f) => Number(f.halaqah_id))
+      );
       const belum = aktif.filter((h) => !terkirim.has(Number(h.id)));
       if (belum.length > 0) {
         list.push({
           id: 'period_forms_pending',
           level: 'hari_ini',
-          levelLabel: 'Periode',
-          title: `${belum.length} halaqah belum mengirim rekap ${periodeSelesai.name}`,
-          subtitle: belum.slice(0, 3).map((h) => h.nama).join(', ') + (belum.length > 3 ? ', …' : ''),
+          title: `${belum.length} halaqah belum mengirim rekap`,
+          subtitle: `Periode ${periodeSelesai.name}`,
           actionLabel: 'Pantau',
           onAction: () => navigate(`/app/evaluations-master?period=${periodeSelesai.id}`)
         });
       }
     }
 
+    // 4. Setoran Rasib (diulang) 7 hari terakhir
+    const sepekanLalu = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+    const ulangPekanIni = (setoranHarian || []).filter((s) => s.is_repeat && s.tanggal >= sepekanLalu);
+    if (ulangPekanIni.length > 0) {
+      list.push({
+        id: 'repeat_recitations',
+        level: 'hari_ini',
+        title: `${ulangPekanIni.length} setoran perlu diulang (Rasib)`,
+        subtitle: 'Setoran Rasib 7 hari terakhir',
+        actionLabel: 'Lihat',
+        onAction: () => navigate('/app/recitations')
+      });
+    }
+
     return list;
-  }, [halaqah, attendance, setoranHarian, todayStr, navigate, sessionKpi, santriPerluPerhatian, periodeEvaluasi, periodForms]);
+  }, [halaqah, attendance, setoranHarian, todayStr, navigate, sessionKpi, santriPerluPerhatian, periodeEvaluasi, periodForms, sessionSlots]);
 
   // --------------------------------------------------------------------------
-  // ROW 3: ANALITIK & PROGRES (KIRI 50% & KANAN 50%) — 100% DATA ASLI
+  // ROW 3 KARTU 1: HARI INI PER MARHALAH (MENGGANTIKAN STATISTIK KEHADIRAN PANJANG)
   // --------------------------------------------------------------------------
+  const marhalahStats = useMemo(() => {
+    const list =
+      masterMarhalahs && masterMarhalahs.length > 0
+        ? masterMarhalahs.map((m) => m.nama)
+        : ['Marhalah Ula', 'Marhalah Wustha', 'Marhalah Ulya'];
 
-  // Distribusi Status Kehadiran Minggu Ini (Stacked Bar Chart) — Data Aktual
-  const stackedWeeklyData = useMemo(() => {
+    const todayRecords = absensiSantri.filter((a) => a.date === todayStr);
+    // Bila hari ini belum ada catatan absensi sama sekali, tampilkan tanggal absensi terakhir yang ada
+    const latestDate =
+      todayRecords.length > 0
+        ? todayStr
+        : absensiSantri.reduce((max, a) => (a.date > max ? a.date : max), '') || todayStr;
+
+    const sourceRecords = absensiSantri.filter((a) => a.date === latestDate);
+
+    return list.map((mName: string) => {
+      const shortName = mName.replace(/^Marhalah\s+/i, '');
+      const filteredAtt = sourceRecords.filter(
+        (a) =>
+          a.marhalah?.toLowerCase() === mName.toLowerCase() ||
+          a.marhalah?.toLowerCase() === shortName.toLowerCase()
+      );
+
+      let hadir = 0;
+      let izin = 0;
+      let sakit = 0;
+      let alpa = 0;
+
+      filteredAtt.forEach((item) => {
+        const sLower = (item.status || '').toLowerCase();
+        if (hadirKah(item.status)) hadir++;
+        else if (sLower === 'izin') izin++;
+        else if (sLower === 'sakit') sakit++;
+        else if (sLower === 'alpa' || sLower === 'alpha') alpa++;
+      });
+
+      const total = hadir + izin + sakit + alpa;
+      const pct = total > 0 ? Math.round((hadir / total) * 100) : 0;
+
+      return {
+        marhalah: mName,
+        shortName,
+        percentage: pct,
+        hadir,
+        izin,
+        sakit,
+        alpa,
+        total,
+        dateUsed: latestDate
+      };
+    });
+  }, [masterMarhalahs, absensiSantri, statusHadir, todayStr]);
+
+  const todaySummary = useMemo(() => {
+    const dateUsed = marhalahStats[0]?.dateUsed || todayStr;
+    const records = absensiSantri.filter((a) => a.date === dateUsed);
+    let hadir = 0;
+    let izin = 0;
+    let sakit = 0;
+    let alpa = 0;
+    records.forEach((item) => {
+      const sLower = (item.status || '').toLowerCase();
+      if (hadirKah(item.status)) hadir++;
+      else if (sLower === 'izin') izin++;
+      else if (sLower === 'sakit') sakit++;
+      else if (sLower === 'alpa' || sLower === 'alpha') alpa++;
+    });
+    const total = hadir + izin + sakit + alpa;
+    const percentage = total > 0 ? Math.round((hadir / total) * 100) : 0;
+    return { hadir, izin, sakit, alpa, total, percentage, dateUsed };
+  }, [marhalahStats, absensiSantri, statusHadir, todayStr]);
+
+  // --------------------------------------------------------------------------
+  // ROW 3 KARTU 2: 7 HARI TERAKHIR (SATU WARNA, PERSENTASE HADIR PER HARI)
+  // Hari tanpa data memiliki hasData = false dan ditandai "—"
+  // --------------------------------------------------------------------------
+  const weeklyBarData = useMemo(() => {
     const days: Array<{
+      date: string;
       name: string;
-      Hadir: number;
-      Izin: number;
-      Sakit: number;
-      Terlambat: number;
-      Alpa: number;
+      percentage: number;
+      hasData: boolean;
+      hadir: number;
+      total: number;
     }> = [];
     const now = new Date();
-    const monday = startOfWeek(now, { weekStartsOn: 1 });
 
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
+    for (let i = 6; i >= 0; i--) {
+      const d = subDays(now, i);
       const strDate = format(d, 'yyyy-MM-dd');
       const dayLabel = format(d, 'eee', { locale: localeId });
 
       const dayRecords = absensiSantri.filter((a) => a.date === strDate);
-      const counts = { Hadir: 0, Izin: 0, Sakit: 0, Terlambat: 0, Alpa: 0 };
-
-      dayRecords.forEach((r) => {
-        const sLower = (r.status || '').toLowerCase();
-        if (sLower === 'hadir') counts.Hadir++;
-        else if (sLower === 'izin') counts.Izin++;
-        else if (sLower === 'sakit') counts.Sakit++;
-        else if (sLower === 'terlambat') counts.Terlambat++;
-        else if (sLower === 'alpa' || sLower === 'alpha') counts.Alpa++;
-      });
+      const total = dayRecords.length;
+      const hadir = dayRecords.filter((r) => hadirKah(r.status)).length;
+      const percentage = total > 0 ? Math.round((hadir / total) * 100) : 0;
 
       days.push({
+        date: strDate,
         name: dayLabel,
-        ...counts
+        percentage,
+        hasData: total > 0,
+        hadir,
+        total
       });
     }
 
     return days;
-  }, [absensiSantri]);
+  }, [absensiSantri, statusHadir]);
 
-  // Tren Perkembangan Hafalan Santri dari Evaluasi & Progres Produksi
+  // --------------------------------------------------------------------------
+  // ROW 3 KARTU 3: RATA-RATA HAFALAN (SATU GARIS, SUMBU MENDEKATI NILAI DATA)
+  // --------------------------------------------------------------------------
   const hafalanTrendData = useMemo(() => {
-    // Fase 4: periode dari evaluation_periods; nilai dari Rekap Periode (period_recaps)
     const hariIniStr = new Date().toISOString().slice(0, 10);
     const periods: Array<{ id: string; name: string }> = (periodeEvaluasi || [])
       .filter((p) => !p.needs_review && p.startDate <= hariIniStr)
       .slice(-6)
       .map((p) => ({ id: p.id, name: p.name }));
 
-    const displayPeriods = periods;
-
-    // Hitung rata-rata capaian hafalan/ziyadah/murojaah per santri dari data nyata
-    return displayPeriods.map((period) => {
+    return periods.map((period) => {
       let avg = 0;
       let total = 0;
       let count = 0;
@@ -572,87 +555,83 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
         }
       }
 
+      const shortLabel = period.name.length > 8 ? period.name.slice(0, 3) : period.name;
+
       return {
-        name: period.name,
+        name: shortLabel,
+        fullName: period.name,
         value: avg
       };
     });
   }, [periodeEvaluasi, studentProgress, progressScheme]);
 
-  // --------------------------------------------------------------------------
-  // ROW 4 KANAN: STATISTIK KEHADIRAN PER MARHALAH — 100% DATA ASLI
-  // --------------------------------------------------------------------------
-  const marhalahStats = useMemo(() => {
-    const list =
-      masterMarhalahs && masterMarhalahs.length > 0
-        ? masterMarhalahs.map((m) => m.nama)
-        : ['Marhalah Ula', 'Marhalah Wustha', 'Marhalah Ulya'];
+  const hafalanYAxis = useMemo(() => {
+    const vals = hafalanTrendData.map((d) => d.value).filter((v) => v > 0);
+    if (vals.length === 0) {
+      return { domain: [0, 10] as [number, number], ticks: [0, 5, 10] };
+    }
+    const minVal = Math.min(...vals);
+    const maxVal = Math.max(...vals);
+    const spread = Math.max(2, maxVal - minVal);
+    const pad = Math.max(1, Math.ceil(spread * 0.6));
+    const low = Math.max(0, Math.floor((minVal - pad) * 2) / 2);
+    const high = Math.ceil((maxVal + pad) * 2) / 2;
+    const mid = Number(((low + high) / 2).toFixed(1));
+    return {
+      domain: [low, high] as [number, number],
+      ticks: [low, mid, high]
+    };
+  }, [hafalanTrendData]);
 
-    return list.map((mName: string) => {
-      const filteredAtt = absensiSantri.filter((a) => {
-        const matchesDate =
-          (!marhalahDateRange.startDate || a.date >= marhalahDateRange.startDate) &&
-          (!marhalahDateRange.endDate || a.date <= marhalahDateRange.endDate);
-        const matchesWaktu =
-          marhalahDateRange.waktu === 'all' ||
-          a.waktu?.toLowerCase() === marhalahDateRange.waktu.toLowerCase();
-        const matchesMarhalah = a.marhalah?.toLowerCase() === mName.toLowerCase();
-        return matchesDate && matchesWaktu && matchesMarhalah;
-      });
-
-      let hadir = 0;
-      let izin = 0;
-      let sakit = 0;
-      let alpa = 0;
-
-      filteredAtt.forEach((item) => {
-        const sLower = (item.status || '').toLowerCase();
-        if (hadirKah(item.status)) hadir++;
-        else if (sLower === 'izin') izin++;
-        else if (sLower === 'sakit') sakit++;
-        else if (sLower === 'alpa' || sLower === 'alpha') alpa++;
-      });
-
-      const total = hadir + izin + sakit + alpa;
-      const pct = total > 0 ? Math.round((hadir / total) * 100) : 0;
-
-      return {
-        marhalah: mName,
-        percentage: pct,
-        hadir,
-        izin,
-        sakit,
-        alpa,
-        total
-      };
-    });
-  }, [masterMarhalahs, absensiSantri, statusHadir, marhalahDateRange]);
-
-  // Statistik Kehadiran Kumulatif Santri
-  const overallAttendanceStats = useMemo(() => {
-    let hadir = 0;
-    let izin = 0;
-    let sakit = 0;
-    let terlambat = 0;
-    let alpa = 0;
-
-    absensiSantri.forEach((a) => {
-      const sLower = (a.status || '').toLowerCase();
-      if (sLower === 'hadir') hadir++;
-      else if (sLower === 'terlambat') terlambat++;
-      else if (sLower === 'izin') izin++;
-      else if (sLower === 'sakit') sakit++;
-      else if (sLower === 'alpa' || sLower === 'alpha') alpa++;
-    });
-
-    const total = hadir + izin + sakit + terlambat + alpa;
-    const rate = total > 0 ? Math.round(((hadir + terlambat) / total) * 100) : 0;
-
-    return { hadir, izin, sakit, terlambat, alpa, total, rate };
-  }, [absensiSantri]);
-  // Tahap 1: pilihan waktu dari referensi lembaga (+ waktu lama yang masih dipakai halaqah)
   const opsiWaktuDasbor = opsiWaktuReferensi(sessionSlots, halaqah.flatMap((h) => h.waktu || []));
-  return { opsiWaktuDasbor, onNavigate, userRole, navigate, santri, musammi, halaqah, attendance, setoranHarian, studentProgress, studentEvaluations, appSettings, periodeEvaluasi, periodForms, loading, error, masterMarhalahs, dataAcademicYear, userProfile, ctxAcademicYear, currentAcademicYear, peranDasbor, dasborAdmin, trendRange, setTrendRange, riwayatTermuat, progressScheme, setProgressScheme, todayStr, marhalahDateRange, setMarhalahDateRange, totalSantriAktif, totalMusammi, totalHalaqahAktif, attendanceKpi, sessionKpi, recitationsVolumeKpi, lineTrendData, santriPerluPerhatian, actionItems, stackedWeeklyData, hafalanTrendData, marhalahStats, overallAttendanceStats };
+
+  return {
+    opsiWaktuDasbor,
+    onNavigate,
+    userRole,
+    navigate,
+    santri,
+    musammi,
+    halaqah,
+    attendance,
+    setoranHarian,
+    studentProgress,
+    studentEvaluations,
+    appSettings,
+    periodeEvaluasi,
+    periodForms,
+    loading,
+    error,
+    masterMarhalahs,
+    dataAcademicYear,
+    userProfile,
+    ctxAcademicYear,
+    currentAcademicYear,
+    peranDasbor,
+    dasborAdmin,
+    trendRange,
+    setTrendRange,
+    riwayatTermuat,
+    progressScheme,
+    setProgressScheme,
+    showAllAttention,
+    setShowAllAttention,
+    todayStr,
+    totalSantriAktif,
+    totalMusammi,
+    totalHalaqahAktif,
+    attendanceKpi,
+    sessionKpi,
+    lineTrendData,
+    santriPerluPerhatian,
+    actionItems,
+    weeklyBarData,
+    hafalanTrendData,
+    hafalanYAxis,
+    marhalahStats,
+    todaySummary
+  };
 }
 
 export type DashboardLogika = ReturnType<typeof useDashboardLogika>;
+

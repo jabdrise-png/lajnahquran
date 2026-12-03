@@ -370,7 +370,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
     <div className="space-y-5 pb-28">
       {dialogAlasan}
       <PageHeader
-        title="Form Evaluasi Periode"
+        title="Form Evaluasi"
         description="Rekap capaian santri per periode. Mode Harian terisi otomatis dari setoran harian; Mode Rekap diisi di akhir periode."
         actions={data ? (
           <div className="flex flex-wrap gap-2">

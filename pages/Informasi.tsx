@@ -657,7 +657,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
         <div className="space-y-5 pb-12">
             {/* Header Halaman */}
             <PageHeader
-                title="Pusat Informasi"
+                title="Pengumuman"
                 description="Informasi pengumuman kegiatan ma'had serta riwayat pembaruan sistem aplikasi."
                 actions={
                     (activeTab === 'pengumuman' ? canManagePengumuman : isSuperAdmin) ? (

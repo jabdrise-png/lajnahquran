@@ -212,7 +212,7 @@ const RekapNilaiPage: React.FC = () => {
       {dialogAlasan}
       <div className="print:hidden space-y-5">
         <PageHeader
-          title="Buku Nilai & Raport"
+          title="Nilai & Raport"
           description={`Semester ${semester} ${selectedAcademicYear?.name || ''} · Bobot: ujian semester ${bobot.bobot_semester}% · ujian bulanan ${bobot.bobot_bulanan}% · kehadiran ${bobot.bobot_kehadiran}%`}
           actions={
             <div className="flex flex-wrap gap-2">

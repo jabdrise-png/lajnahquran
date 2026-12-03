@@ -1,50 +1,65 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { normalizeRole } from '../lib/permissions';
-import { useNavigate } from 'react-router-dom';
-import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
-import { useAcademicYear } from '../lib/AcademicYearContext';
-import { formatPeriodName } from '../lib/utils';
-import {
-  Download,
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Lock,
-  UserX,
-  Phone,
-  ExternalLink
-} from 'lucide-react';
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  ComposedChart,
+  LineChart,
   CartesianGrid,
   XAxis,
   YAxis,
   Tooltip,
   Line,
-  Area,
   BarChart,
   Bar,
-  Legend
+  LabelList
 } from 'recharts';
-import { format, startOfWeek, subDays } from 'date-fns';
+import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
-import { useDashboardLogika, type DashboardLogika, type DashboardProps } from './Dashboard.logika';
+import { namaRapi } from '../lib/tampilan';
+import { normalizeRole } from '../lib/permissions';
+import MusammiBeranda from '../components/musammi/MusammiBeranda';
+import { useDashboardLogika, type DashboardProps } from './Dashboard.logika';
 
 export * from './Dashboard.logika';
 
 export const Dashboard: React.FC<DashboardProps> = (props) => {
   const s = useDashboardLogika(props);
-  const { onNavigate, userRole, navigate, santri, musammi, halaqah, attendance, setoranHarian, studentProgress, studentEvaluations, appSettings, periodeEvaluasi, periodForms, loading, error, masterMarhalahs, dataAcademicYear, userProfile, ctxAcademicYear, currentAcademicYear, peranDasbor, dasborAdmin, trendRange, setTrendRange, riwayatTermuat, progressScheme, setProgressScheme, todayStr, marhalahDateRange, setMarhalahDateRange, totalSantriAktif, totalMusammi, totalHalaqahAktif, attendanceKpi, sessionKpi, recitationsVolumeKpi, lineTrendData, santriPerluPerhatian, actionItems, stackedWeeklyData, hafalanTrendData, marhalahStats, overallAttendanceStats } = s;
+  const {
+    navigate,
+    loading,
+    error,
+    userProfile,
+    currentAcademicYear,
+    trendRange,
+    setTrendRange,
+    progressScheme,
+    setProgressScheme,
+    showAllAttention,
+    setShowAllAttention,
+    totalSantriAktif,
+    totalMusammi,
+    totalHalaqahAktif,
+    attendanceKpi,
+    sessionKpi,
+    lineTrendData,
+    santriPerluPerhatian,
+    actionItems,
+    weeklyBarData,
+    hafalanTrendData,
+    hafalanYAxis,
+    marhalahStats,
+    todaySummary
+  } = s;
 
+  if (normalizeRole(props.userRole || userProfile?.role) === 'musammi') {
+    return <MusammiBeranda />;
+  }
 
-  // Loading & Error States
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-100">
         <div className="card text-center p-8">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-semibold text-slate-700">Memuat dashboard operasional...</p>
+          <p className="text-xs font-semibold text-slate-700">Memuat beranda...</p>
         </div>
       </div>
     );
@@ -57,119 +72,356 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
       </div>
     );
   }
+
+  const tanggalHariIni = format(new Date(), 'EEEE, d MMMM yyyy', { locale: localeId });
+  const tanggalPendek = format(new Date(), 'EEEE, d MMM yyyy', { locale: localeId });
+  const satuanHafalan = progressScheme === 'Total Hafalan' ? 'juz' : 'hlm';
+
   return (
-    <div className="space-y-6 pb-12 font-sans max-w-[1400px] mx-auto">
+    <div className="space-y-5 pb-12 font-sans max-w-[1400px] mx-auto">
       {/* =====================================================================
-          HEADER ATAS (Greeting + Tanggal + Action Buttons)
+          KEPALA & PEMILIH RENTANG (7 / 30 / 90 HARI BERLAKU UNTUK SELURUH DASBOR)
       ===================================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="judul-halaman">
-            Assalamualaikum, {userProfile?.name || 'Ustadz'}
+            Assalamualaikum, {namaRapi(userProfile?.name) || 'Ustadz'}
           </h1>
-          <p className="deskripsi-halaman capitalize">
-            {format(new Date(), 'EEEE, dd MMMM yyyy', { locale: localeId })}
+          <p className="deskripsi-halaman">
+            {tanggalHariIni}
+            {currentAcademicYear?.name
+              ? ` · Semester ${currentAcademicYear.active_semester || 'Ganjil'} ${currentAcademicYear.name}`
+              : ''}
           </p>
+        </div>
+
+        <div className="tabs self-start sm:self-auto">
+          {(['7', '30', '90'] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setTrendRange(r)}
+              className={`tab ${trendRange === r ? 'tab-aktif' : ''}`}
+            >
+              {r} hari
+            </button>
+          ))}
         </div>
       </div>
 
       {/* =====================================================================
-          ROW 1: 4 KARTU KPI RINGKAS & TINGGI DIPERPENDEK
+          BARIS 1: EMPAT KARTU ANGKA DENGAN KETERANGAN BERGUNA
       ===================================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* KPI 1: Total Santri */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Kartu 1: Santri aktif */}
         <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-500">
-            Total Santri
-          </span>
-          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
+          <span className="text-xs text-slate-500">Santri aktif</span>
+          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
             {totalSantriAktif}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            santri aktif terdaftar
+            di {totalHalaqahAktif} halaqah
           </div>
         </div>
 
-        {/* KPI 2: Total Musammi' */}
+        {/* Kartu 2: Musammi' aktif */}
         <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-500">
-            Total Musammi'
-          </span>
-          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
+          <span className="text-xs text-slate-500">Musammi' aktif</span>
+          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
             {totalMusammi}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            pengampu halaqah aktif
+            pengampu halaqah
           </div>
         </div>
 
-        {/* KPI 3: Total Halaqah */}
+        {/* Kartu 3: Kehadiran N hari */}
         <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-500">
-            Total Halaqah
-          </span>
-          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
-            {totalHalaqahAktif}
+          <span className="text-xs text-slate-500">Kehadiran {trendRange} hari</span>
+          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+            {attendanceKpi.hasData ? `${attendanceKpi.currentPct}%` : '—'}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
-            kelompok halaqah berjalan
+          <div
+            className={`mt-1 text-xs ${
+              !attendanceKpi.hasData || !attendanceKpi.hasPrevData || attendanceKpi.diff === 0
+                ? 'text-slate-500'
+                : attendanceKpi.diff > 0
+                ? 'text-emerald-600'
+                : 'text-amber-700'
+            }`}
+          >
+            {!attendanceKpi.hasData
+              ? 'belum ada data absensi'
+              : !attendanceKpi.hasPrevData
+              ? `${attendanceKpi.curHadir} dari ${attendanceKpi.curTotal} catatan hadir`
+              : attendanceKpi.diff > 0
+              ? `naik ${attendanceKpi.diff}% dari ${trendRange} hari sebelumnya`
+              : attendanceKpi.diff < 0
+              ? `turun ${Math.abs(attendanceKpi.diff)}% dari ${trendRange} hari sebelumnya`
+              : `sama dengan ${trendRange} hari sebelumnya`}
           </div>
         </div>
 
-        {/* KPI 4: Sesi Berjalan (Murni Angka & per hari ini, tanpa jadwal sholat) */}
+        {/* Kartu 4: Sesi hari ini */}
         <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs font-semibold text-slate-500">
-            Sesi Berjalan
-          </span>
-          <div className="mt-2 text-xl font-semibold text-slate-900 tabular-nums">
+          <span className="text-xs text-slate-500">Sesi hari ini</span>
+          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
             {sessionKpi.completed} / {sessionKpi.total}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
-            per hari ini
+          <div
+            className={`mt-1 text-xs ${
+              sessionKpi.total === 0
+                ? 'text-slate-500'
+                : sessionKpi.unrecordedCount > 0
+                ? 'text-amber-700'
+                : 'text-emerald-600'
+            }`}
+          >
+            {sessionKpi.note}
           </div>
         </div>
       </div>
 
       {/* =====================================================================
-          GRID BARIS 1: TREN PERSENTASE 30 HARI (65%) & HAL MENDESAK (35%)
+          BARIS 2: KEHADIRAN SANTRI (8 KOLOM) & PERLU TINDAKAN (4 KOLOM)
       ===================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Kiri (65% / 8 Kolom): Tren Persentase 30 Hari Terakhir */}
+        {/* Kiri: Kehadiran santri */}
         <div className="card lg:col-span-8 p-5 flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+          <div className="flex items-start justify-between gap-3 pb-3">
             <div>
-              <h2 className="judul-bagian">
-                Tren Persentase (30 Hari Terakhir)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">Persentase kehadiran harian santri</p>
+              <h2 className="judul-bagian">Kehadiran santri</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Persentase hadir per hari, {trendRange} hari terakhir
+              </p>
             </div>
-            <div className="tabs">
-              {(['7', '30', '90'] as const).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setTrendRange(r)}
-                  className={`tab ${trendRange === r ? 'tab-aktif' : ''}`}
+            <div className="text-right shrink-0">
+              <div className="text-xl font-semibold text-slate-900 tabular-nums leading-tight">
+                {attendanceKpi.hasData ? `${attendanceKpi.currentPct}%` : '—'}
+              </div>
+              <div className="text-xs text-slate-500">rata-rata</div>
+            </div>
+          </div>
+
+          <div className="h-56 w-full pt-1">
+            {lineTrendData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                Belum ada catatan absensi pada {trendRange} hari terakhir
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                <LineChart
+                  data={lineTrendData}
+                  margin={{ top: 20, right: 16, left: -16, bottom: 4 }}
                 >
-                  {r} hari
-                </button>
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={24}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                  />
+                  <YAxis
+                    domain={[
+                      (dataMin: number) => Math.min(60, Math.floor((dataMin || 60) / 10) * 10),
+                      100
+                    ]}
+                    ticks={[60, 70, 80, 90, 100]}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tickFormatter={(val) => `${val}%`}
+                  />
+                  <Tooltip
+                    wrapperStyle={{ zIndex: 1000 }}
+                    contentStyle={{
+                      borderRadius: '10px',
+                      border: '1px solid #E1E7EF',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)'
+                    }}
+                    formatter={(val, _name, item) => {
+                      const p = (item as { payload?: { hadir?: number; total?: number } })?.payload;
+                      return [`${val}% (${p?.hadir ?? 0}/${p?.total ?? 0})`, 'Kehadiran'];
+                    }}
+                  />
+                  <Line
+                    type="linear"
+                    dataKey="percentage"
+                    stroke="#1557D5"
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                    activeDot={{ r: 4, fill: '#1557D5' }}
+                    dot={(dotProps: { cx?: number; cy?: number; index?: number; value?: number }) => {
+                      const { cx, cy, index, value } = dotProps;
+                      if (index !== lineTrendData.length - 1 || cx == null || cy == null) {
+                        return <svg key={`dot-${index}`} />;
+                      }
+                      return (
+                        <g key={`dot-last-${index}`}>
+                          <circle cx={cx} cy={cy} r={3.5} fill="#1557D5" />
+                          <text
+                            x={cx - 4}
+                            y={cy - 10}
+                            textAnchor="end"
+                            fill="#0f172a"
+                            fontSize={12}
+                            fontWeight={600}
+                          >
+                            {`${value}%`}
+                          </text>
+                        </g>
+                      );
+                    }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {/* Kanan: Perlu tindakan */}
+        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h2 className="judul-bagian">Perlu tindakan</h2>
+              <span
+                className={`badge ${
+                  actionItems.length > 0 ? 'badge-merah' : 'badge-hijau'
+                }`}
+              >
+                {actionItems.length}
+              </span>
+            </div>
+
+            {actionItems.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500">
+                Semua sesi dan rekap sudah tertib.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {actionItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-3.5 flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                          item.level === 'mendesak'
+                            ? 'bg-red-500'
+                            : item.level === 'hari_ini'
+                            ? 'bg-amber-500'
+                            : 'bg-blue-500'
+                        }`}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium text-slate-900 truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-xs text-slate-500 truncate mt-0.5">
+                          {item.subtitle}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={item.onAction}
+                      className="text-sm font-medium text-blue-600 hover:text-blue-700 shrink-0"
+                    >
+                      {item.actionLabel}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 text-xs text-slate-400">
+            Diurutkan dari yang paling mendesak · diperbarui otomatis
+          </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          BARIS 3: TIGA KARTU SAMA BESAR (HARI INI PER MARHALAH, 7 HARI, HAFALAN)
+      ===================================================================== */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Kartu 3A: Hari ini per marhalah */}
+        <div className="card p-5 flex flex-col justify-between">
+          <div>
+            <div className="pb-3 border-b border-slate-100">
+              <h2 className="judul-bagian">Hari ini per marhalah</h2>
+              <p className="text-xs text-slate-500 mt-0.5">{tanggalPendek}</p>
+            </div>
+
+            <div className="flex items-center justify-between py-3.5">
+              <div>
+                <div className="text-xl font-semibold text-slate-900 tabular-nums leading-tight">
+                  {todaySummary.total > 0 ? `${todaySummary.percentage}%` : '—'}
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5">
+                  {todaySummary.total > 0
+                    ? `${todaySummary.hadir} dari ${todaySummary.total} santri hadir`
+                    : 'Belum ada absensi hari ini'}
+                </div>
+              </div>
+              <span className="badge badge-hijau">Semua waktu</span>
+            </div>
+
+            <div className="space-y-3.5 pb-4">
+              {marhalahStats.map((item) => (
+                <div key={item.marhalah}>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-slate-800">{item.shortName}</span>
+                    <span className="tabular-nums text-xs">
+                      <span className="font-semibold text-slate-900">
+                        {item.total > 0 ? `${item.percentage}%` : '—'}
+                      </span>
+                      <span className="text-slate-400">
+                        {' '}· {item.hadir}/{item.total}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
+                    <div
+                      className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                      style={{ width: `${item.percentage}%` }}
+                    />
+                  </div>
+                </div>
               ))}
             </div>
           </div>
 
-          <div className="h-[220px] w-full pt-2">
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span className="text-slate-500">
+              Izin {todaySummary.izin} · Sakit {todaySummary.sakit} · Alpa {todaySummary.alpa}
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/app/attendance-book')}
+              className="font-medium text-blue-600 hover:text-blue-700"
+            >
+              Buku absensi
+            </button>
+          </div>
+        </div>
+
+        {/* Kartu 3B: 7 hari terakhir (Satu warna, hari tanpa data ditandai "—") */}
+        <div className="card p-5 flex flex-col justify-between">
+          <div className="pb-3">
+            <h2 className="judul-bagian">7 hari terakhir</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Persentase hadir per hari</p>
+          </div>
+
+          <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-              <ComposedChart
-                data={lineTrendData}
-                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              <BarChart
+                data={weeklyBarData}
+                margin={{ top: 20, right: 8, left: -20, bottom: 0 }}
               >
-                <defs>
-                  <linearGradient id="attendanceGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#1557D5" stopOpacity={0.12} />
-                    <stop offset="95%" stopColor="#1557D5" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                <CartesianGrid vertical={false} stroke="#F1F5F9" />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
@@ -178,491 +430,295 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
                 />
                 <YAxis
                   domain={[0, 100]}
-                  ticks={[0, 50, 75, 100]}
+                  ticks={[0, 50, 100]}
                   axisLine={false}
                   tickLine={false}
                   tick={{ fontSize: 11, fill: '#64748b' }}
                   tickFormatter={(val) => `${val}%`}
                 />
                 <Tooltip
-                  wrapperStyle={{ zIndex: 1000 }}
+                  cursor={{ fill: '#f8fafc' }}
                   contentStyle={{
                     borderRadius: '10px',
                     border: '1px solid #E1E7EF',
                     boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)'
                   }}
-                  formatter={(val: any) => [`${val}%`, 'Persentase']}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="percentage"
-                  stroke="#1557D5"
-                  strokeWidth={2.5}
-                  fill="url(#attendanceGradient)"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="percentage"
-                  stroke="#1557D5"
-                  strokeWidth={2.5}
-                  dot={{ r: 3, fill: '#1557D5' }}
-                  activeDot={{ r: 5 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Kanan (35% / 4 Kolom): Card Hal-Hal Mendesak Perlu Tindakan */}
-        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 className="judul-bagian">
-                Hal-Hal Mendesak Perlu Tindakan
-              </h2>
-              <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold flex items-center justify-center">
-                {actionItems.length}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1.5 mb-3">
-              Diurutkan dari prioritas operasional lembaga
-            </p>
-
-            <div className="space-y-3">
-              {actionItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3 hover:border-slate-300 transition-colors"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
-                          item.level === 'mendesak'
-                            ? 'bg-red-100 text-red-800'
-                            : item.level === 'hari_ini'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-blue-100 text-blue-800'
-                        }`}
-                      >
-                        {item.levelLabel}
-                      </span>
-                    </div>
-                    <div className="text-xs font-semibold text-slate-900 truncate">{item.title}</div>
-                    <div className="text-xs text-slate-500 truncate">{item.subtitle}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={item.onAction}
-                    className="btn btn-secondary btn-sm shrink-0"
-                  >
-                    {item.actionLabel}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* =====================================================================
-          GRID BARIS 2: TREN KEHADIRAN 7 HARI (50%) & HAFALAN & MATERI (50%)
-      ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Kiri (50%): Stacked Bar Kehadiran Minggu Ini */}
-        <div className="card p-5 flex flex-col justify-between">
-          <div className="pb-3">
-            <h2 className="judul-bagian">
-              Tren Kehadiran Seminggu Terakhir
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">Distribusi status per hari (Senin – Ahad)</p>
-          </div>
-
-          <div className="h-[240px] w-full">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-              <BarChart
-                data={stackedWeeklyData}
-                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <Tooltip
-                  cursor={{ fill: '#f1f5f9' }}
-                  contentStyle={{
-                    borderRadius: '10px',
-                    border: '1px solid #E1E7EF',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)'
+                  formatter={(val, _name, item) => {
+                    const p = (item as { payload?: { hasData?: boolean; hadir?: number; total?: number } })?.payload;
+                    return p?.hasData
+                      ? [`${val}% (${p.hadir}/${p.total})`, 'Hadir']
+                      : ['Tidak ada data', 'Hadir'];
                   }}
                 />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
                 <Bar
-                  dataKey="Hadir"
-                  stackId="a"
+                  dataKey="percentage"
                   fill="#1557D5"
-                  name="Hadir"
-                  radius={[0, 0, 0, 0]}
-                />
-                <Bar dataKey="Izin" stackId="a" fill="#60A5FA" name="Izin" />
-                <Bar dataKey="Sakit" stackId="a" fill="#F59E0B" name="Sakit" />
-                <Bar dataKey="Terlambat" stackId="a" fill="#F97316" name="Terlambat" />
-                <Bar
-                  dataKey="Alpa"
-                  stackId="a"
-                  fill="#EF4444"
-                  name="Alpa"
                   radius={[4, 4, 0, 0]}
-                />
+                  maxBarSize={28}
+                  isAnimationActive={false}
+                >
+                  <LabelList
+                    dataKey="percentage"
+                    position="top"
+                    content={(labelProps: { x?: number | string; y?: number | string; width?: number | string; index?: number }) => {
+                      const x = Number(labelProps.x);
+                      const y = Number(labelProps.y);
+                      const width = Number(labelProps.width);
+                      const index = labelProps.index ?? -1;
+                      const row = weeklyBarData[index];
+                      if (!row || Number.isNaN(x) || Number.isNaN(y) || Number.isNaN(width)) return null;
+                      return (
+                        <text
+                          x={x + width / 2}
+                          y={row.hasData ? y - 6 : y - 4}
+                          textAnchor="middle"
+                          fill={row.hasData ? '#0f172a' : '#94a3b8'}
+                          fontSize={11}
+                          fontWeight={row.hasData ? 600 : 400}
+                        >
+                          {row.hasData ? `${row.percentage}%` : '—'}
+                        </text>
+                      );
+                    }}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        {/* Kanan (50%): Tren Perkembangan Hafalan dan Materi */}
+        {/* Kartu 3C: Rata-rata hafalan (Satu garis, sumbu mendekati nilai data) */}
         <div className="card p-5 flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+          <div className="flex items-start justify-between gap-2 pb-3">
             <div>
-              <h2 className="judul-bagian">
-                Tren Perkembangan Hafalan dan Materi
-              </h2>
+              <h2 className="judul-bagian">Rata-rata hafalan</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Rata-rata halaman/juz per santri per periode evaluasi
+                {progressScheme === 'Total Hafalan'
+                  ? 'Juz per santri per periode'
+                  : 'Halaman per santri per periode'}
               </p>
             </div>
             <select
               value={progressScheme}
               onChange={(e) => setProgressScheme(e.target.value)}
-              className="field w-auto"
+              className="kontrol w-auto"
+              aria-label="Pilih jenis capaian"
             >
-              <option value="Total Hafalan">Total hafalan</option>
+              <option value="Total Hafalan">Total</option>
               <option value="Ziyadah">Ziyadah</option>
-              <option value="Murojaah">Muroja'ah</option>
+              <option value="Murojaah">Murojaah</option>
             </select>
           </div>
 
-          <div className="h-[240px] w-full">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-              <ComposedChart
-                data={hafalanTrendData}
-                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="hafalanGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.15} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                />
-                <Tooltip
-                  wrapperStyle={{ zIndex: 1000 }}
-                  contentStyle={{
-                    borderRadius: '10px',
-                    border: '1px solid #E1E7EF',
-                    boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)'
-                  }}
-                  formatter={(val: any) => [`${val}`, progressScheme]}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#10B981"
-                  strokeWidth={2.5}
-                  fill="url(#hafalanGradient)"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#10B981"
-                  strokeWidth={2.5}
-                  dot={{ r: 4, fill: '#10B981' }}
-                  activeDot={{ r: 6 }}
-                />
-              </ComposedChart>
-            </ResponsiveContainer>
+          <div className="h-56 w-full">
+            {hafalanTrendData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                Belum ada periode evaluasi
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+                <LineChart
+                  data={hafalanTrendData}
+                  margin={{ top: 20, right: 18, left: -18, bottom: 0 }}
+                >
+                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                  />
+                  <YAxis
+                    domain={hafalanYAxis.domain}
+                    ticks={hafalanYAxis.ticks}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#64748b' }}
+                  />
+                  <Tooltip
+                    wrapperStyle={{ zIndex: 1000 }}
+                    contentStyle={{
+                      borderRadius: '10px',
+                      border: '1px solid #E1E7EF',
+                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.05)'
+                    }}
+                    formatter={(val) => [
+                      `${String(val ?? 0).replace('.', ',')} ${satuanHafalan}`,
+                      progressScheme
+                    ]}
+                  />
+                  <Line
+                    type="linear"
+                    dataKey="value"
+                    stroke="#1557D5"
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                    activeDot={{ r: 4, fill: '#1557D5' }}
+                    dot={(dotProps: { cx?: number; cy?: number; index?: number; value?: number }) => {
+                      const { cx, cy, index, value } = dotProps;
+                      if (index !== hafalanTrendData.length - 1 || cx == null || cy == null) {
+                        return <svg key={`hafalan-dot-${index}`} />;
+                      }
+                      const formattedVal = `${String(value ?? 0).replace('.', ',')} ${satuanHafalan}`;
+                      return (
+                        <g key={`hafalan-last-${index}`}>
+                          <circle cx={cx} cy={cy} r={3.5} fill="#1557D5" />
+                          <text
+                            x={cx - 4}
+                            y={cy - 10}
+                            textAnchor="end"
+                            fill="#0f172a"
+                            fontSize={12}
+                            fontWeight={600}
+                          >
+                            {formattedVal}
+                          </text>
+                        </g>
+                      );
+                    }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
       </div>
 
       {/* =====================================================================
-          GRID BARIS 3: SANTRI PERLU PERHATIAN (65%) & STATISTIK KEHADIRAN (35%)
+          BARIS 4: SANTRI PERLU PERHATIAN (TABEL SELEBAR HALAMAN, 10 TERATAS)
       ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Kiri (65% / 8 Kolom): SECTION SANTRI-SANTRI PERLU PERHATIAN */}
-        <div className="card lg:col-span-8 p-5 flex flex-col justify-between">
+      <div id="santri-perlu-perhatian" className="card overflow-hidden">
+        <div className="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="judul-bagian">
-                    Santri-Santri Perlu Perhatian
-                  </h2>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                      santriPerluPerhatian.totalNeedingAttention > 0
-                        ? 'bg-red-100 text-red-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}
-                  >
-                    {santriPerluPerhatian.totalNeedingAttention} Santri
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Menampilkan santri-santri yang banyak alfa dan terlambatnya
-                </p>
-              </div>
-            </div>
+            <h2 className="judul-bagian">Santri perlu perhatian</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {santriPerluPerhatian.totalNeedingAttention} santri dengan alpa terbanyak ·{' '}
+              {showAllAttention
+                ? 'semua ditampilkan'
+                : `${Math.min(10, santriPerluPerhatian.totalNeedingAttention)} teratas`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (santriPerluPerhatian.totalNeedingAttention > 10) {
+                setShowAllAttention(!showAllAttention);
+              } else {
+                navigate('/app/attendance-book');
+              }
+            }}
+            className="btn btn-secondary btn-sm"
+          >
+            {santriPerluPerhatian.totalNeedingAttention > 10 && showAllAttention
+              ? '10 teratas'
+              : 'Lihat semua'}
+          </button>
+        </div>
 
-            {/* List / Tabel Santri Perlu Perhatian */}
-            {santriPerluPerhatian.items.length === 0 ? (
-              <div className="py-12 px-4 text-center">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-                  <CheckCircle2 size={24} />
-                </div>
-                <h3 className="judul-bagian">
-                  Tidak ada santri dengan catatan alpa atau terlambat
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                  Alhamdulillah, seluruh santri aktif memiliki catatan kehadiran tertib dan tidak memiliki catatan alpa atau keterlambatan berulang.
-                </p>
-              </div>
-            ) : (
-              <div className="wadah-tabel mt-3 overflow-x-auto">
-                <table className="tabel">
-                  <thead>
-                    <tr>
-                      <th>Santri</th>
-                      <th>Halaqah & Pengampu</th>
-                      <th className="text-center">Akumulasi Alpa</th>
-                      <th className="text-center">Terlambat</th>
-                      <th className="text-center">Izin / Sakit</th>
-                      <th className="text-center">Kehadiran</th>
-                      <th>Status & Rekomendasi</th>
-                      <th className="text-right">Tindakan</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {santriPerluPerhatian.items.map((s) => (
-                      <tr
-                        key={s.id}
-                      >
-                        <td>
-                          <div className="font-semibold text-slate-900">{s.nama}</div>
-                          <div className="text-xs text-slate-500">
-                            NIS: {s.nis} · Kelas {s.kelas}
+        {santriPerluPerhatian.items.length === 0 ? (
+          <div className="py-12 px-4 text-center">
+            <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+              <CheckCircle2 size={24} />
+            </div>
+            <h3 className="judul-bagian">
+              Tidak ada santri dengan catatan alpa atau terlambat
+            </h3>
+            <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+              Seluruh santri aktif memiliki catatan kehadiran tertib pada periode ini.
+            </p>
+          </div>
+        ) : (
+          <div className="wadah-tabel">
+            <table className="tabel tabel-kartu">
+              <thead>
+                <tr>
+                  <th>Santri</th>
+                  <th>Halaqah</th>
+                  <th className="text-right">Alpa</th>
+                  <th className="text-right">Terlambat</th>
+                  <th className="text-right">Izin / sakit</th>
+                  <th>Kehadiran</th>
+                </tr>
+              </thead>
+              <tbody>
+                {santriPerluPerhatian.items.map((item) => {
+                  const labelKelas =
+                    item.kelas && item.kelas !== '-'
+                      ? String(item.kelas).toLowerCase().startsWith('kelas')
+                        ? item.kelas
+                        : `Kelas ${item.kelas}`
+                      : item.marhalah;
+                  return (
+                    <tr
+                      key={item.id}
+                      onClick={() =>
+                        navigate(`/app/attendance-book?search=${encodeURIComponent(item.nama)}`)
+                      }
+                      className="cursor-pointer"
+                    >
+                      <td data-label="Santri">
+                        <div>
+                          <div className="font-semibold text-slate-900">
+                            {namaRapi(item.nama)}
                           </div>
-                        </td>
-                        <td>
-                          <div className="font-medium text-slate-700">{s.halaqahNama}</div>
-                          <div className="text-xs text-slate-500">{s.musammiNama}</div>
-                        </td>
-                        <td className="text-center">
-                          {s.alpa > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800">
-                              {s.alpa} Alpa
-                            </span>
-                          ) : (
-                            <span className="text-slate-500 font-normal">0</span>
-                          )}
-                        </td>
-                        <td className="text-center">
-                          {s.terlambat > 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                              {s.terlambat}x
-                            </span>
-                          ) : (
-                            <span className="text-slate-500 font-normal">0</span>
-                          )}
-                        </td>
-                        <td className="text-center">
-                          <span className="text-xs text-slate-600 font-medium">
-                            {s.izin} Izin · {s.sakit} Sakit
+                          <div className="text-xs text-slate-500">{labelKelas}</div>
+                        </div>
+                      </td>
+                      <td data-label="Halaqah">
+                        <div>
+                          <div className="font-medium text-slate-800">{item.halaqahNama}</div>
+                          <div className="text-xs text-slate-500">
+                            {namaRapi(item.musammiNama)}
+                          </div>
+                        </div>
+                      </td>
+                      <td data-label="Alpa" className="text-right tabular-nums">
+                        {item.alpa > 0 ? (
+                          <span className="font-semibold text-slate-900">{item.alpa}</span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td data-label="Terlambat" className="text-right tabular-nums">
+                        {item.terlambat > 0 ? (
+                          <span className="text-slate-700">{item.terlambat}</span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td data-label="Izin / sakit" className="text-right tabular-nums">
+                        {item.izin + item.sakit > 0 ? (
+                          <span className="text-slate-700">
+                            {item.izin} / {item.sakit}
                           </span>
-                        </td>
-                        <td className="text-center">
-                          <div className="font-semibold text-slate-900">{s.attRate}%</div>
-                          <div className="w-16 bg-slate-200 rounded-full h-1.5 mx-auto mt-1 overflow-hidden">
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td data-label="Kehadiran">
+                        <div className="flex items-center justify-end sm:justify-start gap-3">
+                          <div className="w-24 sm:w-32 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                             <div
-                              className={`h-1.5 rounded-full ${
-                                s.attRate < 75
-                                  ? 'bg-red-500'
-                                  : s.attRate < 90
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500'
-                              }`}
-                              style={{ width: `${s.attRate}%` }}
+                              className="bg-slate-400 h-1.5 rounded-full"
+                              style={{ width: `${item.attRate}%` }}
                             />
                           </div>
-                        </td>
-                        <td>
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-xs font-semibold ${
-                              s.urgency === 'kritis'
-                                ? 'bg-red-50 text-red-700 border border-red-200'
-                                : s.urgency === 'waspada'
-                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                : 'bg-slate-50 text-slate-700 border border-slate-200'
-                            }`}
-                          >
-                            {s.statusKeterangan}
+                          <span className="text-sm font-medium text-slate-800 tabular-nums w-10 text-right">
+                            {item.attRate}%
                           </span>
-                        </td>
-                        <td className="text-right">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigate(`/app/attendance-book?search=${encodeURIComponent(s.nama)}`)
-                            }
-                            className="btn btn-secondary btn-sm whitespace-nowrap"
-                          >
-                            Riwayat
-                            <ExternalLink size={12} className="text-slate-500" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </div>
-
-        {/* Kanan (35% / 4 Kolom): Statistik Kehadiran */}
-        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
-          <div>
-            <div className="pb-3 border-b border-slate-200">
-              <h2 className="judul-bagian">Statistik Kehadiran</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Ketercapaian presensi lembaga dan per marhalah
-              </p>
-            </div>
-
-            {/* Ringkasan Keseluruhan Lembaga */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mt-3 mb-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-500">Tingkat Kehadiran Global{!riwayatTermuat && ' (14 hari terakhir)'}</span>
-                <span className="text-base font-semibold text-blue-600 tabular-nums">
-                  {overallAttendanceStats.rate}%
-                </span>
-              </div>
-              <div className="w-full bg-slate-200 rounded-full h-2 mt-2 overflow-hidden">
-                <div
-                  className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${overallAttendanceStats.rate}%` }}
-                />
-              </div>
-              <div className="grid grid-cols-5 gap-1 text-center mt-3 pt-2.5 border-t border-slate-200 text-xs">
-                <div>
-                  <div className="font-semibold text-slate-900">{overallAttendanceStats.hadir}</div>
-                  <div className="text-slate-500">Hadir</div>
-                </div>
-                <div>
-                  <div className="font-semibold text-amber-600">{overallAttendanceStats.terlambat}</div>
-                  <div className="text-slate-500">Terlambat</div>
-                </div>
-                <div>
-                  <div className="font-semibold text-blue-600">{overallAttendanceStats.izin}</div>
-                  <div className="text-slate-500">Izin</div>
-                </div>
-                <div>
-                  <div className="font-semibold text-orange-600">{overallAttendanceStats.sakit}</div>
-                  <div className="text-slate-500">Sakit</div>
-                </div>
-                <div>
-                  <div className="font-semibold text-red-600">{overallAttendanceStats.alpa}</div>
-                  <div className="text-slate-500">Alpa</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Filter Tanggal & Waktu Mini */}
-            <div className="grid grid-cols-2 gap-2 mb-3">
-              <input
-                type="date"
-                value={marhalahDateRange.startDate}
-                onChange={(e) =>
-                  setMarhalahDateRange({ ...marhalahDateRange, startDate: e.target.value })
-                }
-                className="field w-auto"
-              />
-              <select
-                value={marhalahDateRange.waktu}
-                onChange={(e) =>
-                  setMarhalahDateRange({ ...marhalahDateRange, waktu: e.target.value })
-                }
-                className="field w-auto"
-              >
-                <option value="all">Semua Waktu</option>
-                {s.opsiWaktuDasbor.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
-              </select>
-            </div>
-
-            {/* List Progress Bar per Marhalah */}
-            <div className="space-y-3">
-              {marhalahStats.map((item) => (
-                <div
-                  key={item.marhalah}
-                  className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-900">{item.marhalah}</span>
-                    <span className="font-semibold text-blue-600">
-                      {item.percentage}%
-                    </span>
-                  </div>
-
-                  {/* Horizontal Bar */}
-                  <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-                    <div
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${item.percentage}%` }}
-                    />
-                  </div>
-
-                  {/* Breakdown Singkat */}
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>
-                      Hadir: <b>{item.hadir}</b>
-                    </span>
-                    <span>
-                      Izin: <b>{item.izin}</b>
-                    </span>
-                    <span>
-                      Sakit: <b>{item.sakit}</b>
-                    </span>
-                    <span>
-                      Alpa: <b>{item.alpa}</b>
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
 };
 
 export default Dashboard;
+
