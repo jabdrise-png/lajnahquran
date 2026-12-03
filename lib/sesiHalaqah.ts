@@ -3,6 +3,7 @@
  */
 import type { Halaqah, Santri } from '../types';
 import type { AttendanceStatusRef, SessionSlotRef } from './v2Adapter';
+import { santriAktif } from './statusAktif';
 
 /** Tanggal hari ini di zona waktu lembaga (bawaan Asia/Jakarta, UTC+7), format YYYY-MM-DD. */
 export function hariIni(timeZone = 'Asia/Jakarta', now: Date = new Date()): string {
@@ -58,10 +59,10 @@ export function rosterPadaTanggal(h: Halaqah, date: string, allSantri: Santri[] 
         .map((x) => Number(x.santri_id))
     );
     const hasil = Array.from(ids).map((id) => byId.get(id) || (h.history || []).find((x) => Number(x.santri_id) === id)?.santri)
-      .filter(Boolean) as Santri[];
+      .filter((s) => !!s && santriAktif(s as Santri)) as Santri[];
     if (hasil.length > 0) return hasil.sort((a, b) => a.nama.localeCompare(b.nama));
   }
-  return [...(h.santri || [])].sort((a, b) => a.nama.localeCompare(b.nama));
+  return [...(h.santri || [])].filter((s) => santriAktif(s)).sort((a, b) => a.nama.localeCompare(b.nama));
 }
 
 /** Status untuk tombol "Tandai semua hadir". */

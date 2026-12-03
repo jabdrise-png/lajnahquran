@@ -23,6 +23,8 @@ import {
   TEMPLATE_BAWAAN, VARIABEL, contohVariabel, renderTemplate, variabelTakDikenal, tampilKode, tautanBot, pesanUndangan, terjemahGalat,
   type JenisPesan,
 } from '../../lib/telegramPesan';
+import { statusSantriAktif } from '../../lib/statusAktif';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 type Tab = 'pengaturan' | 'kode' | 'antrian';
 interface Pengaturan {
@@ -178,18 +180,19 @@ const NotifikasiTelegramPage: React.FC = () => {
   const [cari, setCari] = useState('');
   const [undangan, setUndangan] = useState<{ nama: string; teks: string } | null>(null);
   const santriAktif = useMemo(() => (allSantri as any[])
-    .filter((s) => (s.status || 'active') === 'active')
+    .filter((s) => statusSantriAktif(s.status))
     .sort((a, b) => String(a.nama).localeCompare(String(b.nama))), [allSantri]);
   const halaqahSantri = useMemo(() => {
     const m = new Map<number, string>();
     (halaqah as any[]).forEach((h) => (h.santri || []).forEach((s) => m.set(Number(s.id), h.nama)));
     return m;
   }, [halaqah]);
+  const fa = useFilterAkademik('santri', santriAktif);
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
-    return santriAktif.filter((s) => (filterTaut === 'semua' || (filterTaut === 'tertaut') === Boolean(s.telegram_chat_id))
+    return santriAktif.filter((s) => fa.cocokSantri(s) && (filterTaut === 'semua' || (filterTaut === 'tertaut') === Boolean(s.telegram_chat_id))
       && (!q || String(s.nama).toLowerCase().includes(q) || String(s.kode || '').toLowerCase().includes(q)));
-  }, [santriAktif, filterTaut, cari]);
+  }, [santriAktif, filterTaut, cari, fa.filter]);
   const jumlahTertaut = santriAktif.filter((s) => s.telegram_chat_id).length;
   useEffect(() => {
     if (!undangan) return;
@@ -364,7 +367,8 @@ const NotifikasiTelegramPage: React.FC = () => {
             Satu Telegram wali boleh untuk beberapa anak (kirim semua kodenya). Wali bisa berhenti dengan /berhenti.
           </div>
           <div className="panel-filter">
-            <div className="grid-filter sm:grid-cols-3 lg:grid-cols-3 items-center">
+            <div className="grid-filter sm:grid-cols-3 lg:grid-cols-5 items-center">
+              {fa.kontrol}
               <label className="kontrol-label">
                 <span>Status</span>
                 <select className="kontrol-dalam" value={filterTaut} onChange={(e) => setFilterTaut(e.target.value as any)}>

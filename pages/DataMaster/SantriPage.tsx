@@ -16,6 +16,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { useSantriPageLogika, type SantriPageLogika, normalizeTanggal } from './SantriPage.logika';
+import { statusSantriAktif } from '../../lib/statusAktif';
 
 export * from './SantriPage.logika';
 
@@ -177,8 +178,8 @@ const SantriPage: React.FC = () => {
                                     </td>
                                     
                                     <td data-label="Status" className="text-center">
-                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold uppercase tracking-wider ${(s.status || 'active') === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
-                                            {(s.status || 'active') === 'active' ? 'Aktif' : 'Tidak Aktif'}
+                                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-bold uppercase tracking-wider ${statusSantriAktif(s.status) ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                            {statusSantriAktif(s.status) ? 'Aktif' : 'Tidak Aktif'}
                                         </span>
                                     </td>
                                     <td data-label="Nama wali">
@@ -406,8 +407,8 @@ const SantriPage: React.FC = () => {
                                 </div>
                             </div>
                             <StatusBadge
-                                label={(detailSantri.status || 'active') === 'active' ? 'SANTRI AKTIF' : 'NON-AKTIF'}
-                                tone={(detailSantri.status || 'active') === 'active' ? 'success' : 'neutral'}
+                                label={statusSantriAktif(detailSantri.status) ? 'SANTRI AKTIF' : 'NON-AKTIF'}
+                                tone={statusSantriAktif(detailSantri.status) ? 'success' : 'neutral'}
                             />
                         </div>
 

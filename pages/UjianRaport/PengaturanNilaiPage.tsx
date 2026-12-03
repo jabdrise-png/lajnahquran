@@ -13,6 +13,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { PageHeader, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { cekBobot, nilaiJuz, predikatNilai, type Rubrik } from '../../lib/ujian';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 const inputCls = 'field';
 const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode }> = ({ judul, ket, children, aksi }) => (
@@ -27,7 +28,7 @@ const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; a
 
 const PengaturanNilaiPage: React.FC = () => {
   const {
-    loading, rubrikAktif, pengaturanRaport, pengujiUjian, halaqah, musammi, selectedAcademicYear, getOrgId, fetchData,
+    loading, rubrikAktif, pengaturanRaport, pengujiUjian, halaqah, halaqahSemua, musammi, selectedAcademicYear, getOrgId, fetchData,
     simpanPengaturanRaport, tambahPenguji, hapusPenguji,
   } = useSupabaseData();
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
@@ -88,8 +89,14 @@ const PengaturanNilaiPage: React.FC = () => {
 
   // ---------- Penguji ----------
   const [penguji, setPenguji] = useState({ halaqah: '', musammi: '', jenis: 'semua' as 'semua' | 'bulanan' | 'semester' });
-  const pengujiSemester = useMemo(() => pengujiUjian.filter((p) => p.semester === semester), [pengujiUjian, semester]);
-  const namaHalaqah = (id: number) => halaqah.find((h) => Number(h.id) === Number(id))?.nama || `#${id}`;
+  const fa = useFilterAkademik('halaqah');
+  const pengujiSemester = useMemo(() => pengujiUjian.filter((p) => {
+    if (p.semester !== semester) return false;
+    if (fa.filter.marhalah === 'all' && fa.filter.jenis === 'all') return true;
+    const h = halaqahSemua.find((x) => Number(x.id) === Number(p.halaqah_id));
+    return !!h && fa.cocokHalaqah(h);
+  }), [pengujiUjian, semester, halaqahSemua, fa.filter]);
+  const namaHalaqah = (id: number) => halaqahSemua.find((h) => Number(h.id) === Number(id))?.nama || `#${id}`;
   const namaMusammi = (id: number) => musammi.find((m) => Number(m.id) === Number(id))?.nama || `#${id}`;
 
   if (loading) return <LoadingState label="Memuat pengaturan nilai…" />;
@@ -173,11 +180,12 @@ const PengaturanNilaiPage: React.FC = () => {
       </Kartu>
 
       <Kartu judul={`Penguji Ujian · Semester ${semester}`} ket="Selain musammi' halaqahnya sendiri, Admin dapat menugaskan musammi' lain sebagai penguji untuk seluruh santri satu halaqah (halaqah ujian).">
+        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4 mb-3">{fa.kontrol}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
           <label className="text-xs font-semibold text-slate-600">Halaqah
             <select className={`${inputCls} mt-1.5`} value={penguji.halaqah} onChange={(e) => setPenguji({ ...penguji, halaqah: e.target.value })}>
               <option value="">— pilih —</option>
-              {halaqah.filter((h) => !h.is_archived).map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
+              {halaqah.filter((h) => !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
             </select>
           </label>
           <label className="text-xs font-semibold text-slate-600">Musammi' penguji

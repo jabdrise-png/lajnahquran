@@ -20,6 +20,7 @@ import { exportToExcel } from '../../lib/utils';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { tampilNilai, type KomponenRaport } from '../../lib/ujian';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 const inputCls = 'bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 
@@ -40,7 +41,7 @@ const RekapNilaiPage: React.FC = () => {
   const [komponen, setKomponen] = useState<Record<number, KomponenRaport>>({});
   const [terbit, setTerbit] = useState<Record<number, RaportTerbit>>({});
   const [memuat, setMemuat] = useState(false);
-  const [filterMarhalah, setFilterMarhalah] = useState('all');
+  const fa = useFilterAkademik('santri');
   const [filterStatus, setFilterStatus] = useState<'semua' | 'lengkap' | 'kurang' | 'terbit' | 'berubah'>('semua');
   const [cari, setCari] = useState('');
   const [pilih, setPilih] = useState<Set<number>>(new Set<number>());
@@ -102,7 +103,7 @@ const RekapNilaiPage: React.FC = () => {
     const q = cari.trim().toLowerCase();
     return santri
       .filter((s) => komponen[s.id])
-      .filter((s) => filterMarhalah === 'all' || s.marhalah === filterMarhalah)
+      .filter((s) => fa.cocokSantri(s))
       .filter((s) => !q || s.nama.toLowerCase().includes(q))
       .map((s) => {
         const k = komponen[s.id];
@@ -114,7 +115,7 @@ const RekapNilaiPage: React.FC = () => {
         || (filterStatus === 'lengkap' && k.lengkap && !rc) || (filterStatus === 'kurang' && !k.lengkap)
         || (filterStatus === 'terbit' && rc) || (filterStatus === 'berubah' && berubah))
       .sort((a, b) => (a.s.kelas || '').localeCompare(b.s.kelas || '') || a.s.nama.localeCompare(b.s.nama));
-  }, [santri, komponen, terbit, filterMarhalah, filterStatus, cari]);
+  }, [santri, komponen, terbit, fa.filter, filterStatus, cari]);
   const ringkas = useMemo(() => {
     const semua = santri.filter((s) => komponen[s.id]);
     return {
@@ -235,11 +236,8 @@ const RekapNilaiPage: React.FC = () => {
           <StatCard label="Sudah terbit" value={ringkas.terbit} tone="primary" meta={proses || undefined} />
         </div>
 
-        <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-3">
-          <label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => setFilterMarhalah(e.target.value)}>
-              <option value="all">Semua</option>
-              {(masterMarhalahs || []).map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
-            </select></label>
+        <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-4">
+          {fa.kontrol}
           <label className="kontrol-label"><span>Status</span><select className="kontrol-dalam" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as any)}>
               <option value="semua">Semua</option>
               <option value="kurang">Belum lengkap</option>

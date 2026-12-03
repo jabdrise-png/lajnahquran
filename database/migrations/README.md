@@ -55,7 +55,8 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_02_02_f7_login_google.sql` | F7 (handle_new_user: pengguna Google/OAuth yang belum diundang tidak lagi membuat lembaga "Ma'had Baru") | belum |
 | `2026_12_03_01_f8_bisnis.sql` | F8 (paket & harga diatur Superadmin, pembayaran transfer manual + status langganan, antrean pendaftaran lembaga) | belum |
 | `2026_12_03_02_f8_tahun_ditutup.sql` | F8 (tahun ajaran Ditutup = data operasional terkunci; Admin bisa membuka kembali) | belum |
-| `2026_12_04_01_t1_jenis_waktu_referensi.sql` | Tahap 1 (jenis halaqah memakai ID referensi, jenis kembar digabung, waktu & jenis halaqah selalu dari referensi lembaga, RPC gabung jenis) | belum |
+| `2026_12_04_01_t1_jenis_waktu_referensi.sql` | Tahap 1 (jenis halaqah per tahun ajaran + ID referensi, jenis kembar disatukan, jenis tak terpakai dihapus, waktu & jenis selalu dari referensi lembaga, salin jenis dari tahun lalu) | belum |
+| `2026_12_04_02_t2_nonaktif_tersembunyi.sql` | Tahap 2 (santri non-aktif otomatis keluar dari keanggotaan halaqah; jadwal bentrok abaikan santri non-aktif) | belum |
 
 ## Pemeriksaan sebelum migrasi
 

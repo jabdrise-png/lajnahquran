@@ -10,6 +10,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { PageShell, PageHeader, StatCard, StatusBadge, ConfirmDialog } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { statusSantriAktif } from '../../lib/statusAktif';
 
 
 export type AcademicYearLifecycleStatus = 'draft' | 'setup' | 'active' | 'closing' | 'closed';
@@ -142,7 +143,7 @@ export function useTahunAjaranPageLogika() {
 
     // Indikator Kesiapan Enrollment Tahun Ajaran Terpilih
     const enrollmentReadiness = useMemo(() => {
-        const totalMasterSantri = (allSantri || []).filter((s) => (s as any).status !== 'nonaktif').length;
+        const totalMasterSantri = (allSantri || []).filter((s) => statusSantriAktif((s as any).status)).length;
         const enrolledSantri = (santri || []).filter((s) => s.is_enrolled_in_active_year !== false && s.kelas && s.kelas !== '-').length;
         const unassignedCount = Math.max(0, totalMasterSantri - enrolledSantri);
         const activeHalaqahCount = (halaqah || []).filter((h) => h.is_active !== false).length;

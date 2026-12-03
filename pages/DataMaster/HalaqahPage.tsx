@@ -7,6 +7,7 @@ import SantriMultiSelect from '../../components/SantriMultiSelect';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
+import { halaqahAktif } from '../../lib/statusAktif';
 import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -698,7 +699,7 @@ const HalaqahPage: React.FC = () => {
                                     required={manageStatusType === 'mutasi'}
                                 >
                                     <option value="" disabled>Pilih Halaqah Tujuan...</option>
-                                    {halaqah.filter(h => h.id !== selectedHalaqah?.id).map(h => (
+                                    {halaqah.filter(h => h.id !== selectedHalaqah?.id && halaqahAktif(h)).map(h => (
                                         <option key={h.id} value={h.id}>{h.nama} - {h.jenis} ({h.musammi.nama})</option>
                                     ))}
                                 </select>

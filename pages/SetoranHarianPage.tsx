@@ -15,6 +15,8 @@ import FormSetoranRingkas from '../components/setoran/FormSetoranRingkas';
 import DaftarSetoran from '../components/setoran/DaftarSetoran';
 import SetoranHarianRekap, { SetoranHarianRekapRef } from '../components/SetoranHarianRekap';
 import { hariIni, halaqahSaya } from '../lib/sesiHalaqah';
+import { santriAktif } from '../lib/statusAktif';
+import { useFilterAkademik } from '../components/FilterAkademik';
 
 const shiftHari = (d: string, n: number) => new Date(new Date(d + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
 
@@ -30,6 +32,8 @@ export default function SetoranHarianPage() {
   );
   const mine = useMemo(() => halaqahSaya(halaqah, { role, userId: userProfile?.id, myMusammiIds }), [halaqah, role, userProfile?.id, myMusammiIds]);
 
+  const fa = useFilterAkademik('keduanya');
+  const halaqahMine = useMemo(() => mine.filter((h) => fa.cocokHalaqah(h)), [mine, fa.filter]);
   const [tab, setTab] = useState<'daftar' | 'rekap'>('daftar');
   const [dari, setDari] = useState(shiftHari(today, -6));
   const [sampai, setSampai] = useState(today);
@@ -49,11 +53,14 @@ export default function SetoranHarianPage() {
       .filter((r) => r.tanggal >= dari && r.tanggal <= sampai)
       .filter((r) => isAdmin || (r.halaqah_id !== null && mineIds.has(r.halaqah_id)))
       .filter((r) => halaqahId === 'all' || String(r.halaqah_id) === halaqahId)
+      .filter((r) => { if (fa.filter.marhalah === 'all' && fa.filter.jenis === 'all') return true; const hx = mine.find((h) => Number(h.id) === Number(r.halaqah_id)); return !!hx && fa.cocokHalaqah(hx); })
+      .filter((r) => { if (fa.filter.kelas === 'all' && fa.filter.marhalah === 'all') return true; const sx = allSantri.find((s) => Number(s.id) === r.santri_id); return !!sx && fa.cocokSantri(sx); })
       .filter((r) => jenis === 'all' || r.kind === jenis)
       .filter((r) => !hanyaUlang || r.is_repeat)
+      .filter((r) => { const sx = allSantri.find((s) => Number(s.id) === r.santri_id); return !sx || santriAktif(sx); })
       .filter((r) => !q || (allSantri.find((s) => Number(s.id) === r.santri_id)?.nama || '').toLowerCase().includes(q))
       .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at));
-  }, [setoranHarian, dari, sampai, isAdmin, mineIds, halaqahId, jenis, hanyaUlang, cari, allSantri]);
+  }, [setoranHarian, dari, sampai, isAdmin, mineIds, halaqahId, jenis, hanyaUlang, cari, allSantri, fa.filter, mine]);
 
   const totalHal = rows.reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
   const totalZiyadah = rows.filter((r) => r.adds_memorization).reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
@@ -80,11 +87,12 @@ export default function SetoranHarianPage() {
 
       <div className="panel-filter">
         <div className="grid-filter">
+          {fa.kontrol}
           <label className="kontrol-label"><span>Dari</span><input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="kontrol-dalam" /></label>
           <label className="kontrol-label"><span>Sampai</span><input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="kontrol-dalam" /></label>
           <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} className="kontrol">
             <option value="all">Semua Halaqah</option>
-            {mine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
+            {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
           </select>
           <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol">
             <option value="all">Semua Jenis</option>
@@ -116,9 +124,9 @@ export default function SetoranHarianPage() {
           ref={rekapRef}
           startDate={dari}
           endDate={sampai}
-          filterMarhalah="all"
-          filterKelas="all"
-          filterJenisHalaqah="all"
+          filterMarhalah={fa.filter.marhalah}
+          filterKelas={fa.filter.kelas}
+          filterJenisHalaqah={fa.filter.jenis}
           filterHalaqah={halaqahId}
           filterSkema={jenis === 'all' ? 'all' : (recitationKinds.find((k) => k.code === jenis)?.name || jenis)}
           searchQuery={cari}

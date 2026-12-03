@@ -17,6 +17,7 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { statusSantriAktif } from '../../lib/statusAktif';
 
 
 /** Terima tanggal "2012-05-01", "01/05/2012", atau angka tanggal Excel. */
@@ -103,7 +104,7 @@ export function useSantriPageLogika() {
     }, [santri]);
 
     const unenrolledCount = useMemo(() => {
-        return activeSantri.filter((s) => (s.status || 'active') === 'active' && !enrolledIdSet.has(s.id)).length;
+        return activeSantri.filter((s) => statusSantriAktif(s.status) && !enrolledIdSet.has(s.id)).length;
     }, [activeSantri, enrolledIdSet]);
 
     const openDetailTimeline = async (person: Santri) => {
@@ -182,7 +183,8 @@ export function useSantriPageLogika() {
             if (filterMarhalah !== 'all' && item.marhalah !== filterMarhalah) return false;
             if (filterKelas !== 'all' && item.kelas !== filterKelas) return false;
             if (filterSearch && !item.nama.toLowerCase().includes(filterSearch.toLowerCase()) && item.id.toString() !== filterSearch.trim()) return false;
-            if (filterStatus !== 'all' && (item.status || 'active') !== filterStatus) return false;
+            if (filterStatus === 'active' && !statusSantriAktif(item.status)) return false;
+            if (filterStatus === 'inactive' && statusSantriAktif(item.status)) return false;
             return true;
         });
 

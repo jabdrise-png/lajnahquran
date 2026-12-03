@@ -1,4 +1,5 @@
 import { daftarJenis, daftarWaktu } from '../lib/referensiHalaqah';
+import { saringHalaqahAktif, santriAktif, halaqahAktif } from '../lib/statusAktif';
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import type { Santri, Musammi, Halaqah, AttendanceRecord, HalaqahType, Waktu, StudentProgress, ProgressType, WaliKelas, ClassTarget, StudentEvaluation, EvaluationSetting, AppSetting, MasterKelas } from '../types';
@@ -672,12 +673,25 @@ function useSupabaseDataInternal() {
         [evaluationPeriods, selectedAcademicYear]
     );
 
+    // Tahap 2: `halaqah` hanya halaqah aktif (tidak non-aktif/arsip); `halaqahSemua` untuk pengelolaan & pencarian nama riwayat
+    const halaqahAktifList = useMemo(() => saringHalaqahAktif(halaqah), [halaqah]);
+    // Catatan absensi & setoran milik santri non-aktif atau halaqah non-aktif/arsip ikut disembunyikan dari semua halaman
+    const santriNonaktif = useMemo(() => new Set(allSantri.filter((s) => !santriAktif(s)).map((s) => Number(s.id))), [allSantri]);
+    const halaqahNonaktif = useMemo(() => new Set(halaqah.filter((h) => !halaqahAktif(h)).map((h) => Number(h.id))), [halaqah]);
+    const attendanceAktif = useMemo(() => attendance.filter((r) => {
+        if (r.halaqahId && halaqahNonaktif.has(Number(r.halaqahId))) return false;
+        const musammiRec = r.kind === 'musammi' || String(r.peran || '').toLowerCase().startsWith('musammi');
+        return musammiRec || !santriNonaktif.has(Number(r.personId));
+    }), [attendance, santriNonaktif, halaqahNonaktif]);
+    const setoranAktif = useMemo(() => setoranHarian.filter((r) => !santriNonaktif.has(Number(r.santri_id))
+        && !(r.halaqah_id && halaqahNonaktif.has(Number(r.halaqah_id)))), [setoranHarian, santriNonaktif, halaqahNonaktif]);
+
     return {
-        santri, allSantri, musammi, waliKelas, musyrifs, halaqah, attendance, studentProgress, classTargets, 
+        santri, allSantri, musammi, waliKelas, musyrifs, halaqah: halaqahAktifList, halaqahSemua: halaqah, attendance: attendanceAktif, studentProgress, classTargets, 
         studentEvaluations, evaluationSettings, halaqahEvalQuestions, halaqahEvaluations, appSettings,
         masterKelas, masterMarhalahs, masterKelasRelasi,
         studentEnrollments, halaqahMemberships, musammiAssignments, queryErrors,
-        userProfile, setoranHarian, orgName, orgLogo, updateOrganization,
+        userProfile, setoranHarian: setoranAktif, orgName, orgLogo, updateOrganization,
         recitationKinds, attendanceStatuses, sessionSlots, halaqahTypes, fluencyRules, simpanSetoran,
         globalMarhalahs, globalWaktuHalaqah, globalJenisHalaqah, globalAttendanceStatus, globalPredikatNilai,
         loading: loading || ayLoading, error, fetchData, 

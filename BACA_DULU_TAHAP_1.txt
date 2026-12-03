@@ -1,8 +1,10 @@
-TAHAP 1 - Jenis & waktu halaqah dari satu sumber
-================================================
-1. Terapkan semua file di ZIP ini lewat AI Studio.
-2. HAPUS file: components/evaluasi/ModePencatatanPanel.tsx (sudah tidak dipakai).
-3. Jalankan database/migrations/2026_12_04_01_t1_jenis_waktu_referensi.sql
-   di Supabase SQL Editor (database baru). Aman dijalankan ulang.
-4. Deploy, lalu cek: Pengaturan > Referensi Lembaga > Jenis Halaqah
-   (jumlah halaqah per jenis, pilihan "Gabungkan ke...").
+TAHAP 1 (revisi) - Jenis halaqah per tahun ajaran & waktu dari satu sumber
+==========================================================================
+ZIP ini menggantikan tahap-1-referensi.zip sebelumnya.
+1. Jalankan database/migrations/2026_12_04_01_t1_jenis_waktu_referensi.sql
+   di Supabase SQL Editor (database baru) TERLEBIH DAHULU. Aman dijalankan ulang,
+   juga bila versi sebelumnya sudah pernah dijalankan.
+   PERHATIAN: jenis halaqah yang tidak dipakai halaqah mana pun akan DIHAPUS.
+2. Terapkan semua file di ZIP ini lewat AI Studio.
+3. HAPUS file: components/evaluasi/ModePencatatanPanel.tsx (bila masih ada).
+4. Deploy, lalu cek Pengaturan > Referensi Lembaga > Jenis Halaqah.

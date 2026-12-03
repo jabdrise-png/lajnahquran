@@ -19,6 +19,7 @@ import { sendCustomTelegramMessage } from '../../lib/telegram';
 import {
   halaqahPenguji, percobaanRaport, percobaanTerakhir, predikatNilai, riwayatPercobaan, tampilNilai, type PercobaanUjian,
 } from '../../lib/ujian';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 interface Draf { nilai: string; materi: string; mode: Mode }
@@ -65,16 +66,17 @@ const UjianBulananPage: React.FC = () => {
   }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, pengujiUjian, semester]);
 
   const [filterHalaqah, setFilterHalaqah] = useState('all');
+  const fa = useFilterAkademik('keduanya');
   const [cari, setCari] = useState('');
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
     const out: { s: any; h: any }[] = [];
-    halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && (filterHalaqah === 'all' || String(h.id) === filterHalaqah))
+    halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h) && (filterHalaqah === 'all' || String(h.id) === filterHalaqah))
       .sort((a, b) => (a.no_urut || 999) - (b.no_urut || 999) || a.nama.localeCompare(b.nama))
       .forEach((h) => [...(h.santri || [])].sort((a, b) => a.nama.localeCompare(b.nama))
-        .forEach((s) => { if (!q || s.nama.toLowerCase().includes(q)) out.push({ s, h }); }));
+        .forEach((s) => { if (fa.cocokSantri(s) && (!q || s.nama.toLowerCase().includes(q))) out.push({ s, h }); }));
     return out;
-  }, [halaqah, boleh, filterHalaqah, cari]);
+  }, [halaqah, boleh, filterHalaqah, cari, fa.filter]);
 
   const [draf, setDraf] = useState<Record<number, Draf>>({});
   useEffect(() => { setDraf({}); }, [periodId]);
@@ -209,14 +211,15 @@ const UjianBulananPage: React.FC = () => {
         }
       />
 
-      <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-3">
+      <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-6">
         <label className="kontrol-label"><span>Ujian</span><select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
             {periodeList.length === 0 && <option value="">Belum ada ujian bulanan</option>}
             {periodeList.map((p) => <option key={p.id} value={p.id}>Ke-{p.ke} · {p.label}</option>)}
           </select></label>
+        {fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
-            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
+            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
         <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
       </div></div>

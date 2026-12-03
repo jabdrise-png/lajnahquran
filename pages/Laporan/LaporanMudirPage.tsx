@@ -13,12 +13,13 @@ import { tampilkanError } from '../../lib/pesanError';
 import { PageHeader, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
 import { periodeDalamRentang, rekapLembaga, ringkasUjian, fmt } from '../../lib/laporanMudir';
 import { buatPdfMudir } from '../../lib/laporanMudirPdf';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 const tgl = (d?: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
 
 const LaporanMudirPage: React.FC = () => {
   const {
-    loading, evaluationPeriods, periodRecaps, periodForms, halaqah, allSantri, orgName, selectedAcademicYear,
+    loading, evaluationPeriods, periodRecaps, periodForms, halaqah, santri, orgName, selectedAcademicYear,
     activeSemesterDates, komponenRaport, getOrgId,
   } = useSupabaseData();
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
@@ -43,10 +44,20 @@ const LaporanMudirPage: React.FC = () => {
     return periodeDalamRentang(daftarPeriode as any, activeSemesterDates?.startDate || null, activeSemesterDates?.endDate || null);
   }, [jenis, periodeId, daftarPeriode, activeSemesterDates]);
 
-  const data = useMemo(() => rekapLembaga({
-    periode: periodeDipakai as any, recaps: periodRecaps as any, forms: periodForms as any,
-    halaqah: halaqah as any, santri: allSantri as any,
-  }), [periodeDipakai, periodRecaps, periodForms, halaqah, allSantri]);
+  // Tahap 2/3: hanya santri & halaqah aktif, disaring Marhalah / Kelas / Jenis halaqah
+  const fa = useFilterAkademik('keduanya');
+  const data = useMemo(() => {
+    const hs = halaqah.filter((h) => fa.cocokHalaqah(h));
+    const ss = santri.filter((s) => fa.cocokSantri(s));
+    const hIds = new Set(hs.map((h) => Number(h.id)));
+    const sIds = new Set(ss.map((s) => Number(s.id)));
+    return rekapLembaga({
+      periode: periodeDipakai as any,
+      recaps: (periodRecaps as any[]).filter((r) => sIds.has(Number(r.santri_id)) && (r.halaqah_id === null || hIds.has(Number(r.halaqah_id)))),
+      forms: (periodForms as any[]).filter((f) => hIds.has(Number(f.halaqah_id))),
+      halaqah: hs as any, santri: ss as any,
+    });
+  }, [periodeDipakai, periodRecaps, periodForms, halaqah, santri, fa.filter]);
 
   // Ringkasan ujian & raport (semester) dari server
   useEffect(() => {
@@ -100,7 +111,7 @@ const LaporanMudirPage: React.FC = () => {
           className="btn btn-primary"><Download size={15} /> Unduh PDF</button>}
       />
       <div className="panel-filter">
-        <div className={`grid-filter ${jenis === 'bulanan' ? 'sm:grid-cols-3 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-2'}`}>
+        <div className={`grid-filter ${jenis === 'bulanan' ? 'sm:grid-cols-3 lg:grid-cols-6' : 'sm:grid-cols-3 lg:grid-cols-5'}`}>
           <label className="kontrol-label">
             <span>Jenis</span>
             <select className="kontrol-dalam" value={jenis} onChange={(e) => setJenis(e.target.value as any)}>
@@ -116,6 +127,7 @@ const LaporanMudirPage: React.FC = () => {
               </select>
             </label>
           )}
+          {fa.kontrol}
           <label className="kontrol flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" checked={rincian} onChange={(e) => setRincian(e.target.checked)} />
             <span className="truncate text-sm font-medium text-slate-700">Sertakan rincian per santri</span>

@@ -125,7 +125,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
     const paginatedData = useMemo(() => {
         const startIndex = (currentPage - 1) * itemsPerPage;
         return timeRecapData.slice(startIndex, startIndex + itemsPerPage);
-    }, [timeRecapData, currentPage]);
+    }, [timeRecapData, currentPage, itemsPerPage]);
     
     const totalPages = Math.ceil(timeRecapData.length / itemsPerPage);
 
@@ -349,7 +349,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                         </tbody>
                     </table>
                 </div>
-                {totalPages > 1 && (
+                {(totalPages > 1 || itemsPerPage !== 50) && timeRecapData.length > 50 && (
                     <div className="bg-white border-t border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
                         <span className="text-sm text-slate-500 font-medium tabular-nums">Halaman {currentPage} dari {totalPages}</span>
                         <div className="flex items-center gap-2">

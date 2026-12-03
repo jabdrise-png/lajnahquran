@@ -49,6 +49,8 @@ export interface SessionSlotRef {
 export interface HalaqahTypeRef {
   id?: string;
   organization_id?: string;
+  /** Tahap 1: jenis berlaku untuk satu tahun ajaran */
+  academic_year_id?: number | null;
   name: string;
   sort_order?: number;
   is_active: boolean;

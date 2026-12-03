@@ -61,8 +61,11 @@ test('tidak ada daftar waktu / jenis halaqah tertanam di kode aplikasi', () => {
   assert.ok(!/export const Waktu\b/.test(tipe) && !/export const HalaqahType\b/.test(tipe));
 });
 
-test('Pengaturan: jenis halaqah bisa digabung; halaqah memuat ID jenis', () => {
-  assert.ok(read('components/ReferensiLembagaPanel.tsx').includes("rpc('rpc_gabung_jenis_halaqah'"));
+test('Pengaturan: jenis halaqah per tahun ajaran (bisa disalin dari tahun lalu, tanpa fitur gabung); halaqah memuat ID jenis', () => {
+  const panel = read('components/ReferensiLembagaPanel.tsx');
+  assert.ok(panel.includes("rpc('rpc_salin_jenis_halaqah'") && !panel.includes('rpc_gabung_jenis_halaqah'));
+  assert.ok(panel.includes('academic_year_id: selectedAcademicYear?.id'));
+  assert.ok(read('hooks/useSupabaseData.muat.tsx').includes('Number(t.academic_year_id) === Number(selectedAcademicYear.id)'));
   assert.ok(read('hooks/useSupabaseData.muat.tsx').includes('jenis_id: h.halaqah_type_id'));
   const hook = read('hooks/useSupabaseData.tsx');
   assert.ok(hook.includes('daftarWaktu(sessionSlots)') && hook.includes('daftarJenis(halaqahTypes)'));

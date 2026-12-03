@@ -10,6 +10,7 @@ import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
 import { samaJenis, waktuDariTeks } from '../../lib/referensiHalaqah';
+import { halaqahAktif } from '../../lib/statusAktif';
 import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -24,7 +25,9 @@ export * from './HalaqahPage.pilihan';
 export function useHalaqahPageLogika() {
     const location = useLocation();
     const { halaqahId } = useParams<{ halaqahId?: string }>();
-    const { halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, setModeHalaqah, sessionSlots } = useSupabaseData();
+    const { halaqah: halaqahAktifCtx, halaqahSemua, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, setModeHalaqah, sessionSlots } = useSupabaseData();
+    // Halaman pengelolaan: semua halaqah (filter status Aktif/Diarsipkan); pemeriksaan mutasi memakai yang aktif saja
+    const halaqah = halaqahSemua;
     const { selectedAcademicYear } = useAcademicYear();
     const fileInputRef = useRef<HTMLInputElement>(null);
     
@@ -104,7 +107,7 @@ export function useHalaqahPageLogika() {
 
     // Deteksi Bentrok Jadwal Otomatis (Musammi & Santri di Waktu Sesi yang Sama)
     const scheduleAnalysis = useMemo(() => {
-        const activeHalaqahs = halaqah.filter((h) => h.is_active !== false);
+        const activeHalaqahs = halaqah.filter((h) => halaqahAktif(h));
         const timeSlots = globalWaktuHalaqah;
 
         const musammiConflicts: { waktu: string; musammiName: string; halaqahNames: string[] }[] = [];
@@ -176,8 +179,8 @@ export function useHalaqahPageLogika() {
 
     const filteredHalaqah = useMemo(() => {
         return halaqah.filter(h => {
-            if (filterStatus === 'Aktif' && h.is_active === false) return false;
-            if (filterStatus === 'Diarsipkan' && h.is_active !== false) return false;
+            if (filterStatus === 'Aktif' && !halaqahAktif(h)) return false;
+            if (filterStatus === 'Diarsipkan' && halaqahAktif(h)) return false;
             if (filterJenis !== 'all' && h.jenis !== filterJenis) return false;
             if (filterMarhalah !== 'all') {
                 const targetMarhalahId = masterMarhalahs?.find((m) => m.nama === filterMarhalah)?.id;
@@ -280,7 +283,7 @@ export function useHalaqahPageLogika() {
 
             const mutasiList: { santriId: number, oldHalaqahId: number, santriName: string, oldHalaqahName: string }[] = [];
             for (const santriId of selectedSantriIds) {
-                for (const h of halaqah) {
+                for (const h of halaqahAktifCtx) {
                     // Check if santri is in another halaqah with the SAME jenis
                     if (samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
                         const santriName = santri.find(s => s.id === santriId)?.nama || `ID ${santriId}`;
@@ -372,7 +375,7 @@ export function useHalaqahPageLogika() {
                 const directAddIds: number[] = [];
                 for (const santriId of toAdd) {
                     let oldHalaqah: Halaqah | undefined;
-                    for (const h of halaqah) {
+                    for (const h of halaqahAktifCtx) {
                         if (h.id !== selectedHalaqah.id && samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
                             oldHalaqah = h;
                             break;

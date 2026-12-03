@@ -1,4 +1,5 @@
 // Dipisah dari useSupabaseData.tsx (Fase 8 bagian 2): paruh awal useSupabaseDataInternal.
+import { santriAktif } from '../lib/statusAktif';
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import type { Santri, Musammi, Halaqah, AttendanceRecord, HalaqahType, Waktu, StudentProgress, ProgressType, WaliKelas, ClassTarget, StudentEvaluation, EvaluationSetting, AppSetting, MasterKelas, HalaqahEvaluationQuestion, HalaqahEvaluation, MasterMarhalah, MasterKelasRelasi } from '../types';
@@ -266,7 +267,8 @@ export function useSupabaseDataInternalMuat() {
             setRecitationKinds(kindsList);
             setAttendanceStatuses(statusesList);
             setSessionSlots((slotsData as any[]) || []);
-            setHalaqahTypes((halaqahTypesData as any[]) || []);
+            // Tahap 1: jenis halaqah milik tahun ajaran terpilih (jenis tahun lain tidak ikut tampil)
+            setHalaqahTypes(((halaqahTypesData as HalaqahTypeRef[]) || []).filter((t) => t.academic_year_id == null || Number(t.academic_year_id) === Number(selectedAcademicYear.id)));
             setFluencyRules((fluencyData as any[])?.length ? (fluencyData as any[]) : DEFAULT_FLUENCY_RULES);
 
             // Batch 3: Rekap Periode (Fase 4) & Ujian
@@ -461,7 +463,7 @@ export function useSupabaseDataInternalMuat() {
 
             // FASE 4 RULE: Santri tanpa enrollment aktif pada tahun ajaran terpilih TIDAK otomatis masuk daftar santri kelas operasional
             const santriList: Santri[] = allSantriMapped.filter(
-                s => Boolean((s as any).isActiveInCurrentYear) && (s.status || 'active') === 'active'
+                s => Boolean((s as any).isActiveInCurrentYear) && santriAktif(s)
             );
             const activeSantriListForApp = santriList;
             const musammiList: Musammi[] = (musammiData || []).map(m => ({ ...m, marhalah: m.marhalah as Marhalah }));
@@ -595,7 +597,7 @@ export function useSupabaseDataInternalMuat() {
                     .filter((m): m is Musammi => Boolean(m));
 
                 const activeSantriList = allSantriMapped.filter(
-                    s => activeSantriIdsSet.has(Number(s.id)) && (s.status || 'active') === 'active'
+                    s => activeSantriIdsSet.has(Number(s.id)) && santriAktif(s)
                 );
 
                 let marhalahName = h.marhalah;

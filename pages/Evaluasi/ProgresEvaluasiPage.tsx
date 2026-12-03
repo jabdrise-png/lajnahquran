@@ -23,8 +23,11 @@ import {
   MODE_LABEL, STATUS_FORM_LABEL, labelIsianSistem, periodeBawaan, periodeTahunAjaran, teksPosisi,
   type EvaluationPeriod, type FormStatus, type RecordingMode,
 } from '../../lib/rekapAdapter';
+import { santriAktif, halaqahAktif } from '../../lib/statusAktif';
+import { ringkasProgresHalaqah } from '../../lib/progresHalaqah';
+import { ProgresHalaqahTab } from '../../components/evaluasi/ProgresHalaqahTab';
 
-type Tab = 'pemantauan' | 'rekap' | 'pivot' | 'statistik';
+type Tab = 'pemantauan' | 'rekap' | 'halaqah' | 'pivot' | 'statistik';
 
 interface StatusHalaqah {
   halaqah_id: number;
@@ -49,8 +52,8 @@ const badge: Record<FormStatus, string> = {
 
 const ProgresEvaluasiPage: React.FC = () => {
   const {
-    santri, allSantri, halaqah, attendance, setoranHarian, studentProgress, studentEvaluations, classTargets, appSettings,
-    evaluationSettings, userProfile, loading, evaluationPeriods, periodeEvaluasi, periodRecaps, periodFormFields,
+    santri, allSantri, halaqah, halaqahSemua, attendance, setoranHarian, studentProgress, studentEvaluations, classTargets, appSettings,
+    evaluationSettings, userProfile, loading, evaluationPeriods, periodeEvaluasi, periodRecaps, periodForms, periodFormFields,
     masterMarhalahs, selectedAcademicYear, statusPeriode, hitungRekapHarian, bukaKembaliFormPeriode,
   } = useSupabaseData();
   useRiwayat(); // Fase 7: riwayat absensi/setoran dimuat saat halaman ini dibuka
@@ -158,7 +161,7 @@ const ProgresEvaluasiPage: React.FC = () => {
   const label = labelIsianSistem(periodFormFields);
   const isianBebas = periodFormFields.filter((f) => f.scope === 'santri' && !f.system_key && f.is_active).sort((a, b) => a.sort_order - b.sort_order);
   const santriById = useMemo(() => new Map((allSantri || santri).map((s) => [Number(s.id), s])), [allSantri, santri]);
-  const halaqahById = useMemo(() => new Map(halaqah.map((h) => [Number(h.id), h])), [halaqah]);
+  const halaqahById = useMemo(() => new Map((halaqahSemua || halaqah).map((h) => [Number(h.id), h])), [halaqahSemua, halaqah]);
   const kelasList = useMemo(() => Array.from(new Set(santri.filter((s) => filterMarhalah === 'all' || s.marhalah === filterMarhalah).map((s) => s.kelas).filter(Boolean))).sort(), [santri, filterMarhalah]);
 
   const rekapRows = useMemo(() => {
@@ -167,6 +170,7 @@ const ProgresEvaluasiPage: React.FC = () => {
       .filter((r) => r.period_id === periodId)
       .map((r) => ({ r, s: santriById.get(r.santri_id), h: r.halaqah_id ? halaqahById.get(r.halaqah_id) : undefined }))
       .filter(({ s, h }) => s
+        && santriAktif(s) && (!h || halaqahAktif(h))
         && (filterMarhalah === 'all' || s.marhalah === filterMarhalah)
         && (filterKelas === 'all' || s.kelas === filterKelas)
         && (filterJenis === 'all' || h?.jenis === filterJenis)
@@ -174,6 +178,11 @@ const ProgresEvaluasiPage: React.FC = () => {
         && (!q || s.nama.toLowerCase().includes(q)))
       .sort((a, b) => (a.h?.nama || '').localeCompare(b.h?.nama || '') || a.s.nama.localeCompare(b.s.nama));
   }, [periodRecaps, periodId, santriById, halaqahById, filterMarhalah, filterJenis, filterKelas, filterHalaqah, cari]);
+
+  const barisHalaqah = useMemo(() => ringkasProgresHalaqah({
+    halaqah: halaqahOpsi as never, santri: (allSantri || santri) as never, recaps: periodRecaps, forms: periodForms || [],
+    setoran: setoranHarian as never, periodId, mulai: periode?.start_date || '', selesai: periode?.end_date || '',
+  }), [halaqahOpsi, allSantri, santri, periodRecaps, periodForms, setoranHarian, periodId, periode]);
 
   const nilaiBebas = (v: any) => (v === true ? 'Ya' : v === false ? 'Tidak' : v ?? '');
 
@@ -239,7 +248,7 @@ const ProgresEvaluasiPage: React.FC = () => {
         }
       />
 
-      <div className="panel-filter"><div className={`grid-filter ${tab === 'pemantauan' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-6'}`}>
+      <div className="panel-filter"><div className={`grid-filter ${tab === 'pemantauan' || tab === 'halaqah' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-6'}`}>
         <label className="kontrol-label"><span>Periode</span><select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
             {periods.length === 0 && <option value="">Belum ada periode</option>}
             {periods.map((p) => <option key={p.id} value={p.id}>{p.name}{p.needs_review ? ' (tanggal perlu dicek)' : ''}</option>)}
@@ -252,7 +261,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             <option value="all">Semua</option>
             {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
           </select></label>
-        {tab !== 'pemantauan' && (
+        {tab !== 'pemantauan' && tab !== 'halaqah' && (
           <label className="kontrol-label"><span>Kelas</span><select className="kontrol-dalam" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
               <option value="all">Semua</option>
               {kelasList.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -262,7 +271,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             <option value="all">Semua</option>
             {halaqahOpsi.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
-        {tab !== 'pemantauan' && (
+        {tab !== 'pemantauan' && tab !== 'halaqah' && (
           <label className="kontrol-label sm:col-span-2 lg:col-span-1"><span>Cari santri</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama…" /></label>
         )}
       </div></div>
@@ -271,6 +280,7 @@ const ProgresEvaluasiPage: React.FC = () => {
       <div className="tabs">
         {tabBtn('pemantauan', 'Pemantauan Periode')}
         {tabBtn('rekap', 'Rekap Santri')}
+        {tabBtn('halaqah', 'Progres Halaqah')}
         {tabBtn('pivot', 'Pivot')}
         {tabBtn('statistik', 'Statistik')}
       </div>
@@ -332,6 +342,11 @@ const ProgresEvaluasiPage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'halaqah' && periodId && (
+        <ProgresHalaqahTab baris={barisHalaqah.filter((b) => filterHalaqah === 'all' || String(b.halaqahId) === filterHalaqah)}
+          forms={periodForms || []} fields={periodFormFields} periodId={periodId} namaPeriode={periode?.name || 'periode'} />
       )}
 
       {tab === 'rekap' && periodId && (

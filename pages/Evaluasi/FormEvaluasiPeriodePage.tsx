@@ -9,9 +9,9 @@
  */
 import { kirimAntrianSekarang } from '../../lib/antrianPesan';
 import { arahSantri } from '../../lib/arahHafalan';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Lock, RefreshCw, RotateCcw, Save, Send, Unlock } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Lock, RefreshCw, RotateCcw, Save, Send, Unlock, Upload } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
@@ -22,6 +22,8 @@ import { tampilkanError } from '../../lib/pesanError';
 import { hariIni, halaqahSaya } from '../../lib/sesiHalaqah';
 import { unik } from '../../components/absensi/FilterSesi';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
+import { KOLOM, kolomTemplat, petakanImpor } from '../../lib/imporEvaluasi';
+import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
 import { hitungTotalHafalan } from '../../lib/totalHafalan';
 import {
   MODE_LABEL, STATUS_FORM_LABEL, labelIsianSistem, normalisasiRekap, periodeBawaan, periodeTahunAjaran,
@@ -226,6 +228,46 @@ const FormEvaluasiPeriodePage: React.FC = () => {
 
   const sistemBisaDiisi = (r: RekapBaris) => bolehUbah && (r.sumber !== 'harian' || koreksi.has(r.santri_id));
 
+  // ---------- Impor / templat Excel (Tahap 4) ----------
+  const fileImporRef = useRef<HTMLInputElement>(null);
+  const unduhTemplat = () => {
+    if (!data) return;
+    const kolom = kolomTemplat(isianBebas);
+    exportToExcel(data.rows.map((r) => {
+      const d = draf[r.santri_id];
+      const baris: Record<string, unknown> = { [KOLOM.id]: r.santri_id, [KOLOM.nis]: r.kode || '', [KOLOM.nama]: r.nama };
+      if (d) {
+        baris[KOLOM.ziyadah] = d.ziyadah; baris[KOLOM.murojaah] = d.murojaah; baris[KOLOM.surah] = d.surah; baris[KOLOM.ayah] = d.ayah;
+        baris[KOLOM.surah2] = d.surah2; baris[KOLOM.ayah2] = d.ayah2; baris[KOLOM.totalJuz] = d.totalJuz; baris[KOLOM.kelancaran] = d.kelancaran;
+        isianBebas.forEach((f) => { const v = d.bebas[f.id]; baris[f.label] = v === true ? 'Ya' : v === false ? 'Tidak' : v ?? ''; });
+        baris[KOLOM.catatan] = d.catatan;
+      }
+      return Object.fromEntries(kolom.map((k) => [k, baris[k] ?? '']));
+    }), `Evaluasi_${(periode?.name || 'periode').replace(/\s+/g, '_')}_${(halaqahTampil.find((h) => h.id === halaqahId)?.nama || 'halaqah').replace(/\s+/g, '_')}`);
+  };
+  const imporFile = async (file: File) => {
+    if (!data) return;
+    try {
+      const baris: Record<string, unknown>[] = await parseSpreadsheet(file);
+      const hasil = petakanImpor(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
+        isianBebas, predikat.map((p) => p.label));
+      if (hasil.jumlah > 0) {
+        setDraf((d) => {
+          const next = { ...d };
+          Object.entries(hasil.hasil).forEach(([id, p]) => {
+            const sid = Number(id);
+            next[sid] = { ...next[sid], ...p, bebas: { ...next[sid].bebas, ...(p.bebas || {}) } } as Draf;
+          });
+          return next;
+        });
+        setKotor((k) => { const n = new Set(k); Object.keys(hasil.hasil).forEach((id) => n.add(Number(id))); return n; });
+      }
+      const info = [`${hasil.jumlah} santri dimuat ke draf`, hasil.tidakCocok ? `${hasil.tidakCocok} baris tidak cocok dengan santri halaqah ini` : '', hasil.peringatan.length ? `${hasil.peringatan.length} isian dilewati (${hasil.peringatan[0]})` : ''].filter(Boolean).join('; ');
+      NotificationStore.addNotification(hasil.jumlah ? `${info}. Periksa lalu klik Simpan.` : 'Tidak ada baris yang cocok. Gunakan kolom ID/NIS/Nama dari templat.', hasil.jumlah ? 'info' : 'error');
+    } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
+    finally { if (fileImporRef.current) fileImporRef.current.value = ''; }
+  };
+
   const barisKirim = (r: RekapBaris) => {
     const d = draf[r.santri_id];
     const row: Record<string, any> = { santri_id: r.santri_id, free_answers: d.bebas, notes: d.catatan };
@@ -321,6 +363,17 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       <PageHeader
         title="Form Evaluasi Periode"
         description="Rekap capaian santri per periode. Mode Harian terisi otomatis dari setoran harian; Mode Rekap diisi di akhir periode."
+        actions={data ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={unduhTemplat} className="btn btn-secondary btn-sm"><Download size={13} /> Unduh templat</button>
+            {bolehUbah && (
+              <>
+                <input ref={fileImporRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && imporFile(e.target.files[0])} />
+                <button type="button" onClick={() => fileImporRef.current?.click()} className="btn btn-soft btn-sm"><Upload size={13} /> Impor Excel/CSV</button>
+              </>
+            )}
+          </div>
+        ) : undefined}
       />
 
       <div className="panel-filter">

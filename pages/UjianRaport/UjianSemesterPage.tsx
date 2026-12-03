@@ -19,6 +19,7 @@ import {
   halaqahPenguji, nilaiJuzInput, nilaiSemester, percobaanTerakhir, parseDaftarJuz, percobaanRaport, predikatNilai, riwayatPercobaan,
   ringkasDaftarJuz, tampilNilai, type JuzKhoto,
 } from '../../lib/ujian';
+import { useFilterAkademik } from '../../components/FilterAkademik';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
@@ -34,6 +35,7 @@ const UjianSemesterPage: React.FC = () => {
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
   const [tab, setTab] = useState<Tab>('nilai');
   const [filterHalaqah, setFilterHalaqah] = useState('all');
+  const fa = useFilterAkademik('keduanya');
   const [cari, setCari] = useState('');
 
   const myMusammiIds = useMemo(
@@ -46,12 +48,12 @@ const UjianSemesterPage: React.FC = () => {
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
     const out: { s: any; h: any }[] = [];
-    halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && (filterHalaqah === 'all' || String(h.id) === filterHalaqah))
+    halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h) && (filterHalaqah === 'all' || String(h.id) === filterHalaqah))
       .sort((a, b) => (a.no_urut || 999) - (b.no_urut || 999) || a.nama.localeCompare(b.nama))
       .forEach((h) => [...(h.santri || [])].sort((a, b) => a.nama.localeCompare(b.nama))
-        .forEach((s) => { if (!q || s.nama.toLowerCase().includes(q)) out.push({ s, h }); }));
+        .forEach((s) => { if (fa.cocokSantri(s) && (!q || s.nama.toLowerCase().includes(q))) out.push({ s, h }); }));
     return out;
-  }, [halaqah, boleh, filterHalaqah, cari]);
+  }, [halaqah, boleh, filterHalaqah, cari, fa.filter]);
   // Nilai yang masuk raport = percobaan dengan nilai tertinggi (sama dengan server)
   const nilaiRaport = (sid: number) => percobaanRaport(examAttempts, sid, 'semester', null);
   const jumlahSah = (sid: number) => riwayatPercobaan(examAttempts, sid, 'semester', null).filter((a) => a.status === 'valid').length;
@@ -179,10 +181,11 @@ const UjianSemesterPage: React.FC = () => {
           </div>
         }
       />
-      <div className="panel-filter"><div className="grid-filter sm:grid-cols-2 lg:grid-cols-2">
+      <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-5">
+        {fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
-            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
+            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
         <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
       </div></div>

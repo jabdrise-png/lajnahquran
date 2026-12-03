@@ -527,7 +527,7 @@ begin
     v_i := v_i + 1;
     insert into public.halaqah_types (organization_id, name, sort_order)
     values (p_org, v_name, v_i)
-    on conflict (organization_id, name) do nothing;
+    on conflict do nothing; -- Tahap 1: keunikan jenis per tahun ajaran
   end loop;
 end;
 $$;
