@@ -29,7 +29,7 @@ const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1
 const UjianSemesterPage: React.FC = () => {
   const {
     halaqah, musammi, userProfile, loading, selectedAcademicYear, examAttempts, rubrikAktif, pengujiUjian, catatanRaport,
-    simpanUjian, simpanCatatanRaport, fetchData,
+    simpanUjian, simpanCatatanRaport, segarkanUjian,
   } = useSupabaseData();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
@@ -55,10 +55,31 @@ const UjianSemesterPage: React.FC = () => {
         .forEach((s) => { if (fa.cocokSantri(s) && (!q || s.nama.toLowerCase().includes(q))) out.push({ s, h }); }));
     return out;
   }, [halaqah, boleh, filterHalaqah, cari, fa.filter]);
+
+  // Indeks percobaan semester & catatan raport per santri (O(1) saat render baris)
+  const petaPercobaanSemester = useMemo(() => {
+    const m = new Map<number, typeof examAttempts>();
+    for (const a of examAttempts) {
+      if (a.exam_type !== 'semester') continue;
+      const sid = Number(a.santri_id);
+      const list = m.get(sid);
+      if (list) list.push(a);
+      else m.set(sid, [a]);
+    }
+    return m;
+  }, [examAttempts]);
+  const petaCatatanSantri = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const c of catatanRaport) {
+      if (c.semester === semester) m.set(Number(c.santri_id), c.catatan || '');
+    }
+    return m;
+  }, [catatanRaport, semester]);
+
   // Nilai yang masuk raport = percobaan dengan nilai tertinggi (sama dengan server)
-  const nilaiRaport = (sid: number) => percobaanRaport(examAttempts, sid, 'semester', null);
-  const jumlahSah = (sid: number) => riwayatPercobaan(examAttempts, sid, 'semester', null).filter((a) => a.status === 'valid').length;
-  const catatanDari = (sid: number) => catatanRaport.find((c) => Number(c.santri_id) === sid && c.semester === semester)?.catatan || '';
+  const nilaiRaport = (sid: number) => percobaanRaport(petaPercobaanSemester.get(sid) || [], sid, 'semester', null);
+  const jumlahSah = (sid: number) => (petaPercobaanSemester.get(sid) || []).filter((a) => a.status === 'valid').length;
+  const catatanDari = (sid: number) => petaCatatanSantri.get(sid) || '';
   const tampil = tab === 'remedial' ? baris.filter(({ s }) => { const t = nilaiRaport(s.id); return t && t.passed === false; }) : baris;
 
   // ---------- Modal input nilai ----------
@@ -68,7 +89,7 @@ const UjianSemesterPage: React.FC = () => {
   const [menyimpan, setMenyimpan] = useState(false);
   const buka = (s: any, mode: Mode) => {
     // Koreksi mengganti percobaan TERAKHIR (sama dengan server); remedial memakai materi nilai raport
-    const t = mode === 'koreksi' ? percobaanTerakhir(examAttempts, s.id, 'semester', null) : nilaiRaport(s.id);
+    const t = mode === 'koreksi' ? percobaanTerakhir(petaPercobaanSemester.get(s.id) || [], s.id, 'semester', null) : nilaiRaport(s.id);
     const juz: Record<number, IsianJuz> = {};
     const sumber = mode === 'koreksi' || mode === 'remedial' ? t?.juz_scores || [] : [];
     sumber.forEach((j) => {
@@ -101,7 +122,7 @@ const UjianSemesterPage: React.FC = () => {
     try {
       const r: any = await simpanUjian({ santriId: form.s.id, jenis: 'semester', juz: juzIsi, materiJuz: ringkasDaftarJuz(daftarJuz), mode: form.mode, alasan }, { refresh: false });
       if (form.catatan !== catatanDari(form.s.id)) await simpanCatatanRaport(form.s.id, form.catatan, { refresh: false });
-      await fetchData();
+      await segarkanUjian();
       NotificationStore.addNotification(`${form.s.nama}: ${tampilNilai(r?.final_score)} (${r?.predikat})${form.mode === 'remedial' ? ' — remedial tersimpan, nilai lama tetap di riwayat' : ''}.`, 'success');
       setForm(null);
     } catch (e) { tampilkanError(e, 'Gagal menyimpan nilai semester'); } finally { setMenyimpan(false); }
@@ -112,11 +133,15 @@ const UjianSemesterPage: React.FC = () => {
   const simpanCatatanMassal = async () => {
     const isi = Object.entries(catatanDraf);
     let ok = 0; const gagal: string[] = [];
-    for (const [sid, c] of isi) {
-      try { await simpanCatatanRaport(Number(sid), c, { refresh: false }); ok++; }
-      catch (e) { gagal.push(pesanErrorRamah(e)); }
+    const ukuranBatch = 10;
+    for (let i = 0; i < isi.length; i += ukuranBatch) {
+      const potong = isi.slice(i, i + ukuranBatch);
+      await Promise.all(potong.map(async ([sid, c]) => {
+        try { await simpanCatatanRaport(Number(sid), c, { refresh: false }); ok++; }
+        catch (e) { gagal.push(pesanErrorRamah(e)); }
+      }));
     }
-    await fetchData();
+    await segarkanUjian();
     setCatatanDraf({});
     if (ok) NotificationStore.addNotification(`${ok} catatan raport tersimpan.`, 'success');
     if (gagal.length) NotificationStore.addNotification(`${gagal.length} gagal: ${gagal[0]}`, 'error');
@@ -124,7 +149,7 @@ const UjianSemesterPage: React.FC = () => {
 
   // ---------- Riwayat ----------
   const [riwayatSid, setRiwayatSid] = useState<number | null>(null);
-  const riwayat = riwayatSid ? riwayatPercobaan(examAttempts, riwayatSid, 'semester', null) : [];
+  const riwayat = riwayatSid ? riwayatPercobaan(petaPercobaanSemester.get(riwayatSid) || [], riwayatSid, 'semester', null) : [];
 
   // ---------- Ekspor / impor ----------
   const ekspor = () => exportToExcel(baris.flatMap(({ s, h }) => {
@@ -152,11 +177,16 @@ const UjianSemesterPage: React.FC = () => {
       if (!per.size) { NotificationStore.addNotification('Tidak ada baris yang cocok (kolom ID, Juz, Kabir, Shoghir, Nilai Custom opsional).', 'error'); return; }
       if (!(await konfirmasi({ title: `Simpan nilai semester ${per.size} santri?`, description: 'Nilai diambil dari file. Santri yang sudah punya nilai disimpan sebagai remedial.', confirmLabel: 'Simpan', tone: 'primary' }))) return;
       let ok = 0; const gagal: string[] = [];
-      for (const [sid, juz] of per) {
-        try { await simpanUjian({ santriId: sid, jenis: 'semester', juz, mode: nilaiRaport(sid) ? 'remedial' : 'baru' }, { refresh: false }); ok++; }
-        catch (e) { gagal.push(pesanErrorRamah(e)); }
+      const entries = [...per.entries()];
+      const ukuranBatch = 10;
+      for (let i = 0; i < entries.length; i += ukuranBatch) {
+        const potong = entries.slice(i, i + ukuranBatch);
+        await Promise.all(potong.map(async ([sid, juz]) => {
+          try { await simpanUjian({ santriId: sid, jenis: 'semester', juz, mode: nilaiRaport(sid) ? 'remedial' : 'baru' }, { refresh: false }); ok++; }
+          catch (e) { gagal.push(pesanErrorRamah(e)); }
+        }));
       }
-      await fetchData();
+      await segarkanUjian();
       NotificationStore.addNotification(`${ok} santri tersimpan${gagal.length ? `, ${gagal.length} gagal (${gagal[0]})` : ''}.`, gagal.length ? 'error' : 'success');
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileRef.current) fileRef.current.value = ''; }

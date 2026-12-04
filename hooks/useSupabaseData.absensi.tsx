@@ -17,7 +17,7 @@ import {
     type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport,
 } from '../lib/ujian';
 import { NotificationStore } from '../lib/NotificationStore';
-import { ambilKeyset, kursorBerikut, type Kursor, type HasilHalaman } from '../lib/ambilKeyset';
+import { ambilKeyset, kursorBerikut, beriNamaAbsensi, gabungJendelaDenganRiwayatLama, type Kursor, type HasilHalaman } from '../lib/ambilKeyset';
 import {
     recitationToSetoranRow, setoranInputToRpcArgs, attendanceToLegacy, attendanceInputToRpcRecords, isUuid,
     DEFAULT_KINDS, DEFAULT_STATUSES,
@@ -51,38 +51,8 @@ export async function ambilBertahap(buat: (dari: number, sampai: number) => any,
     return { data: semua, error: null };
 }
 
-export { ambilKeyset, kursorBerikut };
+export { ambilKeyset, kursorBerikut, beriNamaAbsensi, gabungJendelaDenganRiwayatLama };
 export type { Kursor };
-
-/** Nama/marhalah/kelas untuk baris absensi bentuk lama. */
-export function beriNamaAbsensi(rows: any[], k: { santriAktif: any[]; semuaSantri: any[]; musammiList: any[]; musammiData: any[] }): AttendanceRecord[] {
-    return (rows || [])
-        .map((a: any): AttendanceRecord | null => {
-            let person: any = null;
-            if (a.peran === 'Santri' || a.peran === Peran.Santri) {
-                person = k.santriAktif.find((p) => p.id === a.personId)
-                    || k.semuaSantri.find((p) => p.id === a.personId);
-            } else {
-                person = k.musammiList.find((p) => p.id === a.personId)
-                    || (k.musammiData || []).find((p) => p.id === a.personId);
-            }
-            const nama = person?.nama || (a.peran === 'Santri' ? `Santri (${a.personId})` : `Musammi (${a.personId})`);
-            return {
-                ...a,
-                id: a.id,
-                date: a.date,
-                waktu: a.waktu as Waktu,
-                personId: a.personId,
-                nama,
-                marhalah: (person?.marhalah || '-') as any,
-                kelas: person?.kelas || '-',
-                peran: a.peran as Peran,
-                status: a.status as AttendanceStatus,
-                halaqahId: a.halaqahId,
-            };
-        })
-        .filter((a): a is AttendanceRecord => a !== null);
-}
 
 export interface KonteksAbsensi {
     orgId: string; yearId: number; semMulai: string | null; semSelesai: string | null;
@@ -122,9 +92,12 @@ export async function ambilAbsensiSetoran(k: Pick<KonteksAbsensi, 'orgId' | 'yea
         tabel('recitation_entries', (a, b) => {
             let q = sb.from('recitation_entries').select('*').eq('organization_id', k.orgId).neq('status', 'voided');
             if (!lengkap) q = q.gte('recitation_date', mulai);
+            else if (adaSemester) q = q.gte('recitation_date', k.semMulai).lte('recitation_date', k.semSelesai);
             return q.order('recitation_date', { ascending: true }).order('id', { ascending: true }).range(a, b);
         }),
-        lengkap ? Promise.resolve([] as any[]) : tabel('rpc_setoran_terakhir', (a, b) => sb.rpc('rpc_setoran_terakhir', { p_org: k.orgId }).range(a, b)),
+        lengkap && !adaSemester
+            ? Promise.resolve([] as any[])
+            : tabel('rpc_setoran_terakhir', (a, b) => sb.rpc('rpc_setoran_terakhir', { p_org: k.orgId }).range(a, b)),
     ]);
     // Gabung setoran jendela + setoran terakhir per santri (tanpa duplikat), urut tanggal naik
     const peta = new Map<string, any>();
@@ -133,3 +106,4 @@ export async function ambilAbsensiSetoran(k: Pick<KonteksAbsensi, 'orgId' | 'yea
         String(x.recitation_date).localeCompare(String(y.recitation_date)) || String(x.created_at || '').localeCompare(String(y.created_at || '')));
     return { santriAtt, musammiAtt, setoran: gabung };
 }
+

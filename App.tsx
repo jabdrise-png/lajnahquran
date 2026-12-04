@@ -68,6 +68,7 @@ import {
   PlatformLayout,
   TenantLayout,
 } from './components/layouts/SaaSLayouts';
+import { LayarMuatAwal } from './components/ui/IndikatorMuat';
 
 const App: React.FC = () => {
   const navigate = useNavigate();
@@ -244,12 +245,7 @@ const App: React.FC = () => {
   const canonicalRole = normalizeRole(isSuperAdmin ? 'superadmin' : userProfile?.role);
 
   if (loading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-neutral text-slate-600 flex-col gap-4">
-        <div className="w-10 h-10 border-4 border-secondary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-sm font-medium animate-pulse">Memuat Aplikasi...</p>
-      </div>
-    );
+    return <LayarMuatAwal label="Memuat aplikasi…" />;
   }
 
   if (session && isPending && !location.pathname.startsWith('/invite') && !location.pathname.startsWith('/reset-password') && !location.pathname.startsWith('/privasi')) {

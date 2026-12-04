@@ -33,11 +33,17 @@ interface RaportTerbit {
 const RekapNilaiPage: React.FC = () => {
   const {
     santri, halaqah, studentProgress, periodeEvaluasi, classTargets, selectedAcademicYear, userProfile, loading, orgName,
-    masterMarhalahs, pengaturanRaport, komponenRaport, terbitkanRaport, getOrgId, examAttempts,
+    masterMarhalahs, pengaturanRaport, komponenRaport, terbitkanRaport, getOrgId, examAttempts, segarkanEvaluasi,
   } = useSupabaseData();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
+
+  useEffect(() => {
+    if (role === 'musammi' && studentProgress.length === 0) {
+      segarkanEvaluasi();
+    }
+  }, [role, studentProgress.length, segarkanEvaluasi]);
 
   const [komponen, setKomponen] = useState<Record<number, KomponenRaport>>({});
   const [terbit, setTerbit] = useState<Record<number, RaportTerbit>>({});
@@ -76,12 +82,34 @@ const RekapNilaiPage: React.FC = () => {
   // Muat ulang saat nilai ujian berubah (setelah simpan di halaman lain / fetchData)
   useEffect(() => { muat(); }, [muat, examAttempts]);
 
-  // ---------- Info hafalan (dari Rekap Periode) & target ----------
-  const infoHafalan = useCallback((s: any) => {
+  // ---------- Info hafalan (dari Rekap Periode, indeks O(1) per santri) & target ----------
+  const petaProgresSantri = useMemo(() => {
     const urutan = new Map<string, number>(periodeEvaluasi.map((p, i: number) => [p.id, i] as [string, number]));
-    const terbaru = (type: string) => studentProgress
-      .filter((p) => p.santri_id === s.id && p.progress_type === type)
-      .sort((a, b) => (urutan.get(b.month_key) ?? -1) - (urutan.get(a.month_key) ?? -1))[0]?.value;
+    const perSantri = new Map<number, typeof studentProgress>();
+    for (const p of studentProgress) {
+      const sid = Number(p.santri_id);
+      const list = perSantri.get(sid);
+      if (list) list.push(p);
+      else perSantri.set(sid, [p]);
+    }
+    const hasil = new Map<number, Record<string, string>>();
+    for (const [sid, list] of perSantri.entries()) {
+      const sorted = [...list].sort((a, b) => (urutan.get(b.month_key) ?? -1) - (urutan.get(a.month_key) ?? -1));
+      const mapTipe: Record<string, string> = {};
+      for (const item of sorted) {
+        if (mapTipe[item.progress_type] === undefined && item.value !== undefined) {
+          mapTipe[item.progress_type] = item.value;
+        }
+      }
+      hasil.set(sid, mapTipe);
+    }
+    return hasil;
+  }, [studentProgress, periodeEvaluasi]);
+
+  const infoHafalan = useCallback((s: any) => {
+    if (!s) return {};
+    const mapTipe = petaProgresSantri.get(Number(s.id)) || {};
+    const terbaru = (type: string) => mapTipe[type];
     const juz = (v?: string) => (v === undefined || v === '' ? undefined : `${Number(v)} juz`);
     const depan = juz(terbaru('Hafalan Depan'));
     const belakang = juz(terbaru('Hafalan Belakang'));
@@ -92,7 +120,7 @@ const RekapNilaiPage: React.FC = () => {
       hafalan_belakang: belakang ? `${belakang}${terbaru('Surat Ayat Belakang') ? ` (${terbaru('Surat Ayat Belakang')})` : ''}` : undefined,
       total_hafalan: juz(terbaru('Total Hafalan')),
     };
-  }, [studentProgress, periodeEvaluasi, classTargets, semester]);
+  }, [petaProgresSantri, classTargets, semester]);
 
   // ---------- Baris ----------
   const halaqahSantri = useMemo(() => {
@@ -128,15 +156,26 @@ const RekapNilaiPage: React.FC = () => {
 
   // ---------- Terbit & amandemen ----------
   const terbitkan = async (target: number[], alasan: string | null) => {
-    let ok = 0; const gagal: string[] = [];
+    let ok = 0;
+    let selesai = 0;
+    const gagal: string[] = [];
+    const petaSantri = new Map<number, typeof santri[number]>(santri.map((x) => [Number(x.id), x]));
     setProses(`Menerbitkan 0/${target.length}…`);
-    for (const [i, sid] of target.entries()) {
-      const s = santri.find((x) => x.id === sid);
-      try {
-        const r: any = await terbitkanRaport(sid, infoHafalan(s), alasan);
-        if (!r?.is_duplicate_prevented) ok++;
-      } catch (e) { gagal.push(`${s?.nama || sid}: ${pesanErrorRamah(e)}`); }
-      setProses(`Menerbitkan ${i + 1}/${target.length}…`);
+    const ukuranBatch = 8;
+    for (let i = 0; i < target.length; i += ukuranBatch) {
+      const potong = target.slice(i, i + ukuranBatch);
+      await Promise.all(potong.map(async (sid) => {
+        const s = petaSantri.get(Number(sid));
+        try {
+          const r: any = await terbitkanRaport(sid, infoHafalan(s), alasan);
+          if (!r?.is_duplicate_prevented) ok++;
+        } catch (e) {
+          gagal.push(`${s?.nama || sid}: ${pesanErrorRamah(e)}`);
+        } finally {
+          selesai++;
+          setProses(`Menerbitkan ${selesai}/${target.length}…`);
+        }
+      }));
     }
     setProses(null);
     await muat();

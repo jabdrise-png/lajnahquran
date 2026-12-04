@@ -1,4 +1,5 @@
 import { ActiveRoleStore, pilihPeranAktif } from './activeRole';
+import { bersihkanCacheDataLokal } from './cacheLokal';
 import type { Page } from '../types';
 import { SAAS_ROUTE_MAP, PATH_ALIAS_MAP, type CanonicalRole, type MembershipStatus, type SaaSRouteConfig } from './rute';
 export * from './rute';
@@ -198,6 +199,7 @@ type CacheKonteks = Map<string, { sampai: number; janji: Promise<ResolvedTenantC
 let cachePerKlien = new WeakMap<object, CacheKonteks>();
 export function bersihkanCacheKonteks() {
   cachePerKlien = new WeakMap();
+  bersihkanCacheDataLokal();
 }
 
 export async function resolveTenantContext(
@@ -226,7 +228,7 @@ export async function resolveTenantContext(
   return janji;
 }
 
-async function resolveTenantContextLangsung(
+export async function resolveTenantContextLangsung(
   supabaseClient: any,
   preferredOrgId?: string | null,
   preferredRole?: string | null
@@ -265,12 +267,33 @@ async function resolveTenantContextLangsung(
     const userId: string = user.id;
     const userEmail: string | null = user.email || null;
 
-    // 1. Load identity & preferred organization pointer from profiles
-    const { data: profile } = await supabaseClient
+    // 1 & 2. Load identity from profiles and authoritative access_grants in parallel
+    const profilePromise = supabaseClient
       .from('profiles')
       .select('id, organization_id, full_name, role, organizations(name, logo_url)')
       .eq('id', userId)
       .maybeSingle();
+
+    const grantsPromise = (async (): Promise<{ rows: AccessGrantRecord[]; available: boolean }> => {
+      try {
+        const { data: grantRows, error: grantErr } = await supabaseClient
+          .from('access_grants')
+          .select('id, user_id, organization_id, role, status, expires_at')
+          .eq('user_id', userId);
+
+        if (grantErr && grantErr.code === '42P01') {
+          return { rows: [], available: false };
+        }
+        return { rows: Array.isArray(grantRows) ? grantRows : [], available: true };
+      } catch {
+        return { rows: [], available: false };
+      }
+    })();
+
+    const [{ data: profile }, { rows: grants, available: grantsTableAvailable }] = await Promise.all([
+      profilePromise,
+      grantsPromise,
+    ]);
 
     const fullName = profile?.full_name || user.user_metadata?.full_name || 'Pengguna';
     const rawOrgRel = profile?.organizations;
@@ -278,24 +301,6 @@ async function resolveTenantContextLangsung(
     let orgName = orgObj?.name || '';
     const orgLogo = orgObj?.logo_url || '';
     const profileOrgId: string | null = profile?.organization_id || null;
-
-    // 2. Load authoritative access_grants for this user
-    let grants: AccessGrantRecord[] = [];
-    let grantsTableAvailable = true;
-    try {
-      const { data: grantRows, error: grantErr } = await supabaseClient
-        .from('access_grants')
-        .select('id, user_id, organization_id, role, status, expires_at')
-        .eq('user_id', userId);
-
-      if (grantErr && grantErr.code === '42P01') {
-        grantsTableAvailable = false;
-      } else if (Array.isArray(grantRows)) {
-        grants = grantRows;
-      }
-    } catch {
-      grantsTableAvailable = false;
-    }
 
     // 3. Determine if user is an authoritative Superadmin
     let isSuperadmin = false;

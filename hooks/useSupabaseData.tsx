@@ -29,9 +29,11 @@ import { useSupabaseDataInternalMuat } from './useSupabaseData.muat';
 import { useSupabaseDataInternalMutasi } from './useSupabaseData.mutasi';
 export * from './useSupabaseData.absensi';
 
+import { BilahProgresAtas, IndikatorSinkronisasi } from '../components/ui/IndikatorMuat';
+
 function useSupabaseDataInternal() {
   const __mutasi = useSupabaseDataInternalMutasi();
-  const { __muat, selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData, segarkanAbsensiSetoran, muatRiwayat, pastikanTanggal, addMasterKelas, deleteMasterKelas, addSantri, assignHalaqahMusammi, addHalaqah, updateHalaqah, deleteHalaqahBatch, deleteHalaqah, restoreHalaqah, keluarkanSantri, mutasiSantri, addSantriToHalaqah, rpcOrThrow, addAttendanceRecords, findAttendanceById, updateAttendanceRecord, deleteAttendanceRecord, deleteAttendanceBatch, addSetoranHarianRecord, simpanSetoran, updateSetoranHarianRecord, deleteSetoranHarianRecord, rpcRekap, bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian } = __mutasi;
+  const { __muat, selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, sedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData, segarkanAbsensiSetoran, segarkanEvaluasi, muatRiwayat, pastikanTanggal, addMasterKelas, deleteMasterKelas, addSantri, assignHalaqahMusammi, addHalaqah, updateHalaqah, deleteHalaqahBatch, deleteHalaqah, restoreHalaqah, keluarkanSantri, mutasiSantri, addSantriToHalaqah, rpcOrThrow, addAttendanceRecords, findAttendanceById, updateAttendanceRecord, deleteAttendanceRecord, deleteAttendanceBatch, addSetoranHarianRecord, simpanSetoran, updateSetoranHarianRecord, deleteSetoranHarianRecord, rpcRekap, bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian } = __mutasi;
 
     const statusPeriode = useCallback(async (periodId: string) =>
         ((await rpcRekap('rpc_status_periode', { p_period: periodId })) || []) as any[], []);
@@ -43,17 +45,17 @@ function useSupabaseDataInternal() {
             ? await (supabase as any).from('evaluation_periods').update(row).eq('organization_id', orgId).eq('id', p.id)
             : await (supabase as any).from('evaluation_periods').insert({ ...row, organization_id: orgId });
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi, getOrgId]);
 
     const hapusPeriode = useCallback(async (periodId: string, reason?: string | null) => {
         await rpcRekap('rpc_hapus_periode', { p_period: periodId, p_reason: reason?.trim() || null });
-        await fetchData();
-    }, [fetchData]);
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi]);
 
     const setModeHalaqah = useCallback(async (halaqahId: number, mode: 'harian' | 'rekap') => {
         const res = await rpcRekap('rpc_set_mode_halaqah', { p_halaqah: halaqahId, p_mode: mode });
-        await fetchData();
+        await fetchData({ senyap: true });
         return res;
     }, [fetchData]);
 
@@ -73,15 +75,15 @@ function useSupabaseDataInternal() {
             ? await (supabase as any).from('period_form_fields').update(row).eq('organization_id', orgId).eq('id', f.id)
             : await (supabase as any).from('period_form_fields').insert({ ...row, organization_id: orgId });
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi, getOrgId]);
 
     const hapusIsianForm = useCallback(async (id: string) => {
         const orgId = await getOrgId();
         const { error } = await (supabase as any).from('period_form_fields').delete().eq('organization_id', orgId).eq('id', id);
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi, getOrgId]);
 
     // Class Target Mutation
     const saveClassTargetBatch = useCallback(async (targets: Omit<ClassTarget, 'id'>[]) => {
@@ -359,7 +361,7 @@ function useSupabaseDataInternal() {
         } catch (e) {
             console.warn('Could not backup target semester config in app_settings:', e);
         }
-        await fetchData();
+        await fetchData({ senyap: true });
     }, [fetchData, selectedAcademicYear, getOrgId, masterMarhalahs, masterKelasRelasi]);
 
     const saveClassTarget = useCallback(async (targetData: Omit<ClassTarget, 'id'>) => {
@@ -374,7 +376,11 @@ function useSupabaseDataInternal() {
             value
         }, { onConflict: 'organization_id,key' });
         if (error) throw error;
-        await fetchData();
+        setAppSettings((prev) => {
+            const exists = prev.some((s) => s.key === key);
+            if (exists) return prev.map((s) => (s.key === key ? { ...s, value } : s));
+            return [...prev, { key, value } as AppSetting];
+        });
     };
 
     const saveMultipleAppSettings = async (settings: {key: string, value: string}[]) => {
@@ -386,7 +392,14 @@ function useSupabaseDataInternal() {
         }));
         const { error } = await (supabase as any).from('app_settings').upsert(records, { onConflict: 'organization_id,key' });
         if (error) throw error;
-        await fetchData();
+        setAppSettings((prev) => {
+            const map = new Map<string, AppSetting>(prev.map((s) => [s.key, s]));
+            for (const s of settings) {
+                const old = map.get(s.key);
+                map.set(s.key, old ? { ...old, value: s.value } : ({ key: s.key, value: s.value } as AppSetting));
+            }
+            return [...map.values()];
+        });
     };
 
     // ---- Fase 5: Ujian & Raport (semua tulis lewat RPC / tabel ber-RLS Admin) ----
@@ -395,6 +408,37 @@ function useSupabaseDataInternal() {
         if (error) throw error;
         return data;
     };
+
+    /** Segarkan khusus data ujian & pengaturan raport tanpa memuat ulang seluruh 30+ tabel aplikasi. */
+    const segarkanUjian = useCallback(async () => {
+        if (!selectedAcademicYear?.id) return;
+        const orgId = await getOrgId();
+        if (!orgId) return;
+        const [
+            attemptsRes,
+            periodeUjianRes,
+            rubrikRes,
+            raportSetRes,
+            pengujiRes,
+            catatanRes,
+        ] = await Promise.all([
+            supabase.from('exam_attempts' as never).select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('attempt_no', { ascending: true }).limit(20000),
+            supabase.from('monthly_exam_periods' as never).select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('ke', { ascending: true }),
+            supabase.from('rubric_versions' as never).select('*').eq('organization_id', orgId).eq('is_active', true).order('version_no', { ascending: false }).limit(1),
+            supabase.from('raport_settings' as never).select('*').eq('organization_id', orgId).limit(1),
+            supabase.from('exam_assignments' as never).select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id),
+            supabase.from('raport_catatan' as never).select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(10000),
+        ]);
+        if (attemptsRes?.data) setExamAttempts((attemptsRes.data as unknown[]).map(normalisasiPercobaan));
+        if (periodeUjianRes?.data) setPeriodeUjianBulanan((periodeUjianRes.data as unknown as PeriodeUjianBulanan[]).map((p) => ({ ...p, academic_year_id: Number(p.academic_year_id), ke: Number(p.ke) })));
+        if (rubrikRes?.data) setRubrikAktif(normalisasiRubrik((rubrikRes.data as unknown[])?.[0]));
+        if (raportSetRes?.data) {
+            const rs = (raportSetRes.data as unknown as PengaturanRaport[])?.[0];
+            setPengaturanRaport(rs ? { ...rs, bobot_semester: Number(rs.bobot_semester), bobot_bulanan: Number(rs.bobot_bulanan), bobot_kehadiran: Number(rs.bobot_kehadiran) } : PENGATURAN_RAPORT_BAWAAN);
+        }
+        if (pengujiRes?.data) setPengujiUjian(pengujiRes.data as unknown[]);
+        if (catatanRes?.data) setCatatanRaport(catatanRes.data as unknown[]);
+    }, [selectedAcademicYear, getOrgId]);
 
     /** Simpan nilai ujian. mode: 'baru' | 'remedial' | 'koreksi' (Admin + alasan). */
     const simpanUjian = useCallback(async (args: {
@@ -409,14 +453,14 @@ function useSupabaseDataInternal() {
             p_materi_juz: args.materiJuz ?? null, p_juz: args.juz ?? null, p_nilai: args.nilai ?? null,
             p_mode: args.mode || 'baru', p_reason: args.alasan?.trim() || null, p_notes: args.catatan ?? null,
         });
-        if (opts.refresh !== false) await fetchData();
+        if (opts.refresh !== false) await segarkanUjian();
         return res;
-    }, [fetchData, selectedAcademicYear]);
+    }, [segarkanUjian, selectedAcademicYear]);
 
     const batalUjian = useCallback(async (attemptId: string, alasan: string) => {
         await rpcUjian('rpc_batal_ujian', { p_attempt_id: attemptId, p_reason: alasan.trim() });
-        await fetchData();
-    }, [fetchData]);
+        await segarkanUjian();
+    }, [segarkanUjian]);
 
     const simpanCatatanRaport = useCallback(async (santriId: number, catatan: string, opts: { refresh?: boolean } = {}) => {
         if (!selectedAcademicYear?.id) throw new Error('Pilih tahun ajaran dulu.');
@@ -424,8 +468,8 @@ function useSupabaseDataInternal() {
             p_santri_id: santriId, p_academic_year_id: selectedAcademicYear.id,
             p_semester: selectedAcademicYear.active_semester || 'Ganjil', p_catatan: catatan,
         });
-        if (opts.refresh !== false) await fetchData();
-    }, [fetchData, selectedAcademicYear]);
+        if (opts.refresh !== false) await segarkanUjian();
+    }, [segarkanUjian, selectedAcademicYear]);
 
     /** Komponen raport & kekurangan (server). */
     const komponenRaport = useCallback(async (santriIds?: number[] | null) => {
@@ -452,23 +496,23 @@ function useSupabaseDataInternal() {
             ? await (supabase as any).from('monthly_exam_periods').update(row).eq('organization_id', orgId).eq('id', p.id)
             : await (supabase as any).from('monthly_exam_periods').insert({ ...row, organization_id: orgId, academic_year_id: selectedAcademicYear.id, semester: selectedAcademicYear.active_semester || 'Ganjil' });
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId, selectedAcademicYear]);
+        await segarkanUjian();
+    }, [segarkanUjian, getOrgId, selectedAcademicYear]);
 
     const hapusPeriodeUjian = useCallback(async (id: string) => {
         const orgId = await getOrgId();
         const { error } = await (supabase as any).from('monthly_exam_periods').delete().eq('organization_id', orgId).eq('id', id);
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanUjian();
+    }, [segarkanUjian, getOrgId]);
 
     const simpanPengaturanRaport = useCallback(async (p: Partial<PengaturanRaport>) => {
         const orgId = await getOrgId();
         const { organization_id, ...rest } = p as any;
         const { error } = await (supabase as any).from('raport_settings').upsert({ ...rest, organization_id: orgId }, { onConflict: 'organization_id' });
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanUjian();
+    }, [segarkanUjian, getOrgId]);
 
     const tambahPenguji = useCallback(async (halaqahId: number, musammiId: number, jenis: 'semua' | 'bulanan' | 'semester') => {
         const orgId = await getOrgId();
@@ -478,15 +522,15 @@ function useSupabaseDataInternal() {
             halaqah_id: halaqahId, musammi_id: musammiId, exam_type: jenis,
         });
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId, selectedAcademicYear]);
+        await segarkanUjian();
+    }, [segarkanUjian, getOrgId, selectedAcademicYear]);
 
     const hapusPenguji = useCallback(async (id: string) => {
         const orgId = await getOrgId();
         const { error } = await (supabase as any).from('exam_assignments').delete().eq('organization_id', orgId).eq('id', id);
         if (error) throw error;
-        await fetchData();
-    }, [fetchData, getOrgId]);
+        await segarkanUjian();
+    }, [segarkanUjian, getOrgId]);
 
     const globalMarhalahs = useMemo(() => masterMarhalahs.map((m) => m.nama), [masterMarhalahs]);
     // Tahap 1: waktu, jenis halaqah, dan status kehadiran hanya dari tabel referensi lembaga.
@@ -715,8 +759,8 @@ function useSupabaseDataInternal() {
         addMasterMarhalah, updateMasterMarhalah, deleteMasterMarhalah,
         addMasterKelasRelasi, updateMasterKelasRelasi, deleteMasterKelasRelasi,
         getOrgId,
-        // Fase 7: data per halaman
-        riwayatTermuat, memuatRiwayat, muatRiwayat, pastikanTanggal, segarkanAbsensiSetoran,
+        // Fase 7 & Tahap 2: data per halaman & gelombang latar
+        riwayatTermuat, memuatRiwayat, memuatDataBerat, sedangMenyegarkan, muatRiwayat, pastikanTanggal, segarkanAbsensiSetoran, segarkanEvaluasi, segarkanUjian,
         selectedAcademicYear,
         activeSemester: selectedAcademicYear?.active_semester || 'Ganjil',
         activeSemesterDates
@@ -760,15 +804,26 @@ export const useRiwayat = (opsi: { aktif?: boolean; tunda?: number } = {}) => {
 };
 
 
-/** Fase 7 · penanda kecil saat riwayat sedang dimuat (ditaruh di layout, di dalam provider). */
+/**
+ * Penanda pemuatan data yang rapi & tidak mengganggu:
+ * - Garis progres tipis (2.5px) di tepi paling atas layar saat data sedang dimuat/disegarkan.
+ * - Label ringkas di sudut bawah saat menyegarkan data latar belakang (riwayat semester, rekap/ujian, SWR).
+ */
 export const IndikatorRiwayat: React.FC = () => {
-    const { memuatRiwayat } = useSupabaseData();
-    if (!memuatRiwayat) return null;
+    const { loading, sedangMenyegarkan, memuatDataBerat, memuatRiwayat } = useSupabaseData();
+    const adaAktivitas = loading || sedangMenyegarkan || memuatDataBerat || memuatRiwayat;
+    const labelLatar = memuatRiwayat
+        ? 'Memuat riwayat semester…'
+        : sedangMenyegarkan && !loading
+        ? 'Menyegarkan data…'
+        : memuatDataBerat && !loading
+        ? 'Menyiapkan rekap & ujian…'
+        : '';
+
     return (
-        <div role="status" aria-live="polite"
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full bg-slate-900/90 px-4 py-2 text-sm text-white shadow-lg print:hidden">
-            <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-            Memuat riwayat…
-        </div>
+        <>
+            <BilahProgresAtas aktif={adaAktivitas} />
+            <IndikatorSinkronisasi aktif={Boolean(labelLatar)} label={labelLatar} />
+        </>
     );
 };

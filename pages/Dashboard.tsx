@@ -16,12 +16,27 @@ import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { namaRapi } from '../lib/tampilan';
 import { normalizeRole } from '../lib/permissions';
+import { ActiveRoleStore } from '../lib/activeRole';
 import MusammiBeranda from '../components/musammi/MusammiBeranda';
+import { SkeletonDasbor } from '../components/ui/IndikatorMuat';
+import { useSupabaseData } from '../hooks/useSupabaseData';
 import { useDashboardLogika, type DashboardProps } from './Dashboard.logika';
 
 export * from './Dashboard.logika';
 
 export const Dashboard: React.FC<DashboardProps> = (props) => {
+  const { userProfile, loading } = useSupabaseData();
+  const peran = normalizeRole(props.userRole || userProfile?.role || ActiveRoleStore.get());
+  if (peran === 'musammi') {
+    return <MusammiBeranda />;
+  }
+  if (peran === 'unknown' && loading) {
+    return <SkeletonDasbor label="Menyiapkan beranda…" />;
+  }
+  return <DashboardAdmin {...props} />;
+};
+
+const DashboardAdmin: React.FC<DashboardProps> = (props) => {
   const s = useDashboardLogika(props);
   const {
     navigate,
@@ -50,19 +65,8 @@ export const Dashboard: React.FC<DashboardProps> = (props) => {
     todaySummary
   } = s;
 
-  if (normalizeRole(props.userRole || userProfile?.role) === 'musammi') {
-    return <MusammiBeranda />;
-  }
-
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-slate-100">
-        <div className="card text-center p-8">
-          <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-semibold text-slate-700">Memuat beranda...</p>
-        </div>
-      </div>
-    );
+    return <SkeletonDasbor label="Memuat ringkasan beranda…" />;
   }
 
   if (error) {

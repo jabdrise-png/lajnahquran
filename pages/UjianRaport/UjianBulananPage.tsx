@@ -42,7 +42,7 @@ const UjianBulananPage: React.FC = () => {
   const {
     santri, halaqah, musammi, userProfile, loading, selectedAcademicYear, appSettings, saveAppSetting,
     examAttempts, periodeUjianBulanan, rubrikAktif, pengujiUjian,
-    simpanUjian, simpanPeriodeUjian, hapusPeriodeUjian, fetchData,
+    simpanUjian, simpanPeriodeUjian, hapusPeriodeUjian, segarkanUjian,
   } = useSupabaseData();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
@@ -81,14 +81,28 @@ const UjianBulananPage: React.FC = () => {
 
   const [draf, setDraf] = useState<Record<number, Draf>>({});
   useEffect(() => { setDraf({}); }, [periodId]);
+
+  // Indeks percobaan bulanan per santri (O(1) saat render baris)
+  const petaPercobaanSantri = useMemo(() => {
+    const m = new Map<number, PercobaanUjian[]>();
+    for (const a of examAttempts) {
+      if (a.exam_type !== 'monthly' || (a.period_id || null) !== (periodId || null)) continue;
+      const sid = Number(a.santri_id);
+      const list = m.get(sid);
+      if (list) list.push(a);
+      else m.set(sid, [a]);
+    }
+    return m;
+  }, [examAttempts, periodId]);
+
   // Nilai yang masuk raport = percobaan dengan nilai tertinggi (sama dengan server)
-  const nilaiRaport = (sid: number) => percobaanRaport(examAttempts, sid, 'monthly', periodId || null);
-  const jumlahSah = (sid: number) => riwayatPercobaan(examAttempts, sid, 'monthly', periodId || null).filter((a) => a.status === 'valid').length;
+  const nilaiRaport = (sid: number) => percobaanRaport(petaPercobaanSantri.get(sid) || [], sid, 'monthly', periodId || null);
+  const jumlahSah = (sid: number) => (petaPercobaanSantri.get(sid) || []).filter((a) => a.status === 'valid').length;
   const ubah = (sid: number, patch: Partial<Draf>) =>
     setDraf((d) => ({ ...d, [sid]: { nilai: d[sid]?.nilai ?? '', materi: d[sid]?.materi ?? (nilaiRaport(sid)?.materi_juz || ''), mode: d[sid]?.mode ?? 'baru', ...patch } }));
   const mulai = (sid: number, mode: Mode) => {
     // Koreksi mengganti percobaan TERAKHIR (sama dengan server)
-    const t = mode === 'koreksi' ? percobaanTerakhir(examAttempts, sid, 'monthly', periodId || null) : nilaiRaport(sid);
+    const t = mode === 'koreksi' ? percobaanTerakhir(petaPercobaanSantri.get(sid) || [], sid, 'monthly', periodId || null) : nilaiRaport(sid);
     setDraf((d) => ({ ...d, [sid]: { nilai: mode === 'koreksi' ? String(t?.final_score ?? '') : '', materi: t?.materi_juz || '', mode } }));
   };
 
@@ -109,17 +123,23 @@ const UjianBulananPage: React.FC = () => {
     let ok = 0;
     const gagal: number[] = [];
     const pesan: string[] = [];
-    for (const [sid, d] of isiDraf) {
-      try {
-        await simpanUjian({ santriId: Number(sid), jenis: 'bulanan', periodId, nilai: Number(d.nilai.replace(',', '.')),
-          materiJuz: d.materi.trim() || null, mode: d.mode, alasan }, { refresh: false });
-        ok++;
-      } catch (e) {
-        gagal.push(Number(sid));
-        pesan.push(`${santri.find((s) => s.id === Number(sid))?.nama || sid}: ${pesanErrorRamah(e)}`);
-      }
+    const petaNama = new Map<number, string>(santri.map((s) => [Number(s.id), s.nama]));
+    const ukuranBatch = 10;
+    for (let i = 0; i < isiDraf.length; i += ukuranBatch) {
+      const potong = isiDraf.slice(i, i + ukuranBatch);
+      await Promise.all(potong.map(async ([sid, d]) => {
+        const numSid = Number(sid);
+        try {
+          await simpanUjian({ santriId: numSid, jenis: 'bulanan', periodId, nilai: Number(d.nilai.replace(',', '.')),
+            materiJuz: d.materi.trim() || null, mode: d.mode, alasan }, { refresh: false });
+          ok++;
+        } catch (e) {
+          gagal.push(numSid);
+          pesan.push(`${petaNama.get(numSid) || sid}: ${pesanErrorRamah(e)}`);
+        }
+      }));
     }
-    await fetchData();
+    await segarkanUjian();
     setMenyimpan(false);
     // Baris yang gagal tetap di draf agar bisa diperbaiki
     setDraf((x) => Object.fromEntries(Object.entries(x).filter(([sid]) => gagal.includes(Number(sid)))));
@@ -129,7 +149,7 @@ const UjianBulananPage: React.FC = () => {
 
   // ---------- Riwayat ----------
   const [riwayatSid, setRiwayatSid] = useState<number | null>(null);
-  const riwayat: PercobaanUjian[] = riwayatSid ? riwayatPercobaan(examAttempts, riwayatSid, 'monthly', periodId || null) : [];
+  const riwayat: PercobaanUjian[] = riwayatSid ? riwayatPercobaan(petaPercobaanSantri.get(riwayatSid) || [], riwayatSid, 'monthly', periodId || null) : [];
 
   // ---------- Kelola ujian bulanan (Admin) ----------
   const [kelola, setKelola] = useState(false);

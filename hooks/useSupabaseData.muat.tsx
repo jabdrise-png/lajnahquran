@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabaseClient';
 import type { Santri, Musammi, Halaqah, AttendanceRecord, HalaqahType, Waktu, StudentProgress, ProgressType, WaliKelas, ClassTarget, StudentEvaluation, EvaluationSetting, AppSetting, MasterKelas, HalaqahEvaluationQuestion, HalaqahEvaluation, MasterMarhalah, MasterKelasRelasi } from '../types';
 import { Marhalah, Peran, AttendanceStatus } from '../types';
 import { useAcademicYear } from '../lib/AcademicYearContext';
-import { SupportSessionStore, resolveTenantContext, bersihkanCacheKonteks } from '../lib/permissions';
+import { SupportSessionStore, resolveTenantContext, bersihkanCacheKonteks, normalizeRole } from '../lib/permissions';
+import { bacaCacheDataLokal, simpanCacheDataLokal, type SnapshotCacheLokal } from '../lib/cacheLokal';
 import { DEFAULT_FLUENCY_RULES, type FluencyRule } from '../lib/kelancaran';
 import {
     normalisasiRekap, normalisasiField, periodeKeLegacy, periodeTahunAjaran,
@@ -82,15 +83,46 @@ export function useSupabaseDataInternalMuat() {
     const lingkupRef = useRef<'jendela' | 'lengkap'>('jendela');
     // Fase 7: muat-awal sedang berjalan? (muatRiwayat saat itu tidak boleh memicu muat-awal kedua)
     const sedangMuatRef = useRef(false);
+    const tahunTerakhirMuatRef = useRef<number | null>(null);
     const segarkanRef = useRef<() => Promise<void>>(async () => undefined);
     const konteksAbsensiRef = useRef<KonteksAbsensi | null>(null);
     const [riwayatTermuat, setRiwayatTermuat] = useState(false);
     const [memuatRiwayat, setMemuatRiwayat] = useState(false);
+    const [memuatDataBerat, setMemuatDataBerat] = useState(false);
+    const [sedangMenyegarkan, setSedangMenyegarkan] = useState(false);
     const [error, setError] = useState<string | null>(null);
     
-    // Store Org ID to avoid repeated fetching
+    // Store Org ID & effective role to avoid repeated fetching
     const orgIdRef = useRef<string | null>(null);
+    const peranEfektifRef = useRef<string>('');
     const orgIdPromiseRef = useRef<Promise<string> | null>(null);
+
+    const terapkanSnapshotCache = useCallback((snap: SnapshotCacheLokal) => {
+        if (snap.userProfile) setUserProfile(snap.userProfile);
+        if (snap.orgName) setOrgName(snap.orgName);
+        if (snap.orgLogo) setOrgLogo(snap.orgLogo);
+        setSantri(snap.santri || []);
+        setAllSantri(snap.allSantri || []);
+        setMusammi(snap.musammi || []);
+        setWaliKelas(snap.waliKelas || []);
+        setHalaqah(snap.halaqah || []);
+        setAttendance(snap.attendance || []);
+        setSetoranHarian(snap.setoranHarian || []);
+        setRecitationKinds(snap.recitationKinds?.length ? snap.recitationKinds : DEFAULT_KINDS);
+        setAttendanceStatuses(snap.attendanceStatuses?.length ? snap.attendanceStatuses : DEFAULT_STATUSES);
+        setSessionSlots(snap.sessionSlots || []);
+        setHalaqahTypes(snap.halaqahTypes || []);
+        setFluencyRules(snap.fluencyRules?.length ? snap.fluencyRules : DEFAULT_FLUENCY_RULES);
+        setClassTargets(snap.classTargets || []);
+        setAppSettings(snap.appSettings || []);
+        setMasterKelas(snap.masterKelas || []);
+        setMasterMarhalahs(snap.masterMarhalahs || []);
+        setMasterKelasRelasi(snap.masterKelasRelasi || []);
+        setActiveSemesterDates(snap.activeSemesterDates || { startDate: null, endDate: null });
+        setEvaluationPeriods(snap.evaluationPeriods || []);
+        setPeriodForms(snap.periodForms || []);
+        setPeriodeUjianBulanan(snap.periodeUjianBulanan || []);
+    }, []);
 
     // Helper: Get Current User's Organization ID
     const updateOrganization = async (name: string, logoUrl: string) => {
@@ -122,6 +154,7 @@ export function useSupabaseDataInternalMuat() {
                     name: ctx.fullName || 'Pengguna',
                     role: ctx.effectiveRole,
                 });
+                peranEfektifRef.current = ctx.effectiveRole || '';
 
                 if (ctx.organizationName) {
                     setOrgName(ctx.organizationName);
@@ -149,14 +182,27 @@ export function useSupabaseDataInternalMuat() {
         return orgIdPromiseRef.current;
     }, []);
 
-    const fetchData = useCallback(async () => {
+    const fetchData = useCallback(async (opsi?: { senyap?: boolean }) => {
         if (!selectedAcademicYear) {
             setLoading(false);
             return;
         }
-        setLoading(true);
+        const muatAwalTahunIni = tahunTerakhirMuatRef.current !== selectedAcademicYear.id;
+        // Tahap 2 · SWR Instant Cache: jika ada snapshot lokal valid untuk tahun ajaran ini,
+        // langsung tampilkan ke layar tanpa spinner (0ms) sambil menyegarkan data di latar.
+        if (muatAwalTahunIni) {
+            const cacheAwal = bacaCacheDataLokal(selectedAcademicYear.id, orgIdRef.current);
+            if (cacheAwal) {
+                terapkanSnapshotCache(cacheAwal);
+                tahunTerakhirMuatRef.current = selectedAcademicYear.id;
+                setLoading(false);
+            } else if (!opsi?.senyap) {
+                setLoading(true);
+            }
+        }
         setError(null);
         sedangMuatRef.current = true;
+        setSedangMenyegarkan(true);
         const collectedErrors: { table: string; code?: string; message: string }[] = [];
 
         try {
@@ -165,6 +211,14 @@ export function useSupabaseDataInternalMuat() {
             if (!orgId) {
                 setLoading(false);
                 return;
+            }
+            if (tahunTerakhirMuatRef.current !== selectedAcademicYear.id) {
+                const cacheOrg = bacaCacheDataLokal(selectedAcademicYear.id, orgId);
+                if (cacheOrg) {
+                    terapkanSnapshotCache(cacheOrg);
+                    tahunTerakhirMuatRef.current = selectedAcademicYear.id;
+                    setLoading(false);
+                }
             }
             
             // Helper query dengan pembedaan tegas antara data kosong vs error query nyata (Fase 4 Section 6)
@@ -264,57 +318,27 @@ export function useSupabaseDataInternalMuat() {
 
             const kindsList: RecitationKind[] = (kindsData as any[])?.length ? (kindsData as any[]) : DEFAULT_KINDS;
             const statusesList: AttendanceStatusRef[] = (statusesData as any[])?.length ? (statusesData as any[]) : DEFAULT_STATUSES;
+            const halaqahTypesFiltered = ((halaqahTypesData as HalaqahTypeRef[]) || []).filter(
+                (t) => t.academic_year_id == null || Number(t.academic_year_id) === Number(selectedAcademicYear.id)
+            );
+            const fluencyRulesList: FluencyRule[] = (fluencyData as FluencyRule[])?.length ? (fluencyData as FluencyRule[]) : DEFAULT_FLUENCY_RULES;
             setRecitationKinds(kindsList);
             setAttendanceStatuses(statusesList);
-            setSessionSlots((slotsData as any[]) || []);
+            setSessionSlots((slotsData as SessionSlotRef[]) || []);
             // Tahap 1: jenis halaqah milik tahun ajaran terpilih (jenis tahun lain tidak ikut tampil)
-            setHalaqahTypes(((halaqahTypesData as HalaqahTypeRef[]) || []).filter((t) => t.academic_year_id == null || Number(t.academic_year_id) === Number(selectedAcademicYear.id)));
-            setFluencyRules((fluencyData as any[])?.length ? (fluencyData as any[]) : DEFAULT_FLUENCY_RULES);
+            setHalaqahTypes(halaqahTypesFiltered);
+            setFluencyRules(fluencyRulesList);
 
-            // Batch 3: Rekap Periode (Fase 4) & Ujian
-            const allPeriods: EvaluationPeriod[] = ((periodsData as any[]) || []).map((p) => ({ ...p, academic_year_id: p.academic_year_id === null ? null : Number(p.academic_year_id) }));
-            const yearPeriodIds = periodeTahunAjaran(allPeriods, selectedAcademicYear.id).map(p => p.id);
-            // period_recaps bisa > 1000 baris: ambil bertahap (batas baris per permintaan Supabase)
-            const fetchRecaps = async (): Promise<{ data: any[] }> => {
-                if (yearPeriodIds.length === 0) return { data: [] };
-                const all: any[] = [];
-                for (let from = 0; from < 100000; from += 1000) {
-                    const { data, error } = await executeTableQuery('period_recaps',
-                        (supabase as any).from('period_recaps').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds)
-                            .order('id', { ascending: true }).range(from, from + 999), [] as any[], { optionalTransitionTable: true });
-                    all.push(...((data as any[]) || []));
-                    if (error || !data || (data as any[]).length < 1000) break;
-                }
-                return { data: all };
-            };
-            const [
-                { data: recapsData },
-                { data: formsData },
-                { data: attemptsData },
-                { data: periodeUjianData },
-                { data: rubrikData },
-                { data: raportSetData },
-                { data: pengujiData },
-                { data: catatanData }
-            ] = await Promise.all([
-                fetchRecaps(),
-                yearPeriodIds.length
-                    ? executeTableQuery('period_forms', (supabase as any).from('period_forms').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds).limit(5000), [], { optionalTransitionTable: true })
-                    : Promise.resolve({ data: [] as any[], error: null }),
-                executeTableQuery('exam_attempts', (supabase as any).from('exam_attempts').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('attempt_no', { ascending: true }).limit(20000), []),
-                executeTableQuery('monthly_exam_periods', (supabase as any).from('monthly_exam_periods').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('ke', { ascending: true }), [], { optionalTransitionTable: true }),
-                executeTableQuery('rubric_versions', (supabase as any).from('rubric_versions').select('*').eq('organization_id', orgId).eq('is_active', true).order('version_no', { ascending: false }).limit(1), []),
-                executeTableQuery('raport_settings', (supabase as any).from('raport_settings').select('*').eq('organization_id', orgId).limit(1), [], { optionalTransitionTable: true }),
-                executeTableQuery('exam_assignments', (supabase as any).from('exam_assignments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id), [], { optionalTransitionTable: true }),
-                executeTableQuery('raport_catatan', (supabase as any).from('raport_catatan').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(10000), [], { optionalTransitionTable: true })
-            ]);
-            const fieldsList: PeriodFormField[] = ((fieldsData as any[]) || []).map(normalisasiField);
-            const recapsList: PeriodRecap[] = ((recapsData as any[]) || []).map(normalisasiRekap);
-            const formsList: PeriodForm[] = ((formsData as any[]) || []).map((f) => ({ ...f, halaqah_id: Number(f.halaqah_id), activity_answers: f.activity_answers || {} }));
+            const allPeriods: EvaluationPeriod[] = ((periodsData as EvaluationPeriod[]) || []).map((p) => ({
+                ...p,
+                academic_year_id: p.academic_year_id === null ? null : Number(p.academic_year_id),
+            }));
+            const yearPeriodIds = periodeTahunAjaran(allPeriods, selectedAcademicYear.id).map((p) => p.id);
+            const fieldsList: PeriodFormField[] = ((fieldsData as unknown[]) || []).map(normalisasiField);
             setEvaluationPeriods(allPeriods);
             setPeriodFormFields(fieldsList);
-            setPeriodRecaps(recapsList);
-            setPeriodForms(formsList);
+            setEvaluationSettings(fieldKeEvaluationSettings(fieldsList) as unknown as EvaluationSetting[]);
+            setHalaqahEvalQuestions(fieldKePertanyaanHalaqah(fieldsList));
 
             // Fetch active semester dates from canonical V2 `semesters` table first, fallback to `app_settings`
             const currSemName = selectedAcademicYear.active_semester || 'Ganjil';
@@ -411,11 +435,22 @@ export function useSupabaseDataInternalMuat() {
             // Map all santri in the organization using Canonical V2 `student_enrollments` first, merged with `student_classes`
             // FASE 4 RULE: Data santri tanpa enrollment pada tahun ajaran terpilih TIDAK otomatis dianggap terdaftar di semua kelas.
             const v2EnrollmentsList = (studentEnrollmentsData as any[]) || [];
+            const petaEnrollment = new Map<number, any>();
+            for (const e of v2EnrollmentsList) {
+                const sid = Number(e.student_id || e.santri_id);
+                if (!petaEnrollment.has(sid)) petaEnrollment.set(sid, e);
+            }
+            const petaMarhalah = new Map<string, MasterMarhalah>();
+            for (const m of masterMarhalahData || []) {
+                if (m?.id != null) petaMarhalah.set(String(m.id), m);
+            }
+            const petaKelasRelasi = new Map<string, MasterKelasRelasi>();
+            for (const k of masterKelasRelasiData || []) {
+                if (k?.id != null) petaKelasRelasi.set(String(k.id), k);
+            }
 
             const allSantriMapped: Santri[] = (santriData || []).map(s => {
-                const v2Enr = v2EnrollmentsList.find(
-                    e => Number(e.student_id || e.santri_id) === Number(s.id)
-                );
+                const v2Enr = petaEnrollment.get(Number(s.id));
                 const legacyCls: any = null;
 
                 const enrStatus = v2Enr
@@ -427,8 +462,8 @@ export function useSupabaseDataInternalMuat() {
 
                 const mId = v2Enr?.master_marhalah_id || v2Enr?.marhalah_id || legacyCls?.marhalah_id || (isEnrolledActive ? s.marhalah_id : null);
                 let marhalahName = v2Enr?.marhalah || legacyCls?.marhalah || s.marhalah;
-                if (mId && masterMarhalahData) {
-                    const matchedM = (masterMarhalahData as any[])?.find(m => String(m.id) === String(mId));
+                if (mId) {
+                    const matchedM = petaMarhalah.get(String(mId));
                     if (matchedM) marhalahName = matchedM.nama;
                 }
 
@@ -436,8 +471,8 @@ export function useSupabaseDataInternalMuat() {
                 let kelasName = isEnrolledActive
                     ? (v2Enr?.kelas || legacyCls?.kelas || s.kelas || '-')
                     : '-';
-                if (isEnrolledActive && kId && masterKelasRelasiData) {
-                    const matchedK = (masterKelasRelasiData as any[])?.find(k => String(k.id) === String(kId));
+                if (isEnrolledActive && kId) {
+                    const matchedK = petaKelasRelasi.get(String(kId));
                     if (matchedK) kelasName = matchedK.nama_kelas;
                 }
 
@@ -473,7 +508,7 @@ export function useSupabaseDataInternalMuat() {
             // If master_kelas is empty, synthesize in-memory from master_kelas_relasi or santri to avoid RLS insert violations
             if (mkData.length === 0 && masterKelasRelasiData && masterKelasRelasiData.length > 0) {
                 mkData = masterKelasRelasiData.map((k, idx: number) => {
-                    const mObj = (masterMarhalahData || []).find((m) => m.id === k.marhalah_id);
+                    const mObj = petaMarhalah.get(String(k.marhalah_id));
                     return {
                         id: idx + 1,
                         marhalah: mObj?.nama || 'Mutawassithah',
@@ -501,33 +536,44 @@ export function useSupabaseDataInternalMuat() {
             setSantri(activeSantriListForApp);
             setMusammi(musammiList);
             setWaliKelas(waliKelasList);
-            setMusyrifs((musyrifsData as unknown as any[]) || []);
+            setMusyrifs((musyrifsData as unknown[]) || []);
             setClassTargets(targetsList);
-            // Fase 4: bentuk lama diturunkan dari Rekap Periode (lib/rekapAdapter.ts)
-            setStudentEvaluations(rekapKeStudentEvaluation(recapsList, fieldsList) as unknown as StudentEvaluation[]);
-            setEvaluationSettings(fieldKeEvaluationSettings(fieldsList) as unknown as EvaluationSetting[]);
-            setHalaqahEvalQuestions(fieldKePertanyaanHalaqah(fieldsList));
-            setHalaqahEvaluations(formKeHalaqahEvaluation(formsList));
-            setAppSettings((appSettingsData as unknown as any[]) || []);
-            setExamAttempts(((attemptsData as any[]) || []).map(normalisasiPercobaan));
-            setPeriodeUjianBulanan(((periodeUjianData as any[]) || []).map((p) => ({ ...p, academic_year_id: Number(p.academic_year_id), ke: Number(p.ke) })));
-            setRubrikAktif(normalisasiRubrik((rubrikData as any[])?.[0]));
-            const rs = (raportSetData as any[])?.[0];
-            setPengaturanRaport(rs ? { ...rs, bobot_semester: Number(rs.bobot_semester), bobot_bulanan: Number(rs.bobot_bulanan), bobot_kehadiran: Number(rs.bobot_kehadiran) } : PENGATURAN_RAPORT_BAWAAN);
-            setPengujiUjian((pengujiData as any[]) || []);
-            setCatatanRaport((catatanData as any[]) || []);
+            setAppSettings((appSettingsData as AppSetting[]) || []);
             setSetoranHarian(setoranHarianData || []);
             setMasterKelas(mkData);
             setMasterMarhalahs(masterMarhalahData || []);
             setMasterKelasRelasi(masterKelasRelasiData || []);
 
-            // Map santri & musammi assignments to their halaqah using Canonical V2 `halaqah_student_memberships` & `halaqah_musammi_assignments`
+            // Map santri & musammi assignments to their halaqah using Canonical V2 `halaqah_student_memberships` & `halaqah_musammi_assignments` (O(1) Map indexes)
             const v2MembershipsList = (halaqahMembershipsData as any[]) || [];
             const v2AssignmentsList = (musammiAssignmentsData as any[]) || [];
 
+            const petaSantriById = new Map<number, Santri>();
+            for (const s of allSantriMapped) {
+                petaSantriById.set(Number(s.id), s);
+            }
+            const petaMusammiById = new Map<number, Musammi>();
+            for (const m of musammiList) {
+                petaMusammiById.set(Number(m.id), m);
+            }
+            const petaMembershipsByHalaqah = new Map<number, any[]>();
+            for (const m of v2MembershipsList) {
+                const hid = Number(m.halaqah_id);
+                const bucket = petaMembershipsByHalaqah.get(hid);
+                if (bucket) bucket.push(m);
+                else petaMembershipsByHalaqah.set(hid, [m]);
+            }
+            const petaAssignmentsByHalaqah = new Map<number, any[]>();
+            for (const a of v2AssignmentsList) {
+                const hid = Number(a.halaqah_id);
+                const bucket = petaAssignmentsByHalaqah.get(hid);
+                if (bucket) bucket.push(a);
+                else petaAssignmentsByHalaqah.set(hid, [a]);
+            }
+
             const halaqahWithSantri: Halaqah[] = (halaqahData || []).map((h): Halaqah | null => {
                 // 1. Canonical V2 Memberships merged with Legacy `halaqah_santri`
-                const v2ForGroup = v2MembershipsList.filter(m => Number(m.halaqah_id) === Number(h.id));
+                const v2ForGroup = petaMembershipsByHalaqah.get(Number(h.id)) || [];
 
                 const activeSantriIdsSet = new Set<number>();
                 const historyRecords: any[] = [];
@@ -551,7 +597,7 @@ export function useSupabaseDataInternalMuat() {
                     historyRecords.push({
                         halaqah_id: h.id,
                         santri_id: sid,
-                        santri: allSantriMapped.find(s => Number(s.id) === sid),
+                        santri: petaSantriById.get(sid),
                         start_date: m.valid_from || '',
                         end_date: m.valid_to || null,
                         status: statusLabel
@@ -559,10 +605,9 @@ export function useSupabaseDataInternalMuat() {
                 });
 
                 // 2. Canonical V2 Musammi Assignments (Primary & Substitute)
-                const groupAssignments = v2AssignmentsList
-                    .filter(a => Number(a.halaqah_id) === Number(h.id))
+                const groupAssignments = (petaAssignmentsByHalaqah.get(Number(h.id)) || [])
                     .map(a => {
-                        const matchedMusammi = musammiList.find(m => Number(m.id) === Number(a.musammi_id));
+                        const matchedMusammi = petaMusammiById.get(Number(a.musammi_id));
                         return {
                             id: a.id,
                             halaqah_id: Number(a.halaqah_id),
@@ -584,7 +629,7 @@ export function useSupabaseDataInternalMuat() {
                 );
                 const primaryMusammiId = activePrimaryAssignment?.musammi_id || h.musammi_id;
 
-                const musammiForHalaqah: Musammi = musammiList.find(m => Number(m.id) === Number(primaryMusammiId)) || {
+                const musammiForHalaqah: Musammi = petaMusammiById.get(Number(primaryMusammiId)) || {
                     id: primaryMusammiId || 0,
                     nama: 'Belum Ada Musammi',
                     marhalah: (h.marhalah || 'Mutawassithah') as Marhalah,
@@ -593,7 +638,7 @@ export function useSupabaseDataInternalMuat() {
 
                 const substituteMusammiList: Musammi[] = groupAssignments
                     .filter(a => a.is_active && a.assignment_type === 'substitute' && !a.valid_to)
-                    .map(a => musammiList.find(m => Number(m.id) === Number(a.musammi_id)))
+                    .map(a => petaMusammiById.get(Number(a.musammi_id)))
                     .filter((m): m is Musammi => Boolean(m));
 
                 const activeSantriList = allSantriMapped.filter(
@@ -601,8 +646,8 @@ export function useSupabaseDataInternalMuat() {
                 );
 
                 let marhalahName = h.marhalah;
-                if (h.marhalah_id && masterMarhalahData) {
-                    const matchedM = (masterMarhalahData as any[])?.find(m => m.id === h.marhalah_id);
+                if (h.marhalah_id) {
+                    const matchedM = petaMarhalah.get(String(h.marhalah_id));
                     if (matchedM) marhalahName = matchedM.nama;
                 }
 
@@ -642,15 +687,124 @@ export function useSupabaseDataInternalMuat() {
             const attendanceWithNames: AttendanceRecord[] = beriNamaAbsensi(attendanceData, konteksAbsensi);
             setAttendance(attendanceWithNames);
 
-            setStudentProgress(rekapKeStudentProgress(recapsList, fieldsList) as unknown as StudentProgress[]);
+            // Tahap 2 · Gelombang 1 (Data Inti) selesai! Buka kunci layar utama seketika
+            // sebelum Gelombang 2 (tabel berat rekap evaluasi tahunan, nilai ujian, dan catatan raport) berjalan di latar.
+            tahunTerakhirMuatRef.current = selectedAcademicYear.id;
+            sedangMuatRef.current = false;
+            setSedangMenyegarkan(false);
+            setLoading(false);
 
-        } catch (err: any) {
-            setError(err.message || String(err));
+            // Tahap 2 · Gelombang 2 (Data Berat di Latar Belakang & Dibatasi Sesuai Peran)
+            const sbV2 = supabase as unknown as { from: (t: string) => ReturnType<typeof supabase.from> };
+            const adalahMusammi = normalizeRole(peranEfektifRef.current) === 'musammi';
+            const fetchRecaps = async (): Promise<{ data: unknown[] }> => {
+                // Untuk peran Musammi di Beranda, tunda unduhan rekap tahunan seluruh lembaga (hingga 100.000 baris)
+                if (adalahMusammi || yearPeriodIds.length === 0) return { data: [] };
+                const all: unknown[] = [];
+                for (let from = 0; from < 100000; from += 1000) {
+                    const { data, error } = await executeTableQuery('period_recaps',
+                        sbV2.from('period_recaps').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds)
+                            .order('id', { ascending: true }).range(from, from + 999), [] as unknown[], { optionalTransitionTable: true });
+                    all.push(...((data as unknown[]) || []));
+                    if (error || !data || (data as unknown[]).length < 1000) break;
+                }
+                return { data: all };
+            };
+
+            setMemuatDataBerat(true);
+            try {
+                const [
+                    { data: recapsData },
+                    { data: formsData },
+                    { data: attemptsData },
+                    { data: periodeUjianData },
+                    { data: rubrikData },
+                    { data: raportSetData },
+                    { data: pengujiData },
+                    { data: catatanData }
+                ] = await Promise.all([
+                    fetchRecaps(),
+                    yearPeriodIds.length
+                        ? executeTableQuery('period_forms', sbV2.from('period_forms').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds).limit(5000), [] as PeriodForm[], { optionalTransitionTable: true })
+                        : Promise.resolve({ data: [] as PeriodForm[], error: null }),
+                    executeTableQuery('exam_attempts', sbV2.from('exam_attempts').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('attempt_no', { ascending: true }).limit(20000), [] as unknown[]),
+                    executeTableQuery('monthly_exam_periods', sbV2.from('monthly_exam_periods').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('ke', { ascending: true }), [] as PeriodeUjianBulanan[], { optionalTransitionTable: true }),
+                    executeTableQuery('rubric_versions', sbV2.from('rubric_versions').select('*').eq('organization_id', orgId).eq('is_active', true).order('version_no', { ascending: false }).limit(1), [] as unknown[]),
+                    executeTableQuery('raport_settings', sbV2.from('raport_settings').select('*').eq('organization_id', orgId).limit(1), [] as PengaturanRaport[], { optionalTransitionTable: true }),
+                    executeTableQuery('exam_assignments', sbV2.from('exam_assignments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id), [] as unknown[], { optionalTransitionTable: true }),
+                    adalahMusammi
+                        ? Promise.resolve({ data: [] as unknown[], error: null })
+                        : executeTableQuery('raport_catatan', sbV2.from('raport_catatan').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(10000), [] as unknown[], { optionalTransitionTable: true })
+                ]);
+
+                const recapsList: PeriodRecap[] = ((recapsData as unknown[]) || []).map(normalisasiRekap);
+                const formsList: PeriodForm[] = ((formsData as PeriodForm[]) || []).map((f) => ({
+                    ...f,
+                    halaqah_id: Number(f.halaqah_id),
+                    activity_answers: f.activity_answers || {},
+                }));
+                const periodeUjianList: PeriodeUjianBulanan[] = ((periodeUjianData as PeriodeUjianBulanan[]) || []).map((p) => ({
+                    ...p,
+                    academic_year_id: Number(p.academic_year_id),
+                    ke: Number(p.ke),
+                }));
+                setPeriodRecaps(recapsList);
+                setPeriodForms(formsList);
+                setHalaqahEvaluations(formKeHalaqahEvaluation(formsList));
+                setStudentEvaluations(rekapKeStudentEvaluation(recapsList, fieldsList) as unknown as StudentEvaluation[]);
+                setStudentProgress(rekapKeStudentProgress(recapsList, fieldsList) as unknown as StudentProgress[]);
+                setExamAttempts(((attemptsData as unknown[]) || []).map(normalisasiPercobaan));
+                setPeriodeUjianBulanan(periodeUjianList);
+                setRubrikAktif(normalisasiRubrik((rubrikData as unknown[])?.[0]));
+                const rs = (raportSetData as PengaturanRaport[])?.[0];
+                setPengaturanRaport(rs ? { ...rs, bobot_semester: Number(rs.bobot_semester), bobot_bulanan: Number(rs.bobot_bulanan), bobot_kehadiran: Number(rs.bobot_kehadiran) } : PENGATURAN_RAPORT_BAWAAN);
+                setPengujiUjian((pengujiData as unknown[]) || []);
+                setCatatanRaport((catatanData as unknown[]) || []);
+                setQueryErrors([...collectedErrors]);
+
+                // Simpan snapshot SWR terbaru ke localStorage untuk pembukaan instan berikutnya
+                simpanCacheDataLokal({
+                    orgId,
+                    yearId: selectedAcademicYear.id,
+                    disimpanPada: Date.now(),
+                    userProfile,
+                    orgName,
+                    orgLogo,
+                    santri: activeSantriListForApp,
+                    allSantri: allSantriMapped,
+                    musammi: musammiList,
+                    waliKelas: waliKelasList,
+                    halaqah: halaqahWithSantri,
+                    attendance: attendanceWithNames,
+                    setoranHarian: setoranHarianData || [],
+                    recitationKinds: kindsList,
+                    attendanceStatuses: statusesList,
+                    sessionSlots: (slotsData as SessionSlotRef[]) || [],
+                    halaqahTypes: halaqahTypesFiltered,
+                    fluencyRules: fluencyRulesList,
+                    classTargets: targetsList,
+                    appSettings: (appSettingsData as AppSetting[]) || [],
+                    masterKelas: mkData,
+                    masterMarhalahs: masterMarhalahData || [],
+                    masterKelasRelasi: masterKelasRelasiData || [],
+                    activeSemesterDates: { startDate: activeSemStartDate, endDate: activeSemEndDate },
+                    evaluationPeriods: allPeriods,
+                    periodForms: formsList,
+                    periodeUjianBulanan: periodeUjianList,
+                });
+            } finally {
+                setMemuatDataBerat(false);
+            }
+
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            setError(msg);
             console.error("Error fetching data:", err);
         } finally {
             sedangMuatRef.current = false;
+            setSedangMenyegarkan(false);
             setLoading(false);
         }
-    }, [selectedAcademicYear, getOrgId]);
-  return { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData };
+    }, [selectedAcademicYear, getOrgId, terapkanSnapshotCache]);
+  return { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData };
 }

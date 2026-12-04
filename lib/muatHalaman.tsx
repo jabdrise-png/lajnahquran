@@ -4,6 +4,7 @@
  * dynamically imported module"), aplikasi dimuat ulang SEKALI agar mengambil versi terbaru.
  */
 import React from 'react';
+import { SpinnerRing } from '../components/ui/IndikatorMuat';
 
 const KUNCI = 'lq:muat-ulang-chunk';
 
@@ -34,12 +35,14 @@ export function lazyHalaman<T extends React.ComponentType<any>>(impor: () => Pro
   });
 }
 
-/** Tampilan ringan selagi halaman dimuat. */
+/** Tampilan ringan & rapi selagi halaman dimuat. */
 export const MemuatHalaman: React.FC = () => (
-  <div className="flex min-h-[40vh] items-center justify-center" role="status" aria-live="polite">
-    <div className="flex items-center gap-3 text-sm text-slate-500">
-      <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
-      Memuat halaman…
+  <div className="flex min-h-[42vh] items-center justify-center px-4" role="status" aria-live="polite">
+    <div className="flex flex-col items-center gap-3">
+      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
+        <SpinnerRing size="sm" className="text-blue-600" />
+      </div>
+      <span className="text-xs font-medium text-slate-500">Memuat halaman…</span>
     </div>
   </div>
 );

@@ -108,13 +108,44 @@ const MusammiBeranda: React.FC = () => {
     [daftarSesi, slotFokus, sesiBerjalan]
   );
 
+  // Indeks O(1) per santri untuk setoran & kehadiran pada jendela operasional 14 hari
+  const { petaSetoranSantri, petaAbsensiSantri, kodeStatusHadir } = useMemo(() => {
+    const petaSet = new Map<number, typeof setoranHarian>();
+    for (const r of setoranHarian) {
+      const sid = Number(r.santri_id);
+      const list = petaSet.get(sid);
+      if (list) list.push(r);
+      else petaSet.set(sid, [r]);
+    }
+    for (const list of petaSet.values()) {
+      list.sort((a, b) => (b.tanggal + (b.created_at || '')).localeCompare(a.tanggal + (a.created_at || '')));
+    }
+
+    const petaAtt = new Map<number, typeof attendance>();
+    for (const a of attendance) {
+      if (a.peran !== 'Santri') continue;
+      const sid = Number(a.personId);
+      const list = petaAtt.get(sid);
+      if (list) list.push(a);
+      else petaAtt.set(sid, [a]);
+    }
+
+    const setHadir = new Set<string>();
+    for (const st of attendanceStatuses) {
+      if (st.counts_as_present) {
+        if (st.code) setHadir.add(st.code.toLowerCase());
+        if (st.name) setHadir.add(st.name.toLowerCase());
+      }
+    }
+
+    return { petaSetoranSantri: petaSet, petaAbsensiSantri: petaAtt, kodeStatusHadir: setHadir };
+  }, [setoranHarian, attendance, attendanceStatuses]);
+
   // Data Tabel "Santri saya" (Setoran 7 hari terakhir & kehadiran)
   const barisSantri = useMemo(() => {
     return roster.map((s) => {
       const id = Number(s.id);
-      const semuaSetoran = setoranHarian
-        .filter((r) => Number(r.santri_id) === id)
-        .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at));
+      const semuaSetoran = petaSetoranSantri.get(id) || [];
       const terakhir = semuaSetoran[0];
       let teksTerakhir = 'Belum ada setoran';
       if (terakhir) {
@@ -133,10 +164,11 @@ const MusammiBeranda: React.FC = () => {
             .reduce((acc, r) => acc + (Number(r.jumlah_halaman) || 0), 0) * 10
         ) / 10;
 
-      const attSantri = attendance.filter((a) => a.peran === 'Santri' && Number(a.personId) === id);
-      const hadirCount = attSantri.filter(
-        (a) => findStatus(attendanceStatuses, a.status as string)?.counts_as_present
-      ).length;
+      const attSantri = petaAbsensiSantri.get(id) || [];
+      const hadirCount = attSantri.filter((a) => {
+        const stLower = String(a.status || '').toLowerCase();
+        return kodeStatusHadir.has(stLower) || Boolean(findStatus(attendanceStatuses, a.status as string)?.counts_as_present);
+      }).length;
       const persenHadir = attSantri.length > 0 ? Math.round((hadirCount / attSantri.length) * 100) : null;
 
       return {
@@ -146,7 +178,7 @@ const MusammiBeranda: React.FC = () => {
         persenHadir,
       };
     });
-  }, [roster, setoranHarian, today, tujuhHariLalu, attendance, attendanceStatuses]);
+  }, [roster, petaSetoranSantri, petaAbsensiSantri, kodeStatusHadir, today, tujuhHariLalu, attendanceStatuses]);
 
   // Tugas 1: Form Evaluasi Periode yang belum dikirim
   const tugasEvaluasi = useMemo(() => {

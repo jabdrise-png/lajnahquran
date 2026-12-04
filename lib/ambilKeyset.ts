@@ -35,3 +35,80 @@ export const kursorBerikut = (tanggal: string, id: string | number, kolTanggal: 
     tanggal,
     filtro: `${kolTanggal}.gt.${tanggal},and(${kolTanggal}.eq.${tanggal},id.gt.${id})`,
 });
+
+import type { AttendanceRecord, Waktu, Peran, AttendanceStatus } from '../types';
+import { Marhalah } from '../types';
+import type { SetoranRow } from './v2Adapter';
+
+/** Nama/marhalah/kelas untuk baris absensi bentuk lama dengan indeks Map O(1). */
+export function beriNamaAbsensi(
+    rows: any[],
+    k: { santriAktif: any[]; semuaSantri: any[]; musammiList: any[]; musammiData: any[] }
+): AttendanceRecord[] {
+    const petaSantri = new Map<string, { id: number | string; nama?: string; marhalah?: string; kelas?: string }>();
+    for (const p of k.semuaSantri || []) {
+        if (p && p.id != null) petaSantri.set(String(p.id), p);
+    }
+    for (const p of k.santriAktif || []) {
+        if (p && p.id != null) petaSantri.set(String(p.id), p);
+    }
+
+    const petaMusammi = new Map<string, { id: number | string; nama?: string; marhalah?: string; kelas?: string }>();
+    for (const p of k.musammiData || []) {
+        if (p && p.id != null) petaMusammi.set(String(p.id), p);
+    }
+    for (const p of k.musammiList || []) {
+        if (p && p.id != null) petaMusammi.set(String(p.id), p);
+    }
+
+    return (rows || [])
+        .map((a: any): AttendanceRecord | null => {
+            const key = String(a.personId);
+            const isSantri = a.peran === 'Santri';
+            const person = isSantri ? petaSantri.get(key) : petaMusammi.get(key);
+            const nama = person?.nama || (a.peran === 'Santri' ? `Santri (${a.personId})` : `Musammi (${a.personId})`);
+            return {
+                ...a,
+                id: a.id,
+                date: a.date,
+                waktu: a.waktu as Waktu,
+                personId: a.personId,
+                nama,
+                marhalah: (person?.marhalah || '-') as Marhalah,
+                kelas: person?.kelas || '-',
+                peran: a.peran as Peran,
+                status: a.status as AttendanceStatus,
+                halaqahId: a.halaqahId,
+            };
+        })
+        .filter((a): a is AttendanceRecord => a !== null);
+}
+
+/**
+ * Gabungkan hasil segarkan jendela 14 hari dengan riwayat lama (< batasMulai) yang sudah ada di memori,
+ * sehingga simpan absensi/setoran harian tidak perlu mengunduh ulang seluruh semester.
+ */
+export function gabungJendelaDenganRiwayatLama(
+    lamaAttendance: AttendanceRecord[],
+    baruAttendance: AttendanceRecord[],
+    lamaSetoran: SetoranRow[],
+    baruSetoran: SetoranRow[],
+    batasMulai: string
+): { attendance: AttendanceRecord[]; setoran: SetoranRow[] } {
+    const baruAttIds = new Set(baruAttendance.map((r) => String(r.id)));
+    const arsipAtt = (lamaAttendance || []).filter((r) => String(r.date) < batasMulai && !baruAttIds.has(String(r.id)));
+    const attendance = [...arsipAtt, ...baruAttendance];
+
+    const petaSetoran = new Map<string, SetoranRow>();
+    for (const r of lamaSetoran || []) {
+        if (String(r.tanggal) < batasMulai) petaSetoran.set(String(r.id), r);
+    }
+    for (const r of baruSetoran || []) {
+        petaSetoran.set(String(r.id), r);
+    }
+    const setoran = [...petaSetoran.values()].sort((x, y) =>
+        String(x.tanggal).localeCompare(String(y.tanggal)) || String(x.created_at || '').localeCompare(String(y.created_at || ''))
+    );
+    return { attendance, setoran };
+}
+

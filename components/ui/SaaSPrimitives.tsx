@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { SupportSessionStore, ActiveSupportSession, CanonicalRole } from '../../lib/permissions';
 import { Modal, Drawer, ConfirmDialog } from './Dialog';
+import { KartuMuatData, SpinnerRing } from './IndikatorMuat';
 export * from './Dialog';
+export { SpinnerRing, BilahProgresAtas, IndikatorSinkronisasi, SkeletonDasbor, LayarMuatAwal } from './IndikatorMuat';
 
 // ============================================================================
 // 0. DESIGN SYSTEM TOKENS (FASE 1 BLUE-WHITE ENTERPRISE PALETTE)
@@ -109,7 +111,7 @@ export const Button: React.FC<
       {...rest}
     >
       {isLoading ? (
-        <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0" />
+        <SpinnerRing size="xs" className="text-current" />
       ) : (
         leftIcon
       )}
@@ -861,18 +863,8 @@ export const EmptyState: React.FC<{
 export const LoadingState: React.FC<{
   label?: string;
   rows?: number;
-}> = ({ label = 'Memuat data…', rows = 3 }) => (
-  <div className="card p-5 sm:p-6 space-y-4">
-    <div className="flex items-center gap-3">
-      <div className="w-4 h-4 rounded-full border-2 border-blue-600 border-t-transparent animate-spin" />
-      <span className="text-sm font-medium text-slate-600">{label}</span>
-    </div>
-    <div className="space-y-2.5">
-      {Array.from({ length: rows }).map((_, idx) => (
-        <div key={idx} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
-      ))}
-    </div>
-  </div>
+}> = ({ label = 'Memuat data…', rows = 4 }) => (
+  <KartuMuatData label={label} rows={rows} />
 );
 
 export const ErrorState: React.FC<{

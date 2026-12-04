@@ -291,6 +291,53 @@ body {
   to { transform: translateY(0); }
 }
 
+/* Indikator loading: animasi khusus properti kompositor (transform/opacity) */
+@keyframes bilahMuatGeser {
+  0% { transform: translateX(-100%) scaleX(0.35); }
+  50% { transform: translateX(30%) scaleX(0.6); }
+  100% { transform: translateX(220%) scaleX(0.35); }
+}
+
+.bilah-muat-gerak {
+  animation: bilahMuatGeser 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: left center;
+  will-change: transform;
+}
+
+@keyframes kilauKerangka {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.kerangka-muat {
+  position: relative;
+  overflow: hidden;
+  background-color: #f1f5f9;
+}
+
+.kerangka-muat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    transparent 100%
+  );
+  animation: kilauKerangka 1.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bilah-muat-gerak,
+  .kerangka-muat::after {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;
