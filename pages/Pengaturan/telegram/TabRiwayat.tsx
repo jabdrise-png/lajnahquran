@@ -1,8 +1,8 @@
 /** Tab Riwayat: semua pesan (wali & grup), status, isi pesan, ulangi / batalkan. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, RefreshCw } from 'lucide-react';
+import { Eye, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import Modal from '../../../components/Modal';
-import { EmptyState, LoadingState } from '../../../components/ui/SaaSPrimitives';
+import { Checkbox, EmptyState, LoadingState } from '../../../components/ui/SaaSPrimitives';
 import { useSupabaseData } from '../../../hooks/useSupabaseData';
 import { supabase } from '../../../lib/supabaseClient';
 import { NotificationStore } from '../../../lib/NotificationStore';
@@ -10,7 +10,7 @@ import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { terjemahGalat } from '../../../lib/telegramPesan';
 import { konfirmasi } from '../../../components/ui/Konfirmasi';
-import { JENIS_LABEL, SelStatus, Toolbar, rpc, type KonteksTab } from './bersama';
+import { CekSemua, JENIS_LABEL, SelStatus, Toolbar, rpc, usePilihan, type KonteksTab } from './bersama';
 
 interface Baris {
   id: string; santri_id: number | null; jenis: string; status: string; attempts: number; last_error: string | null;
@@ -77,6 +77,28 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
     muat();
   };
   const menunggu = (baris || []).filter((b) => ['antri', 'proses'].includes(b.status)).length;
+  // Semua baris bisa dipilih: yang menunggu bisa dibatalkan, yang sudah selesai bisa dihapus
+  const MENUNGGU = ['antri', 'proses'];
+  const p = usePilihan(useMemo(() => tampil.map((b) => b.id), [tampil]));
+  const dipilih = tampil.filter((b) => p.ada(b.id));
+  const pilihMenunggu = dipilih.filter((b) => MENUNGGU.includes(b.status)).map((b) => b.id);
+  const pilihSelesai = dipilih.filter((b) => !MENUNGGU.includes(b.status)).map((b) => b.id);
+  const [sibuk, setSibuk] = useState(false);
+  const jalankan = async (fn: 'rpc_antrian_batal_banyak' | 'rpc_antrian_hapus_banyak', ids: string[]) => {
+    const batal = fn === 'rpc_antrian_batal_banyak';
+    if (!ids.length) return;
+    if (!(await konfirmasi(batal
+      ? { title: `Batalkan ${ids.length} pesan yang menunggu?`, description: 'Pesan yang dibatalkan tidak akan dikirim. Bisa dikirim ulang nanti dari riwayat ini.', confirmLabel: `Batalkan ${ids.length} pesan` }
+      : { title: `Hapus ${ids.length} riwayat pesan?`, description: 'Riwayat dihapus permanen untuk menghemat penyimpanan dan tidak bisa dikembalikan. Pesan yang sudah terkirim tetap ada di Telegram wali.', confirmLabel: `Hapus ${ids.length} riwayat` }))) return;
+    setSibuk(true);
+    try {
+      const n = await rpc<number>(fn, { p_ids: ids });
+      NotificationStore.addNotification(batal ? `${n} pesan dibatalkan.` : `${n} riwayat dihapus.`, 'success');
+      p.ubahSemua(false);
+      await muat();
+    } catch (e) { tampilkanError(e, batal ? 'Gagal membatalkan pesan' : 'Gagal menghapus riwayat'); }
+    finally { setSibuk(false); }
+  };
 
   return (
     <>
@@ -85,7 +107,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
           <option value="">Semua jenis</option>{Object.entries(JENIS_LABEL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
         </select>
         <select className="kontrol" value={hari} onChange={(e) => setHari(e.target.value)} aria-label="Rentang">
-          <option value="1">24 jam terakhir</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option>
+          <option value="1">24 jam terakhir</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="365">1 tahun terakhir</option>
         </select>
         <select className="kontrol" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Semua status</option><option value="terkirim">Terkirim</option><option value="menunggu">Menunggu</option>
@@ -97,15 +119,28 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
         ? <EmptyState title="Belum ada pesan" description="Pesan yang dikirim ke wali dan grup tampil di sini." />
         : (
           <div className="wadah-tabel">
-            <Toolbar kiri={<>{tampil.length} pesan{menunggu > 0 && <> · {menunggu} menunggu</>}</>}>
-              {menunggu > 0 && <button type="button" className="btn btn-secondary btn-sm" onClick={kirimSekarang}><RefreshCw /> Kirim antrian sekarang</button>}
+            <Toolbar kiri={dipilih.length > 0
+              ? <><span className="font-medium text-slate-900">{dipilih.length} dipilih</span> dari {tampil.length} pesan</>
+              : <>{tampil.length} pesan{menunggu > 0 && <> · {menunggu} menunggu</>}</>}>
+              {dipilih.length === 0 && menunggu > 0 && <button type="button" className="btn btn-secondary btn-sm" onClick={kirimSekarang}><RefreshCw /> Kirim antrian sekarang</button>}
+              {pilihMenunggu.length > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" disabled={sibuk} onClick={() => jalankan('rpc_antrian_batal_banyak', pilihMenunggu)}>
+                  <XCircle /> Batalkan {pilihMenunggu.length} menunggu
+                </button>
+              )}
+              {pilihSelesai.length > 0 && (
+                <button type="button" className="btn btn-danger-soft btn-sm" disabled={sibuk} onClick={() => jalankan('rpc_antrian_hapus_banyak', pilihSelesai)}>
+                  <Trash2 /> Hapus {pilihSelesai.length} riwayat
+                </button>
+              )}
             </Toolbar>
             <div><table className="tabel tabel-kartu">
-              <thead><tr><th>Waktu</th><th>Tujuan</th><th>Jenis</th><th>Status</th><th className="w-24"></th></tr></thead>
+              <thead><tr><th className="w-10"><CekSemua p={p} kosong={!tampil.length} /></th><th>Waktu</th><th>Tujuan</th><th>Jenis</th><th>Status</th><th className="w-24"></th></tr></thead>
               <tbody>
                 {tampil.map((b) => (
                   <tr key={b.id}>
-                    <td data-label="Waktu">{waktu(b.created_at)}</td>
+                    <td data-label=""><Checkbox checked={p.ada(b.id)} onChange={(v) => p.ubah(b.id, v)} /></td>
+                    <td data-label="Waktu" className="whitespace-nowrap">{waktu(b.created_at)}</td>
                     <td data-label="Tujuan"><span className="font-medium text-slate-900">{tujuan(b)}</span></td>
                     <td data-label="Jenis">{JENIS_LABEL[b.jenis] || b.jenis}</td>
                     <td data-label="Status"><SelStatus status={b.status} waktu={b.sent_at} galat={b.last_error} /></td>

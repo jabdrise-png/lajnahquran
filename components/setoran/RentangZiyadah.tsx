@@ -98,39 +98,39 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, onChange }) 
   const stepBtn = 'w-11 min-h-[44px] flex items-center justify-center text-slate-700 active:bg-slate-100';
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-      <div className="flex items-end gap-3">
-        <div className="flex-1 min-w-0">
+      <div className="space-y-3">
+        <div className="min-w-0">
           <div className="text-xs font-medium text-slate-600 mb-1.5">Mulai</div>
           <button type="button" aria-label="Ganti sisi hafalan" aria-expanded={pilihSisi}
             onClick={() => { setPilihSisi((v) => !v); setPilihSampai(false); }}
-            className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900">
-            <span className="truncate">{nama(awal.surah)} · ayat {awal.ayah}</span>
+            className="w-full h-12 flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 text-base font-medium text-slate-900">
+            <span className="truncate">{nama(awal.surah)} · ayat {awal.ayah}<span className="ml-2 text-sm font-normal text-slate-500">{sisi === 'belakang' ? 'Belakang' : 'Depan'}</span></span>
             <ChevronDown size={14} className="shrink-0 text-slate-500" />
           </button>
+          {pilihSisi && (
+            <div role="group" aria-label="Sisi hafalan" className="mt-2 flex rounded-lg border border-slate-300 bg-white overflow-hidden">
+              {([['belakang', 'Belakang'], ['depan', 'Depan']] as const).map(([v, t], i) => (
+                <button key={v} type="button" aria-pressed={sisi === v}
+                  onClick={() => { setSisi(v); setPilihSisi(false); }}
+                  className={`flex-1 min-h-[44px] text-sm font-medium ${i > 0 ? 'border-l border-slate-300' : ''} ${sisi === v ? 'bg-blue-50 text-blue-700' : 'bg-white text-slate-700'}`}>{t}</button>
+              ))}
+            </div>
+          )}
+
         </div>
-        <div className="w-48 shrink-0">
+        <div className="min-w-0">
           <div className="text-xs font-medium text-slate-600 mb-1.5">Sampai</div>
           <div className={`flex items-stretch rounded-lg border bg-white overflow-hidden ${pilihSampai ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-300'}`}>
             <button type="button" aria-label="Kurangi ayat" onClick={() => geser(-1)} className={stepBtn}><Minus size={16} /></button>
             <button type="button" aria-label="Pilih surat dan ayat akhir" aria-expanded={pilihSampai}
               onClick={() => { setPilihSampai((v) => !v); setPilihSisi(false); }}
-              className="flex-1 min-w-0 px-1 py-1 text-sm font-medium text-slate-900 text-center leading-tight break-words">
-              {akhir.surah !== awal.surah ? `${nama(akhir.surah)} ${akhir.ayah}` : akhir.ayah}
+              className="flex-1 min-w-0 h-12 px-1 text-base font-medium text-slate-900 text-center leading-tight">
+              {akhir.surah !== awal.surah ? `${nama(akhir.surah)} · ayat ${akhir.ayah}` : `ayat ${akhir.ayah}`}
             </button>
             <button type="button" aria-label="Tambah ayat" onClick={() => geser(1)} className={stepBtn}><Plus size={16} /></button>
           </div>
         </div>
       </div>
-
-      {pilihSisi && (
-        <div role="group" aria-label="Sisi hafalan" className="flex rounded-lg border border-slate-300 bg-white overflow-hidden">
-          {([['belakang', 'Belakang'], ['depan', 'Depan']] as const).map(([v, t], i) => (
-            <button key={v} type="button" aria-pressed={sisi === v}
-              onClick={() => { setSisi(v); setPilihSisi(false); }}
-              className={`flex-1 min-h-[44px] text-sm font-medium ${i > 0 ? 'border-l border-slate-300' : ''} ${sisi === v ? 'bg-blue-50 text-blue-700' : 'bg-white text-slate-700'}`}>{t}</button>
-          ))}
-        </div>
-      )}
 
       {pilihSampai && (
         <div className="border-t border-slate-200 pt-3 space-y-3">

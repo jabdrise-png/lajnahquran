@@ -13,6 +13,7 @@
 --      terkirim ditandai "berubah" dan bisa dikirim ulang dari tab Ringkasan harian.
 --   4. RPC tab: daftar & kirim terpilih untuk kehadiran mingguan, progres periode, pesan bebas,
 --      ringkasan harian; pratinjau pesan per santri; isi pesan bisa diubah sebelum dikirim.
+--   5. Riwayat: batalkan banyak pesan yang menunggu, hapus banyak riwayat selesai (hemat penyimpanan).
 --
 -- Prasyarat: 2026_12_01_02_f6_telegram_fungsi
 -- Rollback:
@@ -25,7 +26,8 @@
 --     public.rpc_uji_grup_telegram(text), public.rpc_mingguan_daftar(date), public.rpc_pratinjau_mingguan(bigint, date),
 --     public.rpc_kirim_mingguan_pilih(date, bigint[], jsonb), public.rpc_periode_daftar(uuid),
 --     public.rpc_pratinjau_periode(uuid, bigint), public.rpc_kirim_periode_pilih(uuid, bigint[], jsonb),
---     public.rpc_kirim_pesan_bebas(bigint[], text);
+--     public.rpc_kirim_pesan_bebas(bigint[], text), public.rpc_antrian_batal_banyak(uuid[]),
+--     public.rpc_antrian_hapus_banyak(uuid[]);
 --   jalankan ulang fn_antrian_setoran, fn_antrian_progres_periode, fn_antrikan_progres_form dari
 --   2026_12_01_02_f6_telegram_fungsi.sql.
 -- =====================================================================
@@ -441,6 +443,11 @@ begin
      or not public.fn_telegram_siap(p_org) then
     return;
   end if;
+  -- Otomatis hanya untuk absensi hari ini & kemarin; koreksi absensi lama (atau riwayat yang sudah dihapus)
+  -- tidak mengirim ringkasan lama ke grup. Kirim manual tetap bisa dari tab Ringkasan harian.
+  if p_tgl < (now() at time zone coalesce((select nullif(timezone, '') from public.organizations where id = p_org), 'Asia/Jakarta'))::date - 1 then
+    return;
+  end if;
   for v_grup in
     select distinct case when v_set.harian_per = 'gabung' then null else h.marhalah end
     from public.attendance_records a join public.halaqah h on h.id = a.halaqah_id
@@ -847,6 +854,50 @@ begin
   where id = p_id and status = 'gagal';
 end;
 $$;
+
+
+-- Batalkan banyak pesan yang masih menunggu sekaligus (tab Riwayat)
+create or replace function public.rpc_antrian_batal_banyak(p_ids uuid[])
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_org uuid := public.fn_org_admin_telegram();
+  v_n int;
+begin
+  if coalesce(cardinality(p_ids), 0) > 5000 then raise exception 'Terlalu banyak pesan dalam satu permintaan.'; end if;
+  update public.notification_queue set status = 'batal', locked_until = null
+  where organization_id = v_org and id = any (p_ids) and status in ('antri', 'proses');
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+
+-- Hapus permanen riwayat pesan yang sudah selesai (terkirim / gagal / dibatalkan) untuk menghemat penyimpanan.
+-- Pesan yang masih menunggu tidak ikut terhapus (batalkan dulu).
+create or replace function public.rpc_antrian_hapus_banyak(p_ids uuid[])
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_org uuid := public.fn_org_admin_telegram();
+  v_n int;
+begin
+  if coalesce(cardinality(p_ids), 0) > 5000 then raise exception 'Terlalu banyak pesan dalam satu permintaan.'; end if;
+  delete from public.notification_queue
+  where organization_id = v_org and id = any (p_ids) and status in ('terkirim', 'gagal', 'batal');
+  get diagnostics v_n = row_count;
+  return v_n;
+end;
+$$;
+revoke all on function public.rpc_antrian_batal_banyak(uuid[]) from public, anon;
+revoke all on function public.rpc_antrian_hapus_banyak(uuid[]) from public, anon;
+grant execute on function public.rpc_antrian_batal_banyak(uuid[]) to authenticated;
+grant execute on function public.rpc_antrian_hapus_banyak(uuid[]) to authenticated;
 
 revoke all on function public.rpc_ringkasan_harian(date) from public, anon;
 revoke all on function public.rpc_kirim_ringkasan_harian(date, text, text, text) from public, anon;

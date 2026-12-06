@@ -331,7 +331,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           )}
 
           {/* Jenis setoran */}
-          <div className="tabs w-full" role="tablist" aria-label="Jenis setoran">
+          <div role="tablist" aria-label="Jenis setoran"
+            className={kinds.length > 3 ? 'grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1' : 'tabs flex w-full'}>
             {kinds.map((k) => (
               <button key={k.code} type="button" role="tab" aria-selected={kind === k.code} onClick={() => setKind(k.code)}
                 className={`tab flex-1 justify-center ${kind === k.code ? 'tab-aktif' : ''}`}>{k.name}</button>
