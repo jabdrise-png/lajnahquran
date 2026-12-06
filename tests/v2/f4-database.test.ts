@@ -100,11 +100,11 @@ test('isian sistem tidak bisa dihapus, hanya diganti nama', async () => {
 // ================================================================ butir 6 & 8: Mode Harian
 test('Mode Harian: ziyadah = jumlah setoran harian, posisi & total dari ziyadah terakhir, kelancaran & kehadiran otomatis', async () => {
   await as(db, ID.admin, async () => {
-    await submit(ID.santri1, '2026-09-02', 'ziyadah', 78, 1, 78, 40);               // 1.5 hal, Mumtaz
-    await submit(ID.santri1, '2026-09-05', 'ziyadah', 79, 1, 79, 46, 1, 2);         // Jayyid Jiddan
+    await submit(ID.santri1, '2026-09-02', 'ziyadah', 79, 1, 79, 46);               // Mumtaz (hafalan belakang: surat terus turun)
+    await submit(ID.santri1, '2026-09-05', 'ziyadah', 78, 1, 78, 40, 1, 2);         // 1.5 hal, Jayyid Jiddan
     await submit(ID.santri1, '2026-09-07', 'ziyadah', 80, 1, 80, 42, 3, 0);         // Rasib: tidak dihitung, tidak menggeser posisi
     await submit(ID.santri1, '2026-09-08', 'murojaah', 112, 1, 114, 6);
-    await submit(ID.santri1, '2026-08-30', 'ziyadah', 77, 1, 77, 50);               // di luar periode
+    await submit(ID.santri1, '2026-08-30', 'ziyadah', 81, 1, 81, 29);               // di luar periode
     await record([
       { peran: 'Santri', person_id: ID.santri1, date: '2026-09-02', waktu: 'Shubuh', status: 'Hadir', halaqah_id: ID.halaqah },
       { peran: 'Santri', person_id: ID.santri1, date: '2026-09-03', waktu: 'Shubuh', status: 'Sakit', halaqah_id: ID.halaqah },
@@ -125,17 +125,17 @@ test('Mode Harian: ziyadah = jumlah setoran harian, posisi & total dari ziyadah 
   assert.equal(r.sumber, 'harian');
   assert.equal(Number(r.ziyadah_pages), pages, 'ziyadah rekap = jumlah setoran harian (tanpa Rasib)');
   assert.equal(Number(r.murojaah_pages), murojaah);
-  assert.deepEqual([r.posisi_mundur_surah, r.posisi_mundur_ayah, r.posisi_maju_surah], [79, 46, null], 'posisi dari ziyadah terakhir yang tidak diulang');
-  const t = hitungTotalHafalan(null, { surah: 79, ayah: 46 });
+  assert.deepEqual([r.posisi_mundur_surah, r.posisi_mundur_ayah, r.posisi_maju_surah], [78, 40, null], 'posisi belakang terjauh dari ziyadah yang tidak diulang');
+  const t = hitungTotalHafalan(null, { surah: 78, ayah: 40 });
   assert.deepEqual([Number(r.total_pages), Number(r.total_juz)], [t.halaman, t.juz]);
   assert.equal(r.kelancaran, 'Jayyid Jiddan', 'rata-rata peringkat Mumtaz, Jayyid Jiddan, Rasib, Mumtaz');
   assert.deepEqual([r.hadir_count, r.kehadiran_total, Number(r.kehadiran_persen)], [3, 4, 75]);
 
   // Setoran baru (bertanggal mundur, periode belum dikirim) langsung masuk rekap
-  await as(db, ID.musammi, () => submit(ID.santri1, '2026-09-10', 'ziyadah', 78, 1, 78, 10));
+  await as(db, ID.musammi, () => submit(ID.santri1, '2026-09-10', 'ziyadah', 77, 1, 77, 10));
   const r2 = await rekap(p1, ID.santri1);
-  assert.equal(Number(r2.ziyadah_pages), pages + Number(await one(db, `select public.fn_hitung_halaman(78, 1, 78, 10)`)));
-  assert.deepEqual([r2.posisi_mundur_surah, r2.posisi_mundur_ayah], [78, 10]);
+  assert.equal(Number(r2.ziyadah_pages), pages + Number(await one(db, `select public.fn_hitung_halaman(77, 1, 77, 10)`)));
+  assert.deepEqual([r2.posisi_mundur_surah, r2.posisi_mundur_ayah], [77, 10]);
 });
 
 test('Mode Harian: isian sistem terkunci untuk musammi\', Admin mengoreksi dengan alasan', async () => {
@@ -146,10 +146,10 @@ test('Mode Harian: isian sistem terkunci untuk musammi\', Admin mengoreksi denga
   assert.equal(Number(r.ziyadah_pages), 9);
   assert.deepEqual(r.overrides, { ziyadah: true });
   // Koreksi Admin tidak ditimpa hitung ulang
-  await as(db, ID.admin, () => submit(ID.santri1, '2026-09-11', 'ziyadah', 78, 11, 78, 20));
+  await as(db, ID.admin, () => submit(ID.santri1, '2026-09-11', 'ziyadah', 77, 11, 77, 20));
   r = await rekap(p1, ID.santri1);
   assert.equal(Number(r.ziyadah_pages), 9);
-  assert.deepEqual([r.posisi_mundur_surah, r.posisi_mundur_ayah], [78, 20], 'isian lain tetap otomatis');
+  assert.deepEqual([r.posisi_mundur_surah, r.posisi_mundur_ayah], [77, 20], 'isian lain tetap otomatis');
   // Kembalikan ke otomatis
   await as(db, ID.admin, () => simpan(p1, [{ santri_id: ID.santri1, reset_overrides: true }], { reason: 'Kembali ke hitungan setoran' }));
   r = await rekap(p1, ID.santri1);

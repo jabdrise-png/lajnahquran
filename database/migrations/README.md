@@ -59,6 +59,8 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_04_02_t2_nonaktif_tersembunyi.sql` | Tahap 2 (santri non-aktif otomatis keluar dari keanggotaan halaqah; jadwal bentrok abaikan santri non-aktif) | belum |
 | `2026_12_04_03_t5_predikat_per_halaman.sql` | Cek ulang (batas khoto Tabel Kelancaran berlaku per halaman setoran) | belum |
 | `2026_12_04_04_cek_ulang_mutasi_kenaikan.sql` | Cek ulang (kenaikan kelas menyimpan nama marhalah apa adanya & status non-aktif; mutasi hanya ke halaqah aktif, tanpa hari ganda) | belum |
+| `2026_12_05_01_rpc_dashboard_modular.sql` | Dashboard modular: KPI, kehadiran, dan akademik per bagian | belum |
+| `2026_12_06_01_sisi_hafalan.sql` | Posisi hafalan dua ujung: kolom sisi, posisi dari seluruh setoran, belakang satu surat per setoran | belum |
 
 ## Pemeriksaan sebelum migrasi
 

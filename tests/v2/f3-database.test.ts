@@ -112,10 +112,10 @@ test('Rasib = ulang: tidak menambah hafalan', async () => {
   assert.equal(await one(db, `select is_repeat from public.recitation_entries where id = $1`, [r.id]), true);
 });
 
-test('arah mundur (An-Nas -> An-Naba\') disimpan sebagai rentang naik; ayat di luar surat ditolak', async () => {
-  const r = await as(db, ID.musammi, () => submit(ID.santri2, TODAY, 'Ashar', 'murojaah', 114, 6, 78, 1));
+test('lintas surat turun (An-Nas 1 -> An-Naba\' 40) disimpan sesuai urutan baca; ayat di luar surat ditolak', async () => {
+  const r = await as(db, ID.musammi, () => submit(ID.santri2, TODAY, 'Ashar', 'murojaah', 114, 1, 78, 40));
   const e = (await rows<any>(`select surah_start_no, ayah_start, surah_end_no, ayah_end, calculated_pages::float as p from public.recitation_entries where id = $1`, [r.id]))[0];
-  assert.deepEqual([e.surah_start_no, e.ayah_start, e.surah_end_no, e.ayah_end, e.p], [78, 1, 114, 6, 23]);
+  assert.deepEqual([e.surah_start_no, e.ayah_start, e.surah_end_no, e.ayah_end, e.p], [114, 1, 78, 40, 23], 'satu juz utuh = 23 halaman');
   await as(db, ID.musammi, () => expectError(submit(ID.santri2, TODAY, 'Ashar', 'murojaah', 1, 1, 1, 8), /melebihi jumlah ayat/));
 });
 

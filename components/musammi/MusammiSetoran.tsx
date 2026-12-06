@@ -20,8 +20,10 @@ import {
   saranAkhir,
   arahSantri,
   sisiSetoran,
+  halamanSetoran,
   type ArahHafalan,
 } from '../../lib/arahHafalan';
+import RentangZiyadah, { type Rentang } from '../setoran/RentangZiyadah';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../lib/antrianPesan';
@@ -272,6 +274,24 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
   const kindRef =
     activeKinds.find((k) => k.code === kind) ||
     recitationKinds.find((k) => k.code === kind);
+  // Ziyadah: rentang sederhana (titik awal otomatis dari posisi hafalan, lihat RentangZiyadah)
+  const sederhana = Boolean(kindRef?.adds_memorization);
+  const [rentangSiap, setRentangSiap] = useState(false);
+  const suratTerakhir = useMemo(() => {
+    if (!santriAktifSheet) return null;
+    const id = Number(santriAktifSheet.id);
+    return setoranHarian
+      .filter((r) => Number(r.santri_id) === id && r.adds_memorization)
+      .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0]?.surah_end_no ?? null;
+  }, [santriAktifSheet, setoranHarian]);
+  const ubahRentang = (r: Rentang | null) => {
+    setRentangSiap(Boolean(r));
+    if (r) {
+      setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2);
+      setLintasSurat(r.s1 !== r.s2);
+      setHalamanManual(null);
+    }
+  };
 
   // Riwayat terakhir santri yang sedang dibuka di bottom sheet
   const infoTerakhirSantri = useMemo(() => {
@@ -291,6 +311,12 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
   useEffect(() => {
     idemKey.current = null;
     if (!santriAktifSheet) return;
+    if (sederhana) {
+      setHalamanManual(null);
+      setKabir(0);
+      setShoghir(0);
+      return;
+    }
     const id = Number(santriAktifSheet.id);
     const semua = setoranHarian
       .filter(
@@ -358,8 +384,11 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
   }, [santriAktifSheet?.id, kind]);
 
   const halamanOtomatis = useMemo(
-    () => calculateHalamanSetoran(s1, a1, lintasSurat ? s2 : s1, a2)?.halaman ?? 1,
-    [s1, a1, s2, a2, lintasSurat]
+    () =>
+      sederhana
+        ? halamanSetoran(s1, a1, s2, a2) || 1
+        : calculateHalamanSetoran(s1, a1, lintasSurat ? s2 : s1, a2)?.halaman ?? 1,
+    [s1, a1, s2, a2, lintasSurat, sederhana]
   );
   const halaman = halamanManual ?? halamanOtomatis;
   const pred = useMemo(
@@ -390,12 +419,11 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
 
   const simpanDariSheet = async () => {
     if (!activeHalaqah || !santriAktifSheet || !slot) return;
-    const surahAkhir = lintasSurat ? s2 : s1;
-    const { a1: finalA1, a2: finalA2 } = parseRentangAyat(
-      teksAyat,
-      maxA(s1),
-      maxA(surahAkhir)
-    );
+    if (sederhana && !rentangSiap) return;
+    const surahAkhir = sederhana || lintasSurat ? s2 : s1;
+    const { a1: finalA1, a2: finalA2 } = sederhana
+      ? { a1, a2 }
+      : parseRentangAyat(teksAyat, maxA(s1), maxA(surahAkhir));
 
     setSaving(true);
     try {
@@ -704,6 +732,14 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
             </div>
 
             {/* Pemilih Surat & Ayat */}
+            {sederhana ? (
+              <RentangZiyadah
+                key={santriAktifSheet.id}
+                santriId={Number(santriAktifSheet.id)}
+                suratTerakhir={suratTerakhir}
+                onChange={ubahRentang}
+              />
+            ) : (
             <div className="space-y-2">
               <div className="grid grid-cols-12 gap-2.5">
                 <div className="col-span-7">
@@ -809,6 +845,8 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
               )}
             </div>
 
+            )}
+
             {/* Pengatur Halaman, Kabir, Shoghir */}
             <div className="grid grid-cols-3 gap-2.5">
               <StepperRingkas
@@ -852,7 +890,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
             {/* Tombol Simpan Setoran */}
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || (sederhana && !rentangSiap)}
               onClick={simpanDariSheet}
               className="btn btn-primary btn-lg w-full justify-center"
             >

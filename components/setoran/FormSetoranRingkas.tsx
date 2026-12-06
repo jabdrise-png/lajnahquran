@@ -14,9 +14,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, Save, BookOpen } from 'lucide-react';
 import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
-import { calculateHalamanSetoran, SURAHS_DATA } from '../../lib/quranPageMap';
+import { SURAHS_DATA } from '../../lib/quranPageMap';
 import { hitungPredikat } from '../../lib/kelancaran';
-import { titikAwalBerikutnya, saranAkhir, labelArah, arahSantri, sisiSetoran, type ArahHafalan } from '../../lib/arahHafalan';
+import { titikAwalBerikutnya, saranAkhir, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
+import RentangZiyadah, { type Rentang } from './RentangZiyadah';
 import { rosterPadaTanggal, hariIni } from '../../lib/sesiHalaqah';
 import { bolehSetor, findStatus, type SetoranRow } from '../../lib/v2Adapter';
 import { tampilkanError } from '../../lib/pesanError';
@@ -109,7 +110,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   // Titik awal otomatis
   useEffect(() => {
     idemKey.current = null;
-    if (isEdit || !santriId) return;
+    if (isEdit || !santriId || sederhana) return;
     const semua = setoranHarian
       .filter((r) => r.santri_id === santriId && (kindRef?.adds_memorization ? recitationKinds.find((k) => k.code === r.kind)?.adds_memorization : r.kind === kind))
       .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at));
@@ -135,7 +136,24 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     setKabir(0); setShoghir(0); setCatatan('');
   }, [santriId, kind, sisiKunci]); // eslint-disable-line
 
-  const halaman = useMemo(() => calculateHalamanSetoran(s1, a1, s2, a2)?.halaman ?? 0, [s1, a1, s2, a2]);
+  // Setoran ziyadah (tambah hafalan) yang baru dicatat memakai RentangZiyadah: titik awal otomatis
+  // dari posisi tiap sisi; penguji hanya mengatur "Sampai". Sisi dipilih lewat "Mulai".
+  const sederhana = !isEdit && Boolean(kindRef?.adds_memorization);
+  const [rentangSiap, setRentangSiap] = useState(false);
+  const suratTerakhir = useMemo(() => setoranHarian
+    .filter((r) => r.santri_id === santriId && r.adds_memorization)
+    .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0]?.surah_end_no ?? null,
+  [setoranHarian, santriId]);
+  useEffect(() => {
+    if (!sederhana || !santriId) return;
+    setKabir(0); setShoghir(0); setCatatan(''); idemKey.current = null;
+  }, [santriId, sederhana]);
+  const ubahRentang = (r: Rentang | null) => {
+    setRentangSiap(Boolean(r));
+    if (r) { setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2); }
+  };
+
+  const halaman = useMemo(() => halamanSetoran(s1, a1, s2, a2), [s1, a1, s2, a2]);
   const pred = hitungPredikat(fluencyRules, kabir, shoghir, halaman);
   const maxA = (s: number) => SURAHS_DATA[s - 1]?.totalAyah || 1;
   const lastAtt = santriId ? statusOf(santriId) : undefined;
@@ -259,7 +277,10 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
             </div>
           </div>
 
-          {/* 3. Rentang */}
+          {/* 3. Rentang (ziyadah baru: sederhana, titik awal otomatis) */}
+          {sederhana && santriId ? (
+            <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} onChange={ubahRentang} />
+          ) : (
           <div>
             <div className="flex items-center justify-between text-sm sm:text-xs font-semibold text-slate-600 mb-1.5">
               <span>Rentang hafalan</span>
@@ -292,6 +313,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
               <BookOpen size={13} /> {halaman} halaman (Mushaf Madinah 15 baris)
             </div>
           </div>
+          )}
 
           {/* 4. Khoto & predikat */}
           <div className="flex gap-3">
@@ -300,7 +322,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           </div>
           <div className={`rounded-lg px-3 py-2 text-sm font-semibold flex items-center justify-between ${pred.isRepeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
             <span>Predikat: {pred.predicate}</span>
-            <span className="text-sm sm:text-xs font-normal">{pred.isRepeat ? 'Ulang — tidak menambah hafalan' : 'Lanjut'}</span>
+            {pred.isRepeat && <span className="text-sm sm:text-xs font-normal">Ulang</span>}
           </div>
 
           <details className="text-sm">
@@ -311,11 +333,11 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
           <button
             type="button"
-            disabled={saving || !santriBolehSetor || !slot}
+            disabled={saving || !santriBolehSetor || !slot || (sederhana && !rentangSiap)}
             onClick={() => simpan()}
             className="btn btn-primary btn-lg w-full justify-center"
           >
-            <Save size={18} /> {saving ? 'Menyimpan…' : isEdit ? 'Simpan koreksi' : 'Simpan setoran'}
+            <Save size={18} /> {saving ? 'Menyimpan…' : isEdit ? 'Simpan koreksi' : santriTetap ? 'Simpan setoran' : 'Simpan & santri berikutnya'}
           </button>
         </>
       )}

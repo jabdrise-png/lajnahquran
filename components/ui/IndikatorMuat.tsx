@@ -54,7 +54,7 @@ export const BilahProgresAtas: React.FC<{ aktif: boolean }> = ({ aktif }) => {
       className="fixed top-0 inset-x-0 z-[70] h-[2.5px] bg-blue-600/10 overflow-hidden pointer-events-none print:hidden"
       aria-hidden="true"
     >
-      <div className="h-full w-2/5 rounded-r-full bg-gradient-to-r from-blue-500 via-blue-600 to-blue-500 bilah-muat-gerak" />
+      <div className="h-full w-2/5 rounded-r-full bg-blue-600 bilah-muat-gerak" />
     </div>
   );
 };
@@ -72,7 +72,7 @@ export const IndikatorSinkronisasi: React.FC<{
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 md:bottom-5 left-1/2 md:left-auto md:right-5 -translate-x-1/2 md:translate-x-0 z-50 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm animate-in fade-in duration-200 print:hidden"
+      className="fixed bottom-20 md:bottom-5 left-1/2 md:left-auto md:right-5 -translate-x-1/2 md:translate-x-0 z-50 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 text-xs font-medium text-slate-700 animate-in fade-in duration-200 print:hidden"
     >
       <SpinnerRing size="xs" className="text-blue-600" />
       <span className="whitespace-nowrap">{label}</span>
@@ -118,13 +118,13 @@ export const KartuMuatData: React.FC<{
           >
             <div className="min-w-0 flex-1 space-y-2">
               <div
-                className={`h-3.5 rounded-md kerangka-muat max-w-full ${lebarUtama[idx % lebarUtama.length]}`}
+                className={`h-3.5 rounded-lg kerangka-muat max-w-full ${lebarUtama[idx % lebarUtama.length]}`}
               />
               <div
-                className={`h-2.5 rounded-md kerangka-muat max-w-full opacity-75 ${lebarSub[idx % lebarSub.length]}`}
+                className={`h-2.5 rounded-lg kerangka-muat max-w-full opacity-75 ${lebarSub[idx % lebarSub.length]}`}
               />
             </div>
-            <div className="hidden sm:block h-3.5 w-20 rounded-md kerangka-muat shrink-0" />
+            <div className="hidden sm:block h-3.5 w-20 rounded-lg kerangka-muat shrink-0" />
             <div className="h-7 w-16 rounded-lg kerangka-muat shrink-0" />
           </div>
         ))}
@@ -159,9 +159,9 @@ export const SkeletonDasbor: React.FC<{ label?: string }> = ({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="card p-4 sm:p-5 space-y-3">
-          <div className="h-3 w-24 rounded-md kerangka-muat" />
-          <div className="h-7 w-20 rounded-md kerangka-muat" />
-          <div className="h-2.5 w-32 rounded-md kerangka-muat opacity-75" />
+          <div className="h-3 w-24 rounded-lg kerangka-muat" />
+          <div className="h-7 w-20 rounded-lg kerangka-muat" />
+          <div className="h-2.5 w-32 rounded-lg kerangka-muat opacity-75" />
         </div>
       ))}
     </div>
@@ -169,20 +169,20 @@ export const SkeletonDasbor: React.FC<{ label?: string }> = ({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
       <div className="lg:col-span-8 card p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="h-4 w-44 rounded-md kerangka-muat" />
+          <div className="h-4 w-44 rounded-lg kerangka-muat" />
           <div className="h-7 w-28 rounded-lg kerangka-muat" />
         </div>
         <div className="h-52 w-full rounded-lg kerangka-muat" />
       </div>
       <div className="lg:col-span-4 card p-5 space-y-3.5">
-        <div className="h-4 w-36 rounded-md kerangka-muat" />
+        <div className="h-4 w-36 rounded-lg kerangka-muat" />
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex items-center justify-between gap-3 py-1">
             <div className="space-y-1.5 flex-1">
-              <div className="h-3.5 w-3/4 rounded-md kerangka-muat" />
-              <div className="h-2.5 w-1/2 rounded-md kerangka-muat opacity-75" />
+              <div className="h-3.5 w-3/4 rounded-lg kerangka-muat" />
+              <div className="h-2.5 w-1/2 rounded-lg kerangka-muat opacity-75" />
             </div>
-            <div className="h-6 w-12 rounded-md kerangka-muat shrink-0" />
+            <div className="h-6 w-12 rounded-lg kerangka-muat shrink-0" />
           </div>
         ))}
       </div>
@@ -202,7 +202,7 @@ export const LayarMuatAwal: React.FC<{ label?: string }> = ({
     className="flex min-h-screen w-full items-center justify-center bg-slate-50 px-6"
   >
     <div className="w-full max-w-[260px] text-center space-y-4">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white">
         <SpinnerRing size="md" className="text-blue-600" />
       </div>
       <div className="space-y-2.5">

@@ -201,7 +201,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
     try {
       const res: any = await bukaFormPeriode(periodId, halaqahId);
       const rows: RekapBaris[] = (res?.recaps || []).map((r) => ({
-        ...normalisasiRekap(r), nama: r.nama, kode: r.kode, arah_hafalan: arahSantri(r.arah_hafalan),
+        ...normalisasiRekap(r), nama: r.nama, kode: r.kode, arah_hafalan: 'dua_arah' as const,
         sebelumnya: r.sebelumnya ? { ...r.sebelumnya, total_juz: r.sebelumnya.total_juz === null ? null : Number(r.sebelumnya.total_juz) } : null,
       }));
       setData({ form: res?.form, rows });
