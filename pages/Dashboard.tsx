@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -18,7 +18,7 @@ import { namaRapi } from '../lib/tampilan';
 import { normalizeRole } from '../lib/permissions';
 import { ActiveRoleStore } from '../lib/activeRole';
 import MusammiBeranda from '../components/musammi/MusammiBeranda';
-import { SkeletonDasbor } from '../components/ui/IndikatorMuat';
+import { SkeletonDasbor, SpinnerRing } from '../components/ui/IndikatorMuat';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { useDashboardLogika, type DashboardProps } from './Dashboard.logika';
 
@@ -62,7 +62,17 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
     hafalanTrendData,
     hafalanYAxis,
     marhalahStats,
-    todaySummary
+    todaySummary,
+    memuatKpi,
+    memuatKehadiran,
+    memuatAkademik,
+    galatKpi,
+    galatKehadiran,
+    galatAkademik,
+    muatUlangKpi,
+    muatUlangKehadiran,
+    muatUlangAkademik,
+    segarkanSemuaRpcDashboard,
   } = s;
 
   if (loading) {
@@ -80,6 +90,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
   const tanggalHariIni = format(new Date(), 'EEEE, d MMMM yyyy', { locale: localeId });
   const tanggalPendek = format(new Date(), 'EEEE, d MMM yyyy', { locale: localeId });
   const satuanHafalan = progressScheme === 'Total Hafalan' ? 'juz' : 'hlm';
+  const sedangSinkronRpc = memuatKpi || memuatKehadiran || memuatAkademik;
 
   return (
     <div className="space-y-5 pb-12 font-sans max-w-[1400px] mx-auto">
@@ -99,19 +110,57 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
           </p>
         </div>
 
-        <div className="tabs self-start sm:self-auto">
-          {(['7', '30', '90'] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setTrendRange(r)}
-              className={`tab ${trendRange === r ? 'tab-aktif' : ''}`}
-            >
-              {r} hari
-            </button>
-          ))}
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={segarkanSemuaRpcDashboard}
+            disabled={sedangSinkronRpc}
+            className="btn btn-secondary btn-sm whitespace-nowrap shrink-0"
+            title="Segarkan angka beranda dari server"
+          >
+            {sedangSinkronRpc ? <SpinnerRing ukuran="xs" warna="netral" /> : <RefreshCw size={14} />}
+            <span>{sedangSinkronRpc ? 'Menyinkronkan…' : 'Segarkan'}</span>
+          </button>
+          <div className="tabs">
+            {(['7', '30', '90'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setTrendRange(r)}
+                className={`tab whitespace-nowrap shrink-0 ${trendRange === r ? 'tab-aktif' : ''}`}
+              >
+                {r} hari
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {(galatKpi || galatKehadiran || galatAkademik) && (
+        <div className="card p-3.5 border-amber-200 bg-amber-50/70 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+          <div>
+            <span className="font-semibold">Sebagian ringkasan RPC belum dapat dimuat: </span>
+            <span>{galatKpi || galatKehadiran || galatAkademik}</span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {galatKpi && (
+              <button type="button" onClick={muatUlangKpi} className="btn btn-secondary btn-sm whitespace-nowrap">
+                Coba lagi KPI
+              </button>
+            )}
+            {galatKehadiran && (
+              <button type="button" onClick={muatUlangKehadiran} className="btn btn-secondary btn-sm whitespace-nowrap">
+                Coba lagi Kehadiran
+              </button>
+            )}
+            {galatAkademik && (
+              <button type="button" onClick={muatUlangAkademik} className="btn btn-secondary btn-sm whitespace-nowrap">
+                Coba lagi Akademik
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* =====================================================================
           BARIS 1: EMPAT KARTU ANGKA DENGAN KETERANGAN BERGUNA

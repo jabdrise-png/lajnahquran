@@ -7,47 +7,50 @@
  *  - Terbit = snapshot immutable + kode verifikasi; revisi lewat amandemen beralasan (dijaga server).
  *  - Cetak: tanda tangan digital Ketua Lajnah + ruang tanda tangan wali; raport terbit dicetak dari snapshot.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, Download, Eye, FileCheck2, Printer, RefreshCw, Search } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Eye, FileCheck2, Printer, RefreshCw } from 'lucide-react';
 import RaportDocument, { type DataRaport } from '../../components/RaportDocument';
-import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useRiwayat } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { normalizeRole } from '../../lib/permissions';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel } from '../../lib/utils';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
+import { SpinnerRing } from '../../components/ui/IndikatorMuat';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
-import { tampilNilai, type KomponenRaport } from '../../lib/ujian';
+import { tampilNilai, hitungKomponenRaportLokal, halaqahPenguji, type KomponenRaport } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
 import { konfirmasi } from '../../components/ui/Konfirmasi';
 
-const inputCls = 'bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
-
 interface RaportTerbit {
   id: string; santri_id: number; version_no: number; status: string; final_score: number | null; predikat: string | null;
-  verification_code: string; published_at: string; snapshot_json: any;
+  verification_code: string; published_at: string; snapshot_json: Record<string, unknown>;
 }
 
 const RekapNilaiPage: React.FC = () => {
   const {
-    santri, halaqah, studentProgress, periodeEvaluasi, classTargets, selectedAcademicYear, userProfile, loading, orgName,
-    masterMarhalahs, pengaturanRaport, komponenRaport, terbitkanRaport, getOrgId, examAttempts, segarkanEvaluasi,
+    santri, musammi, halaqah, studentProgress, periodeEvaluasi, classTargets, selectedAcademicYear, userProfile, loading, orgName,
+    pengaturanRaport, rubrikAktif, periodeUjianBulanan, pengujiUjian, catatanRaport, attendanceSantri, attendanceStatuses,
+    activeSemesterDates, komponenRaport, terbitkanRaport, getOrgId, examAttempts, memuatDataBerat, segarkanEvaluasi, segarkanUjian,
   } = useSupabaseData();
+  useRiwayat({ tunda: 150 });
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
 
   useEffect(() => {
-    if (role === 'musammi' && studentProgress.length === 0) {
-      segarkanEvaluasi();
+    if (role === 'musammi') {
+      if (studentProgress.length === 0) segarkanEvaluasi();
+      if (examAttempts.length === 0 && catatanRaport.length === 0) segarkanUjian();
     }
-  }, [role, studentProgress.length, segarkanEvaluasi]);
+  }, [role, studentProgress.length, examAttempts.length, catatanRaport.length, segarkanEvaluasi, segarkanUjian]);
 
-  const [komponen, setKomponen] = useState<Record<number, KomponenRaport>>({});
+  const [komponenServer, setKomponenServer] = useState<Record<number, KomponenRaport>>({});
   const [terbit, setTerbit] = useState<Record<number, RaportTerbit>>({});
   const [memuat, setMemuat] = useState(false);
+  const sedangMuatRpcRef = useRef(false);
   const fa = useFilterAkademik('santri');
   const [filterStatus, setFilterStatus] = useState<'semua' | 'lengkap' | 'kurang' | 'terbit' | 'berubah'>('semua');
   const [cari, setCari] = useState('');
@@ -56,31 +59,130 @@ const RekapNilaiPage: React.FC = () => {
   const [pratinjau, setPratinjau] = useState(false);
   const [dialogAlasan, mintaAlasan] = useMintaAlasan();
 
-  const muat = useCallback(async () => {
+  // Daftar ID santri yang berhak diuji pengguna pada semester ini (cermin fn_bisa_menguji)
+  const santriPengujiIds = useMemo(() => {
+    if (isAdmin) return santri.map((s) => Number(s.id));
+    const myMusammiIds = musammi
+      .filter((m) => (userProfile?.id && m.user_id === userProfile.id) || (userProfile?.name && m.nama === userProfile.name))
+      .map((m) => Number(m.id));
+    const setHalaqah = halaqahPenguji(halaqah, {
+      isAdmin,
+      userId: userProfile?.id,
+      myMusammiIds,
+      penguji: pengujiUjian as { halaqah_id: number; musammi_id: number; exam_type: string; semester: string }[],
+      semester,
+      jenis: 'semester',
+    });
+    const setSantri = new Set<number>();
+    for (const h of halaqah) {
+      if (setHalaqah.has(Number(h.id))) {
+        for (const s of h.santri || []) setSantri.add(Number(s.id));
+      }
+    }
+    return santri.filter((s) => setSantri.has(Number(s.id))).map((s) => Number(s.id));
+  }, [isAdmin, santri, musammi, userProfile?.id, userProfile?.name, halaqah, pengujiUjian, semester]);
+
+  // Kalkulasi instan O(N) dari data memori agar tabel langsung tampil 0ms tanpa menunggu RPC selesai
+  const komponenLokal = useMemo(
+    () =>
+      hitungKomponenRaportLokal({
+        santriIds: santriPengujiIds,
+        academicYearId: selectedAcademicYear?.id,
+        semester,
+        pengaturanRaport,
+        rubrik: rubrikAktif,
+        examAttempts,
+        periodeUjianBulanan,
+        catatanRaport: catatanRaport as { santri_id: number; academic_year_id?: number; semester?: string; catatan?: string | null }[],
+        attendanceSantri,
+        attendanceStatuses,
+        activeSemesterDates,
+      }),
+    [
+      santriPengujiIds,
+      selectedAcademicYear?.id,
+      semester,
+      pengaturanRaport,
+      rubrikAktif,
+      examAttempts,
+      periodeUjianBulanan,
+      catatanRaport,
+      attendanceSantri,
+      attendanceStatuses,
+      activeSemesterDates,
+    ]
+  );
+
+  // Gabungkan kalkulasi lokal dengan hasil server (hasil server menimpa lokal begitu setiap batch tiba)
+  const komponen = useMemo(
+    () => ({ ...komponenLokal, ...komponenServer }),
+    [komponenLokal, komponenServer]
+  );
+
+  // Reset cache server ketika berganti tahun ajaran atau semester
+  useEffect(() => {
+    setKomponenServer({});
+  }, [selectedAcademicYear?.id, semester]);
+
+  const muat = useCallback(async (manual = false) => {
     if (!selectedAcademicYear?.id) return;
+    if (sedangMuatRpcRef.current && !manual) return;
+    sedangMuatRpcRef.current = true;
     setMemuat(true);
     try {
+      const orgIdPromise = getOrgId();
+      const rcPromise = (async () => {
+        const orgId = await orgIdPromise;
+        const { data, error } = await supabase
+          .from('report_cards' as never)
+          .select('*')
+          .eq('organization_id', orgId)
+          .eq('academic_year_id', selectedAcademicYear.id)
+          .eq('semester_name', semester)
+          .eq('status', 'published');
+        if (error) throw error;
+        return (data as unknown as RaportTerbit[]) || [];
+      })();
+
       const [k, rc] = await Promise.all([
-        komponenRaport(null),
-        (async () => {
-          const orgId = await getOrgId();
-          const { data, error } = await (supabase as any).from('report_cards').select('*')
-            .eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).eq('semester_name', semester)
-            .eq('status', 'published');
-          if (error) throw error;
-          return (data as any[]) || [];
-        })(),
+        komponenRaport(santriPengujiIds, {
+          perBatch: (batchHasil) => {
+            if (!batchHasil.length) return;
+            setKomponenServer((prev) => {
+              const next = { ...prev };
+              for (const item of batchHasil) next[item.santri_id] = item;
+              return next;
+            });
+          },
+        }),
+        rcPromise,
       ]);
-      setKomponen(Object.fromEntries(k.map((x: KomponenRaport) => [x.santri_id, x])));
-      setTerbit(Object.fromEntries(rc.map((r) => [Number(r.santri_id), { ...r, santri_id: Number(r.santri_id), final_score: r.final_score === null ? null : Number(r.final_score) }])));
+      if (k.length) {
+        setKomponenServer(Object.fromEntries(k.map((x: KomponenRaport) => [x.santri_id, x])));
+      }
+      setTerbit(
+        Object.fromEntries(
+          rc.map((r) => [
+            Number(r.santri_id),
+            { ...r, santri_id: Number(r.santri_id), final_score: r.final_score === null ? null : Number(r.final_score) },
+          ])
+        )
+      );
     } catch (e) {
-      tampilkanError(e, 'Gagal memuat komponen raport');
+      if (manual || Object.keys(komponenLokal).length === 0) {
+        tampilkanError(e, 'Gagal memuat komponen raport');
+      }
     } finally {
+      sedangMuatRpcRef.current = false;
       setMemuat(false);
     }
-  }, [selectedAcademicYear?.id, semester, komponenRaport, getOrgId]);
-  // Muat ulang saat nilai ujian berubah (setelah simpan di halaman lain / fetchData)
-  useEffect(() => { muat(); }, [muat, examAttempts]);
+  }, [selectedAcademicYear?.id, semester, komponenRaport, getOrgId, santriPengujiIds, komponenLokal]);
+
+  // Muat dari server setelah gelombang data berat selesai atau saat nilai ujian berubah
+  useEffect(() => {
+    if (memuatDataBerat) return;
+    muat(false);
+  }, [muat, examAttempts, memuatDataBerat]);
 
   // ---------- Info hafalan (dari Rekap Periode, indeks O(1) per santri) & target ----------
   const petaProgresSantri = useMemo(() => {
@@ -205,11 +307,12 @@ const RekapNilaiPage: React.FC = () => {
   const dataCetak = (sid: number): DataRaport | null => {
     const s = santri.find((x) => x.id === sid);
     const rc = terbit[sid];
-    const k: KomponenRaport | undefined = rc?.snapshot_json?.komponen ?? komponen[sid];
+    const snap = rc?.snapshot_json as { komponen?: KomponenRaport; santri_nama?: string; info?: DataRaport['info'] } | undefined;
+    const k: KomponenRaport | undefined = snap?.komponen ?? komponen[sid];
     if (!s || !k) return null;
-    const snap = rc?.snapshot_json;
+    const sExt = s as unknown as { marhalah_id?: string | null; kelas_id?: string | null };
     return {
-      santri: { id: s.id, nama: snap?.santri_nama || s.nama, marhalah: s.marhalah, kelas: s.kelas, marhalah_id: (s as any).marhalah_id, kelas_id: (s as any).kelas_id },
+      santri: { id: s.id, nama: snap?.santri_nama || s.nama, marhalah: s.marhalah, kelas: s.kelas, marhalah_id: sExt.marhalah_id, kelas_id: sExt.kelas_id },
       juz: (k.semester?.juz || []).map((j) => ({ juz: Number(j.juz), kabir: Number(j.kabir), shoghir: Number(j.shoghir), nilai: j.nilai === undefined ? null : Number(j.nilai) })),
       bulanan: (k.bulanan?.daftar || []).map((b) => ({ ke: Number(b.ke), label: b.label, nilai: b.nilai === null ? null : Number(b.nilai) })),
       nilaiSemester: k.semester?.nilai ?? null,
@@ -255,7 +358,10 @@ const RekapNilaiPage: React.FC = () => {
           description={`Semester ${semester} ${selectedAcademicYear?.name || ''} · Bobot: ujian semester ${bobot.bobot_semester}% · ujian bulanan ${bobot.bobot_bulanan}% · kehadiran ${bobot.bobot_kehadiran}%`}
           actions={
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={muat} className="btn btn-secondary"><RefreshCw size={15} /> Muat ulang</button>
+              <button type="button" onClick={() => muat(true)} disabled={memuat} className="btn btn-secondary">
+                {memuat ? <SpinnerRing ukuran="xs" warna="netral" /> : <RefreshCw size={15} />}
+                {memuat ? 'Menyinkronkan…' : 'Muat ulang'}
+              </button>
               <button type="button" onClick={ekspor} className="btn btn-secondary"><Download size={15} /> Ekspor</button>
               <button type="button" onClick={() => setPratinjau(true)} disabled={!pilih.size} className="btn btn-secondary"><Eye size={15} /> Pratinjau ({pilih.size})</button>
               <button type="button" onClick={cetak} disabled={!pilih.size} className="btn btn-secondary"><Printer size={15} /> Cetak ({pilih.size})</button>

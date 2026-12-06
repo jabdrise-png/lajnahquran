@@ -480,6 +480,11 @@ end;
 $$;
 revoke all on function public.fn_komponen_raport(uuid, bigint, text, bigint) from public, anon, authenticated;
 
+create index if not exists idx_f5_attendance_org_santri_date
+  on public.attendance_records (organization_id, santri_id, attendance_date);
+create index if not exists idx_f5_exam_attempts_org_santri_status
+  on public.exam_attempts (organization_id, santri_id, status);
+
 create or replace function public.rpc_komponen_raport(p_academic_year_id bigint, p_semester text, p_santri_ids bigint[] default null)
 returns table (santri_id bigint, komponen jsonb)
 language plpgsql
@@ -490,19 +495,21 @@ as $$
 #variable_conflict use_column
 declare
   v_org uuid;
+  v_is_admin boolean;
 begin
   if auth.uid() is null then raise exception 'Unauthorized'; end if;
   select y.organization_id into v_org from public.academic_years y where y.id = p_academic_year_id;
   if v_org is null or public.get_role_for_org(v_org) is null then
     raise exception 'Akses ditolak.' using errcode = '42501';
   end if;
+  v_is_admin := coalesce(public.is_admin_of_org(v_org), false);
   return query
   select s.id, public.fn_komponen_raport(v_org, p_academic_year_id, p_semester, s.id)
   from public.santri s
   where s.organization_id = v_org
     and (p_santri_ids is null or s.id = any(p_santri_ids))
     and (p_santri_ids is not null or coalesce(s.status, 'active') = 'active')
-    and public.fn_bisa_menguji(v_org, s.id, p_academic_year_id, p_semester, 'semester');
+    and (v_is_admin or public.fn_bisa_menguji(v_org, s.id, p_academic_year_id, p_semester, 'semester'));
 end;
 $$;
 revoke all on function public.rpc_komponen_raport(bigint, text, bigint[]) from public, anon;

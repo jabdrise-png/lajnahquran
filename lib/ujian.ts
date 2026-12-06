@@ -112,13 +112,14 @@ const n = (v: unknown, d: number) => {
 };
 const bulat2 = (x: number) => Math.round(x * 100) / 100;
 
-export function normalisasiRubrik(r: any): Rubrik {
+export function normalisasiRubrik(r: Partial<Rubrik> | Record<string, unknown> | null | undefined): Rubrik {
   if (!r) return RUBRIK_BAWAAN;
-  const preds = Array.isArray(r.predicates) && r.predicates.length
-    ? r.predicates.map((p) => ({ label: String(p.label), minScore: n(p.minScore, 0) }))
+  const rawPreds = (r as { predicates?: { label?: unknown; minScore?: unknown }[] }).predicates;
+  const preds = Array.isArray(rawPreds) && rawPreds.length
+    ? rawPreds.map((p) => ({ label: String(p.label), minScore: n(p.minScore, 0) }))
     : RUBRIK_BAWAAN.predicates;
   return {
-    id: r.id, version_no: r.version_no, name: r.name,
+    id: r.id as string | undefined, version_no: r.version_no as number | undefined, name: r.name as string | undefined,
     initial_score: n(r.initial_score, 100), deduction_minor: n(r.deduction_minor, 1.25), deduction_major: n(r.deduction_major, 5),
     min_score: n(r.min_score, 50), passing_score: n(r.passing_score, 70),
     predicates: [...preds].sort((a, b) => b.minScore - a.minScore),
@@ -203,15 +204,23 @@ export function riwayatPercobaan(list: PercobaanUjian[], santriId: number, examT
     .sort((a, b) => a.attempt_no - b.attempt_no);
 }
 
-export function normalisasiPercobaan(a: any): PercobaanUjian {
-  const angka = (v: any) => (v === null || v === undefined || v === '' ? null : Number(v));
+export function normalisasiPercobaan(raw: unknown): PercobaanUjian {
+  const a = (raw || {}) as Record<string, unknown>;
+  const angka = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const rawJuz = Array.isArray(a.juz_scores) ? (a.juz_scores as Record<string, unknown>[]) : [];
   return {
-    ...a,
+    ...(a as unknown as PercobaanUjian),
     santri_id: Number(a.santri_id),
     academic_year_id: Number(a.academic_year_id),
     attempt_no: Number(a.attempt_no) || 1,
     final_score: angka(a.final_score),
-    juz_scores: Array.isArray(a.juz_scores) ? a.juz_scores.map((j) => ({ juz: Number(j.juz), kabir: Number(j.kabir) || 0, shoghir: Number(j.shoghir) || 0, nilai: angka(j.nilai) ?? undefined, custom: j.custom === true || j.custom === 'true' })) : [],
+    juz_scores: rawJuz.map((j) => ({
+      juz: Number(j.juz),
+      kabir: Number(j.kabir) || 0,
+      shoghir: Number(j.shoghir) || 0,
+      nilai: angka(j.nilai) ?? undefined,
+      custom: j.custom === true || j.custom === 'true',
+    })),
     status: a.status === 'voided' ? 'voided' : 'valid',
   };
 }
@@ -234,7 +243,7 @@ export const tampilNilai = (v: number | null | undefined) =>
  * Admin semua; musammi' = halaqah yang ia pegang + halaqah yang ditugaskan sebagai penguji.
  */
 export function halaqahPenguji(
-  halaqahList: { id: number; musammi?: { id?: number; user_id?: string | null } | null; musammi_assignments?: any[] }[],
+  halaqahList: { id: number; musammi?: { id?: number; user_id?: string | null } | null; musammi_assignments?: { is_active?: boolean; valid_to?: string | null; musammi_user_id?: string | null; musammi_id?: number }[] }[],
   opts: { isAdmin: boolean; userId?: string | null; myMusammiIds: number[]; penguji: { halaqah_id: number; musammi_id: number; exam_type: string; semester: string }[];
     semester: string; jenis: 'bulanan' | 'semester' }
 ): Set<number> {
@@ -251,5 +260,233 @@ export function halaqahPenguji(
       hasil.add(Number(p.halaqah_id));
     }
   }
+  return hasil;
+}
+
+/** Pecah daftar ID santri ke batch berukuran tetap agar RPC rpc_komponen_raport tidak pernah timeout (statement timeout 8s). */
+export function pecahBatchIds(ids: number[], ukuranBatch = 40): number[][] {
+  const unik = Array.from(new Set(ids.map(Number).filter((x) => Number.isFinite(x) && x > 0)));
+  const ukuran = Math.max(1, Math.floor(ukuranBatch));
+  const hasil: number[][] = [];
+  for (let i = 0; i < unik.length; i += ukuran) {
+    hasil.push(unik.slice(i, i + ukuran));
+  }
+  return hasil;
+}
+
+export interface InputKomponenRaportLokal {
+  santriIds: number[];
+  academicYearId?: number | null;
+  semester: string;
+  pengaturanRaport?: Partial<PengaturanRaport> | null;
+  rubrik?: Rubrik | null;
+  examAttempts: PercobaanUjian[];
+  periodeUjianBulanan: PeriodeUjianBulanan[];
+  catatanRaport?: { santri_id: number; academic_year_id?: number; semester?: string; catatan?: string | null }[];
+  attendanceSantri?: { personId?: number; santri_id?: number; date?: string; attendance_date?: string; status?: string; statusCode?: string }[];
+  attendanceStatuses?: { code: string; name?: string; counts_as_present?: boolean }[];
+  activeSemesterDates?: { startDate?: string | null; endDate?: string | null } | null;
+}
+
+/**
+ * Hitung komponen raport secara instan di memori dengan indeks O(N),
+ * mencerminkan logika `public.fn_komponen_raport` 1:1 agar halaman Nilai & Rapor
+ * langsung tampil tanpa menunggu RPC lambat dan tetap tampil penuh jika jaringan lambat.
+ */
+export function hitungKomponenRaportLokal(input: InputKomponenRaportLokal): Record<number, KomponenRaport> {
+  const sem = input.semester === 'Genap' ? 'Genap' : 'Ganjil';
+  const ayId = input.academicYearId ? Number(input.academicYearId) : null;
+  const bs = n(input.pengaturanRaport?.bobot_semester, PENGATURAN_RAPORT_BAWAAN.bobot_semester);
+  const bb = n(input.pengaturanRaport?.bobot_bulanan, PENGATURAN_RAPORT_BAWAAN.bobot_bulanan);
+  const bk = n(input.pengaturanRaport?.bobot_kehadiran, PENGATURAN_RAPORT_BAWAAN.bobot_kehadiran);
+  const rubrik = input.rubrik ? normalisasiRubrik(input.rubrik) : RUBRIK_BAWAAN;
+
+  // 1. Periode ujian bulanan semester aktif (urut ke ASC)
+  const periodeSem = (input.periodeUjianBulanan || [])
+    .filter((p) => p.semester === sem && (!ayId || Number(p.academic_year_id) === ayId))
+    .sort((a, b) => Number(a.ke) - Number(b.ke));
+  const nPeriode = periodeSem.length;
+  const setPeriodeIds = new Set(periodeSem.map((p) => p.id));
+
+  // 2. Indeks O(1) percobaan terbaik untuk ujian semester & bulanan
+  const terbaikSemester = new Map<number, PercobaanUjian>();
+  const terbaikBulanan = new Map<string, PercobaanUjian>();
+
+  const lebihBaik = (baru: PercobaanUjian, lama: PercobaanUjian | undefined): boolean => {
+    if (!lama) return true;
+    const skorBaru = baru.final_score === null || baru.final_score === undefined ? -1 : Number(baru.final_score);
+    const skorLama = lama.final_score === null || lama.final_score === undefined ? -1 : Number(lama.final_score);
+    if (skorBaru !== skorLama) return skorBaru > skorLama;
+    return Number(baru.attempt_no) > Number(lama.attempt_no);
+  };
+
+  for (const a of input.examAttempts || []) {
+    if (a.status !== 'valid') continue;
+    if (ayId && Number(a.academic_year_id) !== ayId) continue;
+    const sid = Number(a.santri_id);
+    if (a.exam_type === 'semester' && a.semester_name === sem) {
+      if (lebihBaik(a, terbaikSemester.get(sid))) {
+        terbaikSemester.set(sid, a);
+      }
+    } else if (a.exam_type === 'monthly' && a.period_id && setPeriodeIds.has(a.period_id)) {
+      const key = `${sid}:${a.period_id}`;
+      if (lebihBaik(a, terbaikBulanan.get(key))) {
+        terbaikBulanan.set(key, a);
+      }
+    }
+  }
+
+  // 3. Indeks O(1) kehadiran dalam rentang tanggal semester aktif
+  const mulai = input.activeSemesterDates?.startDate ? String(input.activeSemesterDates.startDate).slice(0, 10) : null;
+  const selesai = input.activeSemesterDates?.endDate ? String(input.activeSemesterDates.endDate).slice(0, 10) : null;
+  const statusHadirSet = new Set<string>();
+  const daftarStatus = input.attendanceStatuses?.length
+    ? input.attendanceStatuses
+    : [
+        { code: 'hadir', name: 'Hadir', counts_as_present: true },
+        { code: 'terlambat', name: 'Terlambat', counts_as_present: true },
+      ];
+  for (const st of daftarStatus) {
+    if (st.counts_as_present) {
+      if (st.code) statusHadirSet.add(String(st.code).toLowerCase());
+      if (st.name) statusHadirSet.add(String(st.name).toLowerCase());
+    }
+  }
+
+  const rekapAbsen = new Map<number, { hadir: number; total: number }>();
+  if (mulai && selesai) {
+    for (const r of input.attendanceSantri || []) {
+      const tgl = String(r.date ?? r.attendance_date ?? '').slice(0, 10);
+      if (!tgl || tgl < mulai || tgl > selesai) continue;
+      const sid = Number(r.personId ?? r.santri_id);
+      if (!Number.isFinite(sid)) continue;
+      const kode = String(r.statusCode ?? r.status ?? '').toLowerCase();
+      const namaStatus = String(r.status ?? '').toLowerCase();
+      const dihitungHadir = statusHadirSet.has(kode) || statusHadirSet.has(namaStatus);
+      const stat = rekapAbsen.get(sid) || { hadir: 0, total: 0 };
+      stat.total += 1;
+      if (dihitungHadir) stat.hadir += 1;
+      rekapAbsen.set(sid, stat);
+    }
+  }
+
+  // 4. Indeks O(1) catatan raport
+  const petaCatatan = new Map<number, string | null>();
+  for (const c of input.catatanRaport || []) {
+    if (c.semester && c.semester !== sem) continue;
+    if (ayId && c.academic_year_id && Number(c.academic_year_id) !== ayId) continue;
+    petaCatatan.set(Number(c.santri_id), c.catatan ?? null);
+  }
+
+  // 5. Susun KomponenRaport per santri
+  const hasil: Record<number, KomponenRaport> = {};
+  for (const rawId of input.santriIds) {
+    const sid = Number(rawId);
+    if (!Number.isFinite(sid)) continue;
+    const kekurangan: string[] = [];
+    const peringatan: string[] = [];
+
+    const semAttempt = terbaikSemester.get(sid);
+    if (!semAttempt) {
+      kekurangan.push('Nilai ujian semester belum ada');
+    }
+
+    let totalBulanan = 0;
+    let nNilaiBulanan = 0;
+    const daftarBulanan = periodeSem.map((p) => {
+      const a = terbaikBulanan.get(`${sid}:${p.id}`);
+      const nilai = a && a.final_score !== null && a.final_score !== undefined ? Number(a.final_score) : null;
+      if (nilai !== null && Number.isFinite(nilai)) {
+        totalBulanan += nilai;
+        nNilaiBulanan += 1;
+      }
+      return {
+        period_id: p.id,
+        ke: Number(p.ke),
+        label: p.label,
+        nilai,
+        attempt_no: a ? Number(a.attempt_no) : null,
+        is_remedial: a ? Boolean(a.is_remedial) : null,
+      };
+    });
+    const rataBulanan = nNilaiBulanan > 0 ? bulat2(totalBulanan / nNilaiBulanan) : null;
+
+    if (bb > 0) {
+      if (nPeriode === 0) {
+        kekurangan.push('Ujian bulanan semester ini belum dibuat');
+      } else if (nNilaiBulanan === 0) {
+        kekurangan.push('Nilai ujian bulanan belum ada');
+      } else if (nNilaiBulanan < nPeriode) {
+        for (const item of daftarBulanan) {
+          if (item.nilai === null) {
+            peringatan.push(`Ujian bulanan ke-${item.ke} belum ada nilai`);
+          }
+        }
+      }
+    }
+
+    let hadir: number | null = null;
+    let totalAbsen: number | null = null;
+    let persenHadir: number | null = null;
+    if (mulai && selesai) {
+      const stat = rekapAbsen.get(sid);
+      hadir = stat ? stat.hadir : 0;
+      totalAbsen = stat ? stat.total : 0;
+      persenHadir = totalAbsen > 0 ? bulat2((100 * hadir) / totalAbsen) : null;
+    }
+
+    if (bk > 0) {
+      if (!mulai || !selesai) {
+        kekurangan.push('Tanggal semester belum diatur (dibutuhkan untuk kehadiran)');
+      } else if (persenHadir === null) {
+        kekurangan.push('Belum ada absensi pada semester ini');
+      }
+    }
+
+    const lengkap = kekurangan.length === 0;
+    const nilaiAkhir = lengkap && semAttempt && semAttempt.final_score !== null
+      ? bulat2((
+          bs * Number(semAttempt.final_score)
+          + (bb > 0 ? bb * Number(rataBulanan ?? 0) : 0)
+          + (bk > 0 ? bk * Number(persenHadir ?? 0) : 0)
+        ) / 100)
+      : null;
+
+    hasil[sid] = {
+      santri_id: sid,
+      bobot: { semester: bs, bulanan: bb, kehadiran: bk },
+      semester: semAttempt && semAttempt.final_score !== null
+        ? {
+            attempt_id: semAttempt.id,
+            attempt_no: Number(semAttempt.attempt_no),
+            is_remedial: Boolean(semAttempt.is_remedial),
+            nilai: Number(semAttempt.final_score),
+            predikat: semAttempt.predikat || predikatNilai(rubrik, semAttempt.final_score) || '',
+            materi_juz: semAttempt.materi_juz ?? null,
+            juz: Array.isArray(semAttempt.juz_scores) ? semAttempt.juz_scores : [],
+          }
+        : null,
+      bulanan: {
+        rata_rata: rataBulanan,
+        jumlah_ujian: nPeriode,
+        jumlah_nilai: nNilaiBulanan,
+        daftar: daftarBulanan,
+      },
+      kehadiran: {
+        persen: persenHadir,
+        hadir,
+        total: totalAbsen,
+        mulai,
+        selesai,
+      },
+      catatan: petaCatatan.get(sid) ?? null,
+      nilai_akhir: nilaiAkhir,
+      predikat: nilaiAkhir !== null ? predikatNilai(rubrik, nilaiAkhir) : null,
+      kekurangan,
+      peringatan,
+      lengkap,
+    };
+  }
+
   return hasil;
 }

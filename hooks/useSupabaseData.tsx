@@ -15,8 +15,8 @@ import {
     type EvaluationPeriod, type PeriodFormField, type PeriodRecap, type PeriodForm,
 } from '../lib/rekapAdapter';
 import {
-    normalisasiRubrik, normalisasiPercobaan, RUBRIK_BAWAAN, PENGATURAN_RAPORT_BAWAAN,
-    type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport,
+    normalisasiRubrik, normalisasiPercobaan, RUBRIK_BAWAAN, PENGATURAN_RAPORT_BAWAAN, pecahBatchIds,
+    type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport, type KomponenRaport,
 } from '../lib/ujian';
 import { NotificationStore } from '../lib/NotificationStore';
 import {
@@ -471,15 +471,71 @@ function useSupabaseDataInternal() {
         if (opts.refresh !== false) await segarkanUjian();
     }, [segarkanUjian, selectedAcademicYear]);
 
-    /** Komponen raport & kekurangan (server). */
-    const komponenRaport = useCallback(async (santriIds?: number[] | null) => {
+    /** Komponen raport & kekurangan (server) — dipecah per batch 40 santri agar tidak pernah melewati statement timeout 8 detik. */
+    const komponenRaport = useCallback(async (
+        santriIds?: number[] | null,
+        opsi?: { perBatch?: (batchHasil: KomponenRaport[]) => void }
+    ): Promise<KomponenRaport[]> => {
         if (!selectedAcademicYear?.id) return [];
-        const data = await rpcUjian('rpc_komponen_raport', {
-            p_academic_year_id: selectedAcademicYear.id, p_semester: selectedAcademicYear.active_semester || 'Ganjil',
-            p_santri_ids: santriIds && santriIds.length ? santriIds : null,
-        });
-        return ((data as any[]) || []).map((r) => ({ ...r.komponen, santri_id: Number(r.santri_id) }));
-    }, [selectedAcademicYear]);
+        const sem = selectedAcademicYear.active_semester || 'Ganjil';
+        const targetIds = santriIds && santriIds.length
+            ? santriIds
+            : santri.length
+            ? santri.map((s) => Number(s.id))
+            : allSantri.filter(santriAktif).map((s) => Number(s.id));
+
+        const panggilBatch = async (ids: number[] | null): Promise<KomponenRaport[]> => {
+            const data = await rpcUjian('rpc_komponen_raport', {
+                p_academic_year_id: selectedAcademicYear.id,
+                p_semester: sem,
+                p_santri_ids: ids && ids.length ? ids : null,
+            });
+            const rows = (data as { santri_id: number; komponen: KomponenRaport }[] | null) || [];
+            return rows.map((r) => ({ ...r.komponen, santri_id: Number(r.santri_id) }));
+        };
+
+        if (!targetIds.length) {
+            const hasil = await panggilBatch(null);
+            opsi?.perBatch?.(hasil);
+            return hasil;
+        }
+
+        const daftarBatch = pecahBatchIds(targetIds, 40);
+        const semuaHasil: KomponenRaport[] = [];
+        const konkurensi = 2;
+
+        const eksekusiSatuBatch = async (batch: number[]): Promise<KomponenRaport[]> => {
+            try {
+                const res = await panggilBatch(batch);
+                opsi?.perBatch?.(res);
+                return res;
+            } catch (err: unknown) {
+                const kode = String((err as { code?: string })?.code || '');
+                const pesan = String((err as { message?: string })?.message || '').toLowerCase();
+                const isTimeout = kode === '57014' || pesan.includes('timeout') || pesan.includes('canceling statement');
+                if (isTimeout && batch.length > 10) {
+                    const subBatches = pecahBatchIds(batch, 12);
+                    const subHasil: KomponenRaport[] = [];
+                    for (const sub of subBatches) {
+                        const r = await panggilBatch(sub);
+                        opsi?.perBatch?.(r);
+                        subHasil.push(...r);
+                    }
+                    return subHasil;
+                }
+                throw err;
+            }
+        };
+
+        for (let i = 0; i < daftarBatch.length; i += konkurensi) {
+            const grup = daftarBatch.slice(i, i + konkurensi);
+            const grupHasil = await Promise.all(grup.map(eksekusiSatuBatch));
+            for (const h of grupHasil) {
+                semuaHasil.push(...h);
+            }
+        }
+        return semuaHasil;
+    }, [selectedAcademicYear, santri, allSantri]);
 
     /** Terbitkan / amandemen raport. Nilai dihitung server; ditolak bila komponen kurang. */
     const terbitkanRaport = useCallback(async (santriId: number, info: Record<string, any>, alasan?: string | null) =>

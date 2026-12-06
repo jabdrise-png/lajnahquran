@@ -15,7 +15,8 @@ import type { PGlite } from '@electric-sql/pglite';
 import { buildTestDb, ID } from './helpers/db';
 import {
   RUBRIK_BAWAAN, nilaiJuz, nilaiSemester, predikatNilai, parseDaftarJuz, ringkasDaftarJuz, cekBobot,
-  halaqahPenguji, percobaanTerakhir, percobaanRaport, nilaiJuzInput, normalisasiPercobaan, normalisasiRubrik, type Rubrik,
+  halaqahPenguji, percobaanTerakhir, percobaanRaport, nilaiJuzInput, normalisasiPercobaan, normalisasiRubrik,
+  pecahBatchIds, hitungKomponenRaportLokal, type Rubrik,
 } from '../../lib/ujian';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
@@ -145,4 +146,65 @@ test('nilai custom per juz: layar = server (custom dipakai apa adanya, kosong = 
   assert.equal(nilaiSemester(r, [{ juz: 29, kabir: 2, shoghir: 0 }, { juz: 30, kabir: 9, shoghir: 9, nilai_custom: 97 }]), 93.5);
   assert.equal(nilaiSemester(r, [{ juz: 30, kabir: 1, shoghir: 0, nilai_custom: null }]), 95);
   assert.equal(nilaiJuzInput(r, { juz: 1, kabir: 0, shoghir: 0, nilai_custom: 0 }), 0, 'custom 0 tetap dipakai');
+});
+
+test('pecahBatchIds memecah ID santri unik ke ukuran batch agar RPC tidak timeout', () => {
+  const ids = Array.from({ length: 95 }, (_, i) => i + 1);
+  const batches = pecahBatchIds([...ids, 1, 2, -5, 0], 40);
+  assert.equal(batches.length, 3);
+  assert.equal(batches[0].length, 40);
+  assert.equal(batches[1].length, 40);
+  assert.equal(batches[2].length, 15);
+});
+
+test('hitungKomponenRaportLokal menghasilkan nilai akhir, predikat, kekurangan, dan peringatan identik dengan server', () => {
+  const rubrik = RUBRIK_BAWAAN;
+  const pengaturanRaport = { bobot_semester: 50, bobot_bulanan: 30, bobot_kehadiran: 20 };
+  const periodeUjianBulanan = [
+    { id: 'p-1', academic_year_id: 1, semester: 'Ganjil' as const, ke: 1, label: 'Bulanan 1' },
+    { id: 'p-2', academic_year_id: 1, semester: 'Ganjil' as const, ke: 2, label: 'Bulanan 2' },
+  ];
+  const examAttempts = [
+    normalisasiPercobaan({ id: 's-1', santri_id: 101, exam_type: 'semester', academic_year_id: 1, semester_name: 'Ganjil', period_id: null, attempt_no: 1, is_remedial: false, final_score: 90, predikat: 'Mumtaz', status: 'valid', juz_scores: [{ juz: 30, kabir: 2, shoghir: 0, nilai: 90 }] }),
+    normalisasiPercobaan({ id: 'b-1', santri_id: 101, exam_type: 'monthly', academic_year_id: 1, semester_name: 'Ganjil', period_id: 'p-1', attempt_no: 1, is_remedial: false, final_score: 80, status: 'valid', juz_scores: [] }),
+    normalisasiPercobaan({ id: 'b-2', santri_id: 101, exam_type: 'monthly', academic_year_id: 1, semester_name: 'Ganjil', period_id: 'p-2', attempt_no: 1, is_remedial: false, final_score: 90, status: 'valid', juz_scores: [] }),
+    // Santri 102 hanya punya 1 ujian bulanan dan belum punya ujian semester
+    normalisasiPercobaan({ id: 'b-3', santri_id: 102, exam_type: 'monthly', academic_year_id: 1, semester_name: 'Ganjil', period_id: 'p-1', attempt_no: 1, is_remedial: false, final_score: 75, status: 'valid', juz_scores: [] }),
+  ];
+  const attendanceSantri = [
+    { personId: 101, date: '2026-08-01', statusCode: 'hadir', status: 'Hadir' },
+    { personId: 101, date: '2026-08-02', statusCode: 'terlambat', status: 'Terlambat' },
+    { personId: 101, date: '2026-08-03', statusCode: 'sakit', status: 'Sakit' },
+    { personId: 101, date: '2026-08-04', statusCode: 'hadir', status: 'Hadir' },
+  ];
+  const hasil = hitungKomponenRaportLokal({
+    santriIds: [101, 102],
+    academicYearId: 1,
+    semester: 'Ganjil',
+    pengaturanRaport,
+    rubrik,
+    examAttempts,
+    periodeUjianBulanan,
+    catatanRaport: [{ santri_id: 101, semester: 'Ganjil', catatan: 'Pertahankan hafalan.' }],
+    attendanceSantri,
+    activeSemesterDates: { startDate: '2026-07-01', endDate: '2026-12-31' },
+  });
+
+  // Santri 101: semester 90 (50% = 45) + bulanan avg 85 (30% = 25.5) + hadir 3/4 = 75% (20% = 15) => 85.5 (Jayyid Jiddan)
+  assert.equal(hasil[101].lengkap, true);
+  assert.equal(hasil[101].bulanan.rata_rata, 85);
+  assert.equal(hasil[101].kehadiran.persen, 75);
+  assert.equal(hasil[101].nilai_akhir, 85.5);
+  assert.equal(hasil[101].predikat, 'Jayyid Jiddan');
+  assert.equal(hasil[101].catatan, 'Pertahankan hafalan.');
+  assert.deepEqual(hasil[101].kekurangan, []);
+
+  // Santri 102: kurang ujian semester & absensi, peringatan bulanan ke-2
+  assert.equal(hasil[102].lengkap, false);
+  assert.equal(hasil[102].nilai_akhir, null);
+  assert.deepEqual(hasil[102].kekurangan, [
+    'Nilai ujian semester belum ada',
+    'Belum ada absensi pada semester ini',
+  ]);
+  assert.deepEqual(hasil[102].peringatan, ['Ujian bulanan ke-2 belum ada nilai']);
 });
