@@ -9,7 +9,7 @@ import SantriMultiSelect from '../../components/SantriMultiSelect';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
-import { samaJenis, waktuDariTeks } from '../../lib/referensiHalaqah';
+import { samaJenis, waktuDariTeks, kunciJenisHalaqah } from '../../lib/referensiHalaqah';
 import { halaqahAktif } from '../../lib/statusAktif';
 import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
@@ -122,7 +122,7 @@ export function useHalaqahPageLogika() {
             // Cek bentrok Musammi
             const musammiMap = new Map<number, { name: string; groups: string[] }>();
             // Cek bentrok Santri
-            const santriMap = new Map<number, { name: string; groups: string[] }>();
+            const santriMap = new Map<string, { name: string; groups: string[] }>();
 
             groupsInSlot.forEach((g) => {
                 if (g.musammi?.id) {
@@ -137,10 +137,13 @@ export function useHalaqahPageLogika() {
                         musammiMap.set(sub.id, existingSub);
                     }
                 });
+                // Santri hanya bentrok bila dua halaqahnya SAMA jenis (beda jenis = bukan bentrok)
+                const kunciJenis = kunciJenisHalaqah(g);
                 (g.active_santri || g.santri || []).forEach((s) => {
-                    const existingS = santriMap.get(s.id) || { name: s.nama, groups: [] };
+                    const kunci = `${s.id}|${kunciJenis}`;
+                    const existingS = santriMap.get(kunci) || { name: s.nama, groups: [] };
                     if (!existingS.groups.includes(g.nama)) existingS.groups.push(g.nama);
-                    santriMap.set(s.id, existingS);
+                    santriMap.set(kunci, existingS);
                 });
             });
 

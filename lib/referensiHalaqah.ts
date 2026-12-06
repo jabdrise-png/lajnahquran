@@ -49,6 +49,14 @@ export function samaJenis(
 }
 
 /**
+ * Kunci pengelompokan jenis halaqah untuk deteksi bentrok: nama jenis yang dirapikan (kolom halaqah.jenis
+ * selalu disamakan dengan referensinya oleh database). Sama dengan rpc_jadwal_bentrok.
+ */
+export function kunciJenisHalaqah(h: { jenis?: string | null } | null | undefined): string {
+  return rapikan(h?.jenis);
+}
+
+/**
  * Kode waktu yang disebut dalam teks bebas (mis. kolom "Waktu" pada file impor: "Shubuh, Isya").
  * Dicocokkan dengan kode atau nama waktu di Pengaturan, tanpa membedakan huruf besar/kecil.
  */

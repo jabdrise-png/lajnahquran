@@ -115,6 +115,8 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
   const tandaiSemuaHadir = () => {
     if (!hadir) return;
     const next = { ...draft };
+    // Musammi' utama ikut ditandai hadir (sama dengan aplikasi musammi'); saat badal dibiarkan untuk diisi manual
+    if (musammi?.id && !badal.on && !nilai('m')) next['m'] = hadir.name;
     roster.forEach((s) => { if (!nilai(`s:${s.id}`)) next[`s:${s.id}`] = hadir.name; });
     setDraft(next);
   };

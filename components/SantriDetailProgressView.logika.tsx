@@ -1,7 +1,7 @@
 // Dipecah otomatis dari SantriDetailProgressView.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen SantriDetailProgressView.
 // Ubah perilaku di sini; tampilan ada di SantriDetailProgressView.tsx.
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { useRiwayat } from '../hooks/useSupabaseData';
+import { useRiwayat, useDataBerat } from '../hooks/useSupabaseData';
 import { 
     ArrowLeft, Calendar, BookOpen, Award, CheckCircle2, 
     ChevronRight, ChevronDown, User, FileText,
@@ -56,6 +56,7 @@ export function useSantriDetailProgressViewLogika({
     onBack
 }: SantriDetailProgressViewProps) {
     useRiwayat(); // Fase 7: detail santri butuh riwayat lengkap
+    useDataBerat(); // rekap evaluasi dimuat saat halaman ini dibuka (hemat egress)
     // Helper to normalize dates (handles slash, ISO timestamps, etc.)
     const normDate = (d: any) => {
         if (!d) return '';

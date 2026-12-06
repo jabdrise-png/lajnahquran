@@ -32,6 +32,11 @@ import {
 // Semua tabel besar diambil per 1.000 baris (batas baris Supabase), jadi tidak ada data terpotong.
 // ---------------------------------------------------------------------------------------------
 export const JENDELA_OPERASIONAL_HARI = 14;
+
+// Kolom absensi yang dipakai attendanceToLegacy (hemat egress ±40% dibanding '*').
+export const KOLOM_ABSENSI_SANTRI = 'id,session_id,halaqah_id,santri_id,attendance_date,session_slot,status,marked_by_name,updated_at';
+export const KOLOM_ABSENSI_MUSAMMI = 'id,session_id,halaqah_id,musammi_id,attendance_date,session_slot,status,is_badal,badal_musammi_id,marked_by_name,updated_at';
+const galatKolom = (e: any) => Boolean(e) && /42703|PGRST204|PGRST100|column .* does not exist|failed to parse/i.test(`${e.code || ''} ${e.message || ''}`);
 export const tanggalLokal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const awalJendelaOperasional = (hariIni: Date = new Date()) => {
     const d = new Date(hariIni);
@@ -75,18 +80,20 @@ export async function ambilAbsensiSetoran(k: Pick<KonteksAbsensi, 'orgId' | 'yea
         if (r.error) catatGalat(nama, r.error);
         return r.data;
     };
-    const tabelKeyset = async (nama: string, buat: (kursor: Kursor | null) => HasilHalaman) => {
-        const r = await ambilKeyset(buat, 'attendance_date');
+    // Coba kolom hemat dulu; bila database belum punya salah satu kolomnya, ulangi dengan '*'.
+    const tabelKeyset = async (nama: string, kolom: string, buat: (pilih: string, kursor: Kursor | null) => HasilHalaman) => {
+        let r = await ambilKeyset((kursor) => buat(kolom, kursor), 'attendance_date');
+        if (r.error && galatKolom(r.error)) r = await ambilKeyset((kursor) => buat('*', kursor), 'attendance_date');
         if (r.error) catatGalat(nama, r.error);
         return r.data;
     };
     const [santriAtt, musammiAtt, setoran, terakhir] = await Promise.all([
-        tabelKeyset('attendance_records', (kursor) => {
-            const q = saring(sb.from('attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date');
+        tabelKeyset('attendance_records', KOLOM_ABSENSI_SANTRI, (pilih, kursor) => {
+            const q = saring(sb.from('attendance_records').select(pilih + join).eq('organization_id', k.orgId), 'attendance_date');
             return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);
         }),
-        tabelKeyset('musammi_attendance_records', (kursor) => {
-            const q = saring(sb.from('musammi_attendance_records').select('*' + join).eq('organization_id', k.orgId), 'attendance_date');
+        tabelKeyset('musammi_attendance_records', KOLOM_ABSENSI_MUSAMMI, (pilih, kursor) => {
+            const q = saring(sb.from('musammi_attendance_records').select(pilih + join).eq('organization_id', k.orgId), 'attendance_date');
             return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);
         }),
         tabel('recitation_entries', (a, b) => {

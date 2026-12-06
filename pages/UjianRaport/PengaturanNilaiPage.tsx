@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, Trash2, Upload } from 'lucide-react';
-import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
@@ -34,6 +34,7 @@ const PengaturanNilaiPage: React.FC = () => {
     loading, rubrikAktif, pengaturanRaport, pengujiUjian, halaqah, halaqahSemua, musammi, selectedAcademicYear, getOrgId, fetchData,
     simpanPengaturanRaport, tambahPenguji, hapusPenguji,
   } = useSupabaseData();
+  useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
 
   // ---------- Rubrik ----------

@@ -66,18 +66,15 @@ const KEHADIRAN_AWAL: DashboardKehadiranRpcResult = {
 
 export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const navigate = useNavigate();
+  // Beranda Admin: semua angka dari 3 RPC (dashboardRpc). Data berat (rekap/ujian/raport) dan riwayat
+  // absensi/setoran sengaja TIDAK dipakai di sini agar tidak perlu diunduh saat aplikasi dibuka.
   const {
     santri,
     musammi,
     halaqah,
-    attendance,
     attendanceSantri,
-    setoranHarian,
-    studentProgress,
-    studentEvaluations,
     appSettings,
     periodeEvaluasi,
-    periodForms,
     loading,
     error,
     masterMarhalahs,
@@ -385,15 +382,10 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     santri,
     musammi,
     halaqah,
-    attendance,
     absensiSantri,
     halaqahSantri,
-    setoranHarian,
-    studentProgress,
-    studentEvaluations,
     appSettings,
     periodeEvaluasi,
-    periodForms,
     loading: memuatAwalDasbor,
     error,
     masterMarhalahs,

@@ -5,7 +5,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { useMintaAlasan } from '../ui/AlasanDialog';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
@@ -24,6 +24,7 @@ const akhirBulan = (d: string) => {
 
 const PeriodeEvaluasiPanel: React.FC = () => {
   const { evaluationPeriods, periodRecaps, selectedAcademicYear, simpanPeriode, hapusPeriode, userProfile } = useSupabaseData();
+  useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const isAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(userProfile?.role || '').toLowerCase());
   const [draf, setDraf] = useState<Draf | null>(null);
   const [busy, setBusy] = useState(false);

@@ -185,4 +185,6 @@ test('4. Kode Dashboard memakai 3 RPC modular murni dan menonaktifkan unduhan ri
   assert.match(logika, /ambilDashboardKehadiranRpc/);
   assert.match(logika, /ambilDashboardAkademikRpc/);
   assert.match(logika, /useRiwayat\(\{\s*aktif:\s*false\s*\}\)/);
+  // Hemat egress: Beranda Admin tidak memakai data berat (dimuat hanya di halaman pemakainya)
+  assert.doesNotMatch(logika, /\b(studentProgress|studentEvaluations|periodForms|periodRecaps|examAttempts|useDataBerat)\b/);
 });

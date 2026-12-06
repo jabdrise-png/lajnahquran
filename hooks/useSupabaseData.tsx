@@ -817,6 +817,8 @@ function useSupabaseDataInternal() {
         getOrgId,
         // Fase 7 & Tahap 2: data per halaman & gelombang latar
         riwayatTermuat, memuatRiwayat, memuatDataBerat, sedangMenyegarkan, muatRiwayat, pastikanTanggal, segarkanAbsensiSetoran, segarkanEvaluasi, segarkanUjian,
+        // Hemat egress: data berat (rekap, ujian, raport) dimuat saat halaman memintanya — lihat useDataBerat
+        muatDataBerat: __muat.muatDataBerat, tandaiPemakaiBerat: __muat.tandaiPemakaiBerat, dataBeratTermuat: __muat.dataBeratTermuat,
         selectedAcademicYear,
         activeSemester: selectedAcademicYear?.active_semester || 'Ganjil',
         activeSemesterDates
@@ -859,6 +861,23 @@ export const useRiwayat = (opsi: { aktif?: boolean; tunda?: number } = {}) => {
     return { memuatRiwayat, riwayatTermuat, muatRiwayat };
 };
 
+
+/**
+ * Hemat egress · dipanggil halaman/komponen yang memakai rekap evaluasi, formulir periode, nilai ujian,
+ * rubrik, atau pengaturan/catatan raport. Data berat dimuat sekali per tahun ajaran (lalu disegarkan
+ * bersama data inti setelah ada perubahan). Tanpa pemanggil ini, Admin tidak mengunduhnya sama sekali.
+ */
+export const useDataBerat = (opsi: { aktif?: boolean } = {}) => {
+    const { muatDataBerat, tandaiPemakaiBerat, memuatDataBerat, dataBeratTermuat } = useSupabaseData();
+    const aktif = opsi.aktif !== false;
+    useEffect(() => {
+        if (!aktif) return;
+        tandaiPemakaiBerat(1);
+        muatDataBerat();
+        return () => tandaiPemakaiBerat(-1);
+    }, [aktif, muatDataBerat, tandaiPemakaiBerat]);
+    return { memuatDataBerat, dataBeratTermuat };
+};
 
 /**
  * Penanda pemuatan data yang rapi & tidak mengganggu:

@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, History, Pencil, Plus, RotateCcw, Save, Search, Send, Settings2, Trash2, Upload } from 'lucide-react';
-import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
 import Modal from '../../components/Modal';
@@ -44,6 +44,7 @@ const UjianBulananPage: React.FC = () => {
     examAttempts, periodeUjianBulanan, rubrikAktif, pengujiUjian,
     simpanUjian, simpanPeriodeUjian, hapusPeriodeUjian, segarkanUjian,
   } = useSupabaseData();
+  useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';

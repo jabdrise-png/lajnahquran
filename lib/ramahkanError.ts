@@ -28,6 +28,9 @@ const ATURAN: AturanPesan[] = [
   { cocok: /invalid input syntax for type (uuid|integer|bigint|numeric|date)/i, pesan: 'Format isian tidak valid. Periksa kembali angka atau tanggal yang dimasukkan.' },
 
   // Skema / fungsi
+  // Sebut nama fungsinya agar penyebab langsung terlihat (mis. digest() tidak ditemukan karena search_path)
+  { cocok: /could not find the function (?:public\.)?([a-z0-9_]+)/i, pesan: (m) => `Fitur ini belum aktif di database (fungsi ${m[1]} tidak ditemukan). Hubungi pengelola sistem.` },
+  { cocok: /function (?:public\.)?([a-z0-9_]+)\([^)]*\) does not exist/i, pesan: (m) => `Fitur ini belum aktif di database (fungsi ${m[1]} tidak ditemukan). Hubungi pengelola sistem.` },
   { cocok: /could not find the function|function .* does not exist|PGRST202/i, pesan: 'Fitur ini belum aktif di database. Hubungi pengelola sistem.' },
   { cocok: /relation .* does not exist|could not find the table|PGRST205|42P01/i, pesan: 'Tabel yang dibutuhkan belum tersedia di database. Hubungi pengelola sistem.' },
   { cocok: /column .* does not exist|42703/i, pesan: 'Struktur database belum sesuai versi aplikasi. Hubungi pengelola sistem.' },

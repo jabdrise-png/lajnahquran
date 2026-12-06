@@ -1,5 +1,6 @@
 // Dipisah dari useSupabaseData.tsx (Fase 8 bagian 2): paruh awal useSupabaseDataInternal.
 import { santriAktif } from '../lib/statusAktif';
+import { halaqahSaya, hariIni } from '../lib/sesiHalaqah';
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext, useMemo } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import type { Santri, Musammi, Halaqah, AttendanceRecord, HalaqahType, Waktu, StudentProgress, ProgressType, WaliKelas, ClassTarget, StudentEvaluation, EvaluationSetting, AppSetting, MasterKelas, HalaqahEvaluationQuestion, HalaqahEvaluation, MasterMarhalah, MasterKelasRelasi } from '../types';
@@ -26,6 +27,19 @@ import {
 } from '../lib/v2Adapter';
 import { JENDELA_OPERASIONAL_HARI, tanggalLokal, awalJendelaOperasional, ambilBertahap, beriNamaAbsensi, ambilAbsensiSetoran, type KonteksAbsensi } from './useSupabaseData.absensi';
 import { SupabaseDataContextType } from './useSupabaseData';
+
+// Kolom yang benar-benar dipakai pemuat (hemat egress; '*' ikut mengunduh stempel waktu, catatan, dsb.)
+const KOLOM_KEANGGOTAAN = 'id,halaqah_id,student_id,status,valid_from,valid_to';
+const KOLOM_PENUGASAN = 'id,halaqah_id,musammi_id,musammi_user_id,assignment_type,valid_from,valid_to,is_active,status,notes';
+const KOLOM_PENDAFTARAN = 'id,student_id,marhalah_id,kelas_id,status,enrolled_at';
+
+/** Jalankan kueri hemat; bila database belum punya kolom/filternya (skema lama), ulangi dengan kueri lama. */
+export async function denganCadangan(utama: () => any, lama: () => any) {
+    const r = await utama();
+    const e = r?.error;
+    if (e && /42703|PGRST204|PGRST100|column .* does not exist|failed to parse/i.test(`${e.code || ''} ${e.message || ''}`)) return lama();
+    return r;
+}
 
 export function useSupabaseDataInternalMuat() {
     const { selectedAcademicYear, loading: ayLoading } = useAcademicYear();
@@ -95,6 +109,19 @@ export function useSupabaseDataInternalMuat() {
     // Store Org ID & effective role to avoid repeated fetching
     const orgIdRef = useRef<string | null>(null);
     const peranEfektifRef = useRef<string>('');
+    // Profil terkini untuk snapshot cache (state userProfile di dalam fetchData bisa basi)
+    const profilRef = useRef<{ id: string; name: string; role: string } | null>(null);
+    // Data berat (rekap evaluasi, ujian, raport) hanya dimuat bila halaman memintanya (useDataBerat).
+    // pemakaiBeratRef = jumlah halaman pemakai yang sedang terbuka; sedangBeratRef = pemuatan berjalan.
+    const pemakaiBeratRef = useRef(0);
+    const sedangBeratRef = useRef<Promise<void> | null>(null);
+    const konteksBeratRef = useRef<{
+        orgId: string; yearId: number; yearPeriodIds: string[]; fieldsList: PeriodFormField[];
+        adalahMusammi: boolean; santriIdsMusammi: number[];
+    } | null>(null);
+    const snapshotRef = useRef<SnapshotCacheLokal | null>(null);
+    const [dataBeratTermuat, setDataBeratTermuat] = useState(false);
+    const beratTermuatRef = useRef<number | null>(null);
     const orgIdPromiseRef = useRef<Promise<string> | null>(null);
 
     const terapkanSnapshotCache = useCallback((snap: SnapshotCacheLokal) => {
@@ -149,11 +176,13 @@ export function useSupabaseDataInternalMuat() {
                     return '';
                 }
 
-                setUserProfile({
+                const profil = {
                     id: ctx.userId,
                     name: ctx.fullName || 'Pengguna',
                     role: ctx.effectiveRole,
-                });
+                };
+                profilRef.current = profil;
+                setUserProfile(profil);
                 peranEfektifRef.current = ctx.effectiveRole || '';
 
                 if (ctx.organizationName) {
@@ -182,16 +211,140 @@ export function useSupabaseDataInternalMuat() {
         return orgIdPromiseRef.current;
     }, []);
 
+    /**
+     * Data berat: rekap evaluasi, formulir periode, nilai & periode ujian, rubrik, pengaturan & catatan raport.
+     * Admin: dimuat saat halaman memintanya (useDataBerat). Musammi': versi ringan saat dibuka —
+     * tanpa rekap/pengaturan/catatan raport, nilai ujian hanya santri halaqahnya.
+     */
+    const muatDataBeratRef = useRef<(paksa?: boolean) => Promise<void>>(async () => undefined);
+    const muatDataBerat = useCallback(async (paksa = false): Promise<void> => {
+        const k = konteksBeratRef.current;
+        if (!k) return; // data inti belum siap; fetchData memanggil lagi setelah selesai
+        if (!paksa && beratTermuatRef.current === k.yearId) return;
+        if (sedangBeratRef.current) {
+            await sedangBeratRef.current;
+            if (!paksa) return;
+        }
+        const jalan = muatDataBeratInti(k);
+        sedangBeratRef.current = jalan;
+        try { await jalan; } finally { if (sedangBeratRef.current === jalan) sedangBeratRef.current = null; }
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    /** Halaman pemakai data berat mendaftar saat dibuka (+1) dan keluar saat ditutup (-1). */
+    const tandaiPemakaiBerat = useCallback((delta: 1 | -1) => {
+        pemakaiBeratRef.current = Math.max(0, pemakaiBeratRef.current + delta);
+    }, []);
+
+    const muatDataBeratInti = async (k: NonNullable<typeof konteksBeratRef.current>) => {
+        const sb = supabase as unknown as { from: (t: string) => any };
+        const galat: { table: string; code?: string; message: string }[] = [];
+        const ambil = async <T,>(tabel: string, q: any, cadangan: T, opsional = false): Promise<{ data: T }> => {
+            try {
+                const r = await q;
+                if (r?.error) {
+                    const code = String(r.error.code || '');
+                    const msg = String(r.error.message || 'Unknown query error');
+                    const hilang = code === '42P01' || code === 'PGRST205' || msg.includes('does not exist');
+                    if (!(opsional && hilang)) galat.push({ table: tabel, code, message: msg });
+                    return { data: cadangan };
+                }
+                return { data: (r?.data ?? cadangan) as T };
+            } catch (e: any) {
+                galat.push({ table: tabel, message: String(e?.message || e) });
+                return { data: cadangan };
+            }
+        };
+        const kosong = <T,>(v: T) => Promise.resolve({ data: v });
+        const ambilRekap = async (): Promise<{ data: unknown[] }> => {
+            if (k.adalahMusammi || k.yearPeriodIds.length === 0) return { data: [] };
+            const all: unknown[] = [];
+            for (let from = 0; from < 100000; from += 1000) {
+                const { data } = await ambil<unknown[]>('period_recaps',
+                    sb.from('period_recaps').select('*').eq('organization_id', k.orgId).in('period_id', k.yearPeriodIds)
+                        .order('id', { ascending: true }).range(from, from + 999), [], true);
+                all.push(...(data || []));
+                if (!data || data.length < 1000) break;
+            }
+            return { data: all };
+        };
+        setMemuatDataBerat(true);
+        try {
+            const [
+                { data: recapsData }, { data: formsData }, { data: attemptsData }, { data: periodeUjianData },
+                { data: rubrikData }, { data: raportSetData }, { data: pengujiData }, { data: catatanData },
+            ] = await Promise.all([
+                ambilRekap(),
+                k.yearPeriodIds.length
+                    ? ambil<PeriodForm[]>('period_forms', sb.from('period_forms').select('*').eq('organization_id', k.orgId).in('period_id', k.yearPeriodIds).limit(5000), [], true)
+                    : kosong<PeriodForm[]>([]),
+                k.adalahMusammi
+                    ? (k.santriIdsMusammi.length
+                        ? ambil<unknown[]>('exam_attempts', sb.from('exam_attempts').select('*').eq('organization_id', k.orgId).eq('academic_year_id', k.yearId).in('santri_id', k.santriIdsMusammi).order('attempt_no', { ascending: true }).limit(20000), [])
+                        : kosong<unknown[]>([]))
+                    : ambil<unknown[]>('exam_attempts', sb.from('exam_attempts').select('*').eq('organization_id', k.orgId).eq('academic_year_id', k.yearId).order('attempt_no', { ascending: true }).limit(20000), []),
+                ambil<PeriodeUjianBulanan[]>('monthly_exam_periods', sb.from('monthly_exam_periods').select('*').eq('organization_id', k.orgId).eq('academic_year_id', k.yearId).order('ke', { ascending: true }), [], true),
+                ambil<unknown[]>('rubric_versions', sb.from('rubric_versions').select('*').eq('organization_id', k.orgId).eq('is_active', true).order('version_no', { ascending: false }).limit(1), []),
+                k.adalahMusammi ? kosong<PengaturanRaport[]>([]) : ambil<PengaturanRaport[]>('raport_settings', sb.from('raport_settings').select('*').eq('organization_id', k.orgId).limit(1), [], true),
+                k.adalahMusammi ? kosong<unknown[]>([]) : ambil<unknown[]>('exam_assignments', sb.from('exam_assignments').select('*').eq('organization_id', k.orgId).eq('academic_year_id', k.yearId), [], true),
+                k.adalahMusammi ? kosong<unknown[]>([]) : ambil<unknown[]>('raport_catatan', sb.from('raport_catatan').select('*').eq('organization_id', k.orgId).eq('academic_year_id', k.yearId).limit(10000), [], true),
+            ]);
+            if (konteksBeratRef.current !== k) return; // tahun ajaran/pengguna berganti selama memuat
+            const recapsList: PeriodRecap[] = ((recapsData as unknown[]) || []).map(normalisasiRekap);
+            const formsList: PeriodForm[] = ((formsData as PeriodForm[]) || []).map((f) => ({
+                ...f,
+                halaqah_id: Number(f.halaqah_id),
+                activity_answers: f.activity_answers || {},
+            }));
+            const periodeUjianList: PeriodeUjianBulanan[] = ((periodeUjianData as PeriodeUjianBulanan[]) || []).map((p) => ({
+                ...p,
+                academic_year_id: Number(p.academic_year_id),
+                ke: Number(p.ke),
+            }));
+            setPeriodRecaps(recapsList);
+            setPeriodForms(formsList);
+            setHalaqahEvaluations(formKeHalaqahEvaluation(formsList));
+            setStudentEvaluations(rekapKeStudentEvaluation(recapsList, k.fieldsList) as unknown as StudentEvaluation[]);
+            setStudentProgress(rekapKeStudentProgress(recapsList, k.fieldsList) as unknown as StudentProgress[]);
+            setExamAttempts(((attemptsData as unknown[]) || []).map(normalisasiPercobaan));
+            setPeriodeUjianBulanan(periodeUjianList);
+            setRubrikAktif(normalisasiRubrik((rubrikData as unknown[])?.[0]));
+            const rs = (raportSetData as PengaturanRaport[])?.[0];
+            setPengaturanRaport(rs ? { ...rs, bobot_semester: Number(rs.bobot_semester), bobot_bulanan: Number(rs.bobot_bulanan), bobot_kehadiran: Number(rs.bobot_kehadiran) } : PENGATURAN_RAPORT_BAWAAN);
+            setPengujiUjian((pengujiData as unknown[]) || []);
+            setCatatanRaport((catatanData as unknown[]) || []);
+            if (galat.length) setQueryErrors((prev) => [...prev, ...galat]);
+            beratTermuatRef.current = k.yearId;
+            setDataBeratTermuat(true);
+            // Perbarui snapshot agar Beranda musammi' tampil instan pada pembukaan berikutnya
+            if (snapshotRef.current) {
+                snapshotRef.current = { ...snapshotRef.current, periodForms: formsList, periodeUjianBulanan: periodeUjianList };
+                simpanCacheDataLokal(snapshotRef.current);
+            }
+        } finally {
+            setMemuatDataBerat(false);
+        }
+    };
+    muatDataBeratRef.current = muatDataBerat;
+
     const fetchData = useCallback(async (opsi?: { senyap?: boolean }) => {
         if (!selectedAcademicYear) {
             setLoading(false);
             return;
         }
         const muatAwalTahunIni = tahunTerakhirMuatRef.current !== selectedAcademicYear.id;
+        // Salinan lokal hanya dipakai bila pemiliknya sama dengan pengguna yang sedang masuk
+        // (cegah data Admin sempat tampil untuk pengguna lain di perangkat yang sama).
+        const uidSesi = (await supabase.auth.getSession()).data.session?.user?.id || null;
+        const milikSaya = (snap: SnapshotCacheLokal | null) =>
+            snap && uidSesi && snap.userProfile?.id === uidSesi ? snap : null;
         // Tahap 2 · SWR Instant Cache: jika ada snapshot lokal valid untuk tahun ajaran ini,
         // langsung tampilkan ke layar tanpa spinner (0ms) sambil menyegarkan data di latar.
         if (muatAwalTahunIni) {
-            const cacheAwal = bacaCacheDataLokal(selectedAcademicYear.id, orgIdRef.current);
+            // Tahun ajaran berganti: data berat tahun sebelumnya tidak berlaku lagi
+            konteksBeratRef.current = null;
+            beratTermuatRef.current = null;
+            setDataBeratTermuat(false);
+            const cacheAwal = milikSaya(bacaCacheDataLokal(selectedAcademicYear.id, orgIdRef.current));
             if (cacheAwal) {
                 terapkanSnapshotCache(cacheAwal);
                 tahunTerakhirMuatRef.current = selectedAcademicYear.id;
@@ -213,7 +366,7 @@ export function useSupabaseDataInternalMuat() {
                 return;
             }
             if (tahunTerakhirMuatRef.current !== selectedAcademicYear.id) {
-                const cacheOrg = bacaCacheDataLokal(selectedAcademicYear.id, orgId);
+                const cacheOrg = milikSaya(bacaCacheDataLokal(selectedAcademicYear.id, orgId));
                 if (cacheOrg) {
                     terapkanSnapshotCache(cacheOrg);
                     tahunTerakhirMuatRef.current = selectedAcademicYear.id;
@@ -286,13 +439,17 @@ export function useSupabaseDataInternalMuat() {
                 { data: masterKelasData }
             ] = await Promise.all([
                 executeTableQuery('santri', (supabase as any).from('santri').select('*').eq('organization_id', orgId).limit(5000).order('nama', { ascending: true }), []),
-                executeTableQuery('student_enrollments', (supabase as any).from('student_enrollments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(5000), []),
+                executeTableQuery('student_enrollments', denganCadangan(() => (supabase as any).from('student_enrollments').select(KOLOM_PENDAFTARAN).eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(5000), () => (supabase as any).from('student_enrollments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(5000)), []),
                 executeTableQuery('musammi', (supabase as any).from('musammi').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('nama', { ascending: true }), []),
                 executeTableQuery('wali_kelas', (supabase as any).from('wali_kelas').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('kelas', { ascending: true }), [], { optionalTransitionTable: true }),
                 executeTableQuery('musyrifs', (supabase as any).from('musyrifs').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('nama', { ascending: true }), [], { optionalTransitionTable: true }),
                 executeTableQuery('halaqah', (supabase as any).from('halaqah').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('id', { ascending: true }), []),
-                executeTableQuery('halaqah_student_memberships', (supabase as any).from('halaqah_student_memberships').select('*').eq('organization_id', orgId).limit(10000), []),
-                executeTableQuery('halaqah_musammi_assignments', (supabase as any).from('halaqah_musammi_assignments').select('*').eq('organization_id', orgId).limit(5000), []),
+                executeTableQuery('halaqah_student_memberships', denganCadangan(
+                    () => (supabase as any).from('halaqah_student_memberships').select(KOLOM_KEANGGOTAAN).eq('organization_id', orgId).or(`academic_year_id.eq.${selectedAcademicYear.id},academic_year_id.is.null`).limit(10000),
+                    () => (supabase as any).from('halaqah_student_memberships').select('*').eq('organization_id', orgId).limit(10000)), []),
+                executeTableQuery('halaqah_musammi_assignments', denganCadangan(
+                    () => (supabase as any).from('halaqah_musammi_assignments').select(KOLOM_PENUGASAN).eq('organization_id', orgId).or(`academic_year_id.eq.${selectedAcademicYear.id},academic_year_id.is.null`).limit(5000),
+                    () => (supabase as any).from('halaqah_musammi_assignments').select('*').eq('organization_id', orgId).limit(5000)), []),
                 executeTableQuery('semesters', (supabase as any).from('semesters').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(20), []),
                 executeTableQuery('master_marhalah', (supabase as any).from('master_marhalah').select('*').eq('organization_id', orgId).limit(500), []),
                 executeTableQuery('master_kelas_relasi', (supabase as any).from('master_kelas_relasi').select('*').eq('organization_id', orgId).limit(500), []),
@@ -694,80 +851,12 @@ export function useSupabaseDataInternalMuat() {
             setSedangMenyegarkan(false);
             setLoading(false);
 
-            // Tahap 2 · Gelombang 2 (Data Berat di Latar Belakang & Dibatasi Sesuai Peran)
-            const sbV2 = supabase as unknown as { from: (t: string) => ReturnType<typeof supabase.from> };
-            const adalahMusammi = normalizeRole(peranEfektifRef.current) === 'musammi';
-            const fetchRecaps = async (): Promise<{ data: unknown[] }> => {
-                // Untuk peran Musammi di Beranda, tunda unduhan rekap tahunan seluruh lembaga (hingga 100.000 baris)
-                if (adalahMusammi || yearPeriodIds.length === 0) return { data: [] };
-                const all: unknown[] = [];
-                for (let from = 0; from < 100000; from += 1000) {
-                    const { data, error } = await executeTableQuery('period_recaps',
-                        sbV2.from('period_recaps').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds)
-                            .order('id', { ascending: true }).range(from, from + 999), [] as unknown[], { optionalTransitionTable: true });
-                    all.push(...((data as unknown[]) || []));
-                    if (error || !data || (data as unknown[]).length < 1000) break;
-                }
-                return { data: all };
-            };
-
-            setMemuatDataBerat(true);
-            try {
-                const [
-                    { data: recapsData },
-                    { data: formsData },
-                    { data: attemptsData },
-                    { data: periodeUjianData },
-                    { data: rubrikData },
-                    { data: raportSetData },
-                    { data: pengujiData },
-                    { data: catatanData }
-                ] = await Promise.all([
-                    fetchRecaps(),
-                    yearPeriodIds.length
-                        ? executeTableQuery('period_forms', sbV2.from('period_forms').select('*').eq('organization_id', orgId).in('period_id', yearPeriodIds).limit(5000), [] as PeriodForm[], { optionalTransitionTable: true })
-                        : Promise.resolve({ data: [] as PeriodForm[], error: null }),
-                    executeTableQuery('exam_attempts', sbV2.from('exam_attempts').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('attempt_no', { ascending: true }).limit(20000), [] as unknown[]),
-                    executeTableQuery('monthly_exam_periods', sbV2.from('monthly_exam_periods').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).order('ke', { ascending: true }), [] as PeriodeUjianBulanan[], { optionalTransitionTable: true }),
-                    executeTableQuery('rubric_versions', sbV2.from('rubric_versions').select('*').eq('organization_id', orgId).eq('is_active', true).order('version_no', { ascending: false }).limit(1), [] as unknown[]),
-                    executeTableQuery('raport_settings', sbV2.from('raport_settings').select('*').eq('organization_id', orgId).limit(1), [] as PengaturanRaport[], { optionalTransitionTable: true }),
-                    executeTableQuery('exam_assignments', sbV2.from('exam_assignments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id), [] as unknown[], { optionalTransitionTable: true }),
-                    adalahMusammi
-                        ? Promise.resolve({ data: [] as unknown[], error: null })
-                        : executeTableQuery('raport_catatan', sbV2.from('raport_catatan').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(10000), [] as unknown[], { optionalTransitionTable: true })
-                ]);
-
-                const recapsList: PeriodRecap[] = ((recapsData as unknown[]) || []).map(normalisasiRekap);
-                const formsList: PeriodForm[] = ((formsData as PeriodForm[]) || []).map((f) => ({
-                    ...f,
-                    halaqah_id: Number(f.halaqah_id),
-                    activity_answers: f.activity_answers || {},
-                }));
-                const periodeUjianList: PeriodeUjianBulanan[] = ((periodeUjianData as PeriodeUjianBulanan[]) || []).map((p) => ({
-                    ...p,
-                    academic_year_id: Number(p.academic_year_id),
-                    ke: Number(p.ke),
-                }));
-                setPeriodRecaps(recapsList);
-                setPeriodForms(formsList);
-                setHalaqahEvaluations(formKeHalaqahEvaluation(formsList));
-                setStudentEvaluations(rekapKeStudentEvaluation(recapsList, fieldsList) as unknown as StudentEvaluation[]);
-                setStudentProgress(rekapKeStudentProgress(recapsList, fieldsList) as unknown as StudentProgress[]);
-                setExamAttempts(((attemptsData as unknown[]) || []).map(normalisasiPercobaan));
-                setPeriodeUjianBulanan(periodeUjianList);
-                setRubrikAktif(normalisasiRubrik((rubrikData as unknown[])?.[0]));
-                const rs = (raportSetData as PengaturanRaport[])?.[0];
-                setPengaturanRaport(rs ? { ...rs, bobot_semester: Number(rs.bobot_semester), bobot_bulanan: Number(rs.bobot_bulanan), bobot_kehadiran: Number(rs.bobot_kehadiran) } : PENGATURAN_RAPORT_BAWAAN);
-                setPengujiUjian((pengujiData as unknown[]) || []);
-                setCatatanRaport((catatanData as unknown[]) || []);
-                setQueryErrors([...collectedErrors]);
-
-                // Simpan snapshot SWR terbaru ke localStorage untuk pembukaan instan berikutnya
-                simpanCacheDataLokal({
+            // Simpan snapshot SWR data inti (data berat tidak lagi ikut dimuat di sini)
+            const snapshotInti: SnapshotCacheLokal = {
                     orgId,
                     yearId: selectedAcademicYear.id,
                     disimpanPada: Date.now(),
-                    userProfile,
+                    userProfile: profilRef.current,
                     orgName,
                     orgLogo,
                     santri: activeSantriListForApp,
@@ -789,11 +878,40 @@ export function useSupabaseDataInternalMuat() {
                     masterKelasRelasi: masterKelasRelasiData || [],
                     activeSemesterDates: { startDate: activeSemStartDate, endDate: activeSemEndDate },
                     evaluationPeriods: allPeriods,
-                    periodForms: formsList,
-                    periodeUjianBulanan: periodeUjianList,
-                });
-            } finally {
-                setMemuatDataBerat(false);
+                    periodForms: snapshotRef.current?.periodForms || [],
+                    periodeUjianBulanan: snapshotRef.current?.periodeUjianBulanan || [],
+                };
+            snapshotRef.current = snapshotInti;
+            simpanCacheDataLokal(snapshotInti);
+            setQueryErrors([...collectedErrors]);
+
+            // Gelombang 2 (data berat): hanya bila diminta halaman (useDataBerat) — kecuali musammi',
+            // yang Beranda-nya butuh periode & nilai ujian halaqahnya (versi ringan, lihat muatDataBerat).
+            const adalahMusammi = normalizeRole(peranEfektifRef.current) === 'musammi';
+            const uidSaya = profilRef.current?.id || null;
+            // Halaqah musammi' ditentukan PERSIS seperti aplikasi musammi' (halaqahSaya: user_id, baris musammi'
+            // miliknya, penugasan aktif via musammi_user_id/musammi_id, dan halaqah tempat ia badal hari ini).
+            let santriIdsMusammi: number[] = [];
+            if (adalahMusammi && uidSaya) {
+                const idMusammiSaya = musammiList.filter((m) => m.user_id === uidSaya).map((m) => Number(m.id));
+                const hari = hariIni();
+                const halaqahBadal = attendanceWithNames
+                    .filter((a) => a.date === hari && a.isBadal && idMusammiSaya.includes(Number(a.badalMusammiId)))
+                    .map((a) => Number(a.halaqahId));
+                santriIdsMusammi = Array.from(new Set(
+                    halaqahSaya(halaqahWithSantri, { role: 'musammi', userId: uidSaya, myMusammiIds: idMusammiSaya, badalHalaqahIds: halaqahBadal })
+                        .flatMap((h) => (h.active_santri || h.santri || []).map((x) => Number(x.id)))
+                ));
+            }
+            konteksBeratRef.current = {
+                orgId, yearId: selectedAcademicYear.id, yearPeriodIds: yearPeriodIds.map(String), fieldsList,
+                adalahMusammi, santriIdsMusammi,
+            };
+            if (adalahMusammi || pemakaiBeratRef.current > 0) {
+                await muatDataBeratRef.current(true);
+            } else {
+                // Tidak ada halaman pemakai yang terbuka: tandai usang, dimuat ulang saat halamannya dibuka
+                beratTermuatRef.current = null;
             }
 
         } catch (err: unknown) {
@@ -806,5 +924,5 @@ export function useSupabaseDataInternalMuat() {
             setLoading(false);
         }
     }, [selectedAcademicYear, getOrgId, terapkanSnapshotCache]);
-  return { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData };
+  return { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData, muatDataBerat, tandaiPemakaiBerat, dataBeratTermuat };
 }

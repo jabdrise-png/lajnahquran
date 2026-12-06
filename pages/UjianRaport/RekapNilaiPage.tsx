@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Download, Eye, FileCheck2, Printer, RefreshCw } from 'lucide-react';
 import RaportDocument, { type DataRaport } from '../../components/RaportDocument';
-import { useSupabaseData, useRiwayat } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useRiwayat, useDataBerat } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { normalizeRole } from '../../lib/permissions';
 import { NotificationStore } from '../../lib/NotificationStore';
@@ -35,6 +35,7 @@ const RekapNilaiPage: React.FC = () => {
     pengaturanRaport, rubrikAktif, periodeUjianBulanan, pengujiUjian, catatanRaport, attendanceSantri, attendanceStatuses,
     activeSemesterDates, komponenRaport, terbitkanRaport, getOrgId, examAttempts, memuatDataBerat, segarkanEvaluasi, segarkanUjian,
   } = useSupabaseData();
+  useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   useRiwayat({ tunda: 150 });
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';

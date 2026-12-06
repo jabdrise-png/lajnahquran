@@ -149,29 +149,39 @@ test('3. Two-Wave Progressive Loading: Gelombang 1 membuka kunci setLoading(fals
   assert.ok(idxBacaCache > idxFetchData && idxBacaCache < idxBatch1, 'bacaCacheDataLokal harus dipanggil di awal fetchData');
   assert.ok(idxTerapkanCache > idxFetchData && idxTerapkanCache < idxBatch1, 'terapkanSnapshotCache harus dipanggil sebelum Batch 1');
 
-  // Gelombang 1 merakit absensi & membuka setLoading(false) sebelum Gelombang 2 (period_recaps, exam_attempts, raport_catatan)
+  // Gelombang 1 merakit absensi, membuka setLoading(false), menyimpan snapshot, lalu (hanya bila diminta
+  // halaman atau peran musammi') memanggil muatDataBerat. Tabel berat tidak lagi ada di fetchData.
   const idxSetAttendance = rawMuat.indexOf('setAttendance(attendanceWithNames)', idxBatch1);
   const idxUnlockGelombang1 = rawMuat.indexOf('setLoading(false)', idxSetAttendance);
-  const idxGelombang2 = rawMuat.indexOf('setMemuatDataBerat(true)', idxSetAttendance);
-  const idxExamAttempts = rawMuat.indexOf("executeTableQuery('exam_attempts'", idxSetAttendance);
-  const idxSimpanCache = rawMuat.indexOf('simpanCacheDataLokal({', idxSetAttendance);
-
+  const idxSimpanCache = rawMuat.indexOf('simpanCacheDataLokal(snapshotInti)', idxSetAttendance);
+  const idxPanggilBerat = rawMuat.indexOf('if (adalahMusammi || pemakaiBeratRef.current > 0)', idxSetAttendance);
   assert.ok(idxSetAttendance > idxBatch1);
-  assert.ok(
-    idxUnlockGelombang1 > idxSetAttendance && idxUnlockGelombang1 < idxGelombang2,
-    'setLoading(false) wajib dipanggil segera setelah Gelombang 1 selesai dan sebelum Gelombang 2 dimulai'
-  );
-  assert.ok(
-    idxExamAttempts > idxGelombang2,
-    'Tabel berat (exam_attempts, period_recaps, raport_catatan) wajib dimuat di Gelombang 2 setelah layar utama terbuka'
-  );
-  assert.ok(idxSimpanCache > idxExamAttempts, 'simpanCacheDataLokal dijalankan setelah penyegaran selesai');
+  assert.ok(idxUnlockGelombang1 > idxSetAttendance && idxUnlockGelombang1 < idxPanggilBerat,
+    'setLoading(false) wajib dipanggil segera setelah Gelombang 1 selesai dan sebelum data berat');
+  assert.ok(idxSimpanCache > idxSetAttendance && idxSimpanCache < idxPanggilBerat, 'snapshot data inti disimpan sebelum data berat');
+
+  // Tabel berat hanya di muatDataBerat (di luar fetchData) — Admin tidak mengunduhnya kecuali halaman meminta
+  const idxMuatBerat = rawMuat.indexOf('const muatDataBeratInti = async');
+  assert.ok(idxMuatBerat > 0 && idxMuatBerat < idxFetchData, 'muatDataBerat terpisah dari fetchData');
+  const isiFetch = rawMuat.slice(idxFetchData);
+  assert.doesNotMatch(isiFetch.slice(0, isiFetch.indexOf('return { selectedAcademicYear')), /from\('(period_recaps|exam_attempts|raport_catatan|raport_settings)'\)/);
+  const rawHook = read('hooks/useSupabaseData.tsx');
+  assert.match(rawHook, /export const useDataBerat = /);
+  for (const f of ['pages/UjianRaport/RekapNilaiPage.tsx', 'pages/Evaluasi/ProgresEvaluasiPage.tsx', 'components/evaluasi/PeriodeEvaluasiPanel.tsx', 'pages/Laporan/LaporanMudirPage.tsx']) {
+    assert.match(read(f), /useDataBerat\(\)/, `${f} memanggil useDataBerat`);
+  }
 });
 
 test('4. Pembatasan data sesuai peran Musammi: hemat kuota di Beranda & indeks Map O(1)', () => {
   const rawMuat = read('hooks/useSupabaseData.muat.tsx');
   assert.match(rawMuat, /const adalahMusammi = normalizeRole\(peranEfektifRef\.current\) === 'musammi'/);
-  assert.match(rawMuat, /if \(adalahMusammi \|\| yearPeriodIds\.length === 0\) return \{ data: \[\] \}/);
+  assert.match(rawMuat, /if \(k\.adalahMusammi \|\| k\.yearPeriodIds\.length === 0\) return \{ data: \[\] \}/);
+  // Musammi': nilai ujian hanya santri halaqahnya; pengaturan & catatan raport tidak diunduh
+  assert.match(rawMuat, /\.in\('santri_id', k\.santriIdsMusammi\)/);
+  // Halaqah musammi' ditentukan dengan fungsi yang sama seperti aplikasi musammi' (MusammiShell)
+  assert.match(rawMuat, /halaqahSaya\(halaqahWithSantri, \{ role: 'musammi'/);
+  assert.match(read('components/musammi/MusammiShell.tsx'), /halaqahSaya\(halaqah, \{ role: 'musammi'/);
+  assert.match(rawMuat, /k\.adalahMusammi \? kosong<PengaturanRaport\[\]>\(\[\]\)/);
 
   const rawMusammiBeranda = read('components/musammi/MusammiBeranda.tsx');
   // MusammiBeranda tidak boleh memanggil useRiwayat atau muatRiwayat (tidak mengunduh riwayat semester penuh di Beranda)

@@ -61,7 +61,11 @@ export interface BuildOptions {
 
 export async function buildTestDb(opts: BuildOptions = {}): Promise<PGlite> {
   const db = new PGlite({ extensions: { pgcrypto } });
-  await db.exec('create extension if not exists pgcrypto;');
+  // Seperti Supabase: pgcrypto di skema `extensions`, dan sesi biasa mencari di public lalu extensions.
+  // Fungsi dengan `set search_path = public` saja TIDAK menemukan digest()/gen_random_bytes() —
+  // persis kegagalan "Terbitkan raport" di staging.
+  await db.exec('create schema if not exists extensions; create extension if not exists pgcrypto with schema extensions;');
+  await db.exec('alter database postgres set search_path = "$user", public, extensions; set search_path = "$user", public, extensions;');
   await db.exec(read('tests/v2/helpers/supabase_stub.sql'));
   for (const f of BASE_FILES) {
     const sql = read(f)
@@ -72,6 +76,7 @@ export async function buildTestDb(opts: BuildOptions = {}): Promise<PGlite> {
   }
   // skema_lajnah.sql (hasil pg_dump) mematikan row_security & mengosongkan search_path untuk sesi.
   await db.exec('reset row_security; reset search_path; reset check_function_bodies; reset client_min_messages;');
+  await db.exec('set search_path = "$user", public, extensions;');
   await db.exec(`insert into public.organizations(id, name) values ('${ID.org}', 'Lembaga Uji') on conflict do nothing;`);
   if (!opts.skipSeed) await db.exec(read('tests/v2/helpers/seed.sql'));
   if (opts.legacySeed) await db.exec(read('tests/v2/helpers/seed_legacy.sql'));

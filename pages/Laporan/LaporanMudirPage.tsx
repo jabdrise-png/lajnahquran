@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
-import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
@@ -22,6 +22,7 @@ const LaporanMudirPage: React.FC = () => {
     loading, evaluationPeriods, periodRecaps, periodForms, halaqah, santri, orgName, selectedAcademicYear,
     activeSemesterDates, komponenRaport, getOrgId,
   } = useSupabaseData();
+  useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
   const [jenis, setJenis] = useState<'bulanan' | 'semester'>('bulanan');
   const [periodeId, setPeriodeId] = useState('');
