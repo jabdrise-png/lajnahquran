@@ -37,7 +37,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
     const [selectedMarhalah, setSelectedMarhalah] = useState<string>('all');
     const [selectedKelas, setSelectedKelas] = useState<string>('all');
-    const [selectedPeran, setSelectedPeran] = useState<string>('all');
+    const [selectedPeran, setSelectedPeran] = useState<string>('Santri');
     
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);

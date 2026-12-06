@@ -25,7 +25,7 @@ test('filter seragam: marhalah lalu kelas; marhalah + jenis halaqah', () => {
 
 test('halaman terkait memakai filter seragam', () => {
   for (const p of ['pages/UjianRaport/UjianBulananPage.tsx', 'pages/UjianRaport/UjianSemesterPage.tsx', 'pages/SetoranHarianPage.tsx',
-    'pages/UjianRaport/RekapNilaiPage.tsx', 'pages/Pengaturan/NotifikasiTelegramPage.tsx']) {
+    'pages/UjianRaport/RekapNilaiPage.tsx', 'pages/Pengaturan/telegram/TabWali.tsx']) {
     assert.match(read(p), /useFilterAkademik/, p);
   }
 });

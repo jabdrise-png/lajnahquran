@@ -82,6 +82,7 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
             halaqahOptions={halaqahOptions}
             initialHalaqahId={koreksi.halaqah_id}
             editEntry={koreksi}
+            bolehBatal={isAdmin}
             onDone={() => setKoreksi(null)}
           />
         )}

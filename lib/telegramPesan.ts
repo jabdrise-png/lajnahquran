@@ -25,7 +25,7 @@ export const TEMPLATE_BAWAAN: Record<JenisPesan, string> = {
   mingguan:
     "Assalamu'alaikum. Rekap kehadiran ananda {nama_santri} ({halaqah})\n{mulai} s.d. {selesai}\nHadir: {hadir} dari {total} sesi ({kehadiran})\nRincian: {rincian}\n— {lembaga}",
   periode:
-    "Assalamu'alaikum. Capaian ananda {nama_santri} ({halaqah}) — {periode}\nZiyadah: {ziyadah} halaman\nMurojaah: {murojaah} halaman\nPosisi hafalan: {posisi}\nTotal hafalan: {total_hafalan} juz\nKelancaran: {kelancaran}\nKehadiran: {kehadiran}\nCatatan: {catatan}\n— {lembaga}",
+    "Assalamu'alaikum warahmatullah.\nLaporan capaian ananda {nama_santri} ({kelas} · {halaqah})\nPeriode {periode} ({mulai} – {selesai})\n\nHafalan\n• Ziyadah: {ziyadah} halaman\n• Murojaah: {murojaah} halaman\n• Posisi hafalan: {posisi}\n• Total hafalan: {total_hafalan} juz\n• Kelancaran: {kelancaran}\n\nKehadiran: {kehadiran} ({hadir} dari {total_sesi} sesi)\n\nPenilaian musammi'\n{penilaian}\n\nCatatan musammi' ({musammi}):\n{catatan}\n\n— {lembaga}",
 };
 
 /** Variabel yang tersedia per jenis pesan + contoh nilai (untuk pratinjau di Pengaturan). */
@@ -54,6 +54,7 @@ export const VARIABEL: Record<JenisPesan, { nama: string; ket: string; contoh: s
     { nama: 'total', ket: 'Jumlah sesi tercatat', contoh: '10' },
     { nama: 'kehadiran', ket: 'Persen kehadiran', contoh: '90%' },
     { nama: 'rincian', ket: 'Rincian per status', contoh: 'Hadir 9, Izin 1' },
+    { nama: 'kelas', ket: 'Kelas santri', contoh: '7A' },
     { nama: 'lembaga', ket: 'Nama lembaga', contoh: 'Lajnah Al-Qur\'an' },
   ],
   periode: [
@@ -68,7 +69,12 @@ export const VARIABEL: Record<JenisPesan, { nama: string; ket: string; contoh: s
     { nama: 'total_hafalan', ket: 'Total hafalan (juz)', contoh: '1,5' },
     { nama: 'kelancaran', ket: 'Kelancaran', contoh: 'Jayyid Jiddan' },
     { nama: 'kehadiran', ket: 'Persen kehadiran', contoh: '92%' },
-    { nama: 'catatan', ket: 'Catatan musammi\'', contoh: '-' },
+    { nama: 'hadir', ket: 'Jumlah sesi hadir', contoh: '23' },
+    { nama: 'total_sesi', ket: 'Jumlah sesi tercatat', contoh: '25' },
+    { nama: 'kelas', ket: 'Kelas santri', contoh: '7A' },
+    { nama: 'musammi', ket: 'Nama musammi\'', contoh: 'Ust. Hamzah' },
+    { nama: 'penilaian', ket: 'Semua isian bebas form periode (satu baris per isian)', contoh: '• Kualitas hafalan: Baik\n• Kualitas bacaan: Baik\n• Sikap & perilaku: Sangat baik' },
+    { nama: 'catatan', ket: 'Catatan musammi\'', contoh: 'Tingkatkan murojaah juz 30.' },
     { nama: 'lembaga', ket: 'Nama lembaga', contoh: 'Lajnah Al-Qur\'an' },
   ],
 };
@@ -176,7 +182,7 @@ export function pesanUndangan(o: { nama: string; kode: string; lembaga?: string 
 /** Kesalahan Telegram yang tidak perlu dicoba lagi (wali memblokir bot, chat tidak ada). */
 export function galatPermanen(status: number, deskripsi: string): boolean {
   if (status === 403) return true;
-  return status === 400 && /chat not found|user is deactivated|bot was blocked|have no rights|chat_id is empty/i.test(deskripsi || '');
+  return status === 400 && /chat not found|user is deactivated|bot was blocked|have no rights|not enough rights|bot is not a member|kicked|chat_id is empty/i.test(deskripsi || '');
 }
 
 /** Galat Telegram/antrian dalam bahasa Indonesia untuk Admin. */
@@ -185,7 +191,8 @@ export function terjemahGalat(galat?: string | null): string {
   if (!g) return '';
   if (/bot was blocked/i.test(g)) return 'Wali memblokir bot (minta wali membuka bot dan menekan Mulai/Start lagi)';
   if (/user is deactivated/i.test(g)) return 'Akun Telegram wali sudah tidak aktif';
-  if (/chat not found/i.test(g)) return 'Chat wali tidak ditemukan (wali belum pernah memulai bot)';
+  if (/bot is not a member|kicked|have no rights|not enough rights/i.test(g)) return 'Bot bukan anggota grup atau tidak boleh mengirim pesan di sana';
+  if (/chat not found/i.test(g)) return 'Chat tidak ditemukan (wali belum memulai bot, atau chat ID grup salah)';
   if (/too many requests/i.test(g)) return 'Telegram sedang membatasi pengiriman; dicoba lagi otomatis';
   if (/unauthorized|401/i.test(g)) return 'Token bot tidak valid; periksa token di Pengaturan › Integrasi';
   return g;

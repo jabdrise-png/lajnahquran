@@ -334,6 +334,7 @@ export function useStatistikPerkembanganLogika({
             return { 
                 name: formatPeriodName(month, periodeEvaluasi), 
                 monthId: month,
+                count,
                 value: parseFloat(rawAvg.toFixed(2)),
                 rawAvg: parseFloat(rawAvg.toFixed(2)),
                 periodDays: periodDays,
@@ -388,13 +389,16 @@ export function useStatistikPerkembanganLogika({
                 ? mData.precalculatedPercentage 
                 : (mTarget > 0 ? Math.min(100, Math.max(0, (mAvg / mTarget) * 100)) : (mAvg > 0 ? 100 : 0));
 
+            // Periode tanpa data sama sekali: null (garis putus), bukan 0
+            const hKosong = !hData || (hData as any).count === 0;
+            const mKosong = !mData || (mData as any).count === 0;
             const row: any = {
                 name: hData?.name || formatPeriodName(month, periodeEvaluasi),
                 monthId: month,
-                hafalan: parseFloat(hPct.toFixed(1)),
+                hafalan: hKosong ? null : parseFloat(hPct.toFixed(1)),
                 hafalan_raw: hAvg,
                 hafalan_target: hTarget,
-                murojaah: parseFloat(mPct.toFixed(1)),
+                murojaah: mKosong ? null : parseFloat(mPct.toFixed(1)),
                 murojaah_raw: mAvg,
                 murojaah_target: mTarget,
             };

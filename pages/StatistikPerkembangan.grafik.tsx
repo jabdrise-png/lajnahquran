@@ -133,7 +133,7 @@ export const ComposedProgressChart: React.FC<{
         let masterPeriodsList: string[] = [];
         try {
             const periods = periodeEvaluasi;
-            masterPeriodsList = periods.sort((a, b) => {
+            masterPeriodsList = [...periods].sort((a, b) => {
                 const dateA = a.startDate ? new Date(a.startDate).getTime() : 0;
                 const dateB = b.startDate ? new Date(b.startDate).getTime() : 0;
                 if (dateA !== dateB) return dateA - dateB;

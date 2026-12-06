@@ -17,6 +17,7 @@ import {
     type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport,
 } from '../lib/ujian';
 import { NotificationStore } from '../lib/NotificationStore';
+import { kirimAntrianSekarang } from '../lib/antrianPesan';
 import {
     recitationToSetoranRow, setoranInputToRpcArgs, attendanceToLegacy, attendanceInputToRpcRecords, isUuid,
     DEFAULT_KINDS, DEFAULT_STATUSES,
@@ -462,6 +463,8 @@ export function useSupabaseDataInternalMutasi() {
         for (let i = 0; i < payload.length; i += chunkSize) {
             await rpcOrThrow('rpc_record_attendance', { p_records: payload.slice(i, i + chunkSize), p_reason: reason || null });
         }
+        // Ringkasan kehadiran harian ke grup Telegram (bila sesi lengkap) — cadangan bila webhook belum dipasang
+        kirimAntrianSekarang();
         await segarkanAbsensiSetoran();
     };
 

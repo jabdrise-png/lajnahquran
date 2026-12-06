@@ -60,24 +60,17 @@ export const BilahProgresAtas: React.FC<{ aktif: boolean }> = ({ aktif }) => {
 };
 
 /**
- * Indikator melayang ringkas di sudut bawah saat data latar belakang sedang disiapkan
+ * Status penyegaran data latar (hanya untuk pembaca layar; tampilan memakai BilahProgresAtas)
  * (mis. riwayat semester penuh, rekap evaluasi/ujian, atau penyegaran SWR).
  */
 export const IndikatorSinkronisasi: React.FC<{
   aktif: boolean;
   label: string;
 }> = ({ aktif, label }) => {
+  // Tampilan cukup garis tipis di atas layar (BilahProgresAtas); isi halaman tidak ditutupi.
+  // Keterangan tetap diumumkan ke pembaca layar.
   if (!aktif) return null;
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed bottom-20 md:bottom-5 left-1/2 md:left-auto md:right-5 -translate-x-1/2 md:translate-x-0 z-50 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-3.5 py-2 text-xs font-medium text-slate-700 animate-in fade-in duration-200 print:hidden"
-    >
-      <SpinnerRing size="xs" className="text-blue-600" />
-      <span className="whitespace-nowrap">{label}</span>
-    </div>
-  );
+  return <span role="status" aria-live="polite" className="sr-only">{label}</span>;
 };
 
 /**
@@ -87,56 +80,24 @@ export const IndikatorSinkronisasi: React.FC<{
 export const KartuMuatData: React.FC<{
   label?: string;
   rows?: number;
-}> = ({ label = 'Memuat data…', rows = 4 }) => {
-  const jumlahBaris = Math.max(1, Math.min(rows, 10));
-  const lebarUtama = ['w-44', 'w-52', 'w-36', 'w-48', 'w-40'];
-  const lebarSub = ['w-28', 'w-24', 'w-32', 'w-20', 'w-28'];
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="card overflow-hidden animate-in fade-in duration-200"
-    >
-      {/* Garis progres halus di sisi atas kartu */}
-      <div className="h-[2px] w-full bg-slate-100 overflow-hidden" aria-hidden="true">
-        <div className="h-full w-2/5 bg-blue-600/80 rounded-r-full bilah-muat-gerak" />
-      </div>
-
-      {/* Kepala status muat yang tenang dan rapi */}
-      <div className="flex items-center gap-2.5 px-4 py-3 sm:px-5 border-b border-slate-100">
-        <SpinnerRing size="sm" className="text-blue-600" />
-        <span className="text-sm font-medium text-slate-600">{label}</span>
-      </div>
-
-      {/* Kerangka baris tabel proporsional */}
-      <div className="divide-y divide-slate-100">
-        {Array.from({ length: jumlahBaris }).map((_, idx) => (
-          <div
-            key={idx}
-            className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5"
-          >
-            <div className="min-w-0 flex-1 space-y-2">
-              <div
-                className={`h-3.5 rounded-lg kerangka-muat max-w-full ${lebarUtama[idx % lebarUtama.length]}`}
-              />
-              <div
-                className={`h-2.5 rounded-lg kerangka-muat max-w-full opacity-75 ${lebarSub[idx % lebarSub.length]}`}
-              />
-            </div>
-            <div className="hidden sm:block h-3.5 w-20 rounded-lg kerangka-muat shrink-0" />
-            <div className="h-7 w-16 rounded-lg kerangka-muat shrink-0" />
+}> = ({ label = 'Memuat data…', rows = 4 }) => (
+  <div role="status" aria-live="polite" className="card overflow-hidden animate-in fade-in duration-200">
+    <span className="sr-only">{label}</span>
+    <div className="divide-y divide-slate-100" aria-hidden="true">
+      {Array.from({ length: Math.max(1, rows) }, (_, idx) => (
+        <div key={idx} className="flex items-center gap-4 px-4 py-4 sm:px-5">
+          <div className="h-9 w-9 shrink-0 rounded-full kerangka-muat" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className={`h-3.5 max-w-full rounded-lg kerangka-muat ${['w-48', 'w-60', 'w-40', 'w-56'][idx % 4]}`} />
+            <div className={`h-2.5 max-w-full rounded-lg kerangka-muat ${['w-28', 'w-20', 'w-32', 'w-24'][idx % 4]}`} />
           </div>
-        ))}
-      </div>
+          <div className="hidden h-7 w-16 shrink-0 rounded-lg kerangka-muat sm:block" />
+        </div>
+      ))}
     </div>
-  );
-};
+  </div>
+);
 
-/**
- * Kerangka Dasbor utama yang selaras dengan tata letak 4 kartu KPI + grafik 2 kolom,
- * sehingga perpindahan dari loading ke data terasa mulus tanpa lompatan tata letak.
- */
 export const SkeletonDasbor: React.FC<{ label?: string }> = ({
   label = 'Menyiapkan beranda…',
 }) => (
@@ -148,10 +109,8 @@ export const SkeletonDasbor: React.FC<{ label?: string }> = ({
     <div className="flex items-center justify-between gap-4">
       <div className="space-y-2">
         <div className="h-6 w-56 rounded-lg kerangka-muat" />
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <SpinnerRing size="xs" className="text-blue-600" />
-          <span>{label}</span>
-        </div>
+        <span className="sr-only">{label}</span>
+        <div className="h-3 w-72 max-w-full rounded-lg kerangka-muat" aria-hidden="true" />
       </div>
       <div className="hidden sm:block h-9 w-40 rounded-lg kerangka-muat" />
     </div>
@@ -194,22 +153,15 @@ export const SkeletonDasbor: React.FC<{ label?: string }> = ({
  * Layar muat awal aplikasi yang bersih, simpel, dan rapi saat memeriksa sesi pengguna.
  */
 export const LayarMuatAwal: React.FC<{ label?: string }> = ({
-  label = 'Menyiapkan ruang kerja…',
+  label = 'Memuat aplikasi…',
 }) => (
-  <div
-    role="status"
-    aria-live="polite"
-    className="flex min-h-screen w-full items-center justify-center bg-slate-50 px-6"
-  >
-    <div className="w-full max-w-[260px] text-center space-y-4">
-      <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white">
-        <SpinnerRing size="md" className="text-blue-600" />
-      </div>
-      <div className="space-y-2.5">
-        <p className="text-sm font-medium text-slate-700">{label}</p>
-        <div className="mx-auto h-1 w-40 overflow-hidden rounded-full bg-slate-200/80" aria-hidden="true">
-          <div className="h-full w-2/5 rounded-full bg-blue-600 bilah-muat-gerak" />
-        </div>
+  <div role="status" aria-live="polite" className="flex min-h-screen w-full items-center justify-center bg-white px-6">
+    <span className="sr-only">{label}</span>
+    <div className="flex flex-col items-center gap-4">
+      <img src="/icons/icon-192.png" alt="" width={64} height={64} className="h-16 w-16 rounded-xl" />
+      <p className="text-base font-medium text-slate-900">Lajnah Quran</p>
+      <div className="h-[3px] w-28 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <div className="h-full w-2/5 rounded-full bg-blue-600 bilah-muat-gerak" />
       </div>
     </div>
   </div>

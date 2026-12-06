@@ -7,11 +7,13 @@
  *  4. Halaman otomatis dari Mushaf Madinah 15 baris
  *  5. Khoto kabir & shoghir -> predikat otomatis dari Tabel Kelancaran (Rasib = ulang)
  *  6. Simpan -> setoran langsung sah, pesan Telegram ke wali (bila diaktifkan), lanjut ke santri berikutnya
- * Mode koreksi (Admin): isi diubah dan wajib alasan.
+ * Lembar Setoran: satu lembar yang sama untuk Admin & musammi', untuk catat maupun koreksi.
+ * Mode koreksi: tampil "Tercatat sebelumnya", wajib alasan; Admin juga bisa membatalkan setoran.
  * Server menghitung ulang halaman & predikat; nilai di layar hanya pratinjau.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, Save, BookOpen } from 'lucide-react';
+import { Check, Minus, Plus, Save } from 'lucide-react';
+import { SpinnerRing } from '../ui/IndikatorMuat';
 import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
@@ -36,24 +38,37 @@ interface Props {
   onDone?: () => void;
   /** Fase 8c: form untuk satu santri saja (dibuka dari daftar santri sesi); selesai simpan -> onDone */
   santriTetap?: number | null;
+  /** Admin: tombol "Batalkan setoran" di mode koreksi */
+  bolehBatal?: boolean;
 }
 
 const Stepper: React.FC<{ label: string; value: number; onChange: (n: number) => void }> = ({ label, value, onChange }) => (
-  <div className="flex-1">
-    <div className="text-sm sm:text-xs font-semibold text-slate-600 mb-1">{label}</div>
-    <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white">
-      <button type="button" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, value - 1))} className="px-3 py-2.5 text-slate-600 active:bg-slate-100"><Minus size={16} /></button>
-      <input type="number" inputMode="numeric" min={0} value={value} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className="w-full text-center text-base font-semibold border-0 focus:ring-0 py-1.5" />
-      <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange(value + 1)} className="px-3 py-2.5 text-slate-600 active:bg-slate-100"><Plus size={16} /></button>
+  <div className="min-w-0">
+    <div className="field-label">{label}</div>
+    <div className="flex h-12 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white">
+      <button type="button" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, value - 1))} className="flex w-12 items-center justify-center text-slate-600 active:bg-slate-100"><Minus size={18} /></button>
+      <input type="number" inputMode="numeric" min={0} value={value} aria-label={label} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
+        className="w-full min-w-0 border-0 text-center text-base font-medium text-slate-900 focus:ring-0" />
+      <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange(value + 1)} className="flex w-12 items-center justify-center text-slate-600 active:bg-slate-100"><Plus size={18} /></button>
     </div>
   </div>
 );
 
-const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId, date: dateProp, slot: slotProp, lockContext, editEntry, onDone, santriTetap }) => {
+const namaSurat = (n?: number | null) => (n ? SURAHS_DATA[n - 1]?.name || String(n) : '');
+/** "Al-Kahf 31–40" atau "An-Nas 1 – Al-Kafirun 6" */
+export const teksRentang = (r: { surah_start_no?: number | null; ayat_mulai?: any; surah_end_no?: number | null; ayat_selesai?: any }) =>
+  !r.surah_start_no ? '-' : r.surah_start_no === r.surah_end_no || !r.surah_end_no
+    ? `${namaSurat(r.surah_start_no)} ${r.ayat_mulai}–${r.ayat_selesai}`
+    : `${namaSurat(r.surah_start_no)} ${r.ayat_mulai} – ${namaSurat(r.surah_end_no)} ${r.ayat_selesai}`;
+const kapan = (tgl: string, hariIniStr: string) => {
+  const n = Math.round((new Date(`${hariIniStr}T12:00:00`).getTime() - new Date(`${tgl}T12:00:00`).getTime()) / 86400000);
+  return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : `${n} hari lalu`;
+};
+
+const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId, date: dateProp, slot: slotProp, lockContext, editEntry, onDone, santriTetap, bolehBatal }) => {
   const {
     allSantri, setoranHarian, attendance, attendanceStatuses, recitationKinds, sessionSlots, fluencyRules,
-    simpanSetoran, appSettings,
+    simpanSetoran, deleteSetoranHarianRecord,
   } = useSupabaseData();
   const { pastikanTanggal } = useSupabaseData();
   const today = hariIni();
@@ -92,7 +107,11 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const [kabir, setKabir] = useState<number>(editEntry?.kesalahan_kabir || 0);
   const [shoghir, setShoghir] = useState<number>(editEntry?.kesalahan_shoghir || 0);
   const [catatan, setCatatan] = useState<string>(editEntry?.keterangan || '');
+  const [bukaCatatan, setBukaCatatan] = useState(Boolean(editEntry?.keterangan));
+  const [alasan, setAlasan] = useState('');
   const [saving, setSaving] = useState(false);
+  const [tersimpan, setTersimpan] = useState(false);
+  const jeda = (ms: number) => new Promise((r) => setTimeout(r, ms));
   // Kunci idempotensi per percobaan simpan: kirim ulang setelah jaringan putus tidak membuat setoran ganda.
   const idemKey = useRef<string | null>(null);
 
@@ -168,7 +187,12 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
 
 
-  const simpan = async (reason?: string) => {
+  const simpan = async () => {
+    const reason = isEdit ? alasan.trim() : '';
+    if (isEdit && reason.length < 5) {
+      NotificationStore.addNotification('Tulis alasan koreksi (minimal 5 karakter).', 'error');
+      return;
+    }
     if (!halaqah || !santriId || !slot) {
       NotificationStore.addNotification('Pilih halaqah, waktu, dan santri dulu.', 'error');
       return;
@@ -192,6 +216,11 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
         'success'
       );
       idemKey.current = null;
+      // Tombol berubah "Tersimpan" sesaat sebelum lembar ditutup / pindah santri
+      setSaving(false);
+      setTersimpan(true);
+      await jeda(isEdit || santriTetap ? 700 : 900);
+      setTersimpan(false);
       if (isEdit) {
         onDone?.();
         return;
@@ -206,6 +235,24 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       setSaving(false);
     }
   };
+
+  const batalkan = async () => {
+    if (!editEntry) return;
+    if (alasan.trim().length < 5) { NotificationStore.addNotification('Tulis alasan pembatalan (minimal 5 karakter).', 'error'); return; }
+    setSaving(true);
+    try {
+      await deleteSetoranHarianRecord(editEntry.id, alasan.trim());
+      NotificationStore.addNotification('Setoran dibatalkan.', 'info');
+      onDone?.();
+    } catch (e) { tampilkanError(e, 'Gagal membatalkan setoran'); }
+    finally { setSaving(false); }
+  };
+
+  const terakhir = useMemo(() => setoranHarian
+    .filter((r) => r.santri_id === santriId && (!editEntry || r.id !== editEntry.id))
+    .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0], [setoranHarian, santriId, editEntry]);
+  const statusSantri = santriId ? findStatus(attendanceStatuses, lastAtt || '') : undefined;
+  const namaJenis = (code?: string) => recitationKinds.find((k) => k.code === code)?.name || code || '';
 
   const chip = (active: boolean, disabled?: boolean) =>
     `px-3 py-2 rounded-lg border text-sm font-semibold ${disabled ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400'
@@ -261,84 +308,111 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
       {santriId && (
         <>
+          {isEdit && editEntry ? (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <div className="keterangan">Tercatat sebelumnya</div>
+              <div className="text-sm text-slate-800">
+                {namaJenis(editEntry.kind)} · {teksRentang(editEntry)} · kabir {editEntry.kesalahan_kabir || 0}, shoghir {editEntry.kesalahan_shoghir || 0}
+              </div>
+            </div>
+          ) : santriTetap ? (
+            <div className="flex items-center justify-between gap-3">
+              <span className="keterangan truncate">
+                {terakhir ? `Terakhir: ${teksRentang(terakhir)} · ${kapan(terakhir.tanggal, today)}` : 'Belum ada setoran sebelumnya'}
+              </span>
+              <span className={`badge ${!lastAtt || statusSantri?.counts_as_present ? 'badge-hijau' : 'badge-kuning'}`}>{statusSantri?.name || lastAtt || 'Hadir'}</span>
+            </div>
+          ) : null}
+
           {!santriBolehSetor && (
-            <div className="text-sm sm:text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
-              Santri tercatat "{lastAtt}" pada waktu ini sehingga tidak bisa setor. Ubah absensinya dulu bila keliru.
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              Santri tercatat "{statusSantri?.name || lastAtt}" pada waktu ini sehingga tidak bisa setor. Ubah absensinya dulu bila keliru.
             </div>
           )}
 
-          {/* 2. Jenis */}
-          <div>
-            <div className="text-sm sm:text-xs font-semibold text-slate-600 mb-1.5">Jenis setoran</div>
-            <div className="flex flex-wrap gap-1.5">
-              {kinds.map((k) => (
-                <button key={k.code} type="button" onClick={() => setKind(k.code)} className={chip(kind === k.code)}>{k.name}</button>
-              ))}
-            </div>
+          {/* Jenis setoran */}
+          <div className="tabs w-full" role="tablist" aria-label="Jenis setoran">
+            {kinds.map((k) => (
+              <button key={k.code} type="button" role="tab" aria-selected={kind === k.code} onClick={() => setKind(k.code)}
+                className={`tab flex-1 justify-center ${kind === k.code ? 'tab-aktif' : ''}`}>{k.name}</button>
+            ))}
           </div>
 
-          {/* 3. Rentang (ziyadah baru: sederhana, titik awal otomatis) */}
+          {/* Rentang: ziyadah baru = Mulai otomatis + Sampai; lainnya = surat & ayat bebas */}
           {sederhana && santriId ? (
             <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} onChange={ubahRentang} />
           ) : (
-          <div>
-            <div className="flex items-center justify-between text-sm sm:text-xs font-semibold text-slate-600 mb-1.5">
-              <span>Rentang hafalan</span>
-              {arahData === 'dua_arah' && !isEdit ? (
-                <span className="inline-flex rounded-lg border border-slate-300 overflow-hidden" role="group" aria-label="Sisi hafalan">
-                  {([['maju', 'Depan'], ['mundur', 'Belakang']] as const).map(([v, t]) => (
-                    <button key={v} type="button" onClick={() => { sisiPilihan.current = v; setSisi(v); setSisiKunci((k) => k + 1); }}
-                      className={`px-2.5 py-0.5 text-sm sm:text-xs font-semibold ${arah === v ? 'bg-blue-600 text-white' : 'bg-white text-slate-600'}`}>{t}</button>
-                  ))}
-                </span>
-              ) : <span className="font-normal text-slate-400">{labelArah(arahData === 'dua_arah' ? 'dua_arah' : arah)}</span>}
+            <div className="space-y-3">
+              {arahData === 'dua_arah' && !isEdit && (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="field-label mb-0">Sisi hafalan</span>
+                  <div className="tabs" role="group" aria-label="Sisi hafalan">
+                    {([['maju', 'Depan'], ['mundur', 'Belakang']] as const).map(([v, t]) => (
+                      <button key={v} type="button" onClick={() => { sisiPilihan.current = v; setSisi(v); setSisiKunci((k) => k + 1); }}
+                        className={`tab ${arah === v ? 'tab-aktif' : ''}`}>{t}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {([['Mulai', s1, a1, 'mulai'], ['Sampai', s2, a2, 'selesai']] as const).map(([label, sv, av, pos]) => (
+                <div key={label}>
+                  <div className="field-label">{label}</div>
+                  <div className="grid grid-cols-[1fr_6rem] gap-2">
+                    <select value={sv} aria-label={`Surat ${pos}`} className="field h-12"
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        if (pos === 'mulai') { setS1(v); setA1(1); if (v > s2 || arah === 'mundur') { setS2(v); setA2(Math.min(maxA(v), 5)); } }
+                        else { setS2(v); setA2(Math.min(maxA(v), v === s1 ? Math.max(a1, a2) : a2)); }
+                      }}>
+                      {SURAHS_DATA.map((x) => <option key={x.id} value={x.id}>{x.id}. {x.name}</option>)}
+                    </select>
+                    <input type="number" inputMode="numeric" min={1} max={maxA(sv)} value={av} aria-label={`Ayat ${pos}`} className="field h-12 text-center"
+                      onChange={(e) => { const n = Math.min(maxA(sv), Math.max(1, Number(e.target.value) || 1)); if (pos === 'mulai') setA1(n); else setA2(n); }} />
+                  </div>
+                </div>
+              ))}
+              <p className="keterangan">± {halaman} halaman · {labelArah(arahData === 'dua_arah' ? 'dua_arah' : arah)}</p>
             </div>
-            <div className="grid grid-cols-[1fr_5rem] gap-2 items-center">
-              <select value={s1} onChange={(e) => { const v = Number(e.target.value); setS1(v); setA1(1); if (v > s2 || arah === 'mundur') { setS2(v); setA2(Math.min(maxA(v), 5)); } }}
-                className="field" aria-label="Surat mulai">
-                {SURAHS_DATA.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
-              </select>
-              <input type="number" inputMode="numeric" min={1} max={maxA(s1)} value={a1} aria-label="Ayat mulai"
-                onChange={(e) => setA1(Math.min(maxA(s1), Math.max(1, Number(e.target.value) || 1)))}
-                className="field text-center" />
-              <select value={s2} onChange={(e) => { const v = Number(e.target.value); setS2(v); setA2(Math.min(maxA(v), v === s1 ? Math.max(a1, a2) : a2)); }}
-                className="field" aria-label="Surat selesai">
-                {SURAHS_DATA.map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
-              </select>
-              <input type="number" inputMode="numeric" min={1} max={maxA(s2)} value={a2} aria-label="Ayat selesai"
-                onChange={(e) => setA2(Math.min(maxA(s2), Math.max(1, Number(e.target.value) || 1)))}
-                className="field text-center" />
-            </div>
-            <div className="mt-1.5 inline-flex items-center gap-1.5 text-sm sm:text-xs text-slate-600">
-              <BookOpen size={13} /> {halaman} halaman (Mushaf Madinah 15 baris)
-            </div>
-          </div>
           )}
 
-          {/* 4. Khoto & predikat */}
-          <div className="flex gap-3">
+          {/* Khoto & predikat */}
+          <div className="grid grid-cols-2 gap-3">
             <Stepper label="Khoto kabir" value={kabir} onChange={setKabir} />
             <Stepper label="Khoto shoghir" value={shoghir} onChange={setShoghir} />
           </div>
-          <div className={`rounded-lg px-3 py-2 text-sm font-semibold flex items-center justify-between ${pred.isRepeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}`}>
-            <span>Predikat: {pred.predicate}</span>
-            {pred.isRepeat && <span className="text-sm sm:text-xs font-normal">Ulang</span>}
+          <div className={`flex items-center justify-between rounded-lg border px-3 py-3 text-sm ${pred.isRepeat ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+            <span>Predikat</span>
+            <span className="font-medium">{pred.predicate}{pred.isRepeat ? ' · Ulang' : ''}</span>
           </div>
 
-          <details className="text-sm">
-            <summary className="text-sm sm:text-xs text-slate-500 cursor-pointer">Catatan (opsional)</summary>
-            <textarea rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)}
-              className="field mt-1 w-full" />
-          </details>
+          {bukaCatatan ? (
+            <div>
+              <label className="field-label" htmlFor="catatan-setoran">Catatan</label>
+              <textarea id="catatan-setoran" rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)} className="field" />
+            </div>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm -ml-2" onClick={() => setBukaCatatan(true)}><Plus size={16} /> Tambah catatan</button>
+          )}
 
-          <button
-            type="button"
-            disabled={saving || !santriBolehSetor || !slot || (sederhana && !rentangSiap)}
-            onClick={() => simpan()}
-            className="btn btn-primary btn-lg w-full justify-center"
-          >
-            <Save size={18} /> {saving ? 'Menyimpan…' : isEdit ? 'Simpan koreksi' : santriTetap ? 'Simpan setoran' : 'Simpan & santri berikutnya'}
-          </button>
+          {isEdit && (
+            <div>
+              <label className="field-label" htmlFor="alasan-koreksi">Alasan koreksi</label>
+              <textarea id="alasan-koreksi" rows={2} value={alasan} onChange={(e) => setAlasan(e.target.value)} className="field"
+                placeholder="Mis. salah ketik ayat akhir" />
+            </div>
+          )}
+
+          <div className="space-y-2 border-t border-slate-100 pt-4">
+            <button type="button" disabled={saving || tersimpan || !santriBolehSetor || !slot || (sederhana && !rentangSiap)} onClick={() => simpan()}
+              className={`btn btn-lg w-full justify-center ${tersimpan ? 'border-emerald-600 bg-emerald-600 text-white disabled:opacity-100' : 'btn-primary'}`}>
+              {tersimpan ? <><Check size={18} /> Tersimpan</>
+                : saving ? <><SpinnerRing size="sm" className="text-white" /> Menyimpan…</>
+                : <><Save size={18} /> {isEdit ? 'Simpan koreksi' : santriTetap ? 'Simpan setoran' : 'Simpan & santri berikutnya'}</>}
+            </button>
+            {isEdit && bolehBatal && (
+              <button type="button" disabled={saving} onClick={batalkan} className="btn btn-ghost w-full justify-center text-red-600">Batalkan setoran</button>
+            )}
+          </div>
         </>
       )}
 

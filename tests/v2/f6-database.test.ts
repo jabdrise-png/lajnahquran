@@ -145,6 +145,8 @@ test('kehadiran mingguan: terjadwal pada hari & jam lembaga (WIB), sekali per ha
 test('progres periode: form berubah Terkirim → pesan per santri; Admin kirim ulang; tanpa kirim ulang tidak dobel', async () => {
   const per = await as(db, ID.admin, () => one<string>(db, `insert into public.evaluation_periods(organization_id, academic_year_id, name, start_date, end_date)
     values ($1, $2, 'November', '2026-11-01', '2026-11-30') returning id`, [ID.org, ID.academicYear]));
+  // Bawaan sejak 2026_12_06_03: progres periode dikirim manual. Uji pengiriman otomatis saat dinyalakan.
+  await db.query(`update public.telegram_settings set periode_otomatis = true where organization_id = $1`, [ID.org]);
   await as(db, ID.musammi, async () => {
     await db.query(`select public.rpc_buka_form_periode($1::uuid, $2)`, [per, ID.halaqah]);
     await db.query(`select public.rpc_simpan_form_periode($1::uuid, $2, '[]'::jsonb, null, true, null)`, [per, ID.halaqah]);
@@ -152,10 +154,11 @@ test('progres periode: form berubah Terkirim → pesan per santri; Admin kirim u
   let q = await antrian('progres_periode');
   assert.equal(q.length, 2, 'dua santri tertaut');
   const p1 = q.find((x) => x.santri_id === ID.santri1)!;
-  assert.match(p1.pesan, /Capaian ananda Santri Satu \(Halaqah Uji\) — November/);
+  assert.match(p1.pesan, /Laporan capaian ananda Santri Satu \(7A · Halaqah Uji\)\nPeriode November/);
   assert.match(p1.pesan, /Ziyadah: [0-9,]+ halaman/);
   assert.match(p1.pesan, /Posisi hafalan: belakang sampai An-Naba' 35/);
-  assert.match(p1.pesan, /Kehadiran: 60%/, '3 hadir dari 5 absensi dalam periode');
+  assert.match(p1.pesan, /Kehadiran: 60% \(3 dari 5 sesi\)/, '3 hadir dari 5 absensi dalam periode');
+  assert.match(p1.pesan, /Penilaian musammi'\n/);
   const lagi = await as(db, ID.admin, () => one<any>(db, `select public.rpc_kirim_progres_periode($1::uuid)`, [per]));
   assert.deepEqual([lagi.antri, lagi.form_terkirim], [0, 1]);
   const ulang = await as(db, ID.admin, () => one<any>(db, `select public.rpc_kirim_progres_periode($1::uuid, null, true)`, [per]));
@@ -176,10 +179,13 @@ test('pemroses antrian: ambil mengunci baris; gagal → coba lagi bertahap, 5x �
   await db.query(`update public.notification_queue set attempts = 5 where id = $1`, [ambil[1].id]);
   assert.equal(await one(db, `select public.fn_antrian_selesai($1, false, 'timeout')`, [ambil[1].id]), 'gagal');
   assert.equal(await one(db, `select public.fn_antrian_selesai($1, false, 'bot was blocked by the user', true)`, [ambil[2].id]), 'gagal');
+  // Ulangi = salinan baru (memicu Database Webhook INSERT); yang gagal ditandai batal
   await as(db, ID.admin, () => db.query(`select public.rpc_antrian_ulangi($1)`, [ambil[1].id]));
-  assert.deepEqual(await one(db, `select array[status, attempts::text] from public.notification_queue where id = $1`, [ambil[1].id]), ['antri', '0']);
-  await as(db, ID.admin, () => db.query(`select public.rpc_antrian_batal($1)`, [ambil[1].id]));
   assert.equal(await one(db, `select status from public.notification_queue where id = $1`, [ambil[1].id]), 'batal');
+  const salinan = await one<string>(db, `select id from public.notification_queue where meta->>'ulang_dari' = $1`, [ambil[1].id]);
+  assert.deepEqual(await one(db, `select array[status, attempts::text] from public.notification_queue where id = $1`, [salinan]), ['antri', '0']);
+  await as(db, ID.admin, () => db.query(`select public.rpc_antrian_batal($1)`, [salinan]));
+  assert.equal(await one(db, `select status from public.notification_queue where id = $1`, [salinan]), 'batal');
   await as(db, ID.musammi, () => expectError(db.query(`select public.rpc_antrian_ulangi($1)`, [ambil[2].id]), /hanya Admin/));
   await as(db, ID.admin, () => expectError(db.query(`select * from public.fn_antrian_ambil(1)`), /permission denied/));
 });

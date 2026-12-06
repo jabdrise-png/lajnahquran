@@ -688,7 +688,7 @@ const RingkasanGlobalPage: React.FC<RingkasanGlobalPageProps> = (props) => {
                                             </button>
                                         ) : (
                                             <button 
-                                                onClick={() => handleSendTelegram(msg.telegramChatId || '', msg.text)}
+                                                onClick={() => handleSendTelegram(msg.telegramChatId ? msg.santriId : undefined, msg.text)}
                                                 disabled={!msg.telegramChatId}
                                                 className="btn btn-primary btn-sm"
                                             >

@@ -10,7 +10,8 @@ import { supabase } from '../../lib/supabaseClient';
 import { ALL_PERAN, ALL_ATTENDANCE_STATUS } from '../../constants';
 import { Marhalah, Peran, AttendanceStatus, Waktu, AttendanceRecord } from '../../types';
 import { Download, Edit, Trash, MoreVertical, Search, Filter, Plus, Clock, Calendar, CheckCircle, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, Square, CheckSquare, MessageCircle, Send, Copy, AlertCircle } from 'lucide-react';
-import { sendCustomTelegramMessage } from '../../lib/telegram';
+import { kirimAntrianSekarang } from '../../lib/antrianPesan';
+import { tampilkanError } from '../../lib/pesanError';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { format } from 'date-fns';
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, BarChart, Bar, Legend } from 'recharts';
@@ -51,7 +52,7 @@ export function useRingkasanGlobalPageLogika({
     const [dateRange, setDateRange] = useState({ start: '', end: '' });
     const [selectedMarhalah, setSelectedMarhalah] = useState<string | 'all'>('all');
     const [selectedKelas, setSelectedKelas] = useState<string | 'all'>('all');
-    const [selectedPeran, setSelectedPeran] = useState<string | 'all'>('all');
+    const [selectedPeran, setSelectedPeran] = useState<string | 'all'>('Santri');
     const [selectedStatus, setSelectedStatus] = useState<string | 'all'>('all');
     const [searchName, setSearchName] = useState('');
     const [sortBy, setSortBy] = useState('Marhalah'); // Marhalah, Kelas, Nama, Hadir, Sakit, Izin, Alpa, Terlambat
@@ -71,7 +72,7 @@ export function useRingkasanGlobalPageLogika({
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [selectedSantriIds, setSelectedSantriIds] = useState<number[]>([]);
-    const [generatedMessages, setGeneratedMessages] = useState<{name: string, phone: string, text: string, telegramChatId?: string}[]>([]);
+    const [generatedMessages, setGeneratedMessages] = useState<{name: string, phone: string, text: string, telegramChatId?: string, santriId?: number}[]>([]);
     const [messageTarget, setMessageTarget] = useState<'wa' | 'telegram'>('wa');
     const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [editingRecord, setEditingRecord] = useState<AttendanceRecord | null>(null);
@@ -274,7 +275,6 @@ export function useRingkasanGlobalPageLogika({
         
         const days: Record<string, any> = {};
         for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
-            if (d.getDay() === 5) continue;
             const strDate = format(d, 'yyyy-MM-dd');
             const dayData: any = { date: format(d, 'MMM d'), fullDate: strDate };
             globalAttendanceStatus?.forEach(s => dayData[s] = 0);
@@ -289,7 +289,9 @@ export function useRingkasanGlobalPageLogika({
                 }
             }
         });
-        return Object.values(days).sort((a, b) => a.fullDate.localeCompare(b.fullDate)).map((day) => {
+        // Hari tanpa absensi sama sekali (libur halaqah, hari apa pun) dilewati, bukan digambar 0%
+        const adaAbsensi = (day: any) => (globalAttendanceStatus || []).some((s) => (day[s] || 0) > 0);
+        return Object.values(days).filter(adaAbsensi).sort((a, b) => a.fullDate.localeCompare(b.fullDate)).map((day) => {
             let total = 0;
             globalAttendanceStatus?.forEach(s => total += (day[s] || 0));
             const res = { ...day };
@@ -338,46 +340,39 @@ export function useRingkasanGlobalPageLogika({
         window.open(`https://wa.me/${p}?text=${encodeURIComponent(text)}`, '_blank');
     };
 
-    const handleSendTelegram = async (chatId: string, text: string) => {
-        const botToken = appSettings.find(s => s.key === 'TELEGRAM_BOT_TOKEN')?.value;
-        if (!botToken) {
-            NotificationStore.addNotification("TELEGRAM_BOT_TOKEN belum diatur di Settings.", "error");
-            return;
-        }
+    // Telegram dikirim server (antrian + Edge Function); token bot tidak pernah ada di browser.
+    const kirimLewatServer = async (santriId: number, text: string) => {
+        const { error } = await (supabase as any).rpc('rpc_kirim_pesan_bebas', { p_santri: [santriId], p_pesan: text });
+        if (error) throw error;
+    };
+    const handleSendTelegram = async (santriId: number | undefined, text: string) => {
+        if (!santriId) { NotificationStore.addNotification("Wali santri ini belum menautkan Telegram.", "error"); return; }
         try {
-            await sendCustomTelegramMessage(botToken, chatId, text);
-            NotificationStore.addNotification("Pesan Telegram terkirim.", "success");
+            await kirimLewatServer(santriId, text);
+            kirimAntrianSekarang();
+            NotificationStore.addNotification("Pesan Telegram masuk antrian dan segera terkirim.", "success");
         } catch (err: any) {
-            NotificationStore.addNotification(`Gagal kirim: ${err.message}`, "error");
+            tampilkanError(err, 'Gagal mengirim Telegram');
         }
     };
 
     const handleSendMassTelegram = async () => {
-        const botToken = appSettings.find(s => s.key === 'TELEGRAM_BOT_TOKEN')?.value;
-        if (!botToken) {
-            NotificationStore.addNotification("TELEGRAM_BOT_TOKEN belum diatur.", "error");
-            return;
-        }
-        const validMessages = generatedMessages.filter(m => m.telegramChatId);
+        const validMessages = generatedMessages.filter(m => m.telegramChatId && m.santriId);
         if (validMessages.length === 0) {
             NotificationStore.addNotification("Tidak ada penerima Telegram yang valid.", "info");
             return;
         }
-        
-        NotificationStore.addNotification(`Mulai mengirim ${validMessages.length} pesan Telegram...`, 'info');
+        let gagal = 0;
         for (const msg of validMessages) {
-            try {
-                await sendCustomTelegramMessage(botToken, msg.telegramChatId!, msg.text);
-            } catch (err) {
-                console.error("Gagal kirim ke", msg.telegramChatId);
-            }
+            try { await kirimLewatServer(msg.santriId!, msg.text); } catch { gagal++; }
         }
-        NotificationStore.addNotification(`Pengiriman massal selesai.`, 'success');
+        kirimAntrianSekarang();
+        NotificationStore.addNotification(gagal ? `${validMessages.length - gagal} pesan masuk antrian, ${gagal} gagal.` : `${validMessages.length} pesan masuk antrian dan segera terkirim.`, gagal ? 'error' : 'success');
         setIsPreviewModalOpen(false);
     };
 
     const handleGeneratePreview = (target: 'wa' | 'telegram') => {
-        const messages: {name: string, phone: string, text: string, telegramChatId?: string}[] = [];
+        const messages: {name: string, phone: string, text: string, telegramChatId?: string, santriId?: number}[] = [];
         
         selectedSantriIds.forEach(id => {
             const dataRow = visibleData.find(d => d.id === id && d.Peran === 'Santri');
@@ -406,7 +401,7 @@ export function useRingkasanGlobalPageLogika({
                     msg += `Demikian laporan kehadiran ini kami sampaikan. Semoga Allah memberkahi Ananda dalam menuntut ilmu.\n\n`;
                     msg += `Wassalamu'alaikum warahmatullahi wabarakatuh.`;
                     
-                    messages.push({ name: s.nama, phone, text: msg, telegramChatId });
+                    messages.push({ name: s.nama, phone, text: msg, telegramChatId, santriId: Number(s.id) });
                 }
             }
         });
