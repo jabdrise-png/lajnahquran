@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /login
+Disallow: /app
+Disallow: /platform
+Disallow: /api/
+
+Sitemap: https://lajnahquran.web.id/sitemap.xml

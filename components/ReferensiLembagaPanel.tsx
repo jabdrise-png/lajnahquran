@@ -72,7 +72,7 @@ const K_JENIS = 'minmax(0,1fr) 150px 150px 72px 44px';
 const K_WAKTU = '96px minmax(0,1fr) minmax(0,1fr) 140px 72px 44px';
 const K_STATUS = 'minmax(0,1fr) 150px 150px 72px 44px';
 const K_LANCAR = '72px minmax(0,1fr) 130px 130px 72px 44px';
-const K_TIPE = 'minmax(0,1fr) 180px 72px 44px';
+const K_TIPE = 'minmax(0,1fr) 180px 72px 72px 44px';
 
 const ReferensiLembagaPanel: React.FC = () => {
   const { recitationKinds, sessionSlots, attendanceStatuses, halaqahTypes, fluencyRules, getOrgId, fetchData, userProfile, halaqah, selectedAcademicYear } = useSupabaseData();
@@ -327,15 +327,17 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Jenis halaqah */}
       <Section
         title={`Jenis Halaqah${selectedAcademicYear?.name ? ` · ${selectedAcademicYear.name}` : ''}`}
-        hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus."
+        hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus. Utama: bila santri ada di dua halaqah (mis. utama & ujian), halaqah jenis utama yang dipakai untuk rekap periode, raport, dan laporan wali."
         kolom={K_TIPE}
-        kepala={['Nama', 'Dipakai', <Tengah key="a">Aktif</Tengah>, '']}
+        kepala={['Nama', 'Dipakai', <Tengah key="u">Utama</Tengah>, <Tengah key="a">Aktif</Tengah>, '']}
       >
         {halaqahTypes.map((t) => (
           <Baris key={t.id || t.name} kolom={K_TIPE}>
             <input className={inputCls} defaultValue={t.name} disabled={!isAdmin || busy} aria-label="Nama jenis halaqah"
               onBlur={(e) => e.target.value.trim() && e.target.value !== t.name && update('halaqah_types', t.id, { name: e.target.value.trim() })} />
             <span className="text-sm text-slate-500 tabular-nums">{pakaiJenis(t.id)} halaqah tahun ini</span>
+            <Toggle label="Utama" checked={t.is_utama !== false} disabled={!isAdmin || busy}
+              onChange={(v) => update('halaqah_types', t.id, { is_utama: v })} />
             <Toggle label="Aktif" checked={t.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('halaqah_types', t.id, { is_active: v })} />
             <span>{isAdmin && <Hapus label={t.name} onClick={() => remove('halaqah_types', t.id, t.name)} />}</span>
@@ -360,7 +362,7 @@ const ReferensiLembagaPanel: React.FC = () => {
         {isAdmin && (
           <Baris kolom={K_TIPE} tambah>
             <input className={inputCls} placeholder="Jenis halaqah baru" value={newType} onChange={(e) => setNewType(e.target.value)} />
-            <span /><span />
+            <span /><span /><span />
             <Tambah disabled={!newType.trim() || busy}
               onClick={async () => {
                 await insert('halaqah_types', { name: newType.trim(), sort_order: nextSort(halaqahTypes), academic_year_id: selectedAcademicYear?.id ?? null }, `Jenis halaqah "${newType.trim()}" ditambahkan.`);

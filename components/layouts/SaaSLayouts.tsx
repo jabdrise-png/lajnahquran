@@ -8,6 +8,7 @@ import ChatWidget from '../ChatWidget';
 import TopUpdateBar from '../TopUpdateBar';
 import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { TenantContextBar } from '../ui/SaaSPrimitives';
+import TarikSegarkan from '../ui/TarikSegarkan';
 import MusammiShell from '../musammi/MusammiShell';
 import { AcademicYearProvider } from '../../lib/AcademicYearContext';
 import { SupabaseDataProvider, IndikatorRiwayat } from '../../hooks/useSupabaseData';
@@ -140,6 +141,7 @@ export const PlatformLayout: React.FC<ShellCommonProps> = ({
               className="print:hidden"
             />
             <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-slate-100 p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible print:bg-white print:w-full">
+              <TarikSegarkan />
               <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense>
             </main>
           </div>
@@ -267,6 +269,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
               onSwitchRole={onSwitchRole}
             />
             <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-neutral p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible print:bg-white print:w-full">
+              <TarikSegarkan />
               {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/dashboard" replace />}
             </main>
             <div className="print:hidden">

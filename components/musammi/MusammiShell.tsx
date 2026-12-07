@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import TarikSegarkan from '../ui/TarikSegarkan';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Home,
@@ -157,6 +158,26 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
     setOpenProfilDesktop(false);
     navigate(path);
   };
+
+  // Tinggi navigasi bawah (HP) sebagai variabel CSS, agar bilah tombol yang menempel di dasar layar
+  // (mis. Simpan di Lembar Evaluasi) diletakkan di atasnya, tidak tertutup.
+  const navBawahRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const el = navBawahRef.current;
+    const atur = () => {
+      const tinggi = el && el.offsetParent !== null ? el.offsetHeight : 0;
+      document.documentElement.style.setProperty('--tinggi-nav-bawah', `${tinggi}px`);
+    };
+    atur();
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(atur) : null;
+    if (ro && el) ro.observe(el);
+    window.addEventListener('resize', atur);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', atur);
+      document.documentElement.style.removeProperty('--tinggi-nav-bawah');
+    };
+  }, []);
 
   const displayName = userName || userProfile?.full_name || 'Musammi';
   const displayOrg = orgName || 'Pondok Pesantren';
@@ -370,6 +391,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
           ISI HALAMAN UTAMA ATAU LAYAR "LAINNYA" DI HP
          ===================================================================== */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 print:p-0 print:max-w-none">
+        <TarikSegarkan />
         {isMobileLainnyaOpen ? (
           <div className="max-w-lg mx-auto space-y-4">
             <div className="pb-2 border-b border-slate-200">
@@ -518,6 +540,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
           BILAH NAVIGASI BAWAH 5 MENU (HP)
          ===================================================================== */}
       <nav
+        ref={navBawahRef}
         aria-label="Navigasi utama Musammi"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 print:hidden"
       >

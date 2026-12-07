@@ -22,11 +22,16 @@ import LandingPage from './LandingPage';
 import Login from './Login';
 import { useWebsiteEditorPageLogika, type WebsiteEditorPageLogika, EDITOR_TABS, DirtyBadge, type EditorTabId } from './WebsiteEditorPage.logika';
 
+import { PanelKontenLain, PanelUrutan } from './WebsiteEditorPage.bagianLain';
+
 export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
   const { draftConfig, publishedConfig, loading, backendError, lastDraftSavedAt, lastPublishedAt, updateDraftConfig, publishConfig, hasDraftChanges, clearError, activeTab, setActiveTab, device, setDevice, publishModalOpen, setPublishModalOpen, publishReason, setPublishReason, isSaving, setIsSaving, isPublishing, setIsPublishing, localConfig, setLocalConfig, statusFeedback, setStatusFeedback, pendingNavCallback, setPendingNavCallback, resetConfirmOpen, setResetConfirmOpen, isDirty, getSection, validationErrors, hasValidationErrors, sectionDirtyMap, publishDiffSummary, updateSectionData, updateTheme, updateSEO, updateFooter, handleSaveDraft, handleConfirmPublish, handleResetToSavedDraft, heroSec, draftHeroSec, featSec, draftFeatSec, detailsSec, draftDetailsSec, pricingSec, draftPricingSec, testSec, ctaSec, draftCtaSec, announcementBadge, draftAnnouncementBadge, secondaryCtaText, draftSecondaryCtaText, formatShortTime } = s;
   return (
     <>
       <div className="grid gap-5 p-5 pb-24 lg:pb-8">
+            {activeTab === 'sections' && <PanelUrutan s={s} />}
+            {activeTab === 'extras' && <PanelKontenLain s={s} />}
+
             {/* TAB 1: TEMA & UMUM */}
             {activeTab === 'theme' && (
               <>

@@ -48,6 +48,8 @@ export interface SessionSlotRef {
 
 export interface HalaqahTypeRef {
   id?: string;
+  /** Halaqah utama santri (2026_12_07_01). Bukan utama, mis. halaqah ujian: tidak dipakai untuk rekap periode/raport */
+  is_utama?: boolean;
   organization_id?: string;
   /** Tahap 1: jenis berlaku untuk satu tahun ajaran */
   academic_year_id?: number | null;

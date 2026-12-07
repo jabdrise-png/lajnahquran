@@ -4,7 +4,7 @@ import { KeyRound, Mail, Lock, User, Building, ClipboardCopy, Network, ArrowLeft
 import { supabase } from '../lib/supabaseClient';
 import { useLandingPageContent } from '../hooks/useLandingPageContent';
 
-import { LandingPageConfig } from '../types/landingPage';
+import { LandingPageConfig, logoAplikasi } from '../types/landingPage';
 
 interface LoginProps {
   onBack?: () => void;
@@ -170,7 +170,7 @@ const Login: React.FC<LoginProps> = ({ onBack, configOverrides }) => {
           <div className="flex flex-col items-center mb-10 group text-center">
             <div className="flex items-center justify-center p-2 mb-3 bg-slate-50 border border-slate-100 rounded-full">
                 <img 
-                    src={publishedConfig.theme.logoUrl || "https://i.pinimg.com/736x/a9/ce/9e/a9ce9e3f74b7d47ddd9981d97df26e17.jpg"} 
+                    src={logoAplikasi(publishedConfig.theme.logoUrl)} 
                     alt="Logo Lajnah" 
                     className="w-16 h-16 object-contain"
                 />

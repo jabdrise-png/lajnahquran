@@ -8,6 +8,7 @@
  * Semua simpan lewat rpc_simpan_form_periode (aturan dijaga server).
  */
 import { kirimAntrianSekarang } from '../../lib/antrianPesan';
+import { bacaSalinan, hapusSalinan, simpanSalinan, waktuSalinan } from '../../lib/salinanLokal';
 import { arahSantri } from '../../lib/arahHafalan';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -56,6 +57,9 @@ const teks = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 const angkaAtauNull = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')));
 type Pos = [number | null, number | null];
 /** Posisi [depan, belakang] dari draf: sisi arah santri dari isian; dua arah: keduanya dari isian. */
+/** Posisi setengah terisi (surat tanpa ayat, atau sebaliknya) disimpan kosong agar draf tidak ditolak server. */
+const posisiUtuh = (p: Pos): Pos => (p[0] && p[1] ? p : [null, null]);
+
 function posisiDraf(r: RekapBaris, d: Draf): [Pos, Pos] {
   const isi: Pos = [angkaAtauNull(d.surah), angkaAtauNull(d.ayah)];
   if (r.arah_hafalan === 'dua_arah') return [isi, [angkaAtauNull(d.surah2), angkaAtauNull(d.ayah2)]];
@@ -136,7 +140,7 @@ const isiSisa = (i: number, total: number, kolom: number) => {
 const FormEvaluasiPeriodePage: React.FC = () => {
   const {
     halaqah, musammi, userProfile, loading, evaluationPeriods, periodFormFields, fluencyRules, selectedAcademicYear,
-    bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian,
+    bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian, halaqahTypes,
   } = useSupabaseData();
   const [params, setParams] = useSearchParams();
   const role = normalizeRole(userProfile?.role);
@@ -150,8 +154,11 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   );
   const halaqahList = useMemo(
     () => halaqahSaya(halaqah, { role, userId: userProfile?.id, myMusammiIds })
+      // Halaqah jenis bukan utama (mis. halaqah ujian) tidak memakai Lembar Evaluasi periode:
+      // rekap periode santri ada di halaqah utamanya.
+      .filter((h) => !h.jenis_id || (halaqahTypes as any[]).find((t) => t.id === h.jenis_id)?.is_utama !== false)
       .sort((a, b) => (a.no_urut || 999) - (b.no_urut || 999) || a.nama.localeCompare(b.nama)),
-    [halaqah, role, userProfile?.id, myMusammiIds]
+    [halaqah, role, userProfile?.id, myMusammiIds, halaqahTypes]
   );
 
   const [periodId, setPeriodId] = useState(params.get('period') || '');
@@ -193,9 +200,16 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   const [menyimpan, setMenyimpan] = useState(false);
   const [konfirmKirim, setKonfirmKirim] = useState(false);
   const [dialogAlasan, mintaAlasan] = useMintaAlasan();
+  // Salinan isian di perangkat ini (localStorage): pulih otomatis bila halaman tertutup sebelum disimpan
+  const kunciSalinan = userProfile?.id && periodId && halaqahId ? `evaluasi:${userProfile.id}:${periodId}:${halaqahId}` : null;
+  const stempelRef = useRef('');
+  const salinanSiap = useRef(false);
+  const [pulih, setPulih] = useState<number | null>(null);
 
   const muat = useCallback(async () => {
     if (!periodId || !halaqahId) { setData(null); return; }
+    salinanSiap.current = false;
+    setPulih(null);
     setMemuat(true);
     setGalat(null);
     try {
@@ -205,17 +219,51 @@ const FormEvaluasiPeriodePage: React.FC = () => {
         sebelumnya: r.sebelumnya ? { ...r.sebelumnya, total_juz: r.sebelumnya.total_juz === null ? null : Number(r.sebelumnya.total_juz) } : null,
       }));
       setData({ form: res?.form, rows });
-      setDraf(Object.fromEntries(rows.map((r) => [r.santri_id, drafDari(r)])));
-      setKegiatan({ ...(res?.form?.activity_answers || {}) });
-      setKotor(new Set()); setKoreksi(new Set()); setReset(new Set()); setKegiatanKotor(false);
+      const awal: Record<number, Draf> = Object.fromEntries(rows.map((r) => [r.santri_id, drafDari(r)]));
+      let kegiatanAwal: Record<string, any> = { ...(res?.form?.activity_answers || {}) };
+      let kotorAwal = new Set<number>();
+      let kegiatanKotorAwal = false;
+      // Penanda versi server: salinan hanya dipakai bila data server belum berubah sejak mulai diketik
+      const stempel = [res?.form?.updated_at || '', res?.form?.status || '', ...rows.map((r: any) => r.updated_at || '')].sort().join('|');
+      stempelRef.current = stempel;
+      if (kunciSalinan) {
+        const sal = bacaSalinan<{ draf: Record<number, Draf>; kegiatan: Record<string, any> | null }>(kunciSalinan);
+        if (sal && sal.stempel === stempel && res?.form?.status !== 'submitted') {
+          Object.entries(sal.isi.draf || {}).forEach(([sid, d]) => {
+            if (awal[Number(sid)]) { awal[Number(sid)] = { ...awal[Number(sid)], ...d }; kotorAwal.add(Number(sid)); }
+          });
+          if (sal.isi.kegiatan) { kegiatanAwal = sal.isi.kegiatan; kegiatanKotorAwal = true; }
+          if (kotorAwal.size || kegiatanKotorAwal) setPulih(sal.at);
+        } else if (sal) {
+          hapusSalinan(kunciSalinan);
+          NotificationStore.addNotification('Salinan isian lama di perangkat ini tidak dipakai karena data di server sudah berubah.', 'info');
+        }
+      }
+      setDraf(awal);
+      setKegiatan(kegiatanAwal);
+      setKotor(kotorAwal); setKoreksi(new Set()); setReset(new Set()); setKegiatanKotor(kegiatanKotorAwal);
+      salinanSiap.current = true;
     } catch (e) {
       setData(null);
       setGalat(tampilkanError(e, 'Gagal membuka form periode'));
     } finally {
       setMemuat(false);
     }
-  }, [periodId, halaqahId, bukaFormPeriode]);
+  }, [periodId, halaqahId, bukaFormPeriode, kunciSalinan]);
   useEffect(() => { muat(); }, [muat]);
+
+  // Simpan salinan ±1 detik setelah berhenti mengetik; hapus bila tidak ada perubahan
+  useEffect(() => {
+    if (!kunciSalinan || !salinanSiap.current) return;
+    const t = setTimeout(() => {
+      if (kotor.size === 0 && !kegiatanKotor) { hapusSalinan(kunciSalinan); return; }
+      const ubahan: Record<number, Draf> = {};
+      kotor.forEach((sid) => { if (draf[sid]) ubahan[sid] = draf[sid]; });
+      simpanSalinan(kunciSalinan, stempelRef.current, { draf: ubahan, kegiatan: kegiatanKotor ? kegiatan : null });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [kunciSalinan, draf, kotor, kegiatan, kegiatanKotor]);
+  const buangSalinan = () => { if (kunciSalinan) hapusSalinan(kunciSalinan); setPulih(null); muat(); };
 
   const periode = periods.find((p) => p.id === periodId);
   const form = data?.form;
@@ -282,7 +330,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
     const row: Record<string, any> = { santri_id: r.santri_id, free_answers: d.bebas, notes: d.catatan };
     if (reset.has(r.santri_id)) row.reset_overrides = true;
     if (sistemBisaDiisi(r) && r.sumber !== 'migrasi') {
-      const [pm, pu] = posisiDraf(r, d);
+      const [pm, pu] = posisiDraf(r, d).map(posisiUtuh) as [Pos, Pos];
       row.ziyadah_pages = angkaAtauNull(d.ziyadah);
       row.murojaah_pages = angkaAtauNull(d.murojaah);
       row.posisi_maju_surah = pm[0];
@@ -333,6 +381,8 @@ const FormEvaluasiPeriodePage: React.FC = () => {
         res?.status === 'submitted' && kirim ? 'Form periode terkirim.' : 'Perubahan tersimpan.', 'success'
       );
       setKonfirmKirim(false);
+      if (kunciSalinan) hapusSalinan(kunciSalinan);
+      setPulih(null);
       // Fase 6: form terkirim → pesan capaian ke wali diantrikan database; picu kirim sekarang
       if (res?.status === 'submitted' && kirim) kirimAntrianSekarang();
       await muat();
@@ -367,7 +417,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   if (loading) return <LoadingState label="Memuat form evaluasi…" />;
 
   return (
-    <div className="space-y-5 pb-28">
+    <div className="space-y-5 pb-28" style={{ paddingBottom: 'calc(7rem + var(--tinggi-nav-bawah, 0px))' }}>
       {dialogAlasan}
       <PageHeader
         title="Form Evaluasi"
@@ -384,6 +434,13 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           </div>
         ) : undefined}
       />
+
+      {pulih && (
+        <div className="card card-body flex flex-wrap items-center justify-between gap-3 border-blue-200 bg-blue-50">
+          <p className="text-sm text-blue-900">Isian yang belum disimpan dari {waktuSalinan(pulih)} dipulihkan dari perangkat ini. Periksa lalu simpan.</p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={buangSalinan}>Buang</button>
+        </div>
+      )}
 
       <div className="panel-filter">
         <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4">
@@ -601,8 +658,11 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           )}
 
           {bolehUbah && (
-            <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pl-4 pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72">
-              <span className="mr-auto text-sm sm:text-xs text-slate-500 hidden sm:inline">{adaPerubahan ? `${kotor.size} santri diubah` : 'Tidak ada perubahan'}</span>
+            <div className="fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur pl-4 pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72"
+              style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
+              <span className="mr-auto text-xs text-slate-500">
+                {adaPerubahan ? `${kotor.size ? `${kotor.size} santri diubah` : 'Isian kegiatan diubah'} · draf boleh belum lengkap` : 'Tidak ada perubahan'}
+              </span>
               <button type="button" disabled={menyimpan || !adaPerubahan} onClick={() => simpan(false)}
                 className="btn btn-secondary whitespace-nowrap">
                 <Save size={15} /> {terkirim ? 'Simpan koreksi' : 'Simpan Draft'}

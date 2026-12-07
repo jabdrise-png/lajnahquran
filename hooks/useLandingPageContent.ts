@@ -69,14 +69,21 @@ export function useLandingPageContent() {
         .map((s) => s.id)
         .filter((id) => !dbOrderIds.includes(id));
 
+      // Bagian yang tersimpan mengikuti urutan di database. Bagian baru (belum ada di database)
+      // disisipkan tepat setelah bagian yang mendahuluinya pada urutan bawaan.
       const orderedSections: any[] = [];
       dbOrderIds.forEach((id: string) => {
         const sec = merged.sections.find((s) => s.id === id);
         if (sec) orderedSections.push(sec);
       });
+      const urutanBawaan = defaultLandingPageConfig.sections.map((s) => s.id);
       missingIds.forEach((id) => {
         const sec = merged.sections.find((s) => s.id === id);
-        if (sec) orderedSections.push(sec);
+        if (!sec) return;
+        const sebelum = urutanBawaan.slice(0, urutanBawaan.indexOf(id)).reverse();
+        const jangkar = sebelum.find((x) => orderedSections.some((o) => o.id === x));
+        const pos = jangkar ? orderedSections.findIndex((o) => o.id === jangkar) + 1 : 0;
+        orderedSections.splice(pos, 0, sec);
       });
       merged.sections = orderedSections;
     }

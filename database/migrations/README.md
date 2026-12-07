@@ -63,6 +63,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_06_01_sisi_hafalan.sql` | Posisi hafalan dua ujung: kolom sisi, posisi dari seluruh setoran, belakang lintas surat sesuai urutan baca | belum |
 | `2026_12_06_02_bentrok_jenis_dan_raport.sql` | Bentrok santri hanya untuk halaqah sejenis; search_path extensions untuk terbit raport | belum |
 | `2026_12_06_03_telegram_tab.sql` | Notifikasi Telegram per tab: ringkasan harian ke grup, kirim terpilih dengan isi yang bisa diubah, progres periode rinci & manual, pesan bebas | belum |
+| `2026_12_07_01_halaqah_utama.sql` | Jenis halaqah utama/bukan utama; santri & musammi' di halaqah beda jenis tidak bentrok; halaqah utama dipakai untuk rekap periode, raport & laporan wali | belum |
 
 ## Pemeriksaan sebelum migrasi
 

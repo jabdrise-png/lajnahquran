@@ -106,6 +106,22 @@ export function useHalaqahPageLogika() {
         return types;
     }, [halaqah, globalJenisHalaqah]);
 
+    // Bentrok dihitung server (rpc_jadwal_bentrok) — aturan yang sama dengan halaman Sesi Halaqah:
+    // musammi' & santri hanya bentrok di dua halaqah SAMA jenis; daftar pengganti tidak dihitung.
+    const [bentrokServer, setBentrokServer] = useState<{ jenis: string; nama: string; waktu: string; halaqah_nama: string[] }[] | null>(null);
+    useEffect(() => {
+        let batal = false;
+        (async () => {
+            try {
+                const orgId = await getOrgId();
+                if (!orgId) return;
+                const { data, error } = await (supabase as any).rpc('rpc_jadwal_bentrok', { p_org: orgId });
+                if (!batal) setBentrokServer(error || !Array.isArray(data) ? null : data);
+            } catch { if (!batal) setBentrokServer(null); }
+        })();
+        return () => { batal = true; };
+    }, [halaqahAktifCtx, getOrgId]);
+
     // Deteksi Bentrok Jadwal Otomatis (Musammi & Santri di Waktu Sesi yang Sama)
     const scheduleAnalysis = useMemo(() => {
         const activeHalaqahs = halaqah.filter((h) => halaqahAktif(h));
@@ -120,25 +136,20 @@ export function useHalaqahPageLogika() {
             bySlot[slot] = groupsInSlot;
 
             // Cek bentrok Musammi
-            const musammiMap = new Map<number, { name: string; groups: string[] }>();
+            const musammiMap = new Map<string, { name: string; groups: string[] }>();
             // Cek bentrok Santri
             const santriMap = new Map<string, { name: string; groups: string[] }>();
 
             groupsInSlot.forEach((g) => {
-                if (g.musammi?.id) {
-                    const existing = musammiMap.get(g.musammi.id) || { name: g.musammi.nama, groups: [] };
-                    if (!existing.groups.includes(g.nama)) existing.groups.push(g.nama);
-                    musammiMap.set(g.musammi.id, existing);
-                }
-                (g.substitute_musammi || []).forEach((sub) => {
-                    if (sub?.id) {
-                        const existingSub = musammiMap.get(sub.id) || { name: `${sub.nama} (Pengganti)`, groups: [] };
-                        if (!existingSub.groups.includes(g.nama)) existingSub.groups.push(g.nama);
-                        musammiMap.set(sub.id, existingSub);
-                    }
-                });
-                // Santri hanya bentrok bila dua halaqahnya SAMA jenis (beda jenis = bukan bentrok)
+                // Musammi' & santri hanya bentrok bila dua halaqahnya SAMA jenis (beda jenis = bukan bentrok).
+                // Daftar pengganti tidak dihitung: pengganti hanya cadangan, bukan sedang mengajar.
                 const kunciJenis = kunciJenisHalaqah(g);
+                if (g.musammi?.id) {
+                    const kunciM = `${g.musammi.id}|${kunciJenis}`;
+                    const existing = musammiMap.get(kunciM) || { name: g.musammi.nama, groups: [] };
+                    if (!existing.groups.includes(g.nama)) existing.groups.push(g.nama);
+                    musammiMap.set(kunciM, existing);
+                }
                 (g.active_santri || g.santri || []).forEach((s) => {
                     const kunci = `${s.id}|${kunciJenis}`;
                     const existingS = santriMap.get(kunci) || { name: s.nama, groups: [] };
@@ -159,6 +170,16 @@ export function useHalaqahPageLogika() {
             });
         });
 
+        // Hasil server dipakai bila tersedia (sumber yang sama dengan halaman Sesi Halaqah)
+        if (bentrokServer) {
+            const namaWaktu = (w: string) => sessionSlots.find((x: any) => x.code === w)?.name || w;
+            const dari = (j: string) => bentrokServer.filter((b) => b.jenis === j)
+                .map((b) => ({ waktu: namaWaktu(b.waktu), halaqahNames: b.halaqah_nama || [] }));
+            const mc = dari('musammi').map((x, i) => ({ ...x, musammiName: bentrokServer.filter((b) => b.jenis === 'musammi')[i].nama }));
+            const sc = dari('santri').map((x, i) => ({ ...x, santriName: bentrokServer.filter((b) => b.jenis === 'santri')[i].nama }));
+            return { timeSlots, bySlot, musammiConflicts: mc, santriConflicts: sc, totalConflicts: mc.length + sc.length };
+        }
+
         return {
             timeSlots,
             bySlot,
@@ -166,7 +187,7 @@ export function useHalaqahPageLogika() {
             santriConflicts,
             totalConflicts: musammiConflicts.length + santriConflicts.length,
         };
-    }, [halaqah, globalWaktuHalaqah]);
+    }, [halaqah, globalWaktuHalaqah, bentrokServer, sessionSlots]);
 
     // Initial value setting for create flow
     useEffect(() => {

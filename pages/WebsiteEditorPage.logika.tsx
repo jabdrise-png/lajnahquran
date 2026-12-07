@@ -21,6 +21,7 @@ import { NotificationStore } from '../lib/NotificationStore';
 import { Badge, Button, ConfirmDialog, Modal } from '../components/ui/SaaSPrimitives';
 import LandingPage from './LandingPage';
 import Login from './Login';
+import { BAGIAN_UMUM } from './WebsiteEditorPage.bagianLain';
 
 
 export type EditorTabId =
@@ -32,15 +33,18 @@ export type EditorTabId =
   | 'testimonials'
   | 'footer'
   | 'custom_pages'
-  | 'login_page';
+  | 'login_page'
+  | 'sections'
+  | 'extras';
 
 export const EDITOR_TABS: Array<{ id: EditorTabId; label: string; isCore?: boolean }> = [
+  { id: 'sections', label: 'Bagian & urutan', isCore: true },
   { id: 'theme', label: '1. Tema & Umum', isCore: true },
   { id: 'hero', label: '2. Hero', isCore: true },
   { id: 'features', label: '3. Fitur', isCore: true },
   { id: 'details', label: '4. Cara Kerja', isCore: true },
   { id: 'pricing', label: '5. Harga/Plan', isCore: true },
-  { id: 'testimonials', label: 'Testimoni' },
+  { id: 'extras', label: 'Konten lain' },
   { id: 'footer', label: 'Footer & CTA' },
   { id: 'custom_pages', label: 'Halaman Custom' },
   { id: 'login_page', label: 'Halaman Login' },
@@ -176,6 +180,8 @@ export function useWebsiteEditorPageLogika() {
       footer: false,
       custom_pages: false,
       login_page: false,
+      sections: false,
+      extras: false,
     };
     if (!localConfig || !draftConfig) return map;
 
@@ -201,6 +207,13 @@ export function useWebsiteEditorPageLogika() {
       JSON.stringify(localConfig.footer) !== JSON.stringify(draftConfig.footer) ||
       JSON.stringify(getSection(localConfig, 'cta')) !==
         JSON.stringify(getSection(draftConfig, 'cta'));
+    map.sections =
+      JSON.stringify(localConfig.sections.map((x) => [x.id, x.isVisible])) !==
+      JSON.stringify(draftConfig.sections.map((x) => [x.id, x.isVisible]));
+    map.extras = BAGIAN_UMUM.some(
+      (id) => JSON.stringify(getSection(localConfig, id)?.data) !== JSON.stringify(getSection(draftConfig, id)?.data)
+    );
+    map.testimonials = map.extras;
     map.custom_pages =
       JSON.stringify(localConfig.customPages || []) !==
       JSON.stringify(draftConfig.customPages || []);
@@ -258,6 +271,19 @@ export function useWebsiteEditorPageLogika() {
         JSON.stringify(getSection(publishedConfig, 'cta'))
     ) {
       changes.push('Section Penutup (CTA Bawah) & Informasi Footer');
+    }
+    if (
+      JSON.stringify(localConfig.sections.map((x) => [x.id, x.isVisible])) !==
+      JSON.stringify(publishedConfig.sections.map((x) => [x.id, x.isVisible]))
+    ) {
+      changes.push('Urutan & tampilan bagian landing page');
+    }
+    if (
+      BAGIAN_UMUM.some(
+        (id) => JSON.stringify(getSection(localConfig, id)?.data) !== JSON.stringify(getSection(publishedConfig, id)?.data)
+      )
+    ) {
+      changes.push('Konten bagian tambahan (angka, perbandingan, cara kerja, FAQ, dll.)');
     }
     if (
       JSON.stringify(localConfig.customPages || []) !==

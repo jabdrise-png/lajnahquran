@@ -6,8 +6,38 @@
       "destination": "/api/$1"
     },
     {
-      "source": "/((?!api/|assets/|icons/|favicon\\.svg|manifest\\.webmanifest|sw\\.js|workbox-).*)",
+      "source": "/((?!api/|assets/|icons/|favicon\\.svg|favicon\\.ico|favicon-48\\.png|logo-lajnah[^/]*\\.png|robots\\.txt|sitemap\\.xml|og-image\\.png|landing/|manifest\\.webmanifest|sw\\.js|workbox-).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "lajnahquran.web.id"
+        },
+        {
+          "type": "host",
+          "value": "www.lajnahquran.web.id"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(login|app|platform)(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }
