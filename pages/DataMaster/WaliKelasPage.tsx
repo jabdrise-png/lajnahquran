@@ -11,7 +11,9 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
-import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import SambungTelegramWali from '../../components/wali/SambungTelegramWali';
+import { Link2 } from 'lucide-react';
 
 const WaliKelasPage: React.FC = () => {
     const { getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, fetchData, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -24,6 +26,7 @@ const WaliKelasPage: React.FC = () => {
     const [filterMarhalah, setFilterMarhalah] = useState<string | 'all'>('all');
     const [filterKelas, setFilterKelas] = useState<string | 'all'>('all');
     const [search, setSearch] = useState('');
+    const [sambung, setSambung] = useState<WaliKelas | null>(null);
 
     // Form
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -312,6 +315,7 @@ const WaliKelasPage: React.FC = () => {
                                 <th>Marhalah</th>
                                 <th>Kelas</th>
                                 <th>No HP</th>
+                                <th>Telegram</th>
                                 <th className="text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -326,6 +330,20 @@ const WaliKelasPage: React.FC = () => {
                                         </span>
                                     </td>
                                     <td data-label="No HP" className="text-sm font-medium text-slate-600">{w.no_hp || '-'}</td>
+                                    <td data-label="Telegram">
+                                        {w.telegram_chat_id ? (
+                                            <div className="flex items-center gap-2">
+                                                <StatusBadge label="Tersambung" tone="success" dot />
+                                                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
+                                                    if (!(await konfirmasi({ title: `Putuskan Telegram ${w.nama}?`, description: 'Wali kelas ini tidak lagi menerima laporan kehadiran sampai disambungkan kembali.', confirmLabel: 'Putuskan', tone: 'danger' }))) return;
+                                                    const { error } = await (supabase as any).rpc('rpc_wali_kelas_putus', { p_id: w.id });
+                                                    if (error) NotificationStore.addNotification(error.message, 'error'); else fetchWali();
+                                                }}>Putuskan</button>
+                                            </div>
+                                        ) : (
+                                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSambung(w)}><Link2 size={14} /> Sambungkan</button>
+                                        )}
+                                    </td>
                                     <td data-label="Aksi" className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                             <button onClick={() => openModal(w)} className="btn-icon w-9">
@@ -340,7 +358,7 @@ const WaliKelasPage: React.FC = () => {
                             ))}
                             {paginatedData.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="py-16 text-center">
+                                    <td colSpan={6} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center text-slate-400">
                                             <Search size={48} className="mb-4 opacity-20" />
                                             <p className="text-sm font-medium">Tidak ada data wali kelas ditemukan.</p>
@@ -439,6 +457,7 @@ const WaliKelasPage: React.FC = () => {
                     </div>
                 </div>
             </Modal>
+            <SambungTelegramWali wali={sambung} onTutup={() => { setSambung(null); fetchWali(); }} />
         </div>
     );
 };

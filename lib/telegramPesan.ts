@@ -138,7 +138,10 @@ export function balasanSambutan(lembaga?: string | null): string {
 
 export const balasanBantuan = () => PETUNJUK;
 
-export function balasanTautan(h: { ok: boolean; alasan?: string; sisa?: number; sudah?: boolean; nama?: string; halaqah?: string | null; lembaga?: string | null; anak?: string[] }): string {
+export function balasanTautan(h: { ok: boolean; alasan?: string; sisa?: number; sudah?: boolean; nama?: string; halaqah?: string | null; lembaga?: string | null; anak?: string[]; peran?: string; kelas?: string | null }): string {
+  if (h.ok && h.peran === 'wali_kelas') {
+    return `Alhamdulillah, Telegram ini tersambung sebagai wali kelas ${h.kelas || ''} (${h.nama}) di ${h.lembaga || 'lembaga'}.\nLaporan kehadiran kelas akan dikirim ke sini.\n\nKirim /berhenti untuk berhenti menerima pesan.`;
+  }
   if (h.ok) {
     const daftar = (h.anak || []).length > 1 ? `\n\nAnanda yang tertaut di Telegram ini: ${(h.anak || []).join(', ')}.` : '';
     return (h.sudah

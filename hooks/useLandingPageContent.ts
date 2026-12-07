@@ -205,6 +205,23 @@ export function useLandingPageContent() {
       setError(null);
       const nowIso = new Date().toISOString();
 
+      // Paket 4: terbit + riwayat versi dalam satu transaksi (rpc_cms_terbitkan). Bila migrasi
+      // 2026_12_07_03 belum dijalankan, pakai cara lama di bawah.
+      const { error: rpcErr } = await (supabase as any).rpc('rpc_cms_terbitkan', { p_config: targetConfig, p_alasan: reason || null });
+      if (!rpcErr) {
+        await logCmsAuditEvent({
+          action: 'cms.landing_page.published',
+          resourceType: 'cms_landing_page',
+          resourceId: 'published',
+          reason: reason || 'Publikasi landing page baru oleh Superadmin',
+          afterState: { appName: targetConfig.theme?.appName, seoTitle: targetConfig.seo?.title, publishedAt: nowIso },
+        });
+        await fetchConfigs();
+        setHasDraftChanges(false);
+        return true;
+      }
+      if (!['42883', 'PGRST202'].includes(rpcErr.code)) throw rpcErr;
+
       // 1. Pastikan draft juga tersimpan sinkron di database
       const { data: existDraft } = await (supabase as any)
         .from('cms_landing_page')

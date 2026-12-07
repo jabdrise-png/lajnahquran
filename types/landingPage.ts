@@ -20,11 +20,15 @@ export interface LandingPageConfig {
     primaryColor: string;
     logoUrl: string;
     appName: string;
+    /** Teks tombol utama di menu atas (tautan sama dengan tombol utama Hero). */
+    navCta?: string;
   };
   seo: {
     title: string;
     description: string;
     ogImage: string;
+    /** false = halaman depan tidak diindeks Google */
+    indeks?: boolean;
   };
   sections: SectionConfig[];
   customPages?: CustomPage[];
@@ -42,6 +46,8 @@ export interface LandingPageConfig {
     whatsapp: string;
     instagram: string;
     email?: string;
+    /** Nomor yang ditampilkan di footer, mis. 0812-0000-0000 */
+    teleponTampil?: string;
   };
 }
 
@@ -57,11 +63,12 @@ export const defaultLandingPageConfig: LandingPageConfig = {
     primaryColor: '#1557D5',
     logoUrl: '/logo-lajnah.png',
     appName: 'Lajnah Quran',
+    navCta: 'Jadwalkan demo',
   },
   seo: {
     title: 'Lajnah Quran — Aplikasi Setoran Hafalan & Absensi Tahfidz untuk Pondok',
     description:
-      "Catat setoran hafalan dan absensi halaqah di HP. Rekap periode, raport, dan laporan wali lewat Telegram tersusun otomatis. Untuk pondok, ma'had, dan rumah Qur'an.",
+      "Catat setoran hafalan dan absensi halaqah di HP. Rekap periode, raport, dan laporan wali lewat Telegram tersusun otomatis. Untuk pondok, ma'had & rumah Qur'an.",
     ogImage: '/og-image.png',
   },
   loginPage: {
@@ -83,14 +90,17 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         badgeText: 'Aplikasi manajemen tahfidz · dibuat oleh pengurus lajnah',
-        headline: "Musammi' fokus menyimak.\nRekap jadi sendiri. Wali ikut tenang.",
+        headline: "Musammi' fokus menyimak.\nRekap jadi sendiri.\nWali ikut tenang.",
         subheadline:
           "Lajnah Quran mengganti buku setoran dan Excel rekap dengan satu aplikasi. Musammi' mencatat dalam hitungan detik di HP. Rekap periode, raport, dan laporan wali tersusun otomatis.",
         buttonText: 'Jadwalkan demo gratis',
         buttonLink: 'https://wa.me/6281200000000?text=Assalamu%27alaikum%2C%20saya%20ingin%20jadwalkan%20demo%20Lajnah%20Quran',
         secondaryButtonText: 'Lihat cara kerjanya',
+        secondaryButtonLink: '#steps',
+        sorotBarisAkhir: true,
         trustPoints: ['Tanpa instal', 'Lancar di HP', 'Dibantu pindah data'],
-        heroImages: ['/landing/hero.webp'],
+        visual: 'mockup',
+        gambar: '/landing/hero.webp',
       },
     },
     {
@@ -118,10 +128,10 @@ export const defaultLandingPageConfig: LandingPageConfig = {
         description:
           'Hampir setiap lembaga tahfidz mengalami hal yang sama. Bukan karena kurang semangat, tapi karena alatnya tidak dibuat untuk halaqah.',
         features: [
-          { id: '1', icon: 'Copy', title: 'Rekap dikerjakan dua kali', description: 'Setoran ditulis di buku, lalu diketik ulang ke Excel tiap akhir bulan. Salah ketik, salah hitung halaman, lembar hilang.' },
+          { id: '1', icon: 'FileText', title: 'Rekap dikerjakan dua kali', description: 'Setoran ditulis di buku, lalu diketik ulang ke Excel tiap akhir bulan. Salah ketik, salah hitung halaman, lembar hilang.' },
           { id: '2', icon: 'MessageCircle', title: 'Wali menunggu kabar', description: "Wali bertanya lewat WhatsApp pribadi musammi'. Laporan periode datang terlambat dan isinya berbeda-beda." },
           { id: '3', icon: 'Clock', title: "Musammi' kehabisan waktu", description: 'Waktu yang seharusnya untuk menyimak habis untuk mencatat, menghitung, dan menyusun laporan.' },
-          { id: '4', icon: 'EyeOff', title: 'Pimpinan tidak melihat gambaran', description: 'Halaqah yang tertinggal baru ketahuan saat ujian. Keputusan diambil dari perkiraan, bukan data.' },
+          { id: '4', icon: 'LineChart', title: 'Pimpinan tidak melihat gambaran', description: 'Halaqah yang tertinggal baru ketahuan saat ujian. Keputusan diambil dari perkiraan, bukan data.' },
         ],
       },
     },
@@ -150,6 +160,7 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         eyebrow: 'Cara kerja',
+        menu: 'Cara kerja',
         title: 'Tiga langkah, setiap hari',
         description: "Tidak ada yang perlu dipelajari lama. Musammi' biasanya sudah lancar setelah satu sesi halaqah.",
         items: [
@@ -165,45 +176,40 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         eyebrow: 'Fitur',
+        menu: 'Fitur',
         title: 'Dibuat untuk cara halaqah benar-benar berjalan',
         description:
           "Bukan aplikasi sekolah umum yang ditambal. Setiap layar mengikuti istilah dan kebiasaan halaqah: ziyadah, murojaah, talqin, khoto kabir & shoghir, badal musammi'.",
         items: [
           {
-            id: '1',
-            icon: 'PenLine',
-            title: 'Satu setoran, kurang dari 10 detik',
+            id: '1', label: 'Lembar setoran', title: 'Satu setoran, kurang dari 10 detik',
             description: "Ayat mulai sudah terisi dari setoran terakhir. Musammi' cukup menentukan sampai ayat berapa dan jumlah khoto. Halaman dan predikat dihitung server, jadi tidak ada salah hitung.",
-            imageUrl: '/landing/fitur-setoran.webp',
             bullets: ['Ziyadah, murojaah, talqin, dan jenis setoran lain sesuai lembaga', 'Lintas surat otomatis, misalnya An-Nas sampai Al-Kafirun', 'Koreksi tercatat lengkap dengan alasannya'],
-            imageRight: true,
+            visual: 'setoran', imageUrl: '/landing/fitur-setoran.webp',
           },
           {
-            id: '2',
-            icon: 'BookOpen',
-            title: 'Dua ujung hafalan, tercatat terpisah',
+            id: '2', label: 'Posisi hafalan', title: 'Dua ujung hafalan, tercatat terpisah',
             description: 'Santri yang menghafal dari belakang (An-Nas ke atas) dan dari depan tidak lagi tertukar. Setiap santri punya posisi depan dan belakang sendiri, lengkap dengan total juz.',
-            imageUrl: '/landing/fitur-posisi.webp',
             bullets: ['Mendukung urutan surat mundur, ayat tetap naik', 'Total hafalan per santri selalu terbaru', 'Riwayat setoran per santri bisa dilihat kapan saja'],
-            imageRight: false,
+            visual: 'posisi', imageUrl: '/landing/fitur-posisi.webp',
           },
           {
-            id: '3',
-            icon: 'Send',
-            title: 'Wali tahu perkembangan tanpa harus bertanya',
+            id: '3', label: 'Laporan wali', title: 'Wali tahu perkembangan tanpa harus bertanya',
             description: "Bot Telegram lembaga mengirim kabar setoran, rekap kehadiran mingguan, dan laporan periode lengkap dengan penilaian dan catatan musammi'. Admin bisa memilih santri, melihat pratinjau, dan mengubah isi pesan sebelum dikirim.",
-            imageUrl: '/landing/fitur-harian.webp',
             bullets: ['Wali cukup mengirim kode santri ke bot, tanpa membuat akun', 'Ringkasan kehadiran harian ke grup pengurus', 'Riwayat pesan terkirim, gagal, dan dibatalkan'],
-            imageRight: true,
+            visual: 'telegram', imageUrl: '/landing/fitur-harian.webp',
           },
           {
-            id: '4',
-            icon: 'FileSpreadsheet',
-            title: 'Akhir periode tanpa begadang',
+            id: '4', label: 'Rekap & raport', title: 'Akhir periode tanpa begadang',
             description: "Halaqah mode harian mengisi rekap periode langsung dari setoran dan absensi. Musammi' tinggal menambahkan penilaian dan catatan, lalu raport siap diterbitkan.",
-            imageUrl: '/landing/fitur-laporan.webp',
             bullets: ['Penilaian tambahan bisa diatur sendiri oleh lembaga', 'Ekspor ke Excel untuk arsip', 'Draf tersimpan, bisa dilanjutkan kapan saja'],
-            imageRight: false,
+            visual: 'rekap', imageUrl: '/landing/fitur-laporan.webp',
+          },
+          {
+            id: '5', label: 'Beranda pimpinan', title: 'Gambaran seluruh halaqah dalam satu layar',
+            description: 'Kehadiran hari ini, setoran pekan ini, dan halaqah yang perlu perhatian langsung terlihat. Statistik perkembangan per kelas dan per periode tersedia saat dibutuhkan.',
+            bullets: ["Absensi santri dan musammi', termasuk badal", 'Filter per marhalah, kelas, dan tahun ajaran', 'Laporan siap cetak untuk rapat'],
+            visual: 'beranda', imageUrl: '',
           },
         ],
       },
@@ -214,12 +220,13 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         eyebrow: 'Untuk siapa',
+        menu: 'Untuk siapa',
         title: 'Setiap orang di lembaga merasakan manfaatnya',
         items: [
-          { icon: 'Landmark', title: 'Mudir & pimpinan', description: 'Keputusan berdasarkan data, bukan perkiraan.', bullets: ['Capaian seluruh halaqah sekilas', 'Laporan untuk rapat & yayasan', 'Nilai tambah di mata wali'] },
-          { icon: 'ClipboardList', title: 'Koordinator lajnah', description: 'Tidak lagi mengumpulkan rekap dari banyak tangan.', bullets: ['Rekap periode otomatis', "Jadwal & badal musammi'", 'Kirim laporan wali sekaligus'] },
-          { icon: 'BookOpenCheck', title: "Musammi'", description: 'Lebih banyak waktu untuk menyimak.', bullets: ['Catat setoran dalam detik', 'Absensi sekali ketuk', 'Riwayat santri selalu di tangan'] },
-          { icon: 'HeartHandshake', title: 'Wali santri', description: 'Ikut mendampingi hafalan anak dari rumah.', bullets: ['Kabar setoran lewat Telegram', 'Rekap kehadiran mingguan', 'Laporan periode yang lengkap'] },
+          { title: 'Mudir & pimpinan', description: 'Keputusan berdasarkan data, bukan perkiraan.', bullets: ['Capaian seluruh halaqah sekilas', 'Laporan untuk rapat & yayasan', 'Nilai tambah di mata wali'] },
+          { title: 'Koordinator lajnah', description: 'Tidak lagi mengumpulkan rekap dari banyak tangan.', bullets: ['Rekap periode otomatis', "Jadwal & badal musammi'", 'Kirim laporan wali sekaligus'] },
+          { title: "Musammi'", description: 'Lebih banyak waktu untuk menyimak.', bullets: ['Catat setoran dalam detik', 'Absensi sekali ketuk', 'Riwayat santri selalu di tangan'] },
+          { title: 'Wali santri', description: 'Ikut mendampingi hafalan anak dari rumah.', bullets: ['Kabar setoran lewat Telegram', 'Rekap kehadiran mingguan', 'Laporan periode yang lengkap'] },
         ],
       },
     },
@@ -232,10 +239,10 @@ export const defaultLandingPageConfig: LandingPageConfig = {
         title: 'Data santri adalah amanah. Kami menjaganya.',
         description: 'Setiap lembaga punya ruang data sendiri. Hanya orang yang Anda beri akses yang bisa melihat dan mengubahnya.',
         items: [
-          { icon: 'Building2', title: 'Terpisah per lembaga', description: 'Data lembaga Anda tidak bercampur dengan lembaga lain.' },
-          { icon: 'UserCog', title: 'Akses per peran', description: "Admin, musammi', dan pimpinan melihat sesuai tugasnya." },
-          { icon: 'History', title: 'Jejak perubahan', description: 'Koreksi setoran dan absensi tercatat beserta alasannya.' },
-          { icon: 'KeyRound', title: 'Token di server', description: 'Kunci bot Telegram tidak pernah tampil di browser.' },
+          { title: 'Terpisah per lembaga', description: 'Data lembaga Anda tidak bercampur dengan lembaga lain.' },
+          { title: 'Akses per peran', description: "Admin, musammi', dan pimpinan melihat sesuai tugasnya." },
+          { title: 'Jejak perubahan', description: 'Koreksi setoran dan absensi tercatat beserta alasannya.' },
+          { title: 'Token di server', description: 'Kunci bot Telegram tidak pernah tampil di browser.' },
         ],
       },
     },
@@ -260,13 +267,14 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         eyebrow: 'Harga',
+        menu: 'Harga',
         title: 'Lebih murah dari waktu yang terbuang untuk rekap',
         description: "Satu harga per bulan untuk seluruh lembaga. Tidak dihitung per musammi', tidak ada biaya tersembunyi.",
         plans: [
           {
             id: '1',
             name: 'Standar',
-            description: 'Untuk rumah Qur\'an dan pondok skala kecil sampai menengah.',
+            description: '',
             currency: 'Rp',
             price: '200.000',
             period: '/bulan',
@@ -280,7 +288,7 @@ export const defaultLandingPageConfig: LandingPageConfig = {
           {
             id: '2',
             name: 'Lembaga Besar',
-            description: 'Untuk pondok besar dengan banyak marhalah.',
+            description: '',
             currency: 'Rp',
             price: '375.000',
             period: '/bulan',
@@ -301,8 +309,8 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       // Garansi contoh. Isi syarat yang benar-benar berlaku, lalu tampilkan.
       isVisible: false,
       data: {
-        title: 'Garansi 30 hari uang kembali',
-        description: 'Contoh: jika dalam 30 hari pertama aplikasi tidak cocok untuk lembaga Anda, biaya langganan dikembalikan penuh. Ajukan lewat WhatsApp admin.',
+        title: 'Garansi 30 hari uang kembali (contoh)',
+        description: 'Contoh: jika dalam 30 hari pertama aplikasi tidak cocok, biaya langganan dikembalikan penuh.',
       },
     },
     {
@@ -327,6 +335,7 @@ export const defaultLandingPageConfig: LandingPageConfig = {
       isVisible: true,
       data: {
         eyebrow: 'Tanya jawab',
+        menu: 'Tanya jawab',
         title: 'Yang sering ditanyakan sebelum mulai',
         items: [
           { question: 'Perlu memasang aplikasi?', answer: 'Tidak. Buka lewat browser di HP atau laptop. Bisa juga ditambahkan ke layar utama HP agar terasa seperti aplikasi.' },
@@ -334,9 +343,9 @@ export const defaultLandingPageConfig: LandingPageConfig = {
           { question: 'Bagaimana memindahkan data lama dari Excel?', answer: 'Kirim berkas Excel santri dan halaqah Anda. Tim kami membantu memasukkannya tanpa biaya tambahan.' },
           { question: 'Wali harus punya akun?', answer: 'Tidak. Wali cukup mengirim kode santri ke bot Telegram lembaga satu kali, lalu menerima laporan otomatis.' },
           { question: 'Bisakah disesuaikan dengan jenis setoran dan penilaian lembaga kami?', answer: 'Bisa. Jenis setoran, tabel kelancaran, waktu halaqah, dan isian penilaian periode diatur sendiri oleh Admin.' },
-          { question: 'Apakah demo berbayar?', answer: 'Tidak. Demo gratis dan tanpa kewajiban berlangganan.' },
           { question: 'Bagaimana kalau santri melewati batas paket?', answer: 'Hubungi kami lewat WhatsApp. Kami bantu pindah ke paket yang sesuai.' },
-          { question: 'Bagaimana cara bayar dan berhenti berlangganan?', answer: 'Hubungi kami lewat WhatsApp untuk rincian pembayaran dan pengaturan langganan.' },
+          { question: 'Bagaimana cara bayar?', answer: 'Hubungi kami lewat WhatsApp untuk rincian pembayaran.' },
+          { question: 'Kalau kami berhenti berlangganan, datanya bagaimana?', answer: 'Hubungi kami lewat WhatsApp untuk pengaturan langganan dan data Anda.' },
         ],
       },
     },
@@ -350,9 +359,9 @@ export const defaultLandingPageConfig: LandingPageConfig = {
           "Demo 30 menit memakai data contoh. Kami tunjukkan alur musammi', Admin, dan laporan wali, lalu menjawab pertanyaan Anda. Gratis, tanpa kewajiban berlangganan.",
         buttonText: 'Jadwalkan demo via WhatsApp',
         buttonLink: 'https://wa.me/6281200000000?text=Assalamu%27alaikum%2C%20saya%20ingin%20jadwalkan%20demo%20Lajnah%20Quran',
-        secondaryButtonText: 'Masuk aplikasi',
-        secondaryButtonLink: '/login',
-        note: 'Biasanya dibalas di hari yang sama',
+        secondaryButtonText: '',
+        secondaryButtonLink: '',
+        note: '0812-0000-0000 · biasanya dibalas di hari yang sama',
       },
     },
   ],
@@ -361,6 +370,7 @@ export const defaultLandingPageConfig: LandingPageConfig = {
     whatsapp: 'https://wa.me/6281200000000',
     instagram: 'https://instagram.com/',
     email: 'halo@lajnahquran.web.id',
+    teleponTampil: '0812-0000-0000',
   },
 };
 

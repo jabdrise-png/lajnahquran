@@ -24,7 +24,7 @@ export const getStatusColor = (status: string) => {
     if (lower === 'sakit') return '#f59e0b'; // Amber
     if (lower === 'izin') return '#3b82f6';  // Blue
     if (lower === 'alpa') return '#ef4444';  // Red
-    if (lower === 'terlambat') return '#f97316'; // Orange
+    if (lower === 'terlambat') return '#8b5cf6'; // Ungu (beda jelas dari Sakit)
     
     // Hash string to generate consistent colors for custom statuses
     let hash = 0;

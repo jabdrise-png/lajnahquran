@@ -46,6 +46,7 @@ export const jamPendek = (v?: string | null) =>
 export const JENIS_LABEL: Record<string, string> = {
   setoran: 'Setoran', kehadiran_mingguan: 'Kehadiran mingguan', progres_periode: 'Progres periode',
   ringkasan_harian: 'Ringkasan harian', pesan_bebas: 'Pesan bebas', uji: 'Pesan uji',
+  wali_kelas_harian: 'Wali kelas · harian', wali_kelas_periode: 'Wali kelas · periode',
 };
 
 export const Toolbar: React.FC<{ kiri: React.ReactNode; children?: React.ReactNode }> = ({ kiri, children }) => (

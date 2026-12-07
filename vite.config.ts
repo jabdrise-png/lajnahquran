@@ -2,6 +2,7 @@ import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { seoDariCms } from './scripts/seoDariCms';
 
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
@@ -13,6 +14,8 @@ export default defineConfig(({ mode }) => {
       },
       plugins: [
         react(),
+        // Paket 4: SEO halaman depan dari CMS (judul, deskripsi, gambar pratinjau) ditulis saat build
+        seoDariCms(env),
         // Fase 7 · PWA: hanya kerangka aplikasi yang disimpan offline. Data Supabase & /api TIDAK pernah di-cache.
         VitePWA({
           registerType: 'prompt',

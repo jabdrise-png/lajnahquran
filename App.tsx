@@ -43,6 +43,7 @@ const RekapNilaiPage = lazyHalaman(() => import('./pages/UjianRaport/RekapNilaiP
 const PengaturanNilaiPage = lazyHalaman(() => import('./pages/UjianRaport/PengaturanNilaiPage'));
 const NotifikasiTelegramPage = lazyHalaman(() => import('./pages/Pengaturan/NotifikasiTelegramPage'));
 const LaporanMudirPage = lazyHalaman(() => import('./pages/Laporan/LaporanMudirPage'));
+const LaporanWaliKelasPage = lazyHalaman(() => import('./pages/Laporan/LaporanWaliKelasPage'));
 
 // LAPORAN & SISTEM PAGES
 const LaporanRekapPage = lazyHalaman(() => import('./pages/Laporan/LaporanRekapPage'));
@@ -425,6 +426,7 @@ const App: React.FC = () => {
         <Route path="settings/rubrics" element={<PengaturanNilaiPage />} />
         <Route path="telegram" element={<NotifikasiTelegramPage />} />
         <Route path="reports/mudir" element={<LaporanMudirPage />} />
+        <Route path="reports/wali-kelas" element={<LaporanWaliKelasPage />} />
         <Route
           path="reports"
           element={<LaporanRekapPage onNavigate={(page: string) => handleSetPage(page as Page)} />}

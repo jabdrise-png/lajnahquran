@@ -98,6 +98,9 @@ export interface WaliKelas {
     marhalah: Marhalah;
     kelas: string;
     no_hp?: string;
+    /** Paket 3: Telegram wali kelas (laporan kehadiran kelas) */
+    telegram_chat_id?: string | null;
+    telegram_linked_at?: string | null;
 }
 
 export interface AcademicYear {
@@ -340,6 +343,7 @@ export type Page =
   | 'PengaturanNilai'
   | 'NotifikasiTelegram'
   | 'LaporanMudir'
+  | 'LaporanWaliKelas'
   | 'Wali Santri' 
   | 'Pusat Informasi' 
   | 'Laporan' // Parent (Optional use)

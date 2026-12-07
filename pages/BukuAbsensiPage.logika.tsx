@@ -525,7 +525,8 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     });
 
     const totalRecorded = h + i + s + a + t;
-    const percentage = totalRecorded > 0 ? Math.round((h / totalRecorded) * 100) : 0;
+    // Kehadiran = hadir + terlambat (sama dengan Analitik)
+    const percentage = totalRecorded > 0 ? Math.round(((h + t) / totalRecorded) * 100) : 0;
 
     return { h, i, s, a, t, totalRecorded, percentage };
   };

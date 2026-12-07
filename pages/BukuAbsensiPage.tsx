@@ -12,8 +12,11 @@ import {
   ArrowUp,
   ArrowDown,
   ChevronDown,
-  Check
+  Check,
+  Plus
 } from 'lucide-react';
+import RekapPerSantri from './BukuAbsensiPage.rekap';
+import TambahAbsensiManual from '../components/absensi/TambahAbsensiManual';
 import { PageHeader } from '../components/ui/SaaSPrimitives';
 import type { Page, Peran, Waktu } from '../types';
 import { useBukuAbsensiPageLogika, type BukuAbsensiPageLogika, type BukuAbsensiPageProps, type StudentRow } from './BukuAbsensiPage.logika';
@@ -23,6 +26,28 @@ export * from './BukuAbsensiPage.logika';
 export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
   const s = useBukuAbsensiPageLogika(props);
   const { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, studentRows, renderStatusCell, calculateStudentSummary, handlePrint } = s;
+
+  // Rekap per santri (pindahan dari Analitik) & tambah absensi manual
+  const [tampilan, setTampilan] = useState<'matriks' | 'rekap'>('matriks');
+  const [bukaTambah, setBukaTambah] = useState(false);
+  useEffect(() => {
+    // Dari Analitik › Santri perlu perhatian: buka rekap dengan nama & rentang yang sama
+    try {
+      const raw = sessionStorage.getItem('bukuAbsensi:rekap');
+      if (!raw) return;
+      sessionStorage.removeItem('bukuAbsensi:rekap');
+      const x = JSON.parse(raw) as { cari?: string; mulai?: string; selesai?: string };
+      if (x.mulai) setStartDate(x.mulai);
+      if (x.selesai) setEndDate(x.selesai);
+      if (x.cari) setSearchQuery(x.cari);
+      setTampilan(x.cari ? 'matriks' : 'rekap');
+    } catch { /* abaikan */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const bukaMatriks = (nama: string) => {
+    setSearchQuery(nama);
+    setTampilan('matriks');
+  };
 
   return (
     <div className="space-y-5 pb-12 print:space-y-4">
@@ -34,6 +59,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           title="Buku Absensi"
           description="Rekapitulasi kehadiran santri dalam format matriks tanggal dan sesi halaqah."
           actions={
+            <>
+            {isAdminUser && (
+              <button type="button" className="btn btn-secondary" onClick={() => setBukaTambah(true)}>
+                <Plus size={15} /> Tambah absensi manual
+              </button>
+            )}
             <ActionDropdown
               label="Cetak"
               icon={<Printer size={15} />}
@@ -56,6 +87,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 </button>
               )}
             </ActionDropdown>
+            </>
           }
         />
       </div>
@@ -93,6 +125,11 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           FILTER BAR (Seragam dengan Input Absensi: Tanpa Judul Kolom, Tinggi h-11)
           Urutan: 1. Rentang Tanggal, 2. Marhalah, 3. Kelas, 4. Jenis Halaqah, 5. Waktu, 6. Cari Nama Santri
       ===================================================================== */}
+      <div className="tabs print:hidden">
+        <button type="button" className={`tab ${tampilan === 'matriks' ? 'tab-aktif' : ''}`} onClick={() => setTampilan('matriks')}>Matriks tanggal</button>
+        <button type="button" className={`tab ${tampilan === 'rekap' ? 'tab-aktif' : ''}`} onClick={() => setTampilan('rekap')}>Rekap per santri</button>
+      </div>
+
       <div className="panel-filter relative z-40 print:hidden">
         <div className="grid-filter items-center">
           {/* 1. Tanggal Mulai */}
@@ -262,6 +299,8 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         <div className="card p-12 text-center text-slate-500 text-xs">
           Tidak ada data santri yang sesuai dengan filter yang dipilih.
         </div>
+      ) : tampilan === 'rekap' ? (
+        <RekapPerSantri baris={studentRows} ringkas={calculateStudentSummary} bukaMatriks={bukaMatriks} />
       ) : (
         <>
         {/* Fase 7 · HP: ringkasan per santri sebagai kartu (matriks tanggal tampil di layar ≥ 640 px & saat cetak) */}
@@ -693,6 +732,8 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
           </p>
         </div>
       </div>
+
+      <TambahAbsensiManual buka={bukaTambah} onTutup={() => setBukaTambah(false)} halaqahDiizinkan={permittedHalaqah as never} />
     </div>
   );
 };

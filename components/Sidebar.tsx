@@ -182,6 +182,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         icon: <Send size={18} />,
         children: [
           { id: 'notifikasi_telegram', label: 'Notifikasi Telegram', page: 'NotifikasiTelegram' },
+          { id: 'laporan_wali_kelas', label: 'Laporan Wali Kelas', page: 'LaporanWaliKelas' },
           { id: 'laporan_mudir', label: 'Laporan Mudir', page: 'LaporanMudir' },
         ]
       },

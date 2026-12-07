@@ -22,6 +22,7 @@ import { Badge, Button, ConfirmDialog, Modal } from '../components/ui/SaaSPrimit
 import LandingPage from './LandingPage';
 import Login from './Login';
 import { BAGIAN_UMUM } from './WebsiteEditorPage.bagianLain';
+import { isianKosong, skemaDari } from './LandingPage.skema';
 
 
 export type EditorTabId =
@@ -144,25 +145,11 @@ export function useWebsiteEditorPageLogika() {
     if (!localConfig.seo?.title?.trim()) {
       errs.seoTitle = 'Meta Title (SEO) wajib diisi.';
     }
-    const hero = getSection(localConfig, 'hero');
-    if (!hero?.data?.headline?.trim()) {
-      errs.heroHeadline = 'Headline utama wajib diisi.';
-    }
-    if (!hero?.data?.buttonText?.trim()) {
-      errs.heroButtonText = 'Teks tombol CTA utama wajib diisi.';
-    }
-    const feat = getSection(localConfig, 'features');
-    if (!feat?.data?.title?.trim()) {
-      errs.featuresTitle = 'Judul section fitur wajib diisi.';
-    }
-    const details = getSection(localConfig, 'details');
-    if (!details?.data?.title?.trim()) {
-      errs.detailsTitle = 'Judul section cara kerja wajib diisi.';
-    }
-    const pricing = getSection(localConfig, 'pricing');
-    if (!pricing?.data?.title?.trim()) {
-      errs.pricingTitle = 'Judul section paket/harga wajib diisi.';
-    }
+    // v2: isian wajib per blok sesuai skema (blok boleh ditambah, dihapus, diduplikat)
+    localConfig.sections.filter((sec) => sec.isVisible).forEach((sec) => {
+      const kosong = isianKosong(sec);
+      if (kosong.length) errs[`blok:${sec.id}`] = `${skemaDari(sec.type)?.nama || sec.type}: ${kosong.join(', ')} wajib diisi.`;
+    });
     return errs;
   }, [localConfig, getSection]);
 
@@ -344,7 +331,7 @@ export function useWebsiteEditorPageLogika() {
     if (hasValidationErrors) {
       setStatusFeedback({
         type: 'error',
-        message: 'Mohon lengkapi seluruh field wajib yang ditandai merah sebelum menyimpan draft.',
+        message: `Lengkapi dulu: ${Object.values(validationErrors).join(' ')}`,
       });
       NotificationStore.addNotification(
         'Masih ada field wajib yang kosong pada editor.',
@@ -380,7 +367,7 @@ export function useWebsiteEditorPageLogika() {
     if (hasValidationErrors) {
       setStatusFeedback({
         type: 'error',
-        message: 'Mohon perbaiki field yang belum valid sebelum mempublikasikan.',
+        message: `Lengkapi dulu: ${Object.values(validationErrors).join(' ')}`,
       });
       return;
     }

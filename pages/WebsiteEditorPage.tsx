@@ -20,7 +20,7 @@ import { Badge, Button, ConfirmDialog, Modal } from '../components/ui/SaaSPrimit
 import LandingPage from './LandingPage';
 import Login from './Login';
 import { useWebsiteEditorPageLogika, type WebsiteEditorPageLogika, EDITOR_TABS, DirtyBadge, type EditorTabId } from './WebsiteEditorPage.logika';
-import { Bagian1, Bagian2 } from './WebsiteEditorPage.bagian';
+import { EditorV2 } from './WebsiteEditorPage.v2';
 
 export * from './WebsiteEditorPage.logika';
 
@@ -30,8 +30,6 @@ const WebsiteEditorPage: React.FC = () => {
   const { draftConfig, publishedConfig, loading, backendError, lastDraftSavedAt, lastPublishedAt, updateDraftConfig, publishConfig, hasDraftChanges, clearError, activeTab, setActiveTab, device, setDevice, publishModalOpen, setPublishModalOpen, publishReason, setPublishReason, isSaving, setIsSaving, isPublishing, setIsPublishing, localConfig, setLocalConfig, statusFeedback, setStatusFeedback, pendingNavCallback, setPendingNavCallback, resetConfirmOpen, setResetConfirmOpen, isDirty, getSection, validationErrors, hasValidationErrors, sectionDirtyMap, publishDiffSummary, updateSectionData, updateTheme, updateSEO, updateFooter, handleSaveDraft, handleConfirmPublish, handleResetToSavedDraft, heroSec, draftHeroSec, featSec, draftFeatSec, detailsSec, draftDetailsSec, pricingSec, draftPricingSec, testSec, ctaSec, draftCtaSec, announcementBadge, draftAnnouncementBadge, secondaryCtaText, draftSecondaryCtaText, formatShortTime } = s;
 
   return (<div className="-m-4 flex min-h-[calc(100vh-4rem)] flex-col bg-white sm:-m-6 lg:-m-8 relative z-0">
-      {/* Top Toolbar (Static / Non-overlapping) */}
-      <Bagian1 s={s} />
 
       {/* Inline Status / Error Feedback Banner */}
       {(statusFeedback || backendError) && (
@@ -66,8 +64,8 @@ const WebsiteEditorPage: React.FC = () => {
         </div>
       )}
 
-      {/* Main Unified Editor + Full Page Workspace */}
-      <Bagian2 s={s} />
+      {/* Editor Website v2: daftar blok · pratinjau langsung · isian blok */}
+      <EditorV2 s={s} />
 
       {/* Publish Confirmation Modal */}
       <Modal
