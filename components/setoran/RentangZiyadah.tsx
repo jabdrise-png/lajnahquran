@@ -21,12 +21,14 @@ interface Props {
   santriId: number;
   /** Surat setoran ziyadah terakhir santri (untuk memilih sisi bila santri punya dua ujung). */
   suratTerakhir?: number | null;
+  /** Setoran ziyadah terakhir (dari riwayat harian), dipakai bila posisi hafalan belum ada di rekap. */
+  cadangan?: { s1: number; a1: number; s2: number; a2: number } | null;
   onChange: (r: Rentang | null) => void;
 }
 
 const nama = (n: number) => SURAHS_DATA[n - 1]?.name || String(n);
 
-const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, onChange }) => {
+const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, onChange }) => {
   const [posisi, setPosisi] = useState<PosisiHafalan | null>(null);
   const [status, setStatus] = useState<'muat' | 'siap' | 'gagal'>('muat');
   const [sisi, setSisi] = useState<SisiHafalan>('belakang');
@@ -48,7 +50,14 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, onChange }) 
         const { data, error } = await (supabase as any).rpc('rpc_posisi_hafalan', { p_santri: santriId });
         if (error) throw error;
         if (batal) return;
-        const p = (data || null) as PosisiHafalan | null;
+        let p = (data || null) as PosisiHafalan | null;
+        if (!p?.maju_surah && !p?.mundur_surah && cadangan) {
+          // Posisi belum tercatat di rekap: lanjutkan dari setoran ziyadah terakhir.
+          const depan = cadangan.s2 > cadangan.s1 || (cadangan.s2 === cadangan.s1 && cadangan.s1 <= 57);
+          p = depan
+            ? { maju_surah: cadangan.s2, maju_ayah: cadangan.a2, mundur_surah: null, mundur_ayah: null }
+            : { maju_surah: null, maju_ayah: null, mundur_surah: cadangan.s2, mundur_ayah: cadangan.a2 };
+        }
         setPosisi(p);
         const bawaan = sisiBawaan(p, suratTerakhir ?? null);
         setSisi(bawaan ?? 'belakang');

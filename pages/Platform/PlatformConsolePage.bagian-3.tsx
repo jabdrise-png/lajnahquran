@@ -1,5 +1,6 @@
 // Dipisah dari PlatformConsolePage.bagian.tsx (Fase 8 bagian 2).
 import { labelStatus } from './PlatformConsolePage.tipe';
+import { labelAksiAudit } from './PlatformConsolePage.tipe';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { cekAlasan } from '../../lib/pesanError';
 import { ringkasStatusDb } from '../../lib/aksesPengguna';
@@ -31,8 +32,6 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
-import { Bagian1, Bagian2 } from './PlatformConsolePage.bagian-1';
-import { Bagian3, Bagian4 } from './PlatformConsolePage.bagian-2';
 
 
 export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
@@ -41,7 +40,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
     <>
       {!selectedTenant && tab === 'support' && (
         <div className="space-y-6">
-          {/* 5A. KPI Support Access */}
+          {/* 5A. KPI Sesi bantuan */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
               label="Sesi Aktif Saat Ini"
@@ -63,8 +62,8 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               label="Mode Default"
               value={
                 platformConfig.defaultSupportMode === 'read_only'
-                  ? 'Read-Only'
-                  : 'Controlled-Write'
+                  ? 'Hanya lihat'
+                  : 'Boleh ubah terbatas'
               }
               hint="Prinsip least-privilege untuk observasi aman"
               tone={platformConfig.defaultSupportMode === 'read_only' ? 'success' : 'warning'}
@@ -73,15 +72,15 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
           {/* 5B. Active Support Session Banner / Panel */}
           {(activeSupportSession || activeDbSupportSessions.length > 0) && (
-            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-4 shadow-2xs">
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
                 <div className="flex items-center gap-2">
                   <StatusBadge label="AKTIF Sesi Bantuan (DARURAT)" tone="warning" dot />
                   <span className="text-xs font-semibold text-amber-800">
-                    Seluruh pembacaan & tindakan dalam sesi ini dicatat ke Audit Log
+                    Semua tindakan dalam sesi ini dicatat di riwayat audit
                   </span>
                 </div>
-                <span className="text-xs font-mono font-bold text-amber-700 tabular-nums">
+                <span className="text-xs font-mono font-semibold text-amber-700 tabular-nums">
                   {activeSupportSession
                     ? formatRemainingTime(activeSupportSession.expiresAt)
                     : activeDbSupportSessions[0]
@@ -95,7 +94,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1 text-xs">
                     <div className="p-3 rounded-xl bg-white/90 border border-amber-200">
                       <div className="text-amber-800 font-medium">Nama Lembaga</div>
-                      <div className="text-sm font-bold text-slate-900 mt-0.5">
+                      <div className="text-sm font-semibold text-slate-900 mt-0.5">
                         {activeSupportSession.organizationName}
                       </div>
                     </div>
@@ -105,8 +104,8 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                         <StatusBadge
                           label={
                             activeSupportSession.mode === 'read_write'
-                              ? 'CONTROLLED-WRITE'
-                              : 'READ-ONLY'
+                              ? 'Boleh ubah terbatas'
+                              : 'Hanya lihat'
                           }
                           tone={activeSupportSession.mode === 'read_write' ? 'danger' : 'warning'}
                         />
@@ -131,9 +130,9 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     <button
                       type="button"
                       onClick={() => navigate('/app/dashboard')}
-                      className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors"
+                      className="btn btn-primary"
                     >
-                      Buka Ruang Kerja Lembaga
+                      Buka data lembaga
                     </button>
                     <button
                       type="button"
@@ -148,9 +147,9 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           expires_at: activeSupportSession.expiresAt,
                         })
                       }
-                      className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors"
+                      className="btn btn-danger"
                     >
-                      Akhiri Sesi
+                      Akhiri sesi
                     </button>
                   </div>
                 </div>
@@ -162,11 +161,11 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   >
                     <div className="space-y-1 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-slate-900">
+                        <span className="font-semibold text-sm text-slate-900">
                           {s.organization_name}
                         </span>
                         <StatusBadge
-                          label={s.mode === 'read_write' ? 'CONTROLLED-WRITE' : 'READ-ONLY'}
+                          label={s.mode === 'read_write' ? 'Boleh ubah terbatas' : 'Hanya lihat'}
                           tone={s.mode === 'read_write' ? 'danger' : 'warning'}
                         />
                       </div>
@@ -180,9 +179,9 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     <button
                       type="button"
                       onClick={() => handleRevokeSupportSession(s)}
-                      className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shrink-0"
+                      className="btn btn-danger shrink-0"
                     >
-                      Akhiri Sesi
+                      Akhiri sesi
                     </button>
                   </div>
                 ))
@@ -190,7 +189,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </div>
           )}
 
-          {/* 5C. Filter Riwayat Support Access */}
+          {/* 5C. Filter Riwayat Sesi bantuan */}
           <FilterBar
             onReset={() => {
               setFilterSupportTenant('all');
@@ -220,8 +219,8 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 className="kontrol"
               >
                 <option value="all">Semua Mode</option>
-                <option value="read_only">Read-Only</option>
-                <option value="read_write">Controlled-Write</option>
+                <option value="read_only">Hanya lihat</option>
+                <option value="read_write">Boleh ubah terbatas</option>
               </select>
             </FormField>
             <FormField label="Status sesi">
@@ -246,41 +245,23 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </FormField>
           </FilterBar>
 
-          {/* 5D. Tabel Riwayat Support Access */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          {/* 5D. Tabel Riwayat Sesi bantuan */}
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Riwayat Sesi Bantuan (Break-Glass Audit Ledger)
+                <h2 className="text-base font-semibold text-slate-900">
+                  Riwayat sesi
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Catatan permanen seluruh sesi bantuan semua lembaga beserta durasi, mode akses,
-                  alasan operasional, dan status penghentian.
+                  Semua sesi bantuan beserta mode, alasan, dan statusnya.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSupportError(null);
-                  setSupportAcknowledge(false);
-                  setSelectedTenantForSupport(null);
-                  setSupportForm({
-                    organizationId: tenants[0]?.id || '',
-                    reason: '',
-                    durationMinutes: platformConfig.defaultSupportDurationMinutes,
-                    mode: platformConfig.defaultSupportMode,
-                  });
-                  setSupportModalOpen(true);
-                }}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors shadow-xs"
-              >
-                Mulai Sesi Bantuan
-              </button>
+              
             </div>
 
             {filteredSupportSessions.length === 0 ? (
               <EmptyState
-                title="Tidak Ada Riwayat Sesi Bantuan"
+                title="Belum ada sesi bantuan"
                 description="Belum ada sesi bantuan yang tercatat atau sesuai filter. Klik 'Mulai Sesi Bantuan' untuk membuka akses bantuan teraudit."
                 actionLabel="Mulai Sesi Bantuan"
                 onAction={() => {
@@ -325,7 +306,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       );
                       return (
                         <tr key={s.id}>
-                          <td className="font-bold text-slate-900">
+                          <td className="font-semibold text-slate-900">
                             {s.organization_name}
                           </td>
                           <td className="font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
@@ -337,7 +318,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <td>
                             <StatusBadge
                               label={
-                                s.mode === 'read_write' ? 'CONTROLLED-WRITE' : 'READ-ONLY'
+                                s.mode === 'read_write' ? 'Boleh ubah terbatas' : 'Hanya lihat'
                               }
                               tone={s.mode === 'read_write' ? 'warning' : 'neutral'}
                             />
@@ -348,7 +329,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <td className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
                             {durationMins} menit
                             {isActive && (
-                              <div className="text-2xs text-amber-700 font-normal mt-0.5">
+                              <div className="text-xs text-amber-700 font-normal mt-0.5">
                                 {formatRemainingTime(s.expires_at)}
                               </div>
                             )}
@@ -357,10 +338,10 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                             <StatusBadge
                               label={
                                 isActive
-                                  ? 'AKTIF'
+                                  ? 'Aktif'
                                   : isEnded
-                                  ? 'DIAKHIRI'
-                                  : 'KEDALUWARSA'
+                                  ? 'Diakhiri'
+                                  : 'Habis waktu'
                               }
                               tone={
                                 isActive ? 'success' : isEnded ? 'neutral' : 'warning'
@@ -371,7 +352,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <td className="text-xs text-slate-600">
                             <span className="font-semibold text-slate-900">Superadmin</span>
                             {s.actor_id && (
-                              <div className="font-mono text-2xs text-slate-500">
+                              <div className="font-mono text-xs text-slate-500">
                                 {String(s.actor_id).slice(0, 8)}...
                               </div>
                             )}
@@ -381,9 +362,9 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                               <button
                                 type="button"
                                 onClick={() => handleRevokeSupportSession(s)}
-                                className="px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition-colors"
+                                className="btn btn-danger-soft btn-sm"
                               >
-                                Akhiri Sesi
+                                Akhiri sesi
                               </button>
                             ) : (
                               <span className="text-xs text-slate-500 font-mono">Selesai</span>
@@ -466,32 +447,24 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           {healthCheckError && (
             <div
               role="alert"
-              className="rounded-2xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700"
+              className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-medium text-red-700"
             >
               Gagal menyelesaikan diagnostik kesehatan sistem: {healthCheckError}
             </div>
           )}
 
           {/* 6B. System Health Monitor */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Kesehatan Sistem
+                <h2 className="text-base font-semibold text-slate-900">
+                  Kesehatan sistem
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Pemeriksaan aktual koneksi database/PostgREST, kesiapan skema otorisasi 3-peran,
-                  audit logging, dan endpoint Serverless API (/api/health).
+                  Pemeriksaan koneksi database, tabel penting, pencatatan audit, dan layanan server.
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={isCheckingHealth}
-                onClick={runHealthDiagnostics}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors disabled:opacity-50 shadow-xs"
-              >
-                {isCheckingHealth ? 'Memeriksa...' : 'Periksa kesehatan'}
-              </button>
+              
             </div>
             <div className="divide-y divide-slate-200">
               {healthChecks.map((hc) => (
@@ -501,16 +474,16 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-2xs font-mono font-semibold text-slate-600 uppercase">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-mono font-semibold text-slate-600">
                         {hc.category}
                       </span>
-                      <span className="text-sm font-bold text-slate-900">{hc.label}</span>
+                      <span className="text-sm font-semibold text-slate-900">{hc.label}</span>
                     </div>
                     <p className="text-xs text-slate-500">{hc.detail}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
                     {hc.checkedAt && (
-                      <span className="font-mono text-2xs text-slate-500 tabular-nums">
+                      <span className="font-mono text-xs text-slate-500 tabular-nums">
                         Diperiksa {new Date(hc.checkedAt).toLocaleTimeString('id-ID')}
                       </span>
                     )}
@@ -522,10 +495,10 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     <StatusBadge
                       label={
                         hc.status === 'healthy'
-                          ? 'SEHAT'
+                          ? 'Normal'
                           : hc.status === 'missing'
-                          ? 'PENDING MIGRATION'
-                          : 'DEGRADED'
+                          ? 'Perlu migrasi'
+                          : 'Lambat'
                       }
                       tone={
                         hc.status === 'healthy'
@@ -597,7 +570,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 <option value="all">Semua Action</option>
                 {availableAuditActions.map((act) => (
                   <option key={act} value={act}>
-                    {act}
+                    {labelAksiAudit(act)}
                   </option>
                 ))}
               </select>
@@ -612,10 +585,10 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </FormField>
           </FilterBar>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-slate-900">Peristiwa audit platform</h2>
+                <h2 className="text-base font-semibold text-slate-900">Peristiwa audit platform</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Jejak perubahan konfigurasi lembaga, pemberian hak akses, sesi bantuan
                   darurat, dan kebijakan global.
@@ -678,8 +651,8 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                             }
                           />
                         </td>
-                        <td className="font-mono text-xs font-bold text-slate-900">
-                          {log.action}
+                        <td className="font-mono text-xs font-semibold text-slate-900">
+                          <span title={log.action}>{labelAksiAudit(log.action)}</span>
                         </td>
                         <td className="font-mono text-xs text-slate-600">
                           {log.resource_type}
@@ -692,9 +665,9 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <button
                             type="button"
                             onClick={() => setSelectedAuditLog(log)}
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors"
+                            className="btn btn-secondary btn-sm"
                           >
-                            Detail JSON
+                            Rincian
                           </button>
                         </td>
                       </tr>

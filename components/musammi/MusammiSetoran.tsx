@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, Plus } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { EmptyState, LoadingState } from '../ui/SaaSPrimitives';
 import type { Santri } from '../../types';
@@ -12,6 +13,9 @@ import {
   hitungSesiHariIni,
 } from '../../lib/musammiWorkspace';
 import Modal from '../Modal';
+
+const tglRingkas = (d: string) =>
+  new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 import FormSetoranRingkas from '../setoran/FormSetoranRingkas';
 
 const formatRentangSetoran = (r: SetoranRow) =>
@@ -25,6 +29,7 @@ interface MusammiSetoranProps {
 
 const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap }) => {
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const {
     halaqah,
     musammi,
@@ -196,6 +201,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
   }
 
   const infoHalaqah = identitasHalaqah(activeHalaqah);
+  const namaJenis = (code?: string) => recitationKinds.find((k) => k.code === code)?.name || code || '';
   const slotName = sessionSlots.find((s) => s.code === slot)?.name || slot || 'Sesi';
 
 
@@ -204,8 +210,12 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
       {/* =====================================================================
           1. KEPALA & PEMILIH KONTEKS
          ===================================================================== */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <button type="button" onClick={() => navigate('/app/dashboard')} className="btn-icon -ml-2 md:hidden" aria-label="Kembali ke Beranda">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="min-w-0">
           <h1 className="text-base sm:text-xl font-semibold text-slate-900">
             Setoran · {slotName}
           </h1>
@@ -214,6 +224,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
             <span className="tabular-nums">{sudahSetorCount}</span> dari{' '}
             <span className="tabular-nums">{roster.length}</span> santri sudah setor
           </p>
+          </div>
         </div>
 
         {onBukaRiwayatLengkap && (
@@ -222,7 +233,8 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
             onClick={onBukaRiwayatLengkap}
             className="btn btn-secondary btn-sm"
           >
-            Riwayat & Rekap
+            <span className="sm:hidden">Riwayat</span>
+            <span className="hidden sm:inline">Riwayat & Rekap</span>
           </button>
         )}
       </div>
@@ -256,14 +268,17 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
           </div>
         )}
 
-        <label className="kontrol-label">
+        <label className="kontrol-label relative">
           <span>Tanggal</span>
+          <span className="flex-1 min-w-0 truncate pr-3 text-sm font-medium tabular-nums text-slate-900 pointer-events-none">{tglRingkas(date)}</span>
           <input
             type="date"
             value={date}
             max={today}
+            aria-label="Tanggal setoran"
+            onClick={(e) => (e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()}
             onChange={(e) => setDate(e.target.value || today)}
-            className="kontrol-dalam font-medium"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           />
         </label>
 
@@ -294,60 +309,55 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
         ) : (
           roster.map((s) => {
             const id = Number(s.id);
-            const setoranSantri = sesiSetoran.filter((r) => Number(r.santri_id) === id);
+            const setoranSantri = sesiSetoran.filter((r) => Number(r.santri_id) === id).reverse();
             const st = statusOf(id);
             const boleh = bolehSetor(st, attendanceStatuses);
             const namaStatus = st ? findStatus(attendanceStatuses, st)?.name || st : '';
-            const entriUtama = setoranSantri[0];
-
+            const bukaBaru = () => {
+              setKoreksiSheet(null);
+              setSantriAktifSheet(s);
+            };
             return (
-              <div
-                key={s.id}
-                onClick={() => {
-                  if (entriUtama) { setKoreksiSheet(entriUtama); setSantriAktifSheet(s); }
-                  else if (boleh) setSantriAktifSheet(s);
-                }}
-                className={`px-4 py-3.5 flex items-center justify-between gap-3 transition-colors ${
-                  boleh || entriUtama ? 'cursor-pointer hover:bg-slate-50' : 'opacity-75'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="text-sm font-semibold text-slate-900 truncate">
-                    {s.nama}
+              <div key={s.id} className={`px-4 py-3.5 ${boleh || setoranSantri.length ? '' : 'opacity-75'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold leading-snug text-slate-900 break-words">{s.nama}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {setoranSantri.length > 0
+                        ? `${setoranSantri.length} setoran sesi ini`
+                        : boleh
+                        ? st ? 'Belum setor' : 'Belum setor · belum diabsen'
+                        : `${namaStatus || 'Tidak hadir'} · tidak setor`}
+                    </div>
                   </div>
-                  {entriUtama ? (
-                    <div className="text-xs text-slate-500 truncate mt-0.5">
-                      {formatRentangSetoran(entriUtama)} · {entriUtama.jumlah_halaman} hal
-                      {setoranSantri.length > 1 ? ` (+${setoranSantri.length - 1} lainnya)` : ''}
-                    </div>
+                  {boleh ? (
+                    <button type="button" onClick={bukaBaru} className="btn btn-secondary btn-sm shrink-0">
+                      {setoranSantri.length > 0 ? <><Plus size={14} /> Tambah</> : '+ Catat'}
+                    </button>
                   ) : (
-                    <div className="text-xs text-slate-400 truncate mt-0.5">
-                      {boleh ? 'Belum setor' : namaStatus || 'Tidak hadir'}
-                    </div>
+                    <span className="badge badge-kuning shrink-0">{namaStatus || 'Tidak hadir'}</span>
                   )}
                 </div>
-
-                {entriUtama ? (
-                  <span
-                    className={`badge ${
-                      entriUtama.is_repeat ? 'badge-merah' : 'badge-hijau'
-                    }`}
-                  >
-                    {entriUtama.nilai || 'Selesai'}
-                  </span>
-                ) : boleh ? (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSantriAktifSheet(s);
-                    }}
-                    className="btn btn-secondary btn-sm shrink-0"
-                  >
-                    + Catat
-                  </button>
-                ) : (
-                  <span className="badge badge-netral">{namaStatus || 'Izin'}</span>
+                {setoranSantri.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    {setoranSantri.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          setKoreksiSheet(r);
+                          setSantriAktifSheet(s);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-left text-xs text-slate-600 hover:bg-slate-100"
+                        title="Ketuk untuk mengoreksi"
+                      >
+                        <span className="min-w-0 truncate">
+                          <b className="font-medium text-slate-800">{namaJenis(r.kind)}</b> · {formatRentangSetoran(r)} · {r.jumlah_halaman} hal
+                        </span>
+                        <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : 'badge-hijau'}`}>{r.nilai || 'Selesai'}</span>
+                      </button>
+                    ))}
+                  </div>
                 )}
               </div>
             );

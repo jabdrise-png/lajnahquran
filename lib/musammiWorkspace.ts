@@ -29,7 +29,16 @@ export function identitasHalaqah(h: Halaqah | null | undefined): {
 } {
   if (!h) return { kode: 'HLQ', nama: 'Halaqah', labelLengkap: 'Halaqah' };
   const raw = (h.nama || '').trim();
-  const matchKode = raw.match(/^([A-Z]{2,5}\s*-?\s*\d{1,4})\s*[·\-:]?\s*(.+)$/i);
+  const namaMusammi = String((h as { musammi?: { nama?: string } }).musammi?.nama || '').trim();
+  // Nama berupa kode saja ("HUL002") → kode utuh, nama = musammi'.
+  const hanyaKode = raw.match(/^([A-Z]{2,5}\s*-?\s*\d{1,4})$/i);
+  if (hanyaKode) {
+    const kode = hanyaKode[1].replace(/\s+/g, '').toUpperCase();
+    const nama = namaMusammi || kode;
+    return { kode, nama, labelLengkap: nama === kode ? kode : `${kode} · ${nama}` };
+  }
+  // Kode + pemisah/spasi + nama ("HUL002 · Al-Fatih", "HUL-2 Al-Fatih"). Angka kode tidak dipotong.
+  const matchKode = raw.match(/^([A-Z]{2,5}\s*-?\s*\d{1,4})(?:\s*[·:\-]\s*|\s+)(.+)$/i);
   if (matchKode) {
     const kode = matchKode[1].replace(/\s+/g, '').toUpperCase();
     const nama = matchKode[2].trim() || raw;
@@ -44,10 +53,13 @@ export function identitasHalaqah(h: Halaqah | null | undefined): {
 
 /** Sapaan ringkas Ustadz/Ustadzah dari nama lengkap profil. */
 export function sapaanMusammi(namaLengkap?: string | null): string {
-  const bersih = (namaLengkap || '').replace(/^(ustadz|ustadzah|ust\.?)\s+/i, '').trim();
-  if (!bersih) return 'Ustadz';
+  const asli = (namaLengkap || '').trim();
+  const sebutan = /^(ustadzah|ustazah|ust\.?ah)\b/i.test(asli) ? 'Ustadzah' : 'Ustadz';
+  const bersih = asli.replace(/^(ustadzah|ustazah|ustadz|ustaz|ust\.?(?:ah)?)\s+/i, '').trim();
+  if (!bersih) return sebutan;
   const kata = bersih.split(/\s+/);
-  return `Ustadz ${kata[0]}`;
+  const depan = kata[0].charAt(0).toUpperCase() + kata[0].slice(1).toLowerCase();
+  return `${sebutan} ${depan}`;
 }
 
 /** Inisial 2 huruf untuk avatar profil. */
@@ -109,6 +121,8 @@ export interface InfoSlotSesi {
   defaultKindCode: string;
   defaultKindName: string;
   urutanJam: number;
+  /** Jam selesai sesi (desimal), dari rentang jam. */
+  urutanJamSelesai: number;
 }
 
 const JAM_BAWAAN: Record<string, { mulai: string; rentang: string; jam: number; kind: string }> = {
@@ -162,11 +176,17 @@ export function detailSlotSesi(
   const kindObj = recitationKinds.find((k) => k.code.toLowerCase() === kindCode.toLowerCase());
   const defaultKindName = kindObj?.name || preset?.kind || (urutanJam < 12 ? 'Ziyadah' : 'Murojaah');
 
+  const akhir = String(rentangJam || '').split('–')[1] || '';
+  const [ah, am] = akhir.split('.').map(Number);
+  let urutanJamSelesai = !isNaN(ah) && akhir ? ah + (Number(am) || 0) / 60 : urutanJam + 1.5;
+  if (urutanJamSelesai <= urutanJam) urutanJamSelesai = urutanJam + 1.5;
+
   return {
     code: ref?.code || slotCode,
     name: ref?.name || slotCode,
     jamMulai: jamMulai || '04.30',
     rentangJam: rentangJam || '04.30–06.00',
+    urutanJamSelesai,
     defaultKindCode: kindObj?.code || kindCode,
     defaultKindName,
     urutanJam,
@@ -180,7 +200,30 @@ export interface RingkasanSesiHariIni {
   sudahSetor: number;
   halamanHariIni: number;
   totalSantri: number;
-  statusJadwal: 'Selesai' | 'Belum' | 'Nanti';
+  /**
+   * Selesai = absensi lengkap · Berjalan = jam sesi sedang berlangsung · Terlewat = jam sudah lewat
+   * tetapi absensi belum lengkap · Berikutnya = sesi terdekat yang belum dimulai · Nanti = sesi berikutnya lagi.
+   */
+  statusJadwal: StatusJadwal;
+}
+
+export type StatusJadwal = 'Selesai' | 'Berjalan' | 'Terlewat' | 'Berikutnya' | 'Nanti';
+
+export const LABEL_STATUS_JADWAL: Record<StatusJadwal, { label: string; badge: string; judulKartu: string }> = {
+  Selesai: { label: 'Selesai', badge: 'badge-hijau', judulKartu: 'Selesai' },
+  Berjalan: { label: 'Berjalan', badge: 'badge-biru', judulKartu: 'Sedang berjalan' },
+  Terlewat: { label: 'Belum selesai', badge: 'badge-kuning', judulKartu: 'Belum selesai' },
+  Berikutnya: { label: 'Berikutnya', badge: 'badge-biru', judulKartu: 'Berikutnya' },
+  Nanti: { label: 'Nanti', badge: 'badge-netral', judulKartu: 'Nanti' },
+};
+
+/** "3 jam 36 menit lagi" / "15 menit lagi" menuju jam desimal tertentu. */
+export function sisaWaktuMenuju(jamDesimal: number, now = new Date()): string {
+  const menit = Math.round((jamDesimal - (now.getHours() + now.getMinutes() / 60)) * 60);
+  if (menit <= 0) return '';
+  const j = Math.floor(menit / 60);
+  const m = menit % 60;
+  return `${j > 0 ? `${j} jam ` : ''}${m > 0 || j === 0 ? `${m} menit ` : ''}lagi`.replace(/\s+lagi$/, ' lagi');
 }
 
 /** Hitung ringkasan seluruh sesi halaqah pada hari ini dan tentukan sesi yang sedang berjalan. */
@@ -218,6 +261,7 @@ export function hitungSesiHariIni(opts: {
     : sessionSlots.filter((s) => s.is_active).map((s) => s.code);
 
   const jamSekarang = now.getHours() + now.getMinutes() / 60;
+  const hariIniLokal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const rosterSet = new Set(rosterIds);
   const totalSantri = rosterIds.length;
 
@@ -249,12 +293,12 @@ export function hitungSesiHariIni(opts: {
     ) / 10;
 
     const selesai = totalSantri > 0 && terisiAbsen >= totalSantri;
-    let statusJadwal: 'Selesai' | 'Belum' | 'Nanti' = 'Nanti';
-    if (selesai) {
-      statusJadwal = 'Selesai';
-    } else if (idx === 0 || jamSekarang >= info.urutanJam - 1.5) {
-      statusJadwal = 'Belum';
-    }
+    let statusJadwal: StatusJadwal = 'Nanti';
+    if (selesai) statusJadwal = 'Selesai';
+    else if (date < hariIniLokal) statusJadwal = 'Terlewat';
+    else if (date > hariIniLokal) statusJadwal = 'Nanti';
+    else if (jamSekarang >= info.urutanJam - 0.25 && jamSekarang < info.urutanJamSelesai) statusJadwal = 'Berjalan';
+    else if (jamSekarang >= info.urutanJamSelesai) statusJadwal = 'Terlewat';
 
     return {
       info,
@@ -267,22 +311,19 @@ export function hitungSesiHariIni(opts: {
     };
   });
 
-  // Pastikan minimal ada 1 sesi berstatus 'Belum' bila belum semuanya selesai
-  if (daftarSesi.length > 0 && !daftarSesi.some((s) => s.statusJadwal === 'Belum') && daftarSesi.some((s) => s.statusJadwal !== 'Selesai')) {
-    const pertamaBelumSelesai = daftarSesi.find((s) => s.statusJadwal !== 'Selesai');
-    if (pertamaBelumSelesai) pertamaBelumSelesai.statusJadwal = 'Belum';
-  }
+  // Urutkan menurut jam, lalu tandai satu sesi "Berikutnya" (sesi terdekat yang belum dimulai).
+  daftarSesi.sort((a, b) => a.info.urutanJam - b.info.urutanJam);
+  const pertamaNanti = daftarSesi.find((s) => s.statusJadwal === 'Nanti');
+  if (pertamaNanti && date >= hariIniLokal) pertamaNanti.statusJadwal = 'Berikutnya';
 
-  // Pilih sesi yang sedang berjalan:
-  // 1. Utamakan sesi yang belum selesai dan jamnya paling dekat / sudah masuk
-  const belumSelesai = daftarSesi.filter((s) => s.statusJadwal !== 'Selesai');
-  let sesiBerjalan: RingkasanSesiHariIni | null = null;
-  if (belumSelesai.length > 0) {
-    const sudahMasukJam = belumSelesai.filter((s) => jamSekarang >= s.info.urutanJam - 1.5);
-    sesiBerjalan = sudahMasukJam.length > 0 ? sudahMasukJam[0] : belumSelesai[0];
-  } else {
-    sesiBerjalan = daftarSesi[daftarSesi.length - 1] || null;
-  }
+  // Sesi yang ditonjolkan: berjalan › belum selesai (paling akhir) › berikutnya › terakhir.
+  const terlewat = daftarSesi.filter((s) => s.statusJadwal === 'Terlewat');
+  const sesiBerjalan =
+    daftarSesi.find((s) => s.statusJadwal === 'Berjalan') ||
+    terlewat[terlewat.length - 1] ||
+    daftarSesi.find((s) => s.statusJadwal === 'Berikutnya') ||
+    daftarSesi[daftarSesi.length - 1] ||
+    null;
 
   return { daftarSesi, sesiBerjalan };
 }

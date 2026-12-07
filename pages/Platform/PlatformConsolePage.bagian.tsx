@@ -30,183 +30,10 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
-import { Bagian1, Bagian2 } from './PlatformConsolePage.bagian-1';
-import { Bagian3, Bagian4 } from './PlatformConsolePage.bagian-2';
 import { Bagian5, Bagian6 } from './PlatformConsolePage.bagian-3';
 import { Bagian7, Bagian8 } from './PlatformConsolePage.bagian-4';
 export * from './PlatformConsolePage.bagian-4';
 export * from './PlatformConsolePage.bagian-3';
-export * from './PlatformConsolePage.bagian-2';
-export * from './PlatformConsolePage.bagian-1';
-
-export const Bagian9: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
-  const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
-  return (
-    <>
-      <Modal
-        isOpen={Boolean(planChangeModal)}
-        onClose={() => setPlanChangeModal(null)}
-        title={
-          planChangeModal
-            ? `Ubah Paket Layanan: ${planChangeModal.tenant.name}`
-            : 'Ubah Paket Layanan'
-        }
-        subtitle="Penyesuaian assignment paket dan batas kuota operasional lembaga."
-      >
-        {planChangeModal &&
-          (() => {
-            const currentPlanDef = getPlanEntitlement(planChangeModal.tenant.plan_id);
-            const nextPlanDef = getPlanEntitlement(planChangeModal.nextPlan);
-            const exceedsStudents =
-              planChangeModal.tenant.santriCount > nextPlanDef.maxStudents;
-            const exceedsMusammi =
-              planChangeModal.tenant.musammiCount > nextPlanDef.maxMusammi;
-
-            return (
-              <form onSubmit={handleConfirmPlanChange} className="space-y-4 text-xs">
-                {planChangeModal.error && (
-                  <div
-                    role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 font-medium text-red-800"
-                  >
-                    {planChangeModal.error}
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="text-slate-500 font-medium">Paket Saat Ini</div>
-                    <div className="text-sm font-bold text-slate-900 mt-1">
-                      {currentPlanDef.name}
-                    </div>
-                    <div className="font-mono text-2xs text-slate-600 mt-1">
-                      Kuota: {currentPlanDef.maxStudents} Santri · {currentPlanDef.maxMusammi}{' '}
-                      Musammi
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200">
-                    <label className="block text-blue-600 font-bold mb-1">
-                      Pilih Paket Baru <span className="text-red-600">*</span>
-                    </label>
-                    <select
-                      value={planChangeModal.nextPlan}
-                      onChange={(e) =>
-                        setPlanChangeModal({
-                          ...planChangeModal,
-                          nextPlan: e.target.value as any,
-                          error: null,
-                        })
-                      }
-                      className="w-full h-9 border border-blue-300 rounded-lg px-2.5 text-xs font-semibold text-slate-900 bg-white"
-                    >
-                      {paketDb.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.nama} ({p.batas_santri ?? 'tanpa batas'} santri){p.aktif ? '' : ' · nonaktif'}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Perbandingan Perubahan Kuota */}
-                <div className="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                  <div className="font-bold text-slate-900">Perbandingan Perubahan Kuota</div>
-                  <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                    <div className="p-2 rounded bg-slate-50">
-                      <div className="text-2xs text-slate-500">Kuota Santri</div>
-                      <div className="font-mono font-bold text-slate-900 mt-0.5">
-                        {currentPlanDef.maxStudents} → {nextPlanDef.maxStudents}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-50">
-                      <div className="text-2xs text-slate-500">Kuota Musammi</div>
-                      <div className="font-mono font-bold text-slate-900 mt-0.5">
-                        {currentPlanDef.maxMusammi} → {nextPlanDef.maxMusammi}
-                      </div>
-                    </div>
-                    <div className="p-2 rounded bg-slate-50">
-                      <div className="text-2xs text-slate-500">Retensi Audit</div>
-                      <div className="font-mono font-bold text-slate-900 mt-0.5">
-                        {currentPlanDef.auditRetentionDays}hr → {nextPlanDef.auditRetentionDays}hr
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Dampak Perubahan */}
-                <div
-                  className={`p-3.5 rounded-xl border leading-relaxed ${
-                    exceedsStudents || exceedsMusammi
-                      ? 'bg-amber-50 border-amber-200 text-amber-800'
-                      : 'bg-slate-50 border-slate-200 text-slate-600'
-                  }`}
-                >
-                  <div className="font-bold mb-0.5">Dampak Perubahan Paket:</div>
-                  {exceedsStudents || exceedsMusammi ? (
-                    <p>
-                      Perhatian: Pemakaian aktual lembaga saat ini (
-                      {planChangeModal.tenant.santriCount} santri,{' '}
-                      {planChangeModal.tenant.musammiCount} musammi) melebihi batas kuota paket{' '}
-                      <span className="font-bold uppercase">{nextPlanDef.id}</span>. Data yang
-                      sudah ada tidak dihapus, namun penambahan santri/musammi baru akan dibatasi.
-                    </p>
-                  ) : (
-                    <p>
-                      Pemakaian aktual lembaga ({planChangeModal.tenant.santriCount} santri,{' '}
-                      {planChangeModal.tenant.musammiCount} musammi) berada dalam batas aman kuota
-                      paket <span className="font-bold uppercase">{nextPlanDef.id}</span>. Definisi
-                      paket global tidak berubah.
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    Alasan Perubahan Paket (Wajib untuk Audit Log){' '}
-                    <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={planChangeModal.reason}
-                    onChange={(e) =>
-                      setPlanChangeModal({
-                        ...planChangeModal,
-                        reason: e.target.value,
-                        error: null,
-                      })
-                    }
-                    placeholder="Contoh: Upgrade kapasitas tahun ajaran baru sesuai persetujuan yayasan..."
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600"
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                  <button
-                    type="button"
-                    onClick={() => setPlanChangeModal(null)}
-                    className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting || planChangeModal.tenant.plan_id === planChangeModal.nextPlan}
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold disabled:opacity-50"
-                  >
-                    {isSubmitting
-                      ? 'Menyimpan ke Server...'
-                      : `Konfirmasi ke ${nextPlanDef.id.toUpperCase()}`}
-                  </button>
-                </div>
-              </form>
-            );
-          })()}
-      </Modal>
-    </>
-  );
-};
 
 export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
   const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
@@ -219,7 +46,7 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           setProvisionModalOpen(false);
         }}
         title="Buat Lembaga Baru"
-        subtitle="Siapkan workspace tenant terisolasi beserta undangan Admin Lembaga pertama."
+        subtitle="Siapkan lembaga baru beserta undangan Admin Lembaga pertama."
       >
         <form onSubmit={handleProvisionTenant} className="space-y-4">
           {provisionError && (
@@ -270,27 +97,30 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 }
                 className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm font-mono text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
-              <p className="mt-1 text-2xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500">
                 Huruf kecil, angka, tanda hubung (-).
               </p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Paket Layanan
+                Paket
               </label>
               <select
                 value={provisionForm.planId}
                 onChange={(e) =>
                   setProvisionForm({
                     ...provisionForm,
-                    planId: e.target.value as 'trial' | 'standard' | 'enterprise',
+                    planId: e.target.value as typeof provisionForm.planId,
                   })
                 }
                 className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               >
-                <option value="trial">Trial (Kuota Uji Coba)</option>
-                <option value="standard">Standard (Operasional Reguler)</option>
-                <option value="enterprise">Enterprise (Skala Penuh)</option>
+                {!paketDb.some((p) => p.id === provisionForm.planId) && (
+                  <option value={provisionForm.planId}>{getPlanEntitlement(provisionForm.planId).name}</option>
+                )}
+                {paketDb.filter((p) => p.aktif).map((p) => (
+                  <option key={p.id} value={p.id}>{p.nama} · {p.batas_santri ? `maks. ${p.batas_santri} santri` : 'tanpa batas'}</option>
+                ))}
               </select>
             </div>
             <div>
@@ -309,10 +139,10 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
           <div className="pt-3.5 border-t border-slate-200 space-y-3">
             <div>
-              <h4 className="text-xs font-bold text-slate-900">
+              <h4 className="text-xs font-semibold text-slate-900">
                 Undangan Admin Lembaga Pertama (Wajib)
               </h4>
-              <p className="text-2xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Sistem akan menerbitkan hak akses peran{' '}
                 <span className="font-mono font-semibold text-slate-700">admin</span> dan token
                 undangan sekali pakai.
@@ -375,14 +205,14 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setProvisionError(null);
                 setProvisionModalOpen(false);
               }}
-              className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="btn btn-secondary"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs disabled:opacity-50 transition-colors"
+              className="btn btn-primary"
             >
               {isSubmitting ? 'Membuat lembaga…' : 'Buat lembaga'}
             </button>
@@ -404,7 +234,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           setInviteAccountModalOpen(false);
         }}
         title="Undang Akun & Terbitkan Hak Akses"
-        subtitle="Undangan dikirim melalui mekanisme server-side dengan token aktivasi sekali pakai."
+        subtitle="Undangan dikirim melalui tautan aktivasi sekali pakai."
       >
         <form onSubmit={handleInvitePlatformOrTenantAccount} className="space-y-4">
           {inviteError && (
@@ -500,7 +330,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             ) : (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Scope Otorisasi
+                  Cakupan akses
                 </label>
                 <div className="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center text-xs font-semibold text-slate-600">
                   Platform (semua lembaga)
@@ -510,10 +340,10 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           </div>
 
           <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <div className="font-bold text-blue-600">Informasi Akses & Keamanan Undangan</div>
+            <div className="font-semibold text-blue-600">Informasi Akses & Keamanan Undangan</div>
             <p>
               Sistem tidak membuat akun dengan password default statis. Server (`/api/invitations`)
-              akan menerbitkan grant berstatus <span className="font-mono font-semibold">diundang</span>{' '}
+              akan menerbitkan akses berstatus <span className="font-mono font-semibold">diundang</span>{' '}
               beserta tautan token aktivasi sekali pakai yang wajib dikonfirmasi oleh penerima.
             </p>
           </div>
@@ -525,16 +355,16 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setInviteError(null);
                 setInviteAccountModalOpen(false);
               }}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="btn btn-secondary"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold disabled:opacity-50"
+              className="btn btn-primary"
             >
-              {isSubmitting ? 'Menerbitkan Undangan...' : 'Kirim Undangan Server-Side'}
+              {isSubmitting ? 'Mengirim undangan…' : 'Kirim undangan'}
             </button>
           </div>
         </form>
@@ -594,7 +424,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           ) : (
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
               <span className="text-slate-500 font-medium">Target Lembaga:</span>
-              <span className="font-bold text-slate-900">{selectedTenantForSupport.name}</span>
+              <span className="font-semibold text-slate-900">{selectedTenantForSupport.name}</span>
             </div>
           )}
 
@@ -614,8 +444,8 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 }}
                 className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
               >
-                <option value="read_only">Read-Only (Observasi Aman)</option>
-                <option value="read_write">Controlled-Write (Koreksi Darurat)</option>
+                <option value="read_only">Hanya lihat (aman untuk memeriksa)</option>
+                <option value="read_write">Boleh ubah terbatas (untuk perbaikan)</option>
               </select>
             </div>
             <div>
@@ -640,18 +470,18 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           {/* Peringatan Konsekuensi Berdasarkan Mode */}
           {supportForm.mode === 'read_write' ? (
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1 leading-relaxed">
-              <div className="font-bold">
-                Peringatan Tingkat Tinggi: Mode Controlled-Write (Read & Write)
+              <div className="font-semibold">
+                Perhatian: mode Boleh ubah terbatas
               </div>
               <p>
                 Mode ini mengizinkan modifikasi terbatas pada data operasional lembaga selama sesi
                 berlangsung. Setiap perubahan menulis jejak `before_state` dan `after_state` ke
-                Audit Log lembaga dan platform. Gunakan Read-Only jika hanya melakukan investigasi.
+                riwayat audit lembaga dan platform. Pilih Hanya lihat bila hanya ingin memeriksa.
               </p>
             </div>
           ) : (
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
-              <span className="font-bold">Mode Read-Only:</span> Anda hanya dapat menginspeksi
+              <span className="font-semibold">Mode Hanya lihat:</span> Anda hanya dapat menginspeksi
               konfigurasi dan data lembaga tanpa dapat mengubah data akademik, nilai, atau raport.
             </div>
           )}
@@ -661,7 +491,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               <label className="block text-xs font-semibold text-slate-700">
                 Alasan Operasional / Nomor Tiket <span className="text-red-600">*</span>
               </label>
-              <span className="text-2xs font-mono text-slate-500">
+              <span className="text-xs font-mono text-slate-500">
                 Min. {Math.max(5, platformConfig.minSupportReasonChars || 10)} karakter (
                 {supportForm.reason.trim().length} diisi)
               </span>
@@ -704,14 +534,14 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setSupportAcknowledge(false);
                 setSupportModalOpen(false);
               }}
-              className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              className="btn btn-secondary"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold disabled:opacity-50"
+              className="btn btn-primary"
             >
               {isSubmitting ? 'Mengotorisasi Sesi...' : 'Mulai Sesi Bantuan'}
             </button>

@@ -95,20 +95,20 @@ const Sidebar: React.FC<SidebarProps> = ({
   if (canonicalRole === 'superadmin') {
     navStructure.push(
       { id: 'g_platform', label: 'Konsol platform', isGroup: true },
-      { id: 'platform_dashboard', label: 'Ringkasan Platform', icon: <Layout size={18} />, page: 'PlatformDashboard' },
+      { id: 'platform_dashboard', label: 'Ringkasan', icon: <Layout size={18} />, page: 'PlatformDashboard' },
       { id: 'platform_tenants', label: 'Lembaga', icon: <Building2 size={18} />, page: 'PlatformTenants' },
-      { id: 'platform_accounts', label: 'Akun & Hak Akses', icon: <Users size={18} />, page: 'PlatformAccounts' },
-      { id: 'platform_plans', label: 'Pendaftaran & Langganan', icon: <CreditCard size={18} />, page: 'PlatformPlans' },
+      { id: 'platform_accounts', label: 'Akun & hak akses', icon: <Users size={18} />, page: 'PlatformAccounts' },
+      { id: 'platform_plans', label: 'Pendaftaran & langganan', icon: <CreditCard size={18} />, page: 'PlatformPlans' },
       {
         id: 'platform_support',
-        label: 'Sesi Bantuan',
+        label: 'Sesi bantuan',
         icon: <KeyRound size={18} />,
         page: 'PlatformSupport',
-        badge: supportSession ? 'AKTIF' : undefined,
+        badge: supportSession ? 'Aktif' : undefined,
       },
-      { id: 'platform_audit', label: 'Audit & Kesehatan Sistem', icon: <Activity size={18} />, page: 'PlatformAudit' },
-      { id: 'platform_settings', label: 'Pengaturan Platform', icon: <Settings size={18} />, page: 'PlatformSettings' },
-      { id: 'website_editor', label: 'Landing Page Platform', icon: <Globe size={18} />, page: 'WebsiteEditor' }
+      { id: 'platform_audit', label: 'Audit & kesehatan', icon: <Activity size={18} />, page: 'PlatformAudit' },
+      { id: 'platform_settings', label: 'Pengaturan platform', icon: <Settings size={18} />, page: 'PlatformSettings' },
+      { id: 'website_editor', label: 'Editor website', icon: <Globe size={18} />, page: 'WebsiteEditor' }
     );
   }
 

@@ -31,7 +31,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogikaBagian2 } from './PlatformConsolePage.logika-2';
-import { SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.tipe';
+import { SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps, belumDisiapkan, jumlahSiap, langkahKurang, labelStatusMentah, labelModeBantuan } from './PlatformConsolePage.tipe';
 export * from './PlatformConsolePage.tipe';
 
 export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) {
@@ -42,7 +42,40 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
   onNavigatePath,
 } = __props;
   const __bagian2 = usePlatformConsolePageLogikaBagian2(__props);
+  const [tabLembaga, setTabLembaga] = useState<'aktif' | 'belum'>('aktif');
   const { params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant } = __bagian2;
+
+  // ---------- Paket 7: status turunan, kuota, hapus lembaga kosong ----------
+  const handleHapusLembaga = (tenant: TenantItem) => {
+    setConfirmAction({
+      isOpen: true,
+      title: `Hapus lembaga ${tenant.name}?`,
+      description:
+        'Lembaga ini kosong (tanpa santri, halaqah, musammi, dan akun aktif). Lembaga dan pengaturan bawaannya dihapus permanen dan tidak bisa dikembalikan.',
+      tone: 'danger',
+      confirmLabel: 'Hapus permanen',
+      onExecute: async (reason: string) => {
+        setIsSubmitting(true);
+        try {
+          const { error } = await (supabase as any).rpc('rpc_hapus_lembaga_kosong', { p_org: tenant.id, p_alasan: reason || null });
+          if (error) {
+            if (/rpc_hapus_lembaga_kosong|PGRST202|42883/.test(`${error.code} ${error.message}`)) {
+              throw new Error('Fitur hapus lembaga belum aktif. Jalankan migrasi 2026_12_08_01_hapus_lembaga_kosong.sql.');
+            }
+            throw error;
+          }
+          setTenants((prev) => prev.filter((t) => t.id !== tenant.id));
+          if (selectedTenantId === tenant.id) closeTenantDetail();
+          NotificationStore.addNotification(`Lembaga "${tenant.name}" dihapus.`, 'success');
+        } catch (err: any) {
+          NotificationStore.addNotification(err?.message || 'Gagal menghapus lembaga.', 'error');
+        } finally {
+          setIsSubmitting(false);
+          setConfirmAction(null);
+        }
+      },
+    });
+  };
 
   const handleUpdateTenantLifecycle = (
     tenant: TenantItem,
@@ -53,32 +86,33 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       nextStatus === 'active' &&
       (tenant.status === 'suspended' || tenant.status === 'archived');
     const consequenceDetail = isSuspending
-      ? `Konsekuensi: Seluruh akses operasional pengguna "${tenant.name}" akan ditangguhkan sementara (SUSPENDED), namun seluruh data santri, setoran, raport, dan histori audit tetap tersimpan utuh.`
+      ? `Semua pengguna "${tenant.name}" tidak bisa masuk sementara. Data santri, setoran, raport, dan riwayat tetap tersimpan utuh.`
       : isRestoring
-      ? `Konsekuensi: Hak akses operasional "${tenant.name}" akan dipulihkan menjadi ACTIVE sehingga Admin dan Musammi dapat kembali beraktivitas.`
-      : `Anda akan mengubah status siklus hidup "${tenant.name}" dari ${tenant.status.toUpperCase()} menjadi ${nextStatus.toUpperCase()}. Tindakan ini dicatat ke Audit Log Platform.`;
+      ? `Akses "${tenant.name}" dipulihkan sehingga Admin dan Musammi bisa kembali bekerja.`
+      : `Status "${tenant.name}" diubah dari ${labelStatusMentah(tenant.status)} menjadi ${labelStatusMentah(nextStatus)}. Perubahan ini dicatat di riwayat audit.`;
 
     setConfirmAction({
       isOpen: true,
       title: isSuspending
-        ? `Tangguhkan Lembaga: ${tenant.name}`
+        ? `Tangguhkan lembaga ${tenant.name}?`
         : isRestoring
-        ? `Pulihkan lembaga: ${tenant.name}`
-        : `Ubah Status Lembaga: ${tenant.name}`,
+        ? `Pulihkan lembaga ${tenant.name}?`
+        : `Ubah status lembaga ${tenant.name}?`,
       description: consequenceDetail,
       tone: nextStatus === 'suspended' || nextStatus === 'archived' ? 'danger' : 'primary',
       confirmLabel: isSuspending
-        ? 'Suspend Tenant'
+        ? 'Tangguhkan'
         : isRestoring
-        ? 'Pulihkan ke ACTIVE'
-        : `Ubah ke ${nextStatus.toUpperCase()}`,
+        ? 'Pulihkan'
+        : `Ubah ke ${labelStatusMentah(nextStatus)}`,
       onExecute: async (reason: string) => {
         setIsSubmitting(true);
         try {
-          await (supabase as any)
+          const { error: galat } = await (supabase as any)
             .from('organizations')
             .update({ status: nextStatus })
             .eq('id', tenant.id);
+          if (galat) throw galat;
 
           await recordPlatformAuditLog({
             organizationId: tenant.id,
@@ -94,12 +128,12 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             prev.map((t) => (t.id === tenant.id ? { ...t, status: nextStatus } : t))
           );
           NotificationStore.addNotification(
-            `Status lembaga "${tenant.name}" diperbarui menjadi ${nextStatus.toUpperCase()}.`,
+            `Status lembaga "${tenant.name}" sekarang ${labelStatusMentah(nextStatus)}.`,
             'success'
           );
         } catch (err: any) {
           NotificationStore.addNotification(
-            err.message || 'Gagal memperbarui status tenant',
+            err.message || 'Gagal memperbarui status lembaga.',
             'error'
           );
         } finally {
@@ -112,16 +146,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 
   const handleUpdateTenantPlan = (
     tenant: TenantItem,
-    nextPlan?: 'trial' | 'standard' | 'enterprise'
+    nextPlan?: string
   ) => {
-    const resolvedNext: 'trial' | 'standard' | 'enterprise' =
+    // Paket dari database; bila tidak dipilih, tawarkan paket aktif lain pertama.
+    const resolvedNext: string =
       nextPlan && nextPlan !== tenant.plan_id
         ? nextPlan
-        : tenant.plan_id === 'trial'
-        ? 'standard'
-        : tenant.plan_id === 'standard'
-        ? 'enterprise'
-        : 'standard';
+        : paketDb.find((p) => p.aktif && p.id !== tenant.plan_id)?.id || tenant.plan_id;
 
     setPlanChangeModal({
       tenant,
@@ -177,13 +208,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
         prev.map((t) => (t.id === tenant.id ? { ...t, plan_id: nextPlan } : t))
       );
       NotificationStore.addNotification(
-        `Paket layanan "${tenant.name}" berhasil diubah ke ${nextPlan.toUpperCase()} setelah konfirmasi server.`,
+        `Paket "${tenant.name}" diubah ke ${getPlanEntitlement(nextPlan).name}.`,
         'success'
       );
       setPlanChangeModal(null);
       await fetchPlatformData();
     } catch (err: any) {
-      const msg = err.message || 'Gagal mengubah paket tenant di database.';
+      const msg = err.message || 'Gagal mengubah paket lembaga.';
       setPlanChangeModal((prev) => (prev ? { ...prev, error: msg } : null));
       NotificationStore.addNotification(msg, 'error');
     } finally {
@@ -322,17 +353,17 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     const nextStatus = isRestoring ? 'active' : 'suspended';
     setConfirmAction({
       isOpen: true,
-      title: `${nextStatus === 'suspended' ? 'Tangguhkan (Suspend)' : 'Pulihkan (Restore)'} Akses Akun: ${account.fullName}`,
+      title: `${nextStatus === 'suspended' ? 'Tangguhkan' : 'Pulihkan'} akun ${account.fullName}?`,
       description:
         nextStatus === 'suspended'
-          ? `Konsekuensi: Hak akses "${account.fullName}" (${formatCanonicalRoleLabel(
+          ? `Akses "${account.fullName}" (${formatCanonicalRoleLabel(
               account.role
-            )}) pada "${account.organizationName}" akan ditangguhkan sementara (DITANGGUHKAN). Pengguna tidak dapat masuk ke ruang kerja lembaga sampai dipulihkan, namun seluruh histori akademik dan audit tetap utuh.`
-          : `Konsekuensi: Hak akses "${account.fullName}" (${formatCanonicalRoleLabel(
+            )}) pada "${account.organizationName}" ditangguhkan sementara. Pengguna tidak bisa masuk sampai dipulihkan; semua data tetap utuh.`
+          : `Akses "${account.fullName}" (${formatCanonicalRoleLabel(
               account.role
-            )}) pada "${account.organizationName}" akan dipulihkan menjadi AKTIF dan dicatat ke Audit Log Platform.`,
+            )}) pada "${account.organizationName}" dipulihkan dan bisa masuk kembali.`,
       tone: nextStatus === 'suspended' ? 'danger' : 'primary',
-      confirmLabel: nextStatus === 'suspended' ? 'Suspend Akses' : 'Pulihkan ke ACTIVE',
+      confirmLabel: nextStatus === 'suspended' ? 'Tangguhkan' : 'Pulihkan',
       onExecute: async (reason: string) => {
         setIsSubmitting(true);
         try {
@@ -399,12 +430,12 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     const isInvited = account.status === 'invited';
     setConfirmAction({
       isOpen: true,
-      title: `${isInvited ? 'Batalkan Undangan (Revoke Invite)' : 'Cabut Hak Akses (Revoke Grant)'}: ${account.fullName}`,
+      title: `${isInvited ? 'Batalkan undangan' : 'Cabut akses'}: ${account.fullName}`,
       description: isInvited
-        ? `Konsekuensi: Token undangan untuk "${account.fullName}" pada "${account.organizationName}" akan segera dibatalkan (REVOKED) di server dan tidak dapat digunakan lagi.`
-        : `Konsekuensi: Hak akses "${account.fullName}" pada "${account.organizationName}" akan dicabut (REVOKED) tanpa menghapus histori profil, setoran, maupun jejak audit.`,
+        ? `Tautan undangan "${account.fullName}" di "${account.organizationName}" dibatalkan dan tidak bisa dipakai lagi.`
+        : `Akses "${account.fullName}" di "${account.organizationName}" dicabut. Profil, setoran, dan riwayat tidak dihapus.`,
       tone: 'danger',
-      confirmLabel: isInvited ? 'Batalkan Undangan' : 'Cabut Akses (Revoke)',
+      confirmLabel: isInvited ? 'Batalkan undangan' : 'Cabut akses',
       onExecute: async (reason: string) => {
         setIsSubmitting(true);
         try {
@@ -454,7 +485,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
               : prev
           );
           NotificationStore.addNotification(
-            `Akses/undangan untuk ${account.fullName} berhasil dicabut (REVOKED).`,
+            `Akses / undangan ${account.fullName} dicabut.`,
             'success'
           );
           await fetchPlatformData();
@@ -478,7 +509,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       null;
 
     if (!targetTenant) {
-      const msg = 'Pilih organisasi/tenant target terlebih dahulu.';
+      const msg = 'Pilih lembaga tujuan dulu.';
       setSupportError(msg);
       NotificationStore.addNotification(msg, 'error');
       return;
@@ -488,7 +519,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     const minChars = Math.max(10, platformConfig.minSupportReasonChars || 10);
     const alasanError = cekAlasan(supportForm.reason, minChars, 2);
     if (alasanError) {
-      const msg = `${alasanError} Jelaskan keperluan support, contoh: "Bantu admin cek absensi".`;
+      const msg = `${alasanError} Jelaskan keperluan bantuan, contoh: "Bantu admin cek absensi".`;
       setSupportError(msg);
       NotificationStore.addNotification(msg, 'error');
       return;
@@ -517,7 +548,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       if (rpcErr || !rpcRes?.id) {
         throw new Error(
           rpcErr?.message ||
-            'Gagal mengotorisasi Support Access Session di database. Pastikan Anda memiliki otoritas Superadmin dan migrasi V2 telah aktif.'
+            'Gagal membuka sesi bantuan. Pastikan Anda Superadmin dan migrasi V2 telah aktif.'
         );
       }
 
@@ -553,7 +584,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 
       NotificationStore.addNotification(
         `Sesi Bantuan (${
-          supportForm.mode === 'read_write' ? 'CONTROLLED-WRITE' : 'READ-ONLY'
+          labelModeBantuan(supportForm.mode)
         }) berhasil diotorisasi untuk ${targetTenant.name} (${supportForm.durationMinutes} menit).`,
         'success'
       );
@@ -562,7 +593,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       setSupportModalOpen(false);
       await fetchPlatformData();
     } catch (err: any) {
-      const msg = err.message || 'Gagal membuka sesi support';
+      const msg = err.message || 'Gagal membuka sesi bantuan';
       setSupportError(msg);
       NotificationStore.addNotification(msg, 'error');
     } finally {
@@ -573,14 +604,14 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
   const handleRevokeSupportSession = (sessionItem: SupportSessionItem) => {
     setConfirmAction({
       isOpen: true,
-      title: `Akhiri Sesi Bantuan: ${sessionItem.organization_name || 'Tenant'}`,
-      description: `Konsekuensi: Akses bantuan sementara Superadmin (${
-        sessionItem.mode === 'read_write' ? 'Controlled-Write' : 'Read-Only'
+      title: `Akhiri sesi bantuan ${sessionItem.organization_name || ''}?`,
+      description: `Akses bantuan sementara Superadmin (${
+        labelModeBantuan(sessionItem.mode)
       }) ke "${
         sessionItem.organization_name || sessionItem.organization_id
-      }" akan segera diputus di server, sesi ditandai berakhir secara permanen, dan peristiwa penghentian dicatat ke Audit Log Platform.`,
+      }" langsung diputus dan dicatat di riwayat audit.`,
       tone: 'danger',
-      confirmLabel: 'Akhiri Sesi Sekarang',
+      confirmLabel: 'Akhiri sekarang',
       onExecute: async (reason: string) => {
         setIsSubmitting(true);
         try {
@@ -602,7 +633,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             action: 'support_session.ended',
             resourceType: 'support_access_sessions',
             resourceId: sessionItem.id,
-            reason: reason || 'Diakhiri oleh Superadmin melalui konsol Support Access',
+            reason: reason || 'Diakhiri Superadmin',
             beforeState: { ended_at: null, mode: sessionItem.mode },
             afterState: { ended_at: new Date().toISOString(), mode: sessionItem.mode },
           });
@@ -617,13 +648,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             )
           );
           NotificationStore.addNotification(
-            'sesi bantuan berhasil diakhiri di database dan tercatat pada Audit Log.',
+            'Sesi bantuan diakhiri.',
             'success'
           );
           await fetchPlatformData();
         } catch (err: any) {
           NotificationStore.addNotification(
-            err.message || 'Gagal mengakhiri Support Access Session.',
+            err.message || 'Gagal mengakhiri sesi bantuan.',
             'error'
           );
         } finally {
@@ -652,10 +683,10 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       setSettingsFeedback({
         type: 'success',
         message:
-          'Kebijakan global platform berhasil dikonfirmasi oleh server dan dicatat ke Audit Log.',
+          'Pengaturan platform disimpan.',
       });
       NotificationStore.addNotification(
-        'Kebijakan global platform berhasil disimpan dan dicatat ke Audit Log.',
+        'Pengaturan platform disimpan.',
         'success'
       );
       await fetchPlatformData();
@@ -675,7 +706,8 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
   const totalAdmins = tenants.reduce((acc, t) => acc + t.adminCount, 0);
   const totalMusammi = tenants.reduce((acc, t) => acc + t.musammiCount, 0);
   const totalSantriGlobal = tenants.reduce((acc, t) => acc + t.santriCount, 0);
-  const activeTenantsCount = tenants.filter((t) => (t.status || 'active') === 'active').length;
+  const activeTenantsCount = tenants.filter((t) => (t.status || 'active') === 'active' && !belumDisiapkan(t)).length;
+  const belumDisiapkanCount = tenants.filter((t) => belumDisiapkan(t)).length;
   const trialTenantsCount = tenants.filter((t) => t.status === 'trial').length;
   const provisioningTenantsCount = tenants.filter(
     (t) => t.status === 'provisioning' || t.status === 'provisioning_failed'
@@ -700,20 +732,28 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     const clean = (planId || 'standard').toLowerCase();
     const dasar = SAAS_PLANS.find((p) => p.id === clean) || SAAS_PLANS[1];
     const db = paketDb.find((p) => p.id === clean);
-    // batas santri dari paket di database; 0 = tanpa batas (tidak dihitung sebagai kuota)
-    return db ? { ...dasar, id: db.id, name: db.nama, maxStudents: db.batas_santri ?? 0, maxMusammi: 0 } : dasar;
+    // Paket dari database (menu Paket) adalah acuan; 0 = tanpa batas. Musammi & halaqah tidak dibatasi paket.
+    if (db) return { ...dasar, id: db.id, name: db.nama, maxStudents: db.batas_santri ?? 0, maxMusammi: 0, maxHalaqah: 0 };
+    return { ...dasar, id: clean as SaaSPlanDefinition['id'], name: dasar.name, maxMusammi: 0, maxHalaqah: 0 };
+  };
+
+  const kuotaSantri = (t: TenantItem) => {
+    const plan = getPlanEntitlement(t.plan_id);
+    const batas = plan.maxStudents || 0;
+    const persen = batas > 0 ? Math.round((t.santriCount / batas) * 100) : 0;
+    return { batas, persen, tanpaBatas: batas <= 0, melebihi: batas > 0 && t.santriCount > batas, namaPaket: plan.name };
   };
 
   const formatRemainingTime = (expiresAtIso: string): string => {
     const diffMs = new Date(expiresAtIso).getTime() - nowTick;
-    if (diffMs <= 0) return 'Kedaluwarsa (0m 00d)';
+    if (diffMs <= 0) return 'Waktu habis';
     const totalSec = Math.floor(diffMs / 1000);
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
-    return `${mins}m ${String(secs).padStart(2, '0')}d tersisa`;
+    return `${mins} menit ${String(secs).padStart(2, '0')} detik lagi`;
   };
 
-  // Daftar "Fokus Hari Ini" — murni berdasarkan kondisi nyata tenant, kuota, support session, dan health check
+  // "Perlu perhatian" — kondisi nyata: sesi bantuan aktif, pemeriksaan sistem, kuota, kesiapan lembaga.
   const focusTodayItems = useMemo(() => {
     const items: Array<{
       id: string;
@@ -721,6 +761,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       detail: string;
       tone: BadgeTone;
       badgeLabel: string;
+      persen?: number;
       actionLabel?: string;
       onAction?: () => void;
     }> = [];
@@ -728,13 +769,11 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     if (activeSupportSession) {
       items.push({
         id: `support-${activeSupportSession.id}`,
-        title: `sesi bantuan Aktif: ${activeSupportSession.organizationName}`,
-        detail: `Mode ${
-          activeSupportSession.mode === 'read_write' ? 'Controlled-Write' : 'Read-Only'
-        } · Alasan: ${activeSupportSession.reason}`,
+        title: `Sesi bantuan berjalan: ${activeSupportSession.organizationName}`,
+        detail: `${labelModeBantuan(activeSupportSession.mode)} · Alasan: ${activeSupportSession.reason}`,
         tone: 'warning',
-        badgeLabel: 'SUPPORT AKTIF',
-        actionLabel: 'Kelola Sesi',
+        badgeLabel: 'Berjalan',
+        actionLabel: 'Kelola',
         onAction: () => navigateToSection('support', '/platform/support-sessions'),
       });
     }
@@ -743,76 +782,79 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       if (h.status !== 'healthy') {
         items.push({
           id: `health-${h.key}`,
-          title: `Perhatian Kesehatan Sistem: ${h.label}`,
+          title: `Pemeriksaan sistem: ${h.label.trim()}`,
           detail: h.detail,
           tone: h.status === 'missing' ? 'danger' : 'warning',
-          badgeLabel: h.status.toUpperCase(),
-          actionLabel: 'Buka pemantau',
+          badgeLabel: h.status === 'missing' ? 'Gagal' : 'Lambat',
+          actionLabel: 'Buka',
           onAction: () => navigateToSection('audit', '/platform/audit'),
         });
       }
     }
 
+    const setupKurang: TenantItem[] = [];
     for (const t of tenants) {
+      if (t.status === 'archived') continue;
       if (t.status === 'provisioning_failed') {
         items.push({
           id: `prov-fail-${t.id}`,
-          title: `pembuatan lembaga Gagal: ${t.name}`,
-          detail: `Pengiriman undangan Admin awal belum tuntas. Lakukan retry pembuatan lembaga atau undang ulang Admin.`,
+          title: `Pembuatan lembaga gagal: ${t.name}`,
+          detail: 'Undangan Admin awal belum terkirim. Undang ulang Admin dari detail lembaga.',
           tone: 'danger',
-          badgeLabel: 'PROVISIONING FAILED',
-          actionLabel: 'Lihat Detail',
+          badgeLabel: 'Gagal',
+          actionLabel: 'Detail',
           onAction: () => openTenantDetail(t.id),
         });
       }
 
-      const planDef = getPlanEntitlement(t.plan_id);
-      const santriRatio = planDef.maxStudents > 0 ? t.santriCount / planDef.maxStudents : 0;
-      const musammiRatio = planDef.maxMusammi > 0 ? t.musammiCount / planDef.maxMusammi : 0;
-      if (santriRatio >= 0.8 || musammiRatio >= 0.8) {
+      const k = kuotaSantri(t);
+      if (!k.tanpaBatas && k.persen >= 85) {
         items.push({
           id: `quota-${t.id}`,
-          title: `${t.name} Mendekati Batas Kuota Paket (${planDef.id.toUpperCase()})`,
-          detail: `Santri: ${t.santriCount}/${planDef.maxStudents} (${Math.round(
-            santriRatio * 100
-          )}%) · Musammi: ${t.musammiCount}/${planDef.maxMusammi} (${Math.round(
-            musammiRatio * 100
-          )}%)`,
-          tone: santriRatio >= 0.95 || musammiRatio >= 0.95 ? 'danger' : 'warning',
-          badgeLabel: 'KUOTA TINGGI',
-          actionLabel: 'Sesuaikan Paket',
+          title: k.melebihi ? 'Melebihi batas paket' : 'Mendekati batas paket',
+          detail: `${t.name} · ${t.santriCount} dari ${k.batas} santri (${k.persen}%) · paket ${k.namaPaket}`,
+          tone: k.melebihi ? 'danger' : 'warning',
+          badgeLabel: `${k.persen}%`,
+          persen: k.persen,
+          actionLabel: 'Sesuaikan paket',
           onAction: () => openTenantDetail(t.id),
         });
       }
 
-      const readyCount = [
-        t.setupState.hasActiveAcademicYear,
-        t.setupState.hasAdminAssigned,
-        t.setupState.hasMusammiRegistered,
-        t.setupState.hasHalaqahCreated,
-      ].filter(Boolean).length;
+      if (!belumDisiapkan(t) && jumlahSiap(t) < 4) setupKurang.push(t);
+    }
 
-      if (readyCount < 4 && t.status !== 'archived') {
-        const missingSteps: string[] = [];
-        if (!t.setupState.hasAdminAssigned) missingSteps.push('Admin aktif');
-        if (!t.setupState.hasActiveAcademicYear) missingSteps.push('Tahun ajaran aktif');
-        if (!t.setupState.hasMusammiRegistered) missingSteps.push('Musammi');
-        if (!t.setupState.hasHalaqahCreated) missingSteps.push('Halaqah');
+    if (setupKurang.length > 0) {
+      const contoh = setupKurang[0];
+      items.push({
+        id: 'setup-kurang',
+        title: `${setupKurang.length} lembaga setup belum lengkap`,
+        detail: `${setupKurang.slice(0, 3).map((t) => t.name).join(', ')}${setupKurang.length > 3 ? ', …' : ''} · belum ada ${langkahKurang(contoh).join(', ').toLowerCase()}`,
+        tone: 'warning',
+        badgeLabel: `${setupKurang.length}`,
+        actionLabel: 'Lihat',
+        onAction: () => (setupKurang.length === 1 ? openTenantDetail(contoh.id) : navigateToSection('tenants', '/platform/tenants')),
+      });
+    }
 
-        items.push({
-          id: `setup-${t.id}`,
-          title: `Setup Belum Lengkap (${readyCount}/4): ${t.name}`,
-          detail: `Belum tersedia: ${missingSteps.join(', ')}.`,
-          tone: readyCount <= 1 ? 'warning' : 'primary',
-          badgeLabel: `${readyCount}/4 SIAP`,
-          actionLabel: 'Detail Lembaga',
-          onAction: () => openTenantDetail(t.id),
-        });
-      }
+    const kosong = tenants.filter((t) => belumDisiapkan(t));
+    if (kosong.length > 0) {
+      items.push({
+        id: 'belum-disiapkan',
+        title: `${kosong.length} lembaga belum disiapkan`,
+        detail: 'Belum punya admin & tahun ajaran. Tidak dihitung sebagai lembaga aktif; lembaga yang kosong bisa dihapus.',
+        tone: 'neutral',
+        badgeLabel: `${kosong.length}`,
+        actionLabel: 'Tinjau',
+        onAction: () => {
+          setTabLembaga('belum');
+          navigateToSection('tenants', '/platform/tenants');
+        },
+      });
     }
 
     return items.slice(0, 8);
-  }, [activeSupportSession, healthChecks, tenants, navigateToSection, openTenantDetail]);
+  }, [activeSupportSession, healthChecks, tenants, paketDb, navigateToSection, openTenantDetail]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const statusTone = (status?: string): BadgeTone => {
     const s = (status || 'active').toLowerCase();
@@ -824,37 +866,37 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
   };
 
   const dynamicPageTitle = selectedTenant
-    ? `Detail Lembaga: ${selectedTenant.name}`
+    ? selectedTenant.name
     : tab === 'dashboard'
     ? 'Ringkasan platform'
     : tab === 'tenants'
-    ? 'Daftar lembaga'
+    ? 'Lembaga'
     : tab === 'accounts'
     ? 'Akun & hak akses'
     : tab === 'plans'
-    ? 'Pendaftaran & Langganan'
+    ? 'Pendaftaran & langganan'
     : tab === 'support'
     ? 'Sesi bantuan'
     : tab === 'audit'
-    ? 'Kesehatan sistem & audit'
+    ? 'Audit & kesehatan sistem'
     : 'Pengaturan platform';
 
   const dynamicPageDescription = selectedTenant
-    ? `Awasi kesiapan setup operasional, pemakaian kuota paket, anggota tim, dan histori aktivitas untuk ${selectedTenant.name}.`
+    ? 'Kesiapan, pemakaian paket, akun, dan riwayat lembaga ini.'
     : tab === 'dashboard'
-    ? 'Pantau kesiapan lembaga, akses lintas lembaga, dan kesehatan sistem dari satu ruang kerja Superadmin.'
+    ? 'Kondisi semua lembaga, hal yang perlu ditindaklanjuti, dan kesehatan sistem.'
     : tab === 'tenants'
-    ? 'Kelola pembuatan lembaga lembaga baru, awasi pemakaian kuota paket, dan kendalikan status operasional setiap lembaga secara teraudit.'
+    ? 'Semua lembaga pengguna, paket, pemakaian kuota, dan statusnya.'
     : tab === 'accounts'
-    ? 'Kelola identitas dan hak akses semua lembaga tanpa memperluas model otorisasi yang sudah ditetapkan.'
+    ? 'Semua akun di setiap lembaga beserta perannya.'
     : tab === 'plans'
     ? 'Setujui pendaftaran lembaga baru, catat pembayaran transfer, dan atur paket (batas santri & harga).'
     : tab === 'support'
-    ? 'Setiap sesi bantuan memiliki alasan, scope, batas waktu, dan jejak audit untuk menjaga kepercayaan lembaga.'
+    ? 'Akses sementara ke data lembaga untuk membantu admin. Setiap sesi wajib alasan, berbatas waktu, dan tercatat.'
     : tab === 'audit'
-    ? 'Pisahkan sinyal infrastruktur dari audit tata kelola agar anomali dapat ditindaklanjuti tanpa kehilangan konteks.'
-    : 'Atur kebijakan global untuk support, pembuatan lembaga, dan invitation tanpa menyentuh konfigurasi operasional lembaga.';
-  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription };
+    ? 'Pemeriksaan kesehatan sistem dan riwayat tindakan di semua lembaga.'
+    : 'Nilai bawaan untuk sesi bantuan, lembaga baru, dan undangan akun. Setiap perubahan tercatat di riwayat audit.';
+  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription, handleHapusLembaga, belumDisiapkanCount, kuotaSantri, tabLembaga, setTabLembaga };
 }
 
 export type PlatformConsolePageLogika = ReturnType<typeof usePlatformConsolePageLogika>;

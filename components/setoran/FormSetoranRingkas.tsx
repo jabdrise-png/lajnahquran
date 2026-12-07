@@ -97,8 +97,18 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const [santriId, setSantriId] = useState<number | null>(editEntry?.santri_id ?? santriTetap ?? null);
   const kinds = recitationKinds.filter((k) => k.is_active);
   const defaultKind = sessionSlots.find((s) => s.code === slot)?.default_kind_code || kinds[0]?.code || 'ziyadah';
-  const [kind, setKind] = useState<string>(editEntry?.kind || defaultKind);
-  useEffect(() => { if (!isEdit) setKind(defaultKind); }, [defaultKind, isEdit]);
+  // Setoran santri ini yang sudah tercatat pada sesi yang sama (untuk setoran kedua, mis. murojaah setelah ziyadah).
+  const setoranSesiIni = useMemo(
+    () => (isEdit || !santriId ? [] : setoranHarian.filter((r) => r.santri_id === santriId && r.tanggal === date && r.waktu === slot)),
+    [isEdit, santriId, setoranHarian, date, slot]
+  );
+  const jenisAwal = useMemo(() => {
+    const dipakai = new Set(setoranSesiIni.map((r) => r.kind));
+    if (!dipakai.has(defaultKind)) return defaultKind;
+    return kinds.find((k) => !dipakai.has(k.code))?.code || defaultKind;
+  }, [setoranSesiIni, defaultKind, kinds]);
+  const [kind, setKind] = useState<string>(editEntry?.kind || jenisAwal);
+  useEffect(() => { if (!isEdit) setKind(jenisAwal); }, [jenisAwal, isEdit]);
 
   const [s1, setS1] = useState<number>(editEntry?.surah_start_no || 114);
   const [a1, setA1] = useState<number>(Number(editEntry?.ayat_mulai) || 1);
@@ -159,6 +169,13 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   // dari posisi tiap sisi; penguji hanya mengatur "Sampai". Sisi dipilih lewat "Mulai".
   const sederhana = !isEdit && Boolean(kindRef?.adds_memorization);
   const [rentangSiap, setRentangSiap] = useState(false);
+  // Setoran ziyadah terakhir: cadangan titik awal bila posisi hafalan belum tercatat di rekap.
+  const ziyadahTerakhir = useMemo(() => {
+    const r = setoranHarian
+      .filter((x) => x.santri_id === santriId && (x.adds_memorization || recitationKinds.find((k) => k.code === x.kind)?.adds_memorization) && x.surah_start_no && x.surah_end_no)
+      .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0];
+    return r ? { s1: Number(r.surah_start_no), a1: Number(r.ayat_mulai) || 1, s2: Number(r.surah_end_no), a2: Number(r.ayat_selesai) || 1 } : null;
+  }, [setoranHarian, santriId, recitationKinds]);
   const suratTerakhir = useMemo(() => setoranHarian
     .filter((r) => r.santri_id === santriId && r.adds_memorization)
     .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0]?.surah_end_no ?? null,
@@ -277,7 +294,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
       {halaqah?.recording_mode === 'rekap' && !isEdit && (
         <p className="text-sm sm:text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-          Halaqah ini memakai <b>Mode Rekap</b>: capaian periode diisi di Form Evaluasi Periode. Setoran harian tetap boleh dicatat, tetapi tidak dijumlah ke rekap dan tidak dikirim ke wali.
+          <b>Mode Rekap</b>: setoran harian tetap tercatat, tetapi tidak dijumlah ke rekap dan tidak dikirim ke wali.
         </p>
       )}
 
@@ -320,9 +337,21 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
               <span className="keterangan truncate">
                 {terakhir ? `Terakhir: ${teksRentang(terakhir)} · ${kapan(terakhir.tanggal, today)}` : 'Belum ada setoran sebelumnya'}
               </span>
-              <span className={`badge ${!lastAtt || statusSantri?.counts_as_present ? 'badge-hijau' : 'badge-kuning'}`}>{statusSantri?.name || lastAtt || 'Hadir'}</span>
+              {lastAtt ? (
+                <span className={`badge ${statusSantri?.counts_as_present ? 'badge-hijau' : 'badge-kuning'}`}>{statusSantri?.name || lastAtt}</span>
+              ) : (
+                <span className="badge badge-netral">Belum diabsen</span>
+              )}
             </div>
           ) : null}
+
+          {setoranSesiIni.length > 0 && (
+            <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm sm:text-xs text-slate-600">
+              Sudah tercatat sesi ini:{' '}
+              <b className="font-medium text-slate-800">{setoranSesiIni.map((r) => `${namaJenis(r.kind)} ${teksRentang(r)}`).join('; ')}</b>.
+              {' '}Pilih jenis lain untuk setoran berikutnya.
+            </div>
+          )}
 
           {!santriBolehSetor && (
             <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -341,7 +370,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
           {/* Rentang: ziyadah baru = Mulai otomatis + Sampai; lainnya = surat & ayat bebas */}
           {sederhana && santriId ? (
-            <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} onChange={ubahRentang} />
+            <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} cadangan={ziyadahTerakhir} onChange={ubahRentang} />
           ) : (
             <div className="space-y-3">
               {arahData === 'dua_arah' && !isEdit && (

@@ -21,6 +21,7 @@ import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { hariIni, halaqahSaya } from '../../lib/sesiHalaqah';
+import { useBilahAksi } from '../../lib/penjagaPerubahan';
 import { unik } from '../../components/absensi/FilterSesi';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
 import { KOLOM, kolomTemplat, petakanImpor } from '../../lib/imporEvaluasi';
@@ -271,6 +272,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   const status: FormStatus = form?.status || 'belum_diisi';
   const terkirim = status === 'submitted';
   const bolehUbah = !terkirim || isAdmin;
+  useBilahAksi(Boolean(data) && bolehUbah && !loading, 64);
   const label = labelIsianSistem(periodFormFields);
   const isianBebas = periodFormFields.filter((f) => f.scope === 'santri' && !f.system_key && f.is_active).sort((a, b) => a.sort_order - b.sort_order);
   const isianSingkat = isianBebas.filter((f) => f.field_type !== 'text');
@@ -421,7 +423,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       {dialogAlasan}
       <PageHeader
         title="Form Evaluasi"
-        description="Rekap capaian santri per periode. Mode Harian terisi otomatis dari setoran harian; Mode Rekap diisi di akhir periode."
+        description={isAdmin ? 'Rekap capaian santri per periode. Mode Harian terisi otomatis dari setoran harian; Mode Rekap diisi di akhir periode.' : 'Isi capaian santri halaqah Anda untuk periode ini.'}
         actions={data ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={unduhTemplat} className="btn btn-secondary btn-sm"><Download size={13} /> Unduh templat</button>
@@ -443,7 +445,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       )}
 
       <div className="panel-filter">
-        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4">
+        <div className={`grid-filter sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : ''}`}>
           <label className="kontrol-label"><span>Periode</span>
             <select className="kontrol-dalam" value={periodId} onChange={(e) => setPeriodId(e.target.value)}>
               {periods.length === 0 && <option value="">Belum ada periode</option>}
@@ -454,18 +456,22 @@ const FormEvaluasiPeriodePage: React.FC = () => {
               ))}
             </select>
           </label>
-          <label className="kontrol-label"><span>Marhalah</span>
-            <select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => setFilterMarhalah(e.target.value)}>
-              <option value="">Semua</option>
-              {marhalahOpsi.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </label>
-          <label className="kontrol-label"><span>Jenis halaqah</span>
-            <select className="kontrol-dalam" value={filterJenis} onChange={(e) => setFilterJenis(e.target.value)}>
-              <option value="">Semua</option>
-              {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
-            </select>
-          </label>
+          {isAdmin && (
+            <>
+              <label className="kontrol-label"><span>Marhalah</span>
+                <select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => setFilterMarhalah(e.target.value)}>
+                  <option value="">Semua</option>
+                  {marhalahOpsi.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </label>
+              <label className="kontrol-label"><span>Jenis halaqah</span>
+                <select className="kontrol-dalam" value={filterJenis} onChange={(e) => setFilterJenis(e.target.value)}>
+                  <option value="">Semua</option>
+                  {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
+                </select>
+              </label>
+            </>
+          )}
           <label className="kontrol-label"><span>Halaqah</span>
             <select className="kontrol-dalam" value={halaqahId || ''} onChange={(e) => setHalaqahId(Number(e.target.value))}>
               {halaqahTampil.length === 0 && <option value="">Tidak ada halaqah</option>}
@@ -658,14 +664,14 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           )}
 
           {bolehUbah && (
-            <div className="fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur pl-4 pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72"
+            <div className="fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72"
               style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
-              <span className="mr-auto text-xs text-slate-500">
+              <span className="mr-auto min-w-0 truncate text-xs text-slate-500">
                 {adaPerubahan ? `${kotor.size ? `${kotor.size} santri diubah` : 'Isian kegiatan diubah'} · draf boleh belum lengkap` : 'Tidak ada perubahan'}
               </span>
               <button type="button" disabled={menyimpan || !adaPerubahan} onClick={() => simpan(false)}
                 className="btn btn-secondary whitespace-nowrap">
-                <Save size={15} /> {terkirim ? 'Simpan koreksi' : 'Simpan Draft'}
+                <Save size={15} /> {terkirim ? 'Simpan koreksi' : <><span className="sm:hidden">Draf</span><span className="hidden sm:inline">Simpan draf</span></>}
               </button>
               {!terkirim && (
                 <button type="button" disabled={menyimpan || data.rows.length === 0} onClick={() => setKonfirmKirim(true)}

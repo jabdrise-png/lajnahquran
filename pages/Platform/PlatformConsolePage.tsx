@@ -28,14 +28,16 @@ import Modal from '../../components/Modal';
 import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
+import { labelAksiAudit, labelModeBantuan, labelPeranAkun } from './PlatformConsolePage.tipe';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
-import { Bagian1, Bagian2, Bagian3, Bagian4, Bagian5, Bagian6, Bagian7, Bagian8, Bagian9, Bagian10, Bagian11, Bagian12 } from './PlatformConsolePage.bagian';
+import { Bagian5, Bagian6, Bagian7, Bagian8, Bagian10, Bagian11, Bagian12 } from './PlatformConsolePage.bagian';
+import { AkunHakAkses, DaftarLembaga, DetailLembaga, ModalUbahPaket, RingkasanPlatform } from './PlatformConsolePage.v2';
 
 export * from './PlatformConsolePage.logika';
 
 const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
   const s = usePlatformConsolePageLogika(props);
-  const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
+  const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription , belumDisiapkanCount } = s;
 
   return (<PageShell>
       <PageHeader
@@ -48,9 +50,9 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                 type="button"
                 disabled={isCheckingHealth}
                 onClick={() => runHealthDiagnostics()}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shadow-xs disabled:opacity-50"
+                className="btn btn-primary"
               >
-                {isCheckingHealth ? 'Memeriksa...' : 'Periksa kesehatan'}
+                {isCheckingHealth ? 'Memeriksa…' : 'Periksa ulang'}
               </button>
             )}
             {tab === 'support' && !selectedTenant && (
@@ -68,12 +70,12 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   });
                   setSupportModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shadow-xs"
+                className="btn btn-primary"
               >
-                Mulai Sesi Bantuan
+                Mulai sesi bantuan
               </button>
             )}
-            {(tab === 'tenants' || tab === 'accounts' || selectedTenant) && (
+            {tab === 'accounts' && !selectedTenant && (
               <button
                 type="button"
                 onClick={() => {
@@ -87,11 +89,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   });
                   setInviteAccountModalOpen(true);
                 }}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                  tab === 'accounts'
-                    ? 'bg-blue-600 hover:bg-blue-800 text-white shadow-xs'
-                    : 'border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-600'
-                }`}
+                className="btn btn-primary"
               >
                 Undang akun
               </button>
@@ -108,7 +106,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   }));
                   setProvisionModalOpen(true);
                 }}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors whitespace-nowrap shadow-xs"
+                className="btn btn-primary"
               >
                 Buat lembaga
               </button>
@@ -118,20 +116,20 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
       />
 
       {lastIssuedInviteInfo && (
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="space-y-1">
-            <div className="font-bold text-slate-900">
-              Tautan Undangan Sekali Pakai Diterbitkan ({lastIssuedInviteInfo.email} ·{' '}
-              {lastIssuedInviteInfo.role.toUpperCase()})
+            <div className="font-semibold text-slate-900">
+              Tautan undangan sekali pakai dibuat ({lastIssuedInviteInfo.email} ·{' '}
+              {labelPeranAkun(lastIssuedInviteInfo.role)})
             </div>
-            <div className="font-mono text-2xs text-blue-600 break-all">
+            <div className="font-mono text-xs text-blue-600 break-all">
               {window.location.origin}
               {lastIssuedInviteInfo.invitePath}
             </div>
             {lastIssuedInviteInfo.temporaryPassword && (
               <div className="text-slate-600">
-                Kode Verifikasi Undangan:{' '}
-                <span className="font-mono font-bold text-slate-900">
+                Kode verifikasi undangan:{' '}
+                <span className="font-mono font-semibold text-slate-900">
                   {lastIssuedInviteInfo.temporaryPassword}
                 </span>
               </div>
@@ -146,14 +144,14 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                 );
                 NotificationStore.addNotification('Tautan undangan disalin ke clipboard.', 'info');
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-800 text-white font-semibold"
+              className="btn btn-primary"
             >
               Salin Tautan /invite
             </button>
             <button
               type="button"
               onClick={() => setLastIssuedInviteInfo(null)}
-              className="px-2.5 py-1.5 rounded-lg border border-blue-200 text-blue-600 hover:bg-blue-50 font-semibold"
+              className="btn btn-soft btn-sm"
             >
               Tutup
             </button>
@@ -161,90 +159,48 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
         </div>
       )}
 
-      {/* KPI Summary Strip (Khusus Dashboard Platform) */}
+      {/* Ringkasan angka (Ringkasan platform) */}
       {!selectedTenant && tab === 'dashboard' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            label="Lembaga Aktif"
-            value={loading ? '...' : activeTenantsCount}
-            meta={
-              loading
-                ? 'Memuat data organisasi...'
-                : `${tenants.length} total lembaga · ${trialTenantsCount} trial · ${provisioningTenantsCount} pembuatan lembaga`
-            }
+            label="Lembaga aktif"
+            value={loading ? '…' : activeTenantsCount}
+            meta={loading ? 'Memuat data lembaga…' : `dari ${tenants.length} lembaga${belumDisiapkanCount ? ` · ${belumDisiapkanCount} belum disiapkan` : ''}`}
             tone="primary"
-            badge={<StatusBadge label="ORGANISASI" tone="primary" />}
           />
           <StatCard
-            label="Santri Terkelola"
-            value={loading ? '...' : totalSantriGlobal}
-            meta={
-              loading
-                ? 'Menghitung populasi...'
-                : `${totalAdmins} Admin · ${totalMusammi} Musammi terdaftar`
-            }
+            label="Santri terkelola"
+            value={loading ? '…' : totalSantriGlobal.toLocaleString('id-ID')}
+            meta={loading ? 'Menghitung…' : `${totalMusammi} musammi · ${totalAdmins} admin`}
             tone="neutral"
-            badge={<StatusBadge label="AKADEMIK" tone="neutral" />}
           />
           <StatCard
-            label="Bantuan Aktif"
-            value={
-              loading
-                ? '...'
-                : effectiveActiveSupportCount > 0
-                ? `${effectiveActiveSupportCount} Sesi Aktif`
-                : '0 Sesi Aktif'
-            }
+            label="Sesi bantuan berjalan"
+            value={loading ? '…' : effectiveActiveSupportCount}
             meta={
               activeSupportSession
-                ? `Target: ${activeSupportSession.organizationName} (${activeSupportSession.mode})`
-                : 'Standby · Wajib alasan tiket & batas waktu'
+                ? `${activeSupportSession.organizationName} · ${labelModeBantuan(activeSupportSession.mode)}`
+                : 'Tidak ada akses bantuan aktif'
             }
-            tone={effectiveActiveSupportCount > 0 ? 'warning' : 'success'}
-            badge={
-              <StatusBadge
-                label={effectiveActiveSupportCount > 0 ? 'DARURAT' : 'AMAN'}
-                tone={effectiveActiveSupportCount > 0 ? 'warning' : 'success'}
-              />
-            }
+            tone={effectiveActiveSupportCount > 0 ? 'warning' : 'neutral'}
           />
           <StatCard
-            label="Kesehatan Sistem"
+            label="Kesehatan sistem"
             value={
               isCheckingHealth && healthChecks.length === 0
-                ? 'Memeriksa...'
-                : healthChecks.length > 0
-                ? `${healthyProbesCount}/${healthChecks.length} Normal`
-                : 'Belum Diuji'
+                ? 'Memeriksa…'
+                : healthChecks.length === 0
+                ? 'Belum diperiksa'
+                : healthyProbesCount === healthChecks.length
+                ? 'Normal'
+                : 'Perlu dicek'
             }
             meta={
               healthChecks.length > 0
-                ? healthyProbesCount === healthChecks.length
-                  ? 'PostgREST, Skema V2 & API beroperasi normal'
-                  : `${healthChecks.length - healthyProbesCount} komponen memerlukan perhatian`
-                : 'Menunggu hasil diagnostik sistem'
+                ? `${healthyProbesCount} dari ${healthChecks.length} pemeriksaan lolos${lastHealthCheckAt ? ` · ${new Date(lastHealthCheckAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''}`
+                : 'Menunggu pemeriksaan'
             }
-            tone={
-              healthChecks.length === 0
-                ? 'neutral'
-                : healthyProbesCount === healthChecks.length
-                ? 'success'
-                : 'warning'
-            }
-            badge={
-              <StatusBadge
-                label={
-                  healthChecks.length > 0 && healthyProbesCount === healthChecks.length
-                    ? 'SEHAT'
-                    : 'PANTAU'
-                }
-                tone={
-                  healthChecks.length > 0 && healthyProbesCount === healthChecks.length
-                    ? 'success'
-                    : 'warning'
-                }
-              />
-            }
+            tone={healthChecks.length === 0 ? 'neutral' : healthyProbesCount === healthChecks.length ? 'success' : 'warning'}
           />
         </div>
       )}
@@ -252,22 +208,22 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
       {/* =====================================================================
           VIEW A: DETAIL TENANT (/platform/tenants/:tenantId)
          ===================================================================== */}
-      <Bagian1 s={s} />
+      <DetailLembaga s={s} />
 
       {/* =====================================================================
           SECTION 1: DASHBOARD PLATFORM (IKHTISAR, KESIAPAN TENANT, FOKUS HARI INI & AKTIVITAS TERBARU)
          ===================================================================== */}
-      <Bagian2 s={s} />
+      <RingkasanPlatform s={s} />
 
       {/* =====================================================================
           SECTION 2: DIREKTORI ORGANISASI & TENANT (/platform/tenants)
          ===================================================================== */}
-      <Bagian3 s={s} />
+      <DaftarLembaga s={s} />
 
       {/* =====================================================================
           SECTION 3: AKUN PLATFORM & ACCESS GRANTS GLOBAL (/platform/accounts)
          ===================================================================== */}
-      <Bagian4 s={s} />
+      <AkunHakAkses s={s} />
 
       {/* SECTION 4 (Fase 8): Pendaftaran lembaga, langganan & pembayaran, paket — pages/Platform/BisnisPanel.tsx */}
       {!selectedTenant && tab === 'plans' && <BisnisPanel />}
@@ -295,7 +251,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
       {/* =====================================================================
           MODAL UBAH PAKET TENANT (FASE 3B)
          ===================================================================== */}
-      <Bagian9 s={s} />
+      <ModalUbahPaket s={s} />
 
       {/* =====================================================================
           MODAL 1: PROVISION TENANT BARU
@@ -318,8 +274,8 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
       <Modal
         isOpen={Boolean(selectedAuditLog)}
         onClose={() => setSelectedAuditLog(null)}
-        title={`Detail Peristiwa audit: ${selectedAuditLog?.action || ''}`}
-        subtitle="Inspeksi metadata governance dan state perubahan (field sensitif disensor otomatis)."
+        title={selectedAuditLog ? labelAksiAudit(selectedAuditLog.action) : 'Rincian aktivitas'}
+        subtitle="Rincian perubahan. Data rahasia disensor otomatis."
       >
         {selectedAuditLog &&
           (() => {
@@ -344,7 +300,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
               <div className="space-y-4 text-xs">
                 <div className="grid grid-cols-2 gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
                   <div>
-                    <span className="text-slate-500">Waktu Event:</span>
+                    <span className="text-slate-500">Waktu:</span>
                     <div className="font-mono font-semibold text-slate-900 mt-0.5">
                       {new Date(selectedAuditLog.created_at).toLocaleString('id-ID')}
                     </div>
@@ -356,16 +312,16 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Aktor & Peran:</span>
+                    <span className="text-slate-500">Oleh:</span>
                     <div className="font-mono font-semibold text-slate-900 mt-0.5">
-                      {(selectedAuditLog.actor_role || 'system').toUpperCase()}{' '}
+                      {labelPeranAkun(String(selectedAuditLog.actor_role || 'sistem').toLowerCase())}{' '}
                       {selectedAuditLog.actor_id
                         ? `(${String(selectedAuditLog.actor_id).slice(0, 8)}...)`
                         : ''}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Resource Target:</span>
+                    <span className="text-slate-500">Data:</span>
                     <div className="font-mono font-semibold text-slate-900 mt-0.5">
                       {selectedAuditLog.resource_type}{' '}
                       {selectedAuditLog.resource_id
@@ -374,7 +330,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                     </div>
                   </div>
                   <div className="col-span-2 pt-1 border-t border-slate-200">
-                    <span className="text-slate-500">Alasan (Reason):</span>{' '}
+                    <span className="text-slate-500">Alasan:</span>{' '}
                     <span className="font-semibold text-slate-900">
                       {selectedAuditLog.reason || '-'}
                     </span>
@@ -382,19 +338,19 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                 </div>
 
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-700">
-                    State Perubahan & Payload JSON (Monospace)
+                  <span className="font-semibold text-slate-700">
+                    Data sebelum & sesudah
                   </span>
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(JSON.stringify(fullSafePayload, null, 2));
                       NotificationStore.addNotification(
-                        'Payload JSON berhasil disalin ke clipboard.',
+                        'Rincian disalin.',
                         'info'
                       );
                     }}
-                    className="px-3 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-semibold transition-colors"
+                    className="btn btn-soft btn-sm"
                   >
                     Salin JSON
                   </button>
@@ -402,14 +358,14 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <div className="font-semibold text-slate-600 mb-1">Before State:</div>
-                    <pre className="p-3 bg-slate-900 text-slate-100 rounded-lg overflow-auto max-h-60 font-mono text-2xs leading-relaxed">
+                    <div className="font-semibold text-slate-600 mb-1">Sebelum:</div>
+                    <pre className="p-3 bg-slate-900 text-slate-100 rounded-lg overflow-auto max-h-60 font-mono text-xs leading-relaxed">
                       {JSON.stringify(safeBefore, null, 2)}
                     </pre>
                   </div>
                   <div>
-                    <div className="font-semibold text-slate-600 mb-1">After State:</div>
-                    <pre className="p-3 bg-slate-900 text-emerald-300 rounded-lg overflow-auto max-h-60 font-mono text-2xs leading-relaxed">
+                    <div className="font-semibold text-slate-600 mb-1">Sesudah:</div>
+                    <pre className="p-3 bg-slate-900 text-emerald-300 rounded-lg overflow-auto max-h-60 font-mono text-xs leading-relaxed">
                       {JSON.stringify(safeAfter, null, 2)}
                     </pre>
                   </div>

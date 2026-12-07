@@ -21,6 +21,7 @@ import {
 } from '../../lib/musammiWorkspace';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
+import { mintaPindah, useBilahAksi, useDaftarPerubahan } from '../../lib/penjagaPerubahan';
 
 const kelasStatus = (st?: AttendanceStatusRef) =>
   !st ? '' : st.counts_as_present ? 'st-hadir' : st.code === 'alpa' ? 'st-alpa' : 'st-lain';
@@ -209,6 +210,7 @@ const MusammiAbsensi: React.FC = () => {
       (badal.id ?? null) !== (musammiRecord?.badalMusammiId ?? null));
   const { berubah, mengubahTersimpan } = hitungPerubahan(existing, draft);
   const jumlahBerubah = berubah.length + (badalBerubah && !berubah.includes('m') ? 1 : 0);
+  const namaSlotPenjaga = sessionSlots.find((x) => x.code === slot)?.name || slot;
 
   const terisi = roster.filter((s) => Boolean(nilai(`s:${s.id}`))).length;
   const belumDiisi = Math.max(0, roster.length - terisi);
@@ -229,18 +231,18 @@ const MusammiAbsensi: React.FC = () => {
     setDraft(next);
   };
 
-  const simpan = async () => {
-    if (!activeHalaqah) return;
+  const simpan = async (): Promise<boolean> => {
+    if (!activeHalaqah) return false;
     if (date < today && (mengubahTersimpan || badalBerubah)) {
       NotificationStore.addNotification(
         'Absensi tanggal yang sudah lewat hanya bisa dikoreksi Admin.',
         'error'
       );
-      return;
+      return false;
     }
     if (badal.on && !badal.id) {
       NotificationStore.addNotification("Pilih musammi' pengganti (badal) dulu.", 'error');
-      return;
+      return false;
     }
 
     const payload: {
@@ -289,7 +291,7 @@ const MusammiAbsensi: React.FC = () => {
       });
     }
 
-    if (payload.length === 0) return;
+    if (payload.length === 0) return true;
 
     setSaving(true);
     try {
@@ -299,12 +301,19 @@ const MusammiAbsensi: React.FC = () => {
         `Absensi ${activeHalaqah.nama} (${slot}) tersimpan.`,
         'success'
       );
+      return true;
     } catch (e) {
       tampilkanError(e, 'Gagal menyimpan absensi');
+      return false;
     } finally {
       setSaving(false);
     }
   };
+
+  useDaftarPerubahan(jumlahBerubah, `absensi ${namaSlotPenjaga}`, simpan);
+  useBilahAksi(!loading && mine.length > 0, 76);
+  // Ganti halaqah/tanggal/waktu: tanya dulu bila ada isian yang belum disimpan.
+  const gantiKonteks = (fn: () => void) => mintaPindah(fn);
 
   if (loading) return <LoadingState label="Memuat absensi…" />;
 
@@ -355,7 +364,7 @@ const MusammiAbsensi: React.FC = () => {
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={() => navigate('/app/dashboard')}
+              onClick={() => mintaPindah(() => navigate('/app/dashboard'))}
               className="btn-icon -ml-2"
               aria-label="Kembali ke Beranda"
             >
@@ -378,7 +387,7 @@ const MusammiAbsensi: React.FC = () => {
             <span>Halaqah</span>
             <select
               value={activeHalaqah.id}
-              onChange={(e) => setHalaqahId(Number(e.target.value))}
+              onChange={(e) => { const v = Number(e.target.value); gantiKonteks(() => setHalaqahId(v)); }}
               className="kontrol-dalam font-medium"
             >
               {mine.map((h) => {
@@ -398,7 +407,7 @@ const MusammiAbsensi: React.FC = () => {
             <span>Waktu</span>
             <select
               value={slot}
-              onChange={(e) => setSlot(e.target.value)}
+              onChange={(e) => { const v = e.target.value; gantiKonteks(() => setSlot(v)); }}
               className="kontrol-dalam font-medium"
             >
               {slotOptions.map((w) => (
@@ -436,7 +445,7 @@ const MusammiAbsensi: React.FC = () => {
               <span>Halaqah</span>
               <select
                 value={activeHalaqah.id}
-                onChange={(e) => setHalaqahId(Number(e.target.value))}
+                onChange={(e) => { const v = Number(e.target.value); gantiKonteks(() => setHalaqahId(v)); }}
                 className="kontrol-dalam font-medium"
               >
                 {mine.map((h) => {
@@ -456,7 +465,7 @@ const MusammiAbsensi: React.FC = () => {
                 type="date"
                 value={date}
                 max={today}
-                onChange={(e) => setDate(e.target.value || today)}
+                onChange={(e) => { const v = e.target.value || today; gantiKonteks(() => setDate(v)); }}
                 className="kontrol-dalam font-medium"
               />
             </label>
@@ -465,7 +474,7 @@ const MusammiAbsensi: React.FC = () => {
               <span>Waktu</span>
               <select
                 value={slot}
-                onChange={(e) => setSlot(e.target.value)}
+                onChange={(e) => { const v = e.target.value; gantiKonteks(() => setSlot(v)); }}
                 className="kontrol-dalam font-medium"
               >
                 {slotOptions.map((w) => (
@@ -547,7 +556,7 @@ const MusammiAbsensi: React.FC = () => {
             return (
               <div key={s.id} className="px-4 py-3 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-slate-900 truncate">{s.nama}</div>
+                  <div className="text-sm font-semibold leading-snug text-slate-900 break-words">{s.nama}</div>
                   {labelKelas && (
                     <div className="text-xs text-slate-500 truncate mt-0.5">{labelKelas}</div>
                   )}
@@ -649,13 +658,15 @@ const MusammiAbsensi: React.FC = () => {
       {/* =====================================================================
           5. BILAH SIMPAN ABSENSI (HP & DESKTOP)
          ===================================================================== */}
-      <div className="card px-4 py-3 flex items-center justify-between gap-3 sticky bottom-16 md:bottom-4 z-20">
-        <span className="text-xs sm:text-sm text-slate-600">
-          {belumDiisi > 0
-            ? `${belumDiisi} santri belum diisi`
-            : jumlahBerubah > 0
-            ? `${jumlahBerubah} perubahan siap disimpan`
-            : 'Semua santri sudah diisi'}
+      <div className="card px-4 py-3 flex items-center justify-between gap-3 sticky z-20"
+        style={{ bottom: 'calc(var(--tinggi-nav-bawah, 0px) + 0.75rem)' }}>
+        <span className="text-xs sm:text-sm text-slate-600 min-w-0">
+          {[
+            jumlahBerubah > 0 ? `${jumlahBerubah} perubahan` : '',
+            belumDiisi > 0 ? `${belumDiisi} santri belum diisi` : jumlahBerubah === 0 ? 'Semua santri sudah diisi' : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </span>
         <button
           type="button"

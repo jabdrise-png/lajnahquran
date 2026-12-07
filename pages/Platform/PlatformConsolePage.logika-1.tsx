@@ -158,7 +158,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
   // Modal: Ubah Paket Layanan Tenant (Fase 3B)
   const [planChangeModal, setPlanChangeModal] = useState<{
     tenant: TenantItem;
-    nextPlan: 'trial' | 'standard' | 'enterprise';
+    nextPlan: string;
     reason: string;
     error?: string | null;
   } | null>(null);
@@ -517,7 +517,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
                   organizationName: gOrgId
                     ? orgMap.get(gOrgId) || `Tenant (${String(gOrgId).slice(0, 6)})`
                     : gRole === 'superadmin'
-                    ? 'Platform Global (Lintas Tenant)'
+                    ? '— Platform'
                     : 'Belum Terikat Organisasi',
                   createdAt: g.created_at,
                   expiresAt: g.expires_at,
@@ -533,7 +533,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
                   organizationName: orgId
                     ? orgMap.get(orgId) || `Tenant (${String(orgId).slice(0, 6)})`
                     : canonical === 'superadmin'
-                    ? 'Platform Global (Lintas Tenant)'
+                    ? '— Platform'
                     : 'Belum Terikat Organisasi',
                   createdAt: p.created_at,
                 },
@@ -560,7 +560,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
           organizationName: orgId
             ? orgMap.get(orgId) || `Tenant (${String(orgId).slice(0, 6)})`
             : canonical === 'superadmin'
-            ? 'Platform Global (Lintas Tenant)'
+            ? '— Platform'
             : 'Belum Terikat Organisasi',
           createdAt: matchingGrant?.created_at || p.created_at,
           allGrants,

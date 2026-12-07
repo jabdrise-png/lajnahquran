@@ -66,6 +66,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_07_01_halaqah_utama.sql` | Jenis halaqah utama/bukan utama; santri & musammi' di halaqah beda jenis tidak bentrok; halaqah utama dipakai untuk rekap periode, raport & laporan wali | belum |
 | `2026_12_07_02_wali_kelas_telegram.sql` | Wali kelas tersambung ke Telegram (kode WK); laporan harian otomatis ke wali kelas (per sesi / sekali sehari) & laporan periode rentang bebas; RPC tren absensi | belum |
 | `2026_12_07_03_cms_riwayat.sql` | Editor Website v2: riwayat terbit landing page (pulihkan versi lama), terbit satu transaksi, bucket Storage `landing` (opsional) | belum |
+| `2026_12_08_01_hapus_lembaga_kosong.sql` | Konsol Platform: Superadmin menghapus lembaga yang benar-benar kosong (tanpa santri, halaqah, musammi, absensi, setoran, akun aktif); rujukan ikut dibersihkan, profil dilepas | belum |
 
 ## Pemeriksaan sebelum migrasi
 

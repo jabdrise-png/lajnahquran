@@ -31,8 +31,6 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
-import { Bagian1, Bagian2 } from './PlatformConsolePage.bagian-1';
-import { Bagian3, Bagian4 } from './PlatformConsolePage.bagian-2';
 import { Bagian5, Bagian6 } from './PlatformConsolePage.bagian-3';
 
 
@@ -44,20 +42,19 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <form
             onSubmit={handleSavePlatformSettings}
-            className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-6 shadow-2xs"
+            className="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-6 space-y-6"
           >
             <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Kebijakan Global Bantuan, pembuatan lembaga & tata kelola Akun
+                <h2 className="text-base font-semibold text-slate-900">
+                  Nilai bawaan platform
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Perubahan hanya berlaku sebagai nilai default platform dan dicatat ke Audit Log
-                  setelah dikonfirmasi oleh server.
+                  Berlaku untuk tindakan berikutnya. Setiap perubahan dicatat di riwayat audit.
                 </p>
               </div>
               <StatusBadge
-                label={isSettingsDirty ? 'PERUBAHAN BELUM DISIMPAN' : 'TERSINKRONISASI'}
+                label={isSettingsDirty ? 'Belum disimpan' : 'Tersimpan'}
                 tone={isSettingsDirty ? 'warning' : 'success'}
                 dot
               />
@@ -79,15 +76,15 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             {/* Kelompok 1: Support Defaults */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">1. Bantuan Defaults</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Sesi bantuan</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Parameter keamanan default ketika Superadmin memulai sesi bantuan Break-Glass.
+                  Dipakai saat Superadmin memulai sesi bantuan.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   label="Durasi bawaan sesi bantuan"
-                  hint="Batas waktu otomatis sebelum sesi bantuan kedaluwarsa."
+                  hint="Sesi berakhir otomatis setelah waktu ini."
                 >
                   <select
                     value={platformConfig.defaultSupportDurationMinutes}
@@ -100,15 +97,15 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     }}
                     className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
                   >
-                    <option value={15}>15 Menit</option>
-                    <option value={30}>30 Menit (Standar ISO 27017)</option>
-                    <option value={60}>60 Menit</option>
+                    <option value={15}>15 menit</option>
+                    <option value={30}>30 menit</option>
+                    <option value={60}>60 menit</option>
                   </select>
                 </FormField>
 
                 <FormField
                   label="Mode bawaan sesi bantuan"
-                  hint="Prinsip Least Privilege menganjurkan Read-Only."
+                  hint="Disarankan Hanya lihat."
                 >
                   <select
                     value={platformConfig.defaultSupportMode}
@@ -121,8 +118,8 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     }}
                     className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
                   >
-                    <option value="read_only">Read-Only (Default Aman)</option>
-                    <option value="read_write">Controlled-Write (Koreksi Darurat)</option>
+                    <option value="read_only">Hanya lihat (disarankan)</option>
+                    <option value="read_write">Boleh ubah terbatas (untuk perbaikan)</option>
                   </select>
                 </FormField>
               </div>
@@ -131,15 +128,15 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             {/* Kelompok 2: Tenant Provisioning */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">2. Pembuatan Lembaga</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Lembaga baru</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Konfigurasi paket awal dan zona waktu saat membuat organisasi baru.
+                  Dipakai saat membuat lembaga atau menyetujui pendaftaran.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   label="Paket awal lembaga baru"
-                  hint="Paket default saat lembaga baru dibuat."
+                  hint="Diambil dari daftar paket aktif."
                 >
                   <select
                     value={platformConfig.defaultTenantPlan}
@@ -147,20 +144,23 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       setSettingsFeedback(null);
                       setPlatformConfig({
                         ...platformConfig,
-                        defaultTenantPlan: e.target.value as 'trial' | 'standard' | 'enterprise',
+                        defaultTenantPlan: e.target.value as typeof platformConfig.defaultTenantPlan,
                       });
                     }}
                     className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
                   >
-                    <option value="trial">Trial / Evaluasi</option>
-                    <option value="standard">Standard Ma&apos;had</option>
-                    <option value="enterprise">Enterprise Yayasan</option>
+                    {!paketDb.some((p) => p.id === platformConfig.defaultTenantPlan) && (
+                      <option value={platformConfig.defaultTenantPlan}>{getPlanEntitlement(platformConfig.defaultTenantPlan).name}</option>
+                    )}
+                    {paketDb.filter((p) => p.aktif).map((p) => (
+                      <option key={p.id} value={p.id}>{p.nama} · {p.batas_santri ? `maks. ${p.batas_santri} santri` : 'tanpa batas'}</option>
+                    ))}
                   </select>
                 </FormField>
 
                 <FormField
-                  label="Zona Waktu Default"
-                  hint="Digunakan sebagai zona waktu awal jadwal sesi halaqah."
+                  label="Zona waktu bawaan"
+                  hint="Zona waktu awal lembaga baru."
                 >
                   <select
                     value={platformConfig.defaultTimezone}
@@ -181,9 +181,9 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             {/* Kelompok 3: Account Governance */}
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">3. Account tata kelola</h3>
+                <h3 className="text-sm font-semibold text-slate-900">Undangan akun</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Kebijakan tata kelola undangan akun dan pembatasan akses semua lembaga.
+                  Aturan untuk akun yang diundang ke lembaga.
                 </p>
               </div>
               <label className="flex items-start gap-3 text-xs font-semibold text-slate-900 cursor-pointer pt-1">
@@ -198,11 +198,10 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 />
                 <div className="space-y-0.5">
                   <div>
-                    Wajibkan Kebijakan Undangan Terverifikasi Server-Side (One-Time Token)
+                    Akun baru hanya lewat undangan
                   </div>
                   <p className="font-normal text-slate-500 leading-relaxed">
-                    Memblokir pembuatan akun tanpa organisasi/grant sah dan mewajibkan aktivasi
-                    melalui token undangan kriptografis sekali pakai (`/invite`).
+                    Akun dibuat dari tautan sekali pakai dengan kode verifikasi; pendaftaran bebas tanpa lembaga ditolak.
                   </p>
                 </div>
               </label>
@@ -216,14 +215,14 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   setPlatformConfig(savedPlatformConfig);
                   setSettingsFeedback(null);
                 }}
-                className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 disabled:opacity-40 transition-colors"
+                className="btn btn-secondary"
               >
-                Reset Perubahan
+                Batalkan perubahan
               </button>
               <button
                 type="submit"
                 disabled={!isSettingsDirty || isSavingSettings}
-                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold disabled:opacity-50 transition-colors shadow-xs"
+                className="btn btn-primary"
               >
                 {isSavingSettings ? 'Menyimpan ke Server...' : 'Simpan Kebijakan Platform'}
               </button>
@@ -232,53 +231,11 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
           {/* Website Editor Entry Card */}
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-5 shadow-2xs">
-              <div className="space-y-3">
-                <StatusBadge label="WEBSITE EDITOR · CMS PUBLIK" tone="primary" />
-                <h3 className="text-base font-bold text-slate-900">
-                  Editor Landing Page & Dokumentasi Publik
-                </h3>
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Kelola konten halaman depan publik (`/`), narasi fitur unggulan platform, dan
-                  dokumentasi layanan di ruang kerja terpisah (`/platform/cms`) tanpa menyentuh
-                  konfigurasi operasional lembaga.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (isSettingsDirty) {
-                    setConfirmAction({
-                      isOpen: true,
-                      title: 'Tinggalkan Pengaturan Tanpa Menyimpan?',
-                      description:
-                        'Anda memiliki perubahan kebijakan platform yang belum disimpan. Lanjutkan membuka Editor Landing Page (/platform/cms)?',
-                      tone: 'danger',
-                      confirmLabel: 'Buka /platform/cms',
-                      onExecute: async () => {
-                        setPlatformConfig(savedPlatformConfig);
-                        setConfirmAction(null);
-                        if (onNavigate) onNavigate('WebsiteEditor');
-                        else navigate('/platform/cms');
-                      },
-                    });
-                    return;
-                  }
-                  if (onNavigate) onNavigate('WebsiteEditor');
-                  else navigate('/platform/cms');
-                }}
-                className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-800 text-white text-xs font-semibold transition-colors shadow-xs"
-              >
-                Buka Website Editor (/platform/cms)
-              </button>
-            </div>
-
-            <div className="bg-blue-50 rounded-2xl border border-blue-200 p-5 space-y-2 text-xs">
-              <div className="font-bold text-blue-600">Jaminan Keamanan Pengaturan</div>
+            <div className="bg-blue-50 rounded-xl border border-blue-200 p-5 space-y-2 text-xs">
+              <div className="font-semibold text-blue-700">Keamanan</div>
               <p className="text-slate-600 leading-relaxed">
-                Halaman ini hanya dapat diakses oleh <span className="font-semibold">Superadmin</span>.
-                Kredensial rahasia (seperti bot token Telegram/WhatsApp atau service peran key)
-                tidak pernah diekspos ke browser dan dikelola secara terisolasi di server.
+                Halaman ini hanya bisa dibuka <span className="font-semibold">Superadmin</span>. Token bot
+                Telegram dan kunci layanan tidak pernah dikirim ke browser.
               </p>
             </div>
           </div>
@@ -304,7 +261,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-sm font-bold text-slate-900">
+                  <div className="text-sm font-semibold text-slate-900">
                     {selectedAccountDetail.fullName}
                   </div>
                   <div className="font-mono text-slate-500 mt-0.5">
@@ -351,7 +308,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
             {/* 2. Daftar Access Grants */}
             <div className="space-y-2.5">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              <h4 className="text-xs font-semibold text-slate-900">
                 Hak Akses Terdaftar
               </h4>
               <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden">
@@ -359,7 +316,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   <div key={g.id} className="p-3.5 flex items-center justify-between gap-2">
                     <div className="space-y-0.5">
                       <div className="font-semibold text-slate-900">{g.organizationName}</div>
-                      <div className="font-mono text-2xs text-slate-500">
+                      <div className="font-mono text-xs text-slate-500">
                         Hak Akses ID: {String(g.id).slice(0, 12)}...
                       </div>
                     </div>
@@ -388,7 +345,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             {selectedAccountDetail.invitationInfo && (
               <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-blue-600">Informasi Undangan Server-Side</span>
+                  <span className="font-semibold text-blue-600">Informasi Undangan Server-Side</span>
                   <StatusBadge
                     label={labelStatus(selectedAccountDetail.invitationInfo.status)}
                     tone={statusTone(selectedAccountDetail.invitationInfo.status)}
@@ -417,7 +374,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
             {/* 4. Riwayat Aktivitas Keamanan Akun */}
             <div className="space-y-2.5">
-              <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+              <h4 className="text-xs font-semibold text-slate-900">
                 Riwayat Aktivitas Keamanan
               </h4>
               {(() => {
@@ -439,8 +396,8 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     {accountLogs.slice(0, 6).map((l) => (
                       <div key={l.id} className="p-3 space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-slate-900">{l.action}</span>
-                          <span className="font-mono text-2xs text-slate-500">
+                          <span className="font-mono font-semibold text-slate-900">{l.action}</span>
+                          <span className="font-mono text-xs text-slate-500">
                             {new Date(l.created_at).toLocaleString('id-ID')}
                           </span>
                         </div>
@@ -473,7 +430,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 <button
                   type="button"
                   onClick={() => handleRevokeAccountAccess(selectedAccountDetail)}
-                  className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+                  className="btn btn-danger"
                 >
                   {selectedAccountDetail.status === 'invited'
                     ? 'Batalkan Undangan'

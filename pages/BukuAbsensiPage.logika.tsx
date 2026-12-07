@@ -123,8 +123,11 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // Tahap 1: waktu dari referensi lembaga + waktu lama yang masih ada di jadwal halaqah.
   // Bila Jenis halaqah (atau Marhalah) dipilih, hanya waktu yang tertaut ke halaqah jenis/marhalah itu yang tampil.
   const availableWaktuList: string[] = useMemo(() => {
-    const aktif = (halaqah || []).filter(h => h.is_active !== false && !h.is_archived);
-    const tersaring = filterJenisHalaqah !== 'all' || filterMarhalah !== 'all';
+    let aktif = (halaqah || []).filter(h => h.is_active !== false && !h.is_archived);
+    // Musammi': hanya waktu yang dipakai halaqahnya sendiri (Paket 6).
+    const isMusammi = userProfile?.role === 'musammi';
+    if (isMusammi) aktif = aktif.filter(h => Boolean(h.musammi?.user_id && userProfile?.id && h.musammi.user_id === userProfile.id));
+    const tersaring = isMusammi || filterJenisHalaqah !== 'all' || filterMarhalah !== 'all';
     if (tersaring) {
       const dipakai = new Set<string>();
       aktif.filter(h => (filterJenisHalaqah === 'all' || (h.jenis || '') === filterJenisHalaqah)
@@ -137,7 +140,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     const list = [...(globalWaktuHalaqah || [])];
     aktif.forEach(h => (h.waktu || []).forEach(w => { if (w && !list.includes(w)) list.push(w); }));
     return list;
-  }, [globalWaktuHalaqah, halaqah, filterJenisHalaqah, filterMarhalah]);
+  }, [globalWaktuHalaqah, halaqah, filterJenisHalaqah, filterMarhalah, userProfile]);
 
   const [selectedWaktuSessions, setSelectedWaktuSessions] = useState<string[]>([]);
 

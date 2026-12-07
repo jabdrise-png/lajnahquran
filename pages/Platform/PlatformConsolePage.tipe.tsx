@@ -246,3 +246,71 @@ export const labelStatus = (status?: string | null): string => {
   };
   return peta[k] || k.toUpperCase();
 };
+
+// ============================================================================
+// Paket 7 · label & status turunan Konsol Platform (bahasa Indonesia)
+// ============================================================================
+
+/** Jumlah langkah kesiapan yang sudah terpenuhi (0–4). */
+export const jumlahSiap = (t: TenantItem): number =>
+  [t.setupState.hasActiveAcademicYear, t.setupState.hasAdminAssigned, t.setupState.hasMusammiRegistered, t.setupState.hasHalaqahCreated].filter(Boolean).length;
+
+/** Langkah kesiapan yang belum terpenuhi. */
+export const langkahKurang = (t: TenantItem): string[] => {
+  const kurang: string[] = [];
+  if (!t.setupState.hasAdminAssigned) kurang.push('Admin');
+  if (!t.setupState.hasActiveAcademicYear) kurang.push('Tahun ajaran');
+  if (!t.setupState.hasMusammiRegistered) kurang.push('Musammi');
+  if (!t.setupState.hasHalaqahCreated) kurang.push('Halaqah');
+  return kurang;
+};
+
+/** "Belum disiapkan": tanpa admin dan tanpa tahun ajaran aktif (status di database tidak diubah). */
+export const belumDisiapkan = (t: TenantItem): boolean =>
+  !t.setupState.hasAdminAssigned && !t.setupState.hasActiveAcademicYear && !['suspended', 'archived'].includes(String(t.status));
+
+/** Lembaga yang benar-benar kosong boleh dihapus permanen (diperiksa ulang di server). */
+export const lembagaKosong = (t: TenantItem): boolean =>
+  t.santriCount === 0 && t.musammiCount === 0 && t.halaqahCount === 0 && t.adminCount === 0;
+
+const STATUS_MENTAH: Record<string, string> = {
+  active: 'Aktif', suspended: 'Ditangguhkan', archived: 'Diarsipkan', trial: 'Aktif',
+  provisioning: 'Sedang dibuat', provisioning_failed: 'Gagal dibuat',
+  invited: 'Diundang', revoked: 'Dicabut', expired: 'Kedaluwarsa', pending: 'Menunggu',
+};
+export const labelStatusMentah = (s?: string | null): string => STATUS_MENTAH[String(s || 'active').toLowerCase()] || String(s || '-');
+
+/** Label status lembaga untuk layar (memakai status turunan "Belum disiapkan"). */
+export const labelStatusLembaga = (t: TenantItem): string => (belumDisiapkan(t) ? 'Belum disiapkan' : labelStatusMentah(t.status));
+
+export const labelModeBantuan = (mode?: string | null): string =>
+  mode === 'read_write' || mode === 'controlled_write' ? 'Boleh ubah terbatas' : 'Hanya lihat';
+
+export const labelPeranAkun = (role?: string | null): string =>
+  ({ superadmin: 'Superadmin', admin: 'Admin lembaga', musammi: "Musammi'", pending: 'Menunggu persetujuan' } as Record<string, string>)[String(role || '')] || String(role || '-');
+
+/** Kode aktivitas audit → kalimat yang mudah dibaca. */
+const AKSI_AUDIT: [RegExp, string][] = [
+  [/^UPDATE_INTEGRATION_SECRETS$/i, 'Mengubah pengaturan Telegram'],
+  [/^record_attendance$/i, 'Menyimpan absensi'],
+  [/^cms\.landing_page\.published$/i, 'Menerbitkan halaman depan'],
+  [/^cms\.landing_page\.draft_saved$/i, 'Menyimpan draf halaman depan'],
+  [/^(start_support_session|support_session\.started)$/i, 'Membuka sesi bantuan'],
+  [/^(end_support_session|support_session\.(ended|revoked))$/i, 'Mengakhiri sesi bantuan'],
+  [/^tenant\.status_changed\.(\w+)$/i, 'Mengubah status lembaga'],
+  [/^tenant\.plan_changed/i, 'Mengubah paket lembaga'],
+  [/^tenant\.(provisioned|created)/i, 'Membuat lembaga'],
+  [/^tenant\.deleted$/i, 'Menghapus lembaga kosong'],
+  [/^platform\.settings/i, 'Mengubah pengaturan platform'],
+  [/invit/i, 'Mengundang akun'],
+  [/revoke/i, 'Mencabut akses akun'],
+  [/suspend/i, 'Menangguhkan akun'],
+  [/setoran|recitation/i, 'Mencatat setoran'],
+  [/attendance|absensi/i, 'Mengubah absensi'],
+];
+export const labelAksiAudit = (action?: string | null): string => {
+  const a = String(action || '');
+  const hit = AKSI_AUDIT.find(([re]) => re.test(a));
+  if (hit) return hit[1];
+  return a.replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\w/, (c) => c.toUpperCase()) || '-';
+};

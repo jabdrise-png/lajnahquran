@@ -10,7 +10,7 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
-  MessageSquare,
+  ClipboardCheck,
   Calendar,
   Megaphone,
   User,
@@ -25,6 +25,20 @@ import { labelPeran } from '../../lib/activeRole';
 import TopUpdateBar from '../TopUpdateBar';
 import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { IndikatorRiwayat } from '../../hooks/useSupabaseData';
+import { supabase } from '../../lib/supabaseClient';
+import { Modal as Dialog } from '../ui/Dialog';
+import { bacaPerubahanTertunda, hapusPerubahanTertunda, mintaPindah, pasangPengendaliPindah } from '../../lib/penjagaPerubahan';
+import { logoAplikasi } from '../../types/landingPage';
+
+// Pengumuman dianggap "belum dibaca" bila dibuat setelah halaman Pengumuman terakhir dibuka di perangkat ini.
+const KUNCI_PENGUMUMAN = 'lq:pengumumanDibuka';
+const bacaWaktuPengumuman = () => {
+  try {
+    return localStorage.getItem(KUNCI_PENGUMUMAN) || new Date(Date.now() - 14 * 86400000).toISOString();
+  } catch {
+    return new Date(Date.now() - 14 * 86400000).toISOString();
+  }
+};
 
 interface MusammiShellProps {
   userName?: string;
@@ -114,18 +128,57 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
     if (!activeHalaqah || !selectedAcademicYear?.id) return 0;
     const roster = rosterPadaTanggal(activeHalaqah, today, allSantri);
     if (roster.length === 0) return 0;
-    const activePeriod = periodeUjianBulanan[periodeUjianBulanan.length - 1];
+    const semester = selectedAcademicYear.active_semester;
+    const periodeSemester = periodeUjianBulanan.filter((p) => !semester || p.semester === semester);
+    const activePeriod = periodeSemester[periodeSemester.length - 1];
+    if (!activePeriod) return 0;
     const dinilaiIds = new Set(
       examAttempts
-        .filter((e) =>
-          activePeriod
-            ? e.exam_type === 'bulanan' && e.monthly_period_id === activePeriod.id
-            : e.academic_year_id === selectedAcademicYear.id
-        )
+        .filter((e) => e.exam_type === 'monthly' && e.period_id === activePeriod.id && e.status !== 'voided')
         .map((e) => Number(e.santri_id))
     );
     return roster.filter((s) => !dinilaiIds.has(Number(s.id))).length;
-  }, [activeHalaqah, selectedAcademicYear?.id, today, allSantri, periodeUjianBulanan, examAttempts]);
+  }, [activeHalaqah, selectedAcademicYear, today, allSantri, periodeUjianBulanan, examAttempts]);
+
+  const kodeHalaqahSaya = useMemo(() => mine.map((h) => identitasHalaqah(h).kode).join(', '), [mine]);
+
+  // Jumlah pengumuman baru (permintaan ringan: hitung saja, tanpa isi).
+  const [pengumumanBaru, setPengumumanBaru] = useState(0);
+  useEffect(() => {
+    if (location.pathname.startsWith('/app/announcements')) {
+      try { localStorage.setItem(KUNCI_PENGUMUMAN, new Date().toISOString()); } catch { /* abaikan */ }
+      setPengumumanBaru(0);
+      return;
+    }
+    const org = userProfile?.organization_id;
+    if (!org) return;
+    let batal = false;
+    (async () => {
+      const { count } = await supabase
+        .from('informasi')
+        .select('id', { count: 'exact', head: true })
+        .eq('organization_id', org)
+        .gt('created_at', bacaWaktuPengumuman());
+      if (!batal) setPengumumanBaru(count || 0);
+    })().catch(() => undefined);
+    return () => {
+      batal = true;
+    };
+  }, [location.pathname, userProfile?.organization_id]);
+
+  // Penjaga perubahan belum disimpan (mis. absensi): tanya dulu sebelum pindah halaman.
+  const [pindahTertunda, setPindahTertunda] = useState<(() => void) | null>(null);
+  const [menyimpanPindah, setMenyimpanPindah] = useState(false);
+  useEffect(() => {
+    pasangPengendaliPindah((lanjut) => setPindahTertunda(() => lanjut));
+    return () => pasangPengendaliPindah(null);
+  }, []);
+  const perubahan = pindahTertunda ? bacaPerubahanTertunda() : null;
+  const tutupPindah = () => setPindahTertunda(null);
+  const lanjutkanPindah = (lanjut: () => void) => {
+    setPindahTertunda(null);
+    lanjut();
+  };
 
   const isMobileLainnyaOpen = searchParams.get('menu') === 'lainnya';
 
@@ -142,6 +195,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
   const goTab = (tab: NavTab) => {
     setOpenLainnyaDesktop(false);
     setOpenProfilDesktop(false);
+    mintaPindah(() => goTabLangsung(tab));
+  };
+
+  const goTabLangsung = (tab: NavTab) => {
     if (tab === 'beranda') navigate('/app/dashboard');
     else if (tab === 'absensi') navigate('/app/attendance');
     else if (tab === 'setoran') navigate('/app/recitations');
@@ -156,7 +213,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
   const goPath = (path: string) => {
     setOpenLainnyaDesktop(false);
     setOpenProfilDesktop(false);
-    navigate(path);
+    mintaPindah(() => navigate(path));
   };
 
   // Tinggi navigasi bawah (HP) sebagai variabel CSS, agar bilah tombol yang menempel di dasar layar
@@ -165,7 +222,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
   React.useEffect(() => {
     const el = navBawahRef.current;
     const atur = () => {
-      const tinggi = el && el.offsetParent !== null ? el.offsetHeight : 0;
+      const tinggi = el && getComputedStyle(el).display !== 'none' ? el.offsetHeight : 0;
       document.documentElement.style.setProperty('--tinggi-nav-bawah', `${tinggi}px`);
     };
     atur();
@@ -200,21 +257,15 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
             onClick={() => goTab('beranda')}
             className="flex items-center gap-3 text-left min-w-0 shrink-0"
           >
-            {orgLogo ? (
-              <img
-                src={orgLogo}
-                alt={displayOrg}
-                referrerPolicy="no-referrer"
-                className="w-9 h-9 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0"
-              />
-            ) : (
-              <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
-                <BookOpen size={18} />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-900 truncate">Lajnah Quran</div>
-              <div className="text-xs text-slate-500 truncate">Platform Manajemen Tahfidz</div>
+            <img
+              src={orgLogo || logoAplikasi(null)}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-9 h-9 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0"
+            />
+            <div className="min-w-0 max-w-[220px]">
+              <div className="text-sm font-semibold text-slate-900 truncate">{orgName || 'Lajnah Quran'}</div>
+              <div className="text-xs text-slate-500 truncate">Lajnah Quran</div>
             </div>
           </button>
 
@@ -270,11 +321,11 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                     className="menu-item justify-between"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <MessageSquare size={16} className="text-slate-400" />
+                      <ClipboardCheck size={16} className="text-slate-400" />
                       <span>Ujian bulanan & semester</span>
                     </span>
-                    {belumDinilaiUjian > 0 && (
-                      <span className="badge badge-kuning">{belumDinilaiUjian}</span>
+                      {belumDinilaiUjian > 0 && (
+                      <span className="badge badge-kuning" title="Santri belum dinilai">{belumDinilaiUjian}</span>
                     )}
                   </button>
                   <button
@@ -302,7 +353,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                       <Megaphone size={16} className="text-slate-400" />
                       <span>Pengumuman</span>
                     </span>
-                    <span className="badge badge-biru">Info</span>
+                    {pengumumanBaru > 0 && <span className="badge badge-biru">{pengumumanBaru} baru</span>}
                   </button>
                 </div>
               )}
@@ -314,11 +365,12 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
             <button
               type="button"
               onClick={() => goPath('/app/announcements')}
-              className="btn-icon"
-              aria-label="Pengumuman"
+              className="btn-icon relative"
+              aria-label={pengumumanBaru > 0 ? `Pengumuman, ${pengumumanBaru} baru` : 'Pengumuman'}
               title="Pengumuman"
             >
               <Bell size={18} />
+              {pengumumanBaru > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />}
             </button>
 
             <div ref={profilRef} className="relative">
@@ -330,10 +382,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                 <div className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
                   {inisial}
                 </div>
-                <div className="max-w-[180px]">
+                <div className="max-w-[180px] whitespace-nowrap">
                   <div className="text-sm font-medium text-slate-900 truncate">{displayName}</div>
                   <div className="text-xs text-slate-500 truncate">
-                    Musammi' · {displayOrg}
+                    Musammi'{kodeHalaqahSaya ? ` · ${kodeHalaqahSaya}` : ''}
                   </div>
                 </div>
                 <ChevronDown size={14} className="text-slate-400 shrink-0" />
@@ -344,7 +396,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                   <div className="px-3.5 py-2 border-b border-slate-100">
                     <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
                     <div className="text-xs text-slate-500 truncate">
-                      Musammi' · {infoHalaqah.kode}
+                      Musammi'{kodeHalaqahSaya ? ` · ${kodeHalaqahSaya}` : ''}
                     </div>
                     <div className="text-xs text-slate-400 truncate mt-0.5">{displayOrg}</div>
                   </div>
@@ -390,7 +442,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
       {/* =====================================================================
           ISI HALAMAN UTAMA ATAU LAYAR "LAINNYA" DI HP
          ===================================================================== */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-24 md:pb-10 print:p-0 print:max-w-none">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-36 md:pb-10 print:p-0 print:max-w-none">
         <TarikSegarkan />
         {isMobileLainnyaOpen ? (
           <div className="max-w-lg mx-auto space-y-4">
@@ -406,7 +458,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-slate-900 truncate">{displayName}</div>
                 <div className="text-xs text-slate-500 truncate mt-0.5">
-                  Musammi' · {infoHalaqah.kode}
+                  Musammi'{kodeHalaqahSaya ? ` · ${kodeHalaqahSaya}` : ''}
                 </div>
                 <div className="text-xs text-slate-500 truncate">{displayOrg}</div>
               </div>
@@ -420,12 +472,12 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                 className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
               >
                 <span className="inline-flex items-center gap-3 text-sm text-slate-800">
-                  <MessageSquare size={17} className="text-slate-500 shrink-0" />
+                  <ClipboardCheck size={17} className="text-slate-500 shrink-0" />
                   <span>Ujian bulanan & semester</span>
                 </span>
                 <span className="inline-flex items-center gap-2">
                   {belumDinilaiUjian > 0 && (
-                    <span className="badge badge-kuning">{belumDinilaiUjian}</span>
+                    <span className="badge badge-kuning">{belumDinilaiUjian} belum dinilai</span>
                   )}
                   <ChevronRight size={16} className="text-slate-400" />
                 </span>
@@ -465,7 +517,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                   <span>Pengumuman</span>
                 </span>
                 <span className="inline-flex items-center gap-2">
-                  <span className="badge badge-biru">1 baru</span>
+                  {pengumumanBaru > 0 && <span className="badge badge-biru">{pengumumanBaru} belum dibaca</span>}
                   <ChevronRight size={16} className="text-slate-400" />
                 </span>
               </button>
@@ -493,9 +545,11 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                     <div>
                       Nama: <span className="font-medium text-slate-900">{displayName}</span>
                     </div>
-                    <div>
-                      Halaqah aktif: <span className="font-medium text-slate-900">{infoHalaqah.labelLengkap}</span>
-                    </div>
+                    {activeHalaqah && (
+                      <div>
+                        Halaqah aktif: <span className="font-medium text-slate-900">{infoHalaqah.labelLengkap}</span>
+                      </div>
+                    )}
                     {availableRoles.length > 1 && onSwitchRole && (
                       <div className="pt-2 space-y-1.5">
                         <div className="text-slate-500">Beralih peran:</div>
@@ -581,6 +635,47 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
           })}
         </div>
       </nav>
+
+      <Dialog
+        isOpen={Boolean(pindahTertunda)}
+        onClose={tutupPindah}
+        title={`${perubahan?.label ? perubahan.label.charAt(0).toUpperCase() + perubahan.label.slice(1) : 'Perubahan'} belum disimpan`}
+        description={`Ada ${perubahan?.jumlah || 0} perubahan. Simpan dulu sebelum pindah halaman?`}
+        maxWidthClass="max-w-sm"
+      >
+        <div className="grid gap-2">
+          <button
+            type="button"
+            disabled={menyimpanPindah}
+            className="btn btn-primary btn-lg w-full justify-center"
+            onClick={async () => {
+              const lanjut = pindahTertunda;
+              if (!perubahan || !lanjut) return;
+              setMenyimpanPindah(true);
+              const ok = await perubahan.simpan().catch(() => false);
+              setMenyimpanPindah(false);
+              if (ok) lanjutkanPindah(lanjut);
+            }}
+          >
+            {menyimpanPindah ? 'Menyimpan…' : 'Simpan lalu pindah'}
+          </button>
+          <button
+            type="button"
+            disabled={menyimpanPindah}
+            className="btn btn-secondary btn-lg w-full justify-center"
+            onClick={() => {
+              const lanjut = pindahTertunda;
+              hapusPerubahanTertunda();
+              if (lanjut) lanjutkanPindah(lanjut);
+            }}
+          >
+            Buang perubahan
+          </button>
+          <button type="button" className="btn btn-ghost w-full justify-center" onClick={tutupPindah}>
+            Tetap di sini
+          </button>
+        </div>
+      </Dialog>
     </div>
   );
 };
