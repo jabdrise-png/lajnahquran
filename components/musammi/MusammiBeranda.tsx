@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { useProfilSaya } from '../../lib/profilSaya';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Bell, Clock, ChevronRight, AlertTriangle } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
@@ -239,8 +240,9 @@ const MusammiBeranda: React.FC = () => {
 
   if (loading) return <LoadingState label="Memuat beranda musammi'…" />;
 
-  const namaSaya = userProfile?.full_name || musammiSaya[0]?.nama || '';
-  const sapaan = sapaanMusammi(namaSaya);
+  const profilSaya = useProfilSaya();
+  const namaSaya = profilSaya?.nama || userProfile?.full_name || musammiSaya[0]?.nama || '';
+  const sapaan = sapaanMusammi(namaSaya, profilSaya ? profilSaya.sapaan : undefined);
   const tglMasehiPanjang = formatTanggalMasehi(today, false);
   const tglMasehiPendek = formatTanggalMasehi(today, true);
   const tglHijriah = formatTanggalHijriah(today);
@@ -301,7 +303,7 @@ const MusammiBeranda: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* KEPALA HP */}
-      <div className="md:hidden space-y-3">
+      <div className="lg:hidden space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0">
@@ -324,7 +326,7 @@ const MusammiBeranda: React.FC = () => {
       </div>
 
       {/* KEPALA DESKTOP */}
-      <div className="hidden md:flex items-start justify-between gap-4">
+      <div className="hidden lg:flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-slate-900">Assalamualaikum, {sapaan}</h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -354,7 +356,7 @@ const MusammiBeranda: React.FC = () => {
                 </span>
               </div>
 
-              <div className="md:hidden mt-3">
+              <div className="lg:hidden mt-3">
                 <h2 className="text-base font-semibold text-slate-900">{infoHalaqah.labelLengkap}</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {[`${roster.length} santri`, activeHalaqah.marhalah, hitungMundur ? `dimulai ${hitungMundur}` : ''].filter(Boolean).join(' · ')}

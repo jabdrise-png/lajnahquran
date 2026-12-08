@@ -52,14 +52,15 @@ export function identitasHalaqah(h: Halaqah | null | undefined): {
 }
 
 /** Sapaan ringkas Ustadz/Ustadzah dari nama lengkap profil. */
-export function sapaanMusammi(namaLengkap?: string | null): string {
+export function sapaanMusammi(namaLengkap?: string | null, pilihan?: 'Ustadz' | 'Ustadzah' | '' | null): string {
   const asli = (namaLengkap || '').trim();
-  const sebutan = /^(ustadzah|ustazah|ust\.?ah)\b/i.test(asli) ? 'Ustadzah' : 'Ustadz';
+  // Paket 11: sapaan pilihan di Profil (null = belum memilih → tebak dari nama).
+  const sebutan = pilihan !== undefined && pilihan !== null ? pilihan : /^(ustadzah|ustazah|ust\.?ah)\b/i.test(asli) ? 'Ustadzah' : 'Ustadz';
   const bersih = asli.replace(/^(ustadzah|ustazah|ustadz|ustaz|ust\.?(?:ah)?)\s+/i, '').trim();
-  if (!bersih) return sebutan;
+  if (!bersih) return sebutan || 'Ahlan';
   const kata = bersih.split(/\s+/);
   const depan = kata[0].charAt(0).toUpperCase() + kata[0].slice(1).toLowerCase();
-  return `${sebutan} ${depan}`;
+  return sebutan ? `${sebutan} ${depan}` : depan;
 }
 
 /** Inisial 2 huruf untuk avatar profil. */

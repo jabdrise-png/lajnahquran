@@ -120,6 +120,18 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     keywords: ['website', 'cms', 'landing', 'publik'],
     showInSidebar: true,
   },
+  {
+    id: 'platform_profil',
+    path: '/platform/profile',
+    pageKey: 'PlatformProfil',
+    label: 'Profil saya',
+    group: 'platform',
+    roles: ['superadmin'],
+    breadcrumb: ['Konsol platform', 'Profil saya'],
+    description: 'Nama, sapaan, nomor HP, ganti kata sandi, dan keluar dari semua perangkat.',
+    keywords: ['profil', 'akun', 'kata sandi', 'password'],
+    showInSidebar: false,
+  },
 
   // =========================================================================
   // 2. TENANT COMMON ROUTES (ADMIN & MUSAMMI)
@@ -135,6 +147,18 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     description: 'Ringkasan aktivitas harian, sesi halaqah, absensi, dan capaian setoran.',
     keywords: ['dashboard', 'beranda', 'home', 'statistik'],
     showInSidebar: true,
+  },
+  {
+    id: 'tenant_profil',
+    path: '/app/profile',
+    pageKey: 'Profil',
+    label: 'Profil saya',
+    group: 'utama',
+    roles: ['admin', 'musammi', 'superadmin'],
+    breadcrumb: ['Akun', 'Profil saya'],
+    description: 'Nama, sapaan, nomor HP, ganti kata sandi, dan keluar dari semua perangkat.',
+    keywords: ['profil', 'akun', 'kata sandi', 'password', 'sapaan'],
+    showInSidebar: false,
   },
   {
     id: 'tenant_announcements',
@@ -492,7 +516,7 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     roles: ['admin', 'superadmin'],
     breadcrumb: ['Data & sistem', 'Pengaturan'],
     description: 'Identitas lembaga, metode perhitungan Tahfidz, dan integrasi server-side.',
-    keywords: ['pengaturan', 'settings', 'integrasi', 'telegram', 'whatsapp'],
+    keywords: ['pengaturan', 'settings', 'integrasi', 'telegram'],
     showInSidebar: true,
   },
 ];

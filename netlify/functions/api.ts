@@ -27,7 +27,6 @@ export type Handler = (
 import { processInvitationPayload } from "../../api/invitations";
 import { processIntegrationSecrets } from "../../api/integrations";
 import { processTelegramNotification } from "../../api/notify/telegram";
-import { processWhatsAppNotification } from "../../api/notify/whatsapp";
 import { processTelegramWebhookRegister } from "../../api/telegram-webhook/register";
 import { processTelegramWebhook } from "../../api/telegram-webhook";
 import { processProsesAntrian } from "../../api/notify/proses";
@@ -155,11 +154,6 @@ export const handler: Handler = async (event: HandlerEvent, _context: HandlerCon
     // Notifications API
     if (subPath === "/notify/telegram") {
       const result = await processTelegramNotification(authHeader, body);
-      return { statusCode: result.status, headers: CORS_HEADERS, body: JSON.stringify(result.data) };
-    }
-
-    if (subPath === "/notify/whatsapp") {
-      const result = await processWhatsAppNotification(authHeader, body);
       return { statusCode: result.status, headers: CORS_HEADERS, body: JSON.stringify(result.data) };
     }
 

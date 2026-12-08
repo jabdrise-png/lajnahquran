@@ -7,7 +7,6 @@ import { createClient } from "@supabase/supabase-js";
 import { processInvitationPayload } from "./api/invitations";
 import { processIntegrationSecrets } from "./api/integrations";
 import { processTelegramNotification } from "./api/notify/telegram";
-import { processWhatsAppNotification } from "./api/notify/whatsapp";
 import { processTelegramWebhookRegister } from "./api/telegram-webhook/register";
 import telegramWebhookHandler from "./api/telegram-webhook";
 import { processProsesAntrian } from "./api/notify/proses";
@@ -186,15 +185,6 @@ async function startServer() {
     }
   });
 
-  // 5. Send WhatsApp (Fonnte) Notification Endpoint (Unified)
-  app.post("/api/notify/whatsapp", async (req, res) => {
-    try {
-      const result = await processWhatsAppNotification(req.headers.authorization, req.body);
-      return res.status(result.status).json(result.data);
-    } catch {
-      return res.status(500).json({ error: "Gagal memproses pengiriman notifikasi WhatsApp." });
-    }
-  });
 
   // 6. Telegram Webhook Endpoint (Unified & Tenant-Aware)
   app.post("/api/telegram-webhook", async (req, res) => {

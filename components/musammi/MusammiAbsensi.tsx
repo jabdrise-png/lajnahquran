@@ -360,7 +360,7 @@ const MusammiAbsensi: React.FC = () => {
       {/* =====================================================================
           1. KEPALA & PEMILIH WAKTU DI HP
          ===================================================================== */}
-      <div className="md:hidden space-y-3">
+      <div className="lg:hidden space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -432,7 +432,7 @@ const MusammiAbsensi: React.FC = () => {
       {/* =====================================================================
           2. KEPALA & PANEL FILTER DI DESKTOP
          ===================================================================== */}
-      <div className="hidden md:block space-y-4">
+      <div className="hidden lg:block space-y-4">
         <div>
           <h1 className="judul-halaman">Absensi</h1>
           <p className="deskripsi-halaman">

@@ -1,0 +1,60 @@
+# Paket 11 · cadangan database Supabase mingguan (Ahad 22.00 WIB) + tombol "Run workflow" untuk cadangan manual.
+# Repo ini PUBLIK: file cadangan selalu dienkripsi (AES-256, kata sandi di secret BACKUP_PASSPHRASE)
+# dan disimpan sebagai artifact selama 35 hari. Tanpa kata sandi, isinya tidak bisa dibaca.
+# Secret yang dibutuhkan (Settings › Secrets and variables › Actions):
+#   SUPABASE_DB_URL     : connection string "Session pooler" dari Supabase (Project Settings › Database), berisi kata sandi DB.
+#   BACKUP_PASSPHRASE   : kata sandi enkripsi cadangan (simpan juga di tempat aman; tanpanya cadangan tidak bisa dibuka).
+# Panduan lengkap: docs/CADANGAN_DATABASE.md
+name: Cadangan database
+
+on:
+  schedule:
+    - cron: '0 15 * * 0'   # Ahad 15.00 UTC = 22.00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadangan-database
+  cancel-in-progress: false
+
+jobs:
+  cadangan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: postgres:17
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Periksa secret
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::Secret SUPABASE_DB_URL atau BACKUP_PASSPHRASE belum diisi. Lihat docs/CADANGAN_DATABASE.md"; exit 1
+          fi
+      - name: Ambil cadangan
+        run: |
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq gnupg >/dev/null
+          TGL=$(date -u +%Y-%m-%d)
+          mkdir -p hasil
+          # Skema public lengkap. Data tabel yang bisa dibuat ulang (teks Al-Qur'an, antrian, log) dilewati agar hemat egress.
+          pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --format=custom \
+            --exclude-table-data='public.quran_ayahs' --exclude-table-data='public.quran_surahs' --exclude-table-data='public.quran_juz' \
+            --exclude-table-data='public.notification_queue' --exclude-table-data='public.client_errors' \
+            --exclude-table-data='public.telegram_link_attempts' --file="hasil/public-$TGL.dump"
+          # Akun login (data saja) agar pengguna tetap bisa masuk setelah pemulihan.
+          pg_dump "$DB_URL" --data-only --no-owner --no-privileges --format=custom \
+            --table='auth.users' --table='auth.identities' --file="hasil/auth-$TGL.dump"
+          tar -czf - -C hasil . | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" \
+            --symmetric --cipher-algo AES256 -o "lajnahquran-cadangan-$TGL.tar.gz.gpg"
+          rm -rf hasil
+          ls -lh lajnahquran-cadangan-*.gpg
+      - name: Simpan sebagai artifact (35 hari)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadangan-database-${{ github.run_number }}
+          path: lajnahquran-cadangan-*.tar.gz.gpg
+          retention-days: 35
+          if-no-files-found: error

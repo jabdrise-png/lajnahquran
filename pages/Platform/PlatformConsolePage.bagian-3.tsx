@@ -1,6 +1,7 @@
 // Dipisah dari PlatformConsolePage.bagian.tsx (Fase 8 bagian 2).
 import { labelStatus } from './PlatformConsolePage.tipe';
 import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
+import PanelKesiapan from './PanelKesiapan';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { cekAlasan } from '../../lib/pesanError';
 import { ringkasStatusDb } from '../../lib/aksesPengguna';
@@ -393,6 +394,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
     <>
       {!selectedTenant && tab === 'audit' && (
         <div className="space-y-6">
+          <PanelKesiapan />
           {/* 6A. Health Summary (4 KPI Aktual) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard

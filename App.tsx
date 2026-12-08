@@ -3,6 +3,7 @@ import { lazyHalaman, MemuatHalaman } from './lib/muatHalaman';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import PwaKontrol from './components/PwaKontrol';
 import PemberitahuanLayar from './components/ui/PemberitahuanLayar';
+import { aturPeranGalat } from './lib/laporGalat';
 import StatusPendaftaran from './components/StatusPendaftaran';
 // Fase 7: semua halaman dimuat saat dibuka (code-splitting per rute)
 const Dashboard = lazyHalaman(() => import('./pages/Dashboard'));
@@ -13,6 +14,7 @@ const Login = lazyHalaman(() => import('./pages/Login'));
 const ResetSandiPage = lazyHalaman(() => import('./pages/ResetSandiPage'));
 const KebijakanPrivasiPage = lazyHalaman(() => import('./pages/KebijakanPrivasiPage'));
 const Informasi = lazyHalaman(() => import('./pages/Informasi'));
+const ProfilPage = lazyHalaman(() => import('./pages/ProfilPage'));
 const Users = lazyHalaman(() => import('./pages/Users'));
 
 // DATA MASTER PAGES
@@ -88,6 +90,7 @@ const App: React.FC = () => {
   const [orgDetails, setOrgDetails] = useState<{ name: string; logo: string } | null>(null);
   const [userProfile, setUserProfile] = useState<{ name: string; role: string } | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  useEffect(() => { aturPeranGalat(userProfile?.role); }, [userProfile?.role]);
   const [isPending, setIsPending] = useState(false);
   // Fase 2: akun multi-peran
   const [availableRoles, setAvailableRoles] = useState<string[]>([]);
@@ -346,6 +349,7 @@ const App: React.FC = () => {
          ===================================================================== */}
       <Route path="/platform" element={<PlatformLayout {...shellProps} />}>
         <Route index element={<Navigate to="/platform/dashboard" replace />} />
+        <Route path="profile" element={<ProfilPage />} />
         <Route
           path="dashboard"
           element={<PlatformConsolePage activeTab="dashboard" onNavigate={handleSetPage} />}
@@ -398,6 +402,7 @@ const App: React.FC = () => {
           }
         />
         <Route path="announcements" element={<Informasi userRole={userProfile?.role} />} />
+        <Route path="profile" element={<ProfilPage />} />
 
         {/* Operasional Harian (Sesi, Absensi, Setoran & Evaluasi) */}
         <Route path="sessions" element={<SesiHalaqahPage />} />

@@ -307,6 +307,8 @@ export interface SetoranHarian {
 
 // UPDATE: Added SaaS Platform & Operational sub-pages
 export type Page = 
+  | 'Profil'
+  | 'PlatformProfil'
   | 'PlatformDashboard'
   | 'PlatformTenants'
   | 'PlatformAccounts'

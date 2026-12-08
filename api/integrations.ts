@@ -22,7 +22,6 @@ export interface IntegrationSecretMetadata {
 
 const ALLOWED_SECRET_KEYS: Record<string, { provider: "telegram" | "whatsapp" | "webhook"; key: string }> = {
   TELEGRAM_BOT_TOKEN: { provider: "telegram", key: "TELEGRAM_BOT_TOKEN" },
-  FONNTE_API_TOKEN: { provider: "whatsapp", key: "FONNTE_API_TOKEN" },
   TELEGRAM_WEBHOOK_SECRET: { provider: "webhook", key: "TELEGRAM_WEBHOOK_SECRET" },
 };
 
@@ -110,7 +109,7 @@ export async function processIntegrationSecrets(
       if (!ALLOWED_SECRET_KEYS[rawKey] || !targetStatus) {
         return {
           status: 400,
-          data: { error: "secretKeyName (TELEGRAM_BOT_TOKEN / FONNTE_API_TOKEN / TELEGRAM_WEBHOOK_SECRET) dan status ('active' | 'disabled') wajib valid." },
+          data: { error: "secretKeyName (TELEGRAM_BOT_TOKEN / TELEGRAM_WEBHOOK_SECRET) dan status ('active' | 'disabled') wajib valid." },
         };
       }
 
@@ -190,12 +189,11 @@ export async function processIntegrationSecrets(
     }
 
     // 2. Aksi menyimpan / merotasi secret baru
-    const { telegramBotToken, fonnteApiToken, telegramWebhookSecret, reason } = body || {};
+    const { telegramBotToken, telegramWebhookSecret, reason } = body || {};
     const updates: Array<{ provider: "telegram" | "whatsapp" | "webhook"; key: string; val: string }> = [];
 
     const candidates: Array<{ input: any; provider: "telegram" | "whatsapp" | "webhook"; key: string }> = [
       { input: telegramBotToken, provider: "telegram", key: "TELEGRAM_BOT_TOKEN" },
-      { input: fonnteApiToken, provider: "whatsapp", key: "FONNTE_API_TOKEN" },
       { input: telegramWebhookSecret, provider: "webhook", key: "TELEGRAM_WEBHOOK_SECRET" },
     ];
 
@@ -274,7 +272,7 @@ export async function processIntegrationSecrets(
       }
 
       // Simpan HANYA nilai ter-masking di app_settings (tidak pernah plaintext!)
-      if (item.key === "TELEGRAM_BOT_TOKEN" || item.key === "FONNTE_API_TOKEN") {
+      if (item.key === "TELEGRAM_BOT_TOKEN") {
         const { error: settingsErr } = await client.from("app_settings").upsert(
           {
             organization_id: orgId,

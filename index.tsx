@@ -9,6 +9,10 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './index.css';
 import { KonfirmasiGlobal } from './components/ui/Konfirmasi';
+import BatasGalat from './components/ui/BatasGalat';
+import { pasangPenangkapGalat } from './lib/laporGalat';
+
+pasangPenangkapGalat();
 
 const originalConsoleError = console.error;
 console.error = (...args) => {
@@ -34,7 +38,9 @@ const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <BatasGalat>
+        <App />
+      </BatasGalat>
       <KonfirmasiGlobal />
     </BrowserRouter>
   </React.StrictMode>

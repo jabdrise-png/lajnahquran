@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Page } from '../types';
 import {
+  UserRound,
   Home, CheckSquare, BookOpen, X, Megaphone,
   Book, TrendingUp, ShieldCheck, ChevronDown, Database, LogOut, Check, Settings, Layout, Building2, FileCheck2,
   Users, CreditCard, KeyRound, Activity, Globe, Send
@@ -542,6 +543,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 )}
 
+                <div className="p-2 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPage(isSuperAdmin && !SupportSessionStore.getSession() ? 'PlatformProfil' : 'Profil');
+                      setProfileMenuOpen(false);
+                    }}
+                    className="menu-item"
+                  >
+                    <UserRound size={16} className="mr-2" />
+                    Profil saya
+                  </button>
+                </div>
                 {onLogout && (
                   <div className="p-2 border-t border-slate-200">
                     <button

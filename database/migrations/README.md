@@ -11,6 +11,8 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 
 ## Isi setiap file
 
+> Mulai Paket 11: **baris terakhir sebelum `commit;` wajib** `select public.catat_migrasi('<nama file>.sql');` dan nama file ditambahkan ke `lib/daftarMigrasi.ts`. Status semua migrasi terlihat di Konsol Superadmin › Audit & kesehatan › Migrasi database (kolom "Dijalankan" di tabel ini tidak perlu diisi lagi).
+
 1. Komentar di baris atas: tujuan, ID bug/fase terkait, dan cara rollback.
 2. Bungkus dalam `begin; … commit;`.
 3. Buat **idempoten** bila memungkinkan (`if exists`, `if not exists`, `create or replace`).
@@ -68,6 +70,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_07_03_cms_riwayat.sql` | Editor Website v2: riwayat terbit landing page (pulihkan versi lama), terbit satu transaksi, bucket Storage `landing` (opsional) | belum |
 | `2026_12_08_01_hapus_lembaga_kosong.sql` | Konsol Platform: Superadmin menghapus lembaga yang benar-benar kosong (tanpa santri, halaqah, musammi, absensi, setoran, akun aktif); rujukan ikut dibersihkan, profil dilepas | sudah |
 | `2026_12_09_01_kinerja_absensi.sql` | Paket 9 (kinerja absensi: policy cepat + indeks) | belum |
+| `2026_12_09_02_kesiapan_produksi.sql` | Paket 11 (quran_juz dikunci, riwayat migrasi, galat aplikasi, pemakaian AI, profil) | belum |
 
 ## Pemeriksaan sebelum migrasi
 

@@ -249,7 +249,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
       {/* =====================================================================
           BILAH NAVIGASI ATAS (DESKTOP)
          ===================================================================== */}
-      <header className="hidden md:block sticky top-0 z-30 bg-white border-b border-slate-200 print:hidden">
+      <header className="hidden lg:block sticky top-0 z-30 bg-white border-b border-slate-200 print:hidden">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
           {/* Kiri: Identitas Aplikasi / Lembaga */}
           <button
@@ -263,7 +263,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
               referrerPolicy="no-referrer"
               className="w-9 h-9 rounded-xl object-contain border border-slate-200 bg-white p-1 shrink-0"
             />
-            <div className="min-w-0 max-w-[220px]">
+            <div className="min-w-0 max-w-[150px] xl:max-w-[180px]">
               <div className="text-sm font-semibold text-slate-900 truncate">{orgName || 'Lajnah Quran'}</div>
               <div className="text-xs text-slate-500 truncate">Lajnah Quran</div>
             </div>
@@ -285,7 +285,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                   key={key}
                   type="button"
                   onClick={() => goTab(key)}
-                  className={`h-full px-4 inline-flex items-center gap-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                  className={`h-full px-3 xl:px-4 inline-flex items-center gap-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                     aktif
                       ? 'border-blue-600 text-blue-600'
                       : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -302,7 +302,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
               <button
                 type="button"
                 onClick={() => setOpenLainnyaDesktop((v) => !v)}
-                className={`h-full px-4 inline-flex items-center gap-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
+                className={`h-full px-3 xl:px-4 inline-flex items-center gap-1.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                   activeTab === 'lainnya'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-slate-600 hover:text-slate-900'
@@ -382,7 +382,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                 <div className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center shrink-0">
                   {inisial}
                 </div>
-                <div className="max-w-[180px] whitespace-nowrap">
+                <div className="hidden xl:block max-w-[130px] whitespace-nowrap">
                   <div className="text-sm font-medium text-slate-900 truncate">{displayName}</div>
                   <div className="text-xs text-slate-500 truncate">
                     Musammi'{kodeHalaqahSaya ? ` · ${kodeHalaqahSaya}` : ''}
@@ -424,6 +424,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                     </div>
                   )}
 
+                  <button type="button" onClick={() => { setOpenProfilDesktop(false); goPath('/app/profile'); }} className="menu-item mt-1">
+                    <User size={16} />
+                    <span>Profil saya</span>
+                  </button>
                   <button
                     type="button"
                     onClick={onLogout}
@@ -442,7 +446,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
       {/* =====================================================================
           ISI HALAMAN UTAMA ATAU LAYAR "LAINNYA" DI HP
          ===================================================================== */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-36 md:pb-10 print:p-0 print:max-w-none">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 pb-36 lg:pb-10 print:p-0 print:max-w-none">
         <TarikSegarkan />
         {isMobileLainnyaOpen ? (
           <div className="max-w-lg mx-auto space-y-4">
@@ -545,6 +549,9 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                     <div>
                       Nama: <span className="font-medium text-slate-900">{displayName}</span>
                     </div>
+                    <button type="button" onClick={() => goPath('/app/profile')} className="btn btn-secondary btn-sm">
+                      <User size={14} /> Profil & kata sandi
+                    </button>
                     {activeHalaqah && (
                       <div>
                         Halaqah aktif: <span className="font-medium text-slate-900">{infoHalaqah.labelLengkap}</span>
@@ -596,7 +603,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
       <nav
         ref={navBawahRef}
         aria-label="Navigasi utama Musammi"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 print:hidden"
       >
         <div className="grid grid-cols-5 items-center max-w-md mx-auto">
           {(

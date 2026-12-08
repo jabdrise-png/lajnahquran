@@ -164,7 +164,7 @@ const PratinjauImpor: React.FC<PratinjauImporProps> = ({
               <button type="button" className="btn btn-secondary" onClick={tutup} disabled={tahap === 'menyimpan'}>Batal</button>
               <button type="button" className="btn btn-primary" onClick={jalankan} disabled={!dipilih.length || tahap === 'menyimpan'}>
                 {tahap === 'menyimpan'
-                  ? <><SpinnerRing ukuran="xs" /> Menyimpan {selesai}/{dipilih.length}…</>
+                  ? <><SpinnerRing size="xs" className="text-white" /> Menyimpan {selesai}/{dipilih.length}…</>
                   : <><Upload size={15} /> {labelAksi} {dipilih.length} {satuan}</>}
               </button>
             </>

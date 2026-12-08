@@ -1,6 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Send, MessageCircle, X, AlertCircle, RotateCcw } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { useLocation } from 'react-router-dom';
+import { SAAS_ROUTE_MAP } from '../lib/rute';
+
+// Paket 11 · percakapan disimpan selama sesi peramban (tidak hilang saat pindah halaman/muat ulang).
+const KUNCI_SESI = 'lq:asisten:percakapan';
+const bacaPercakapan = (): ChatMessage[] => {
+    try { const v = JSON.parse(sessionStorage.getItem(KUNCI_SESI) || '[]'); return Array.isArray(v) ? v.slice(-30) : []; } catch { return []; }
+};
+const simpanPercakapan = (m: ChatMessage[]) => { try { sessionStorage.setItem(KUNCI_SESI, JSON.stringify(m.slice(-30))); } catch { /* penuh/diblokir */ } };
+
+/** Nama halaman yang sedang dibuka (dikirim ke asisten agar jawabannya sesuai halaman). */
+const namaHalaman = (path: string): string => {
+    const cocok = SAAS_ROUTE_MAP.filter((r) => path === r.path || path.startsWith(`${r.path}/`))
+        .sort((a, b) => b.path.length - a.path.length)[0];
+    return cocok ? `${cocok.label} (${cocok.path})` : path;
+};
 
 interface ChatMessage {
     id: string;
@@ -124,14 +140,16 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
 
 const INITIAL_MESSAGE: ChatMessage = {
     id: 'init',
-    content: "Assalamu'alaikum warahmatullahi wabarakatuh!\n\nAna adalah **Asisten Lajnah Quran** (Sistem Informasi Tahfidz).\n\nAda yang bisa Ana bantu terkait cara penggunaan aplikasi, alur setoran, atau manajemen data santri?",
+    content: "Assalamu'alaikum warahmatullahi wabarakatuh!\n\nAna **Asisten Lajnah Quran**. Ana bisa menjelaskan cara memakai aplikasi ini: absensi, setoran, evaluasi, ujian, impor data, Telegram, dan lainnya.\n\nCatatan: Ana tidak bisa melihat data santri atau lembaga Antum.",
     role: 'model',
     created_at: new Date().toISOString()
 };
 
 const ChatWidget: React.FC = () => {
     const [isOpen, setIsOpen] = useState(false);
-    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [messages, setMessages] = useState<ChatMessage[]>(bacaPercakapan);
+    const location = useLocation();
+    useEffect(() => { if (messages.length) simpanPercakapan(messages); }, [messages]);
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -154,6 +172,7 @@ const ChatWidget: React.FC = () => {
 
     const handleClearChat = () => {
         setMessages([INITIAL_MESSAGE]);
+        try { sessionStorage.removeItem(KUNCI_SESI); } catch { /* abaikan */ }
         setError(null);
         setNewMessage('');
     };
@@ -188,8 +207,8 @@ const ChatWidget: React.FC = () => {
                 },
                 body: JSON.stringify({
                     message: contentToSend,
-                    // Send up to the last 8 messages for context
-                    history: newHistory.slice(-8)
+                    history: newHistory.slice(-8),
+                    halaman: namaHalaman(location.pathname),
                 })
             });
 

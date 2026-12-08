@@ -1,13 +1,13 @@
 import { GoogleGenAI } from "@google/genai";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveServerTenantContext } from "./_tenantContext.js";
+import { ATURAN_TETAP, KUNCI_KUOTA_AI, KUNCI_PANDUAN_AI, KUOTA_AI_BAWAAN, PANDUAN_BAWAAN, susunInstruksi, type KuotaAi } from "../lib/panduanAsisten.js";
 
 export const config = {
   runtime: "edge",
 };
 
 const MAX_REQUESTS_PER_MINUTE = 10;
-const MAX_DAILY_USER_REQUESTS = 80;
-const MAX_DAILY_TENANT_REQUESTS = 300;
 const MAX_HISTORY_MESSAGES = 10;
 const MAX_SINGLE_MESSAGE_CHARS = 1500;
 const MAX_TOTAL_HISTORY_CHARS = 8000;
@@ -41,34 +41,51 @@ function checkWindowCounter(
   return true;
 }
 
-export const SYSTEM_INSTRUCTION = `Anda adalah "Asisten Lajnah Quran", asisten virtual resmi pada aplikasi SaaS Multi-Tenant Manajemen Tahfidz Al-Qur'an.
-Tugas Anda adalah membantu pengguna resmi aplikasi dalam memahami alur operasional sistem dan tata kelola tahfidz Al-Qur'an secara akurat.
+/** @deprecated Paket 11: panduan kini di lib/panduanAsisten.ts (bisa diubah Superadmin dari Konsol). */
+export const SYSTEM_INSTRUCTION = PANDUAN_BAWAAN;
 
-ATURAN KEPUTUSAN PRODUK & OTORITAS ROLE (WAJIB DIPATUHI):
-1. Aplikasi HANYA memiliki tiga (3) role autentikasi kanonikal:
-   - superadmin: Mengelola platform multi-tenant, provisioning organisasi baru, undangan Admin Lembaga, pemantauan kuota paket, dan Sesi Support Access teraudit (Read-Only / Read-Write).
-   - admin: Mengelola operasional satu lembaga secara penuh (Tahun Ajaran & Semester, Marhalah & Kelas, Data Santri & Enrollment, Master Musammi & Undangan, Halaqah, Target Hafalan Berversi, Rubrik Penilaian, Evaluasi Periodik, Ujian & Remedial, Buku Nilai, Penerbitan/Amendment Snapshot Raport Immutable, Laporan Analitik, serta Pengaturan Lembaga & Integrasi).
-   - musammi: Menjalankan operasional halaqah sesuai penugasan aktif (Meja Kerja Sesi Halaqah, Presensi Sesi, dan Pencatatan Setoran Ziyadah, Sabqi, serta Manzil).
-2. Wali Kelas dan Musyrif BUKAN role login atau akun pengguna, melainkan atribut/penanggung jawab administratif pada data Kelas dan Santri.
-3. Portal Wali Santri dan fitur penautan mandiri publik bukan bagian dari produk saat ini. Jangan mengarahkan pengguna ke portal Wali Santri atau role di luar ketiga role resmi di atas.
+type KlienAdmin = SupabaseClient;
+const MODEL_BAWAAN = "gemini-3.8-flash";
+const CACHE_KONFIG_MS = 5 * 60_000;
+let cacheKonfig: { waktu: number; panduan: string | null; kuota: KuotaAi } | null = null;
 
-PANDUAN FITUR OPERASIONAL RESMI:
-1. Absensi (/app/attendance) & Sesi Halaqah (/app/sessions):
-   - Pilih tanggal & waktu -> tandai kehadiran Musammi (termasuk badal/pengganti) dan santri -> Simpan. Sesi tercatat otomatis saat absensi pertama disimpan. Tidak ada Kunci Sesi.
-   - Absensi hari ini bebas diperbarui oleh Admin atau Musammi yang bertugas; mengubah absensi tanggal yang sudah lewat hanya oleh Admin dengan alasan, dan tercatat di Audit Log.
-2. Setoran & Murojaah (/app/recitations):
-   - Setoran langsung sah tanpa validasi Admin. Halaman dihitung server berbasis Mushaf Standar Madinah 15 Baris; predikat dihitung otomatis dari jumlah khoto kabir/shoghir sesuai Tabel Kelancaran lembaga. Predikat Rasib berarti setoran diulang dan tidak menambah hafalan.
-   - Santri dengan status kehadiran yang tidak "boleh setor" (mis. Sakit/Izin) tidak bisa dicatat setorannya.
-   - Koreksi atau pembatalan setoran hanya oleh Admin dengan alasan; histori revisi tersimpan append-only.
-3. Rekap Periode (/app/evaluations, /app/evaluations-master):
-   - Setiap santri punya satu angka resmi per periode (Rekap Periode). Halaqah Mode Harian: ziyadah, murojaah, posisi & total hafalan, kelancaran, dan kehadiran dihitung otomatis dari setoran & absensi (koreksi hanya Admin dengan alasan). Halaqah Mode Rekap: musammi' mengisi sekali di akhir periode.
-   - Form Evaluasi Periode: Simpan Draft lalu Kirim; setelah dikirim terkunci untuk musammi'. Admin memantau status pengisian semua halaqah dan bisa membuka kembali dengan alasan.
-   - Periode evaluasi tidak boleh tumpang tindih; mode pencatatan halaqah diubah Admin dan berlaku mulai periode berikutnya.
-4. Ujian, Buku Nilai & Raport Immutable (/app/exams, /app/gradebook, /app/report-cards):
-   - Mendukung ujian beserta attempt remedial dan rekap nilai.
-   - Raport yang telah diterbitkan (Published) bersifat immutable dan memiliki kode verifikasi SHA-256 yang dapat dicek pada halaman /verify. Koreksi raport yang sudah terbit hanya dapat dilakukan melalui mekanisme Amendment (versi baru).
+/** Panduan & kuota dari platform_konfigurasi (Superadmin). Disimpan 5 menit agar hemat. */
+async function bacaKonfigurasi(adminClient: KlienAdmin | null): Promise<{ panduan: string | null; kuota: KuotaAi }> {
+  if (cacheKonfig && Date.now() - cacheKonfig.waktu < CACHE_KONFIG_MS) return cacheKonfig;
+  let panduan: string | null = null;
+  let kuota: KuotaAi = { ...KUOTA_AI_BAWAAN };
+  if (adminClient) {
+    try {
+      const { data } = await adminClient.from("platform_konfigurasi").select("kunci, nilai").in("kunci", [KUNCI_PANDUAN_AI, KUNCI_KUOTA_AI]);
+      for (const r of data || []) {
+        if (r.kunci === KUNCI_PANDUAN_AI && typeof r.nilai?.teks === "string" && r.nilai.teks.trim()) panduan = r.nilai.teks;
+        if (r.kunci === KUNCI_KUOTA_AI && r.nilai) kuota = { ...kuota, ...r.nilai };
+      }
+    } catch { /* tabel belum ada: pakai bawaan */ }
+  }
+  cacheKonfig = { waktu: Date.now(), panduan, kuota };
+  return cacheKonfig;
+}
 
-Jawablah dalam bahasa Indonesia yang sopan, ringkas (maksimal 3-4 paragraf pendek), jelas, dan sesuai kewenangan role pengguna.`;
+/** Awal hari ini (WIB) dalam ISO, untuk kuota harian. */
+function awalHariWib(): string {
+  const wib = new Date(Date.now() + 7 * 3600_000);
+  wib.setUTCHours(0, 0, 0, 0);
+  return new Date(wib.getTime() - 7 * 3600_000).toISOString();
+}
+
+async function hitungPemakaian(adminClient: KlienAdmin, kolom: "user_id" | "organization_id", nilai: string, sejak: string): Promise<number | null> {
+  try {
+    const { count, error } = await adminClient.from("ai_usage").select("id", { count: "exact", head: true })
+      .eq(kolom, nilai).gte("dibuat_pada", sejak).neq("status", "ditolak_kuota");
+    return error ? null : count ?? 0;
+  } catch { return null; }
+}
+
+async function catatPemakaian(adminClient: KlienAdmin | null, baris: Record<string, unknown>) {
+  if (!adminClient) return;
+  try { await adminClient.from("ai_usage").insert(baris); } catch { /* pencatatan tidak boleh menggagalkan jawaban */ }
+}
 
 export async function processChatRequest(
   authHeader: string | undefined,
@@ -102,25 +119,32 @@ export async function processChatRequest(
   const userId = ctx.userId;
   const orgKey = ctx.organizationId || "platform";
 
-  // 2. Rate limit per menit & kuota harian (per-user dan per-tenant)
+  // 2. Batas per menit (perkiraan, per instans) & kuota harian yang dihitung dari database (ai_usage).
+  const admin: KlienAdmin | null = ctx.adminClient || null;
+  const konfig = await bacaKonfigurasi(admin);
+  const halaman = typeof body?.halaman === "string" ? body.halaman.slice(0, 100) : null;
+  const dasarCatatan = { user_id: userId, organization_id: ctx.organizationId || null, peran: ctx.effectiveRole, halaman };
+
+  if (!konfig.kuota.aktif) {
+    return { status: 503, data: { error: "Asisten AI sedang dinonaktifkan oleh pengelola aplikasi." } };
+  }
   if (!checkWindowCounter(minuteRateMap, userId, MAX_REQUESTS_PER_MINUTE, 60_000)) {
-    return {
-      status: 429,
-      data: { error: "Terlalu banyak permintaan ke Asisten AI. Silakan tunggu 1 menit sebelum mencoba kembali." },
-    };
+    return { status: 429, data: { error: "Terlalu banyak pertanyaan dalam satu menit. Silakan tunggu sebentar." } };
   }
-
-  if (!checkWindowCounter(dailyUserQuotaMap, userId, MAX_DAILY_USER_REQUESTS, 24 * 60 * 60_000)) {
+  const sejak = awalHariWib();
+  const pakaiUser = admin ? await hitungPemakaian(admin, "user_id", userId, sejak) : null;
+  const pakaiOrg = admin && ctx.organizationId ? await hitungPemakaian(admin, "organization_id", ctx.organizationId, sejak) : null;
+  const lewatUser = pakaiUser !== null ? pakaiUser >= konfig.kuota.perPenggunaHarian
+    : !checkWindowCounter(dailyUserQuotaMap, userId, konfig.kuota.perPenggunaHarian, 24 * 60 * 60_000);
+  const lewatOrg = pakaiOrg !== null ? pakaiOrg >= konfig.kuota.perLembagaHarian
+    : !checkWindowCounter(dailyTenantQuotaMap, orgKey, konfig.kuota.perLembagaHarian, 24 * 60 * 60_000);
+  if (lewatUser || lewatOrg) {
+    await catatPemakaian(admin, { ...dasarCatatan, status: "ditolak_kuota" });
     return {
       status: 429,
-      data: { error: "Kuota harian Asisten AI untuk akun Anda telah tercapai. Silakan coba kembali besok." },
-    };
-  }
-
-  if (!checkWindowCounter(dailyTenantQuotaMap, orgKey, MAX_DAILY_TENANT_REQUESTS, 24 * 60 * 60_000)) {
-    return {
-      status: 429,
-      data: { error: "Kuota harian Asisten AI untuk lembaga ini telah tercapai." },
+      data: { error: lewatUser
+        ? `Batas harian Asisten AI untuk akun Anda (${konfig.kuota.perPenggunaHarian} pertanyaan) sudah tercapai. Silakan coba lagi besok.`
+        : "Batas harian Asisten AI untuk lembaga ini sudah tercapai. Silakan coba lagi besok." },
     };
   }
 
@@ -195,17 +219,20 @@ export async function processChatRequest(
     parts: [{ text: msg.text.slice(0, MAX_SINGLE_MESSAGE_CHARS) }],
   }));
 
-  const roleSpecificInstruction = `${SYSTEM_INSTRUCTION}\n\nKONTEKS PENGGUNA SAAT INI: Role efektif Anda adalah '${ctx.effectiveRole}'.`;
+  const roleSpecificInstruction = susunInstruksi(konfig.panduan, ctx.effectiveRole, halaman);
+  const model = process.env.GEMINI_MODEL || MODEL_BAWAAN;
+  const mulai = Date.now();
 
   try {
     if (injectedGenerateContent) {
       const customRes = await injectedGenerateContent({
-        model: "gemini-3.8-flash",
+        model,
         contents,
         config: {
           systemInstruction: roleSpecificInstruction,
         },
       });
+      await catatPemakaian(admin, { ...dasarCatatan, model, status: "ok", durasi_ms: Date.now() - mulai });
       return { status: 200, data: { text: customRes.text || "" } };
     }
 
@@ -217,21 +244,20 @@ export async function processChatRequest(
       };
     }
 
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
+    const ai = new GoogleGenAI({ apiKey });
 
     const response = await ai.models.generateContent({
-      model: "gemini-3.8-flash",
+      model,
       contents,
       config: {
         systemInstruction: roleSpecificInstruction,
+        maxOutputTokens: 1024,
       },
+    });
+    const pakai = response.usageMetadata || {};
+    await catatPemakaian(admin, {
+      ...dasarCatatan, model, status: "ok", durasi_ms: Date.now() - mulai,
+      token_masuk: Number(pakai.promptTokenCount) || 0, token_keluar: Number(pakai.candidatesTokenCount) || 0,
     });
 
     return { status: 200, data: { text: response.text || "Afwan, tidak ada respons yang dihasilkan." } };
@@ -239,6 +265,7 @@ export async function processChatRequest(
     // Logging aman: hanya mencatat kode status / tipe kendala tanpa membocorkan secret atau stack trace ke publik
     const safeErrorCode = err?.status || err?.code || "AI_SERVICE_ERROR";
     console.warn(`[AI Chat Warning] role=${ctx.effectiveRole} org=${orgKey} code=${safeErrorCode}`);
+    await catatPemakaian(admin, { ...dasarCatatan, model, status: "galat", durasi_ms: Date.now() - mulai });
     return {
       status: 502,
       data: {

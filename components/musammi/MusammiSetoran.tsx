@@ -213,7 +213,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
          ===================================================================== */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <button type="button" onClick={() => navigate('/app/dashboard')} className="btn-icon -ml-2 md:hidden" aria-label="Kembali ke Beranda">
+          <button type="button" onClick={() => navigate('/app/dashboard')} className="btn-icon -ml-2 lg:hidden" aria-label="Kembali ke Beranda">
             <ChevronLeft size={20} />
           </button>
           <div className="min-w-0">
