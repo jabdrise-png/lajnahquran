@@ -10,7 +10,7 @@
  * Wajib memakai klien Supabase SERVICE ROLE (fungsi fn_antrian_* tidak bisa dipanggil pengguna).
  * Token bot tidak pernah dicatat ke log.
  */
-import { galatPermanen } from "../../lib/telegramPesan";
+import { galatPermanen } from "../../lib/telegramPesan.js";
 
 export interface HasilProses {
   jadwal?: any;

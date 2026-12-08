@@ -8,7 +8,7 @@ import {
   balasanBerhenti,
   balasanSambutan,
   balasanBantuan,
-} from "../lib/telegramPesan";
+} from "../lib/telegramPesan.js";
 
 const getEnv = (key: string) =>
   (typeof process !== "undefined" && process.env ? process.env[key] : undefined) || "";

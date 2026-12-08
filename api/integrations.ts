@@ -1,4 +1,4 @@
-import { resolveServerTenantContext } from "./_tenantContext";
+import { resolveServerTenantContext } from "./_tenantContext.js";
 
 export const maskSecretValue = (val: string): string => {
   const clean = String(val || "").trim();

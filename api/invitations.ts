@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import crypto from "crypto";
-import { resolveServerTenantContext } from "./_tenantContext";
+import { resolveServerTenantContext } from "./_tenantContext.js";
 
 const getEnv = (key: string) =>
   (typeof process !== "undefined" && process.env ? process.env[key] : undefined) || "";

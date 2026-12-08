@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { resolveServerTenantContext } from "./_tenantContext";
+import { resolveServerTenantContext } from "./_tenantContext.js";
 
 export const config = {
   runtime: "edge",

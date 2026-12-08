@@ -4,8 +4,8 @@
  * ke wali sampai dalam hitungan detik. Pemroses terjadwal tiap menit tetap menjadi cadangan.
  * Hanya memproses pesan yang SUDAH diantrikan database; pemanggil tidak bisa mengirim isi pesan.
  */
-import { resolveServerTenantContext } from "../_tenantContext";
-import { prosesAntrian } from "./antrian";
+import { resolveServerTenantContext } from "../_tenantContext.js";
+import { prosesAntrian } from "./antrian.js";
 
 const BATAS_PER_MENIT = 30;
 const hitungan = new Map<string, { n: number; reset: number }>();
@@ -53,4 +53,20 @@ export async function processProsesAntrian(
     fetchFn: injectedFetch,
   });
   return { status: hasil.galat ? 500 : 200, data: hasil.galat ? { error: "Gagal memproses antrian pesan." } : hasil };
+}
+
+/** Handler Vercel (Node) & Web Request — cadangan pengiriman antrian dari aplikasi. */
+export default async function handler(req: any, res?: any) {
+  if (res && typeof res.status === "function") {
+    if (req.method !== "POST") return res.status(405).json({ error: "Method Not Allowed" });
+    const result = await processProsesAntrian(req.headers?.authorization, req.body || {});
+    return res.status(result.status).json(result.data);
+  }
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "Method Not Allowed" }), { status: 405, headers: { "Content-Type": "application/json" } });
+  }
+  const authHeader = req.headers?.get ? req.headers.get("authorization") : undefined;
+  const body = await req.json().catch(() => ({}));
+  const result = await processProsesAntrian(authHeader || undefined, body);
+  return new Response(JSON.stringify(result.data), { status: result.status, headers: { "Content-Type": "application/json" } });
 }

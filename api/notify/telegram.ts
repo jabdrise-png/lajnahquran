@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { resolveServerTenantContext } from "../_tenantContext";
+import { resolveServerTenantContext } from "../_tenantContext.js";
 
 const isMaskedToken = (val?: string | null) => {
   if (!val) return true;

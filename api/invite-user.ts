@@ -1,1 +1,1 @@
-export { processInvitationPayload, default } from "./invitations";
+export { processInvitationPayload, default } from "./invitations.js";
