@@ -25,7 +25,7 @@ export * from './BukuAbsensiPage.logika';
 
 export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
   const s = useBukuAbsensiPageLogika(props);
-  const { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, studentRows, renderStatusCell, calculateStudentSummary, handlePrint } = s;
+  const { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint } = s;
 
   // Rekap per santri (pindahan dari Analitik) & tambah absensi manual
   const [tampilan, setTampilan] = useState<'matriks' | 'rekap'>('matriks');
@@ -307,7 +307,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         <div className="sm:hidden print:hidden space-y-2">
           <p className="text-sm text-slate-500 px-1">Ringkasan kehadiran {studentRows.length} orang. Buka di layar lebar untuk melihat matriks per tanggal.</p>
           {studentRows.map((student) => {
-            const summary = calculateStudentSummary(student.id, student.peran);
+            const summary = calculateStudentSummary(student.id, student.peran, student.halaqahId);
             return (
               <div key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="card p-3.5">
                 <div className="flex items-start justify-between gap-3">
@@ -516,7 +516,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
 
               <tbody className="divide-y divide-slate-100">
                 {studentRows.map((student, sIdx) => {
-                  const summary = calculateStudentSummary(student.id, student.peran);
+                  const summary = calculateStudentSummary(student.id, student.peran, student.halaqahId);
 
                   return (
                     <tr
@@ -560,9 +560,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                       {daysInRange.map((day, dayIdx) =>
                         activeWaktuSessions.map((session, sessIdx) => {
                           const dateStr = format(day, 'yyyy-MM-dd');
-                          const keyWithRole = `${student.id}_${student.peran}_${dateStr}_${session.toLowerCase().trim()}`;
-                          const keySimple = `${student.id}_${dateStr}_${session.toLowerCase().trim()}`;
-                          const existingSt = attendanceLookup.get(keyWithRole) || attendanceLookup.get(keySimple) || '';
+                          const existingSt = statusAbsensi(student.id, student.peran, student.halaqahId, dateStr, session);
 
                           return (
                             <td
@@ -587,7 +585,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                                 isAdminUser ? 'cursor-pointer hover:bg-blue-50/70 transition-colors' : ''
                               }`}
                             >
-                              {renderStatusCell(student.id, student.peran, day, session)}
+                              {renderStatusCell(student.id, student.peran, student.halaqahId, day, session)}
                             </td>
                           );
                         })

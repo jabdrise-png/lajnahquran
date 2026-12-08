@@ -568,19 +568,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
         expiresAt,
       });
 
-      await recordPlatformAuditLog({
-        organizationId: targetTenant.id,
-        action: 'support_session.started',
-        resourceType: 'support_access_sessions',
-        resourceId: sessionId,
-        reason: supportForm.reason.trim(),
-        afterState: {
-          organization_id: targetTenant.id,
-          mode: supportForm.mode,
-          duration_minutes: supportForm.durationMinutes,
-          expires_at: expiresAt,
-        },
-      });
+      // Catatan audit "start_support_session" sudah ditulis oleh rpc_start_support_session (tidak dicatat dua kali).
 
       NotificationStore.addNotification(
         `Sesi Bantuan (${

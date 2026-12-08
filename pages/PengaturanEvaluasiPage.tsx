@@ -313,7 +313,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             <h2 className="judul-bagian">Kelola Target Setoran Berversi</h2>
                             {targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published') && (
                                 <StatusBadge
-                                    label={`AKTIF v${targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published')?.version_no || 1}`}
+                                    label={`Berlaku · versi ${targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published')?.version_no || 1}`}
                                     tone="success"
                                 />
                             )}

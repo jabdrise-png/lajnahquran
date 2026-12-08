@@ -33,7 +33,7 @@ const JUDUL: Isian = { k: 'title', l: 'Judul', jenis: 'paragraf', wajib: true };
 const DESK: Isian = { k: 'description', l: 'Deskripsi', jenis: 'paragraf' };
 const TOMBOL = (k: string, l: string): Isian[] => [
   { k: `${k}Text`, l: `Teks ${l}`, jenis: 'teks' },
-  { k: `${k}Link`, l: `Tautan ${l}`, jenis: 'tautan', bantuan: 'Tautan WhatsApp (https://wa.me/…), halaman lain, atau #blok di halaman ini.' },
+  { k: `${k}Link`, l: `Tautan ${l}`, jenis: 'tautan', bantuan: 'Halaman lain (mis. /login?daftar=1 untuk pendaftaran), tautan luar, atau #blok di halaman ini.' },
 ];
 const contohDari = (id: string) => () => JSON.parse(JSON.stringify(defaultLandingPageConfig.sections.find((s) => s.id === id)?.data || {}));
 

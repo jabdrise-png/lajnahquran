@@ -17,7 +17,7 @@ type Ringkas = { h: number; i: number; s: number; a: number; t: number; totalRec
 
 const RekapPerSantri: React.FC<{
   baris: StudentRow[];
-  ringkas: (id: number, peran: string) => Ringkas;
+  ringkas: (id: number, peran: string, halaqahId: number | null) => Ringkas;
   bukaMatriks: (nama: string) => void;
 }> = ({ baris, ringkas, bukaMatriks }) => (
   <section className="card">
@@ -43,7 +43,7 @@ const RekapPerSantri: React.FC<{
         </thead>
         <tbody>
           {baris.map((b) => {
-            const r = ringkas(b.id, b.peran);
+            const r = ringkas(b.id, b.peran, b.halaqahId);
             const tot = r.totalRecorded || 1;
             return (
               <tr key={`${b.peran}_${b.id}_${b.halaqahId}`} className="cursor-pointer hover:bg-slate-50" onClick={() => bukaMatriks(b.nama)}>

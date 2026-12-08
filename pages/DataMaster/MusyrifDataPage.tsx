@@ -34,6 +34,7 @@ const MusyrifDataPage: React.FC = () => {
 
     // Form
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [menyimpan, setMenyimpan] = useState(false);
     const [editingMusyrif, setEditingMusyrif] = useState<Musyrif | null>(null);
     const [formData, setFormData] = useState({
         nama: '', marhalah: '' as string, no_hp: ''
@@ -91,17 +92,21 @@ const MusyrifDataPage: React.FC = () => {
     };
 
     const handleSubmit = async () => {
-        const orgId = await getOrgId();
+        if (menyimpan) return;
         if (!selectedAcademicYear) return NotificationStore.addNotification("Tahun ajaran belum dipilih", "error");
         if (!formData.nama.trim()) return NotificationStore.addNotification("Nama Musyrif wajib diisi", "error");
-        
+        setMenyimpan(true);
+        try {
+        const orgId = await getOrgId();
         const mObj = (masterMarhalahs || []).find((m) => m.nama === formData.marhalah);
-        const payload: any = { 
-            organization_id: orgId, 
+        // Tabel musyrifs hanya punya kolom nama, marhalah (teks), no_hp, academic_year_id, organization_id.
+        // Jangan kirim marhalah_id: kolom itu tidak ada dan membuat penyimpanan selalu gagal.
+        const payload: Record<string, unknown> = {
+            organization_id: orgId,
             academic_year_id: selectedAcademicYear.id,
-            marhalah_id: mObj?.id || null,
-            ...formData, 
-            no_hp: formData.no_hp || null 
+            nama: formData.nama.trim(),
+            marhalah: formData.marhalah,
+            no_hp: formData.no_hp.trim() || null,
         };
         
         if (editingMusyrif) {
@@ -112,6 +117,7 @@ const MusyrifDataPage: React.FC = () => {
             const { error } = await (supabase as any).from('musyrifs').insert(payload);
             if(error) return NotificationStore.addNotification(error.message, "error");
         }
+        setIsModalOpen(false);
 
         // Sinkronisasi atribut administratif musyrif_name ke master_kelas_relasi & santri pada marhalah terkait
         try {
@@ -129,10 +135,13 @@ const MusyrifDataPage: React.FC = () => {
                 .eq('marhalah', formData.marhalah);
         } catch {}
 
+        NotificationStore.addNotification(`Data musyrif ${formData.nama.trim()} tersimpan.`, "success");
         await fetchMusyrif();
-        if (fetchData) await fetchData();
-        setIsModalOpen(false);
-        NotificationStore.addNotification("Data musyrif berhasil disimpan dan disinkronkan ke struktur marhalah/kelas.", "success");
+        // Muat ulang data besar di latar belakang agar dialog tidak menunggu.
+        if (fetchData) void fetchData();
+        } finally {
+            setMenyimpan(false);
+        }
     };
 
     const handleDelete = async (id: number) => {
@@ -344,7 +353,7 @@ const MusyrifDataPage: React.FC = () => {
                     </div>
                     <div className="flex justify-end gap-3 pt-6 border-t border-slate-200/80">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
-                        <button onClick={handleSubmit} className="btn btn-primary justify-center min-w-[120px]">Simpan Data</button>
+                        <button onClick={handleSubmit} disabled={menyimpan} className="btn btn-primary justify-center min-w-[120px]">{menyimpan ? 'Menyimpan…' : 'Simpan data'}</button>
                     </div>
                 </div>
             </Modal>

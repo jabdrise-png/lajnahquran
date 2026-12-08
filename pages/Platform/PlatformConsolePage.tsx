@@ -28,7 +28,7 @@ import Modal from '../../components/Modal';
 import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
-import { labelAksiAudit, labelModeBantuan, labelPeranAkun } from './PlatformConsolePage.tipe';
+import { labelAksiAudit, labelDataAudit, labelModeBantuan, labelPeranAkun } from './PlatformConsolePage.tipe';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
 import { Bagian5, Bagian6, Bagian7, Bagian8, Bagian10, Bagian11, Bagian12 } from './PlatformConsolePage.bagian';
 import { AkunHakAkses, DaftarLembaga, DetailLembaga, ModalUbahPaket, RingkasanPlatform } from './PlatformConsolePage.v2';
@@ -285,7 +285,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
               id: selectedAuditLog.id,
               created_at: selectedAuditLog.created_at,
               organization_id: selectedAuditLog.organization_id || null,
-              organization_name: selectedAuditLog.organization_name || 'Platform Global',
+              organization_name: selectedAuditLog.organization_name || 'Tingkat platform',
               actor_id: selectedAuditLog.actor_id || null,
               actor_role: selectedAuditLog.actor_role || 'system',
               action: selectedAuditLog.action,
@@ -308,7 +308,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   <div>
                     <span className="text-slate-500">Cakupan lembaga:</span>
                     <div className="font-semibold text-slate-900 mt-0.5">
-                      {selectedAuditLog.organization_name || 'Platform Global'}
+                      {selectedAuditLog.organization_name || 'Tingkat platform'}
                     </div>
                   </div>
                   <div>
@@ -323,7 +323,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   <div>
                     <span className="text-slate-500">Data:</span>
                     <div className="font-mono font-semibold text-slate-900 mt-0.5">
-                      {selectedAuditLog.resource_type}{' '}
+                      {labelDataAudit(selectedAuditLog.resource_type)}{' '}
                       {selectedAuditLog.resource_id
                         ? `(${String(selectedAuditLog.resource_id).slice(0, 8)})`
                         : ''}

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, Suspense } from 'react';
 import { lazyHalaman, MemuatHalaman } from './lib/muatHalaman';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import PwaKontrol from './components/PwaKontrol';
+import PemberitahuanLayar from './components/ui/PemberitahuanLayar';
 import StatusPendaftaran from './components/StatusPendaftaran';
 // Fase 7: semua halaman dimuat saat dibuka (code-splitting per rute)
 const Dashboard = lazyHalaman(() => import('./pages/Dashboard'));
@@ -74,6 +75,11 @@ import { LayarMuatAwal } from './components/ui/IndikatorMuat';
 const App: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  // Judul tab: halaman depan memakai judul SEO dari editor website; di dalam aplikasi cukup nama aplikasi.
+  useEffect(() => {
+    if (/^\/(app|platform)(\/|$)/.test(location.pathname)) document.title = 'Lajnah Quran';
+    else if (location.pathname === '/login') document.title = 'Masuk · Lajnah Quran';
+  }, [location.pathname]);
 
   const [session, setSession] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -319,6 +325,7 @@ const App: React.FC = () => {
   return (
     <>
     <PwaKontrol />
+    <PemberitahuanLayar />
     <Suspense fallback={<MemuatHalaman />}>
     <Routes>
       {/* =====================================================================

@@ -1,6 +1,6 @@
 // Dipisah dari PlatformConsolePage.bagian.tsx (Fase 8 bagian 2).
 import { labelStatus } from './PlatformConsolePage.tipe';
-import { labelAksiAudit } from './PlatformConsolePage.tipe';
+import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { cekAlasan } from '../../lib/pesanError';
 import { ringkasStatusDb } from '../../lib/aksesPengguna';
@@ -43,29 +43,29 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           {/* 5A. KPI Sesi bantuan */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
-              label="Sesi Aktif Saat Ini"
+              label="Sesi aktif"
               value={loading ? '...' : effectiveActiveSupportCount}
               hint={
                 effectiveActiveSupportCount > 0
                   ? 'Sesi bantuan semua lembaga sedang berlangsung'
-                  : 'Tidak ada sesi darurat aktif'
+                  : 'Tidak ada sesi bantuan yang berjalan'
               }
               tone={effectiveActiveSupportCount > 0 ? 'warning' : 'success'}
             />
             <StatCard
-              label="Durasi Default"
-              value={`${platformConfig.defaultSupportDurationMinutes} Menit`}
+              label="Durasi bawaan"
+              value={`${platformConfig.defaultSupportDurationMinutes} menit`}
               hint="Batas waktu otomatis sebelum sesi kedaluwarsa"
               tone="primary"
             />
             <StatCard
-              label="Mode Default"
+              label="Mode bawaan"
               value={
                 platformConfig.defaultSupportMode === 'read_only'
                   ? 'Hanya lihat'
                   : 'Boleh ubah terbatas'
               }
-              hint="Prinsip least-privilege untuk observasi aman"
+              hint="Hak paling kecil yang cukup untuk membantu"
               tone={platformConfig.defaultSupportMode === 'read_only' ? 'success' : 'warning'}
             />
           </div>
@@ -75,7 +75,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
                 <div className="flex items-center gap-2">
-                  <StatusBadge label="AKTIF Sesi Bantuan (DARURAT)" tone="warning" dot />
+                  <StatusBadge label="Sesi bantuan berjalan" tone="warning" dot />
                   <span className="text-xs font-semibold text-amber-800">
                     Semua tindakan dalam sesi ini dicatat di riwayat audit
                   </span>
@@ -198,7 +198,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               setFilterSupportDate('');
             }}
           >
-            <FormField label="Filter Lembaga">
+            <FormField label="Lembaga">
               <select
                 value={filterSupportTenant}
                 onChange={(e) => setFilterSupportTenant(e.target.value)}
@@ -230,7 +230,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 className="kontrol"
               >
                 <option value="all">Semua Status</option>
-                <option value="active">AKTIF</option>
+                <option value="active">Aktif</option>
                 <option value="ended">DIAKHIRI</option>
                 <option value="expired">KEDALUWARSA</option>
               </select>
@@ -240,7 +240,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 type="date"
                 value={filterSupportDate}
                 onChange={(e) => setFilterSupportDate(e.target.value)}
-                className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="kontrol"
               />
             </FormField>
           </FilterBar>
@@ -288,7 +288,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       <th>Alasan</th>
                       <th>Durasi</th>
                       <th>Status</th>
-                      <th>Aktor</th>
+                      <th>Pelaku</th>
                       <th className="text-right">Tindakan</th>
                     </tr>
                   </thead>
@@ -350,12 +350,8 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                             />
                           </td>
                           <td className="text-xs text-slate-600">
-                            <span className="font-semibold text-slate-900">Superadmin</span>
-                            {s.actor_id && (
-                              <div className="font-mono text-xs text-slate-500">
-                                {String(s.actor_id).slice(0, 8)}...
-                              </div>
-                            )}
+                            <span className="font-semibold text-slate-900">{namaPelaku(accounts, s.actor_id)}</span>
+                            <div className="text-xs text-slate-500">Superadmin</div>
                           </td>
                           <td className="text-right">
                             {isActive ? (
@@ -384,6 +380,13 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
   );
 };
 
+/** Nama pelaku dari daftar akun (fallback: potongan ID). */
+const namaPelaku = (accounts: { userId: string; fullName: string; email?: string }[], id?: string | null): string => {
+  if (!id) return 'Sistem';
+  const a = accounts.find((x) => x.userId === id);
+  return a ? (a.fullName || a.email || 'Akun') : `${String(id).slice(0, 8)}…`;
+};
+
 export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
   const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
   return (
@@ -407,7 +410,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               }
             />
             <StatCard
-              label="Perlu Perhatian"
+              label="Perlu perhatian"
               value={isCheckingHealth && healthChecks.length === 0 ? '...' : attentionProbesCount}
               hint={
                 attentionProbesCount === 0
@@ -423,7 +426,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               tone="primary"
             />
             <StatCard
-              label="Waktu Pemeriksaan Terakhir"
+              label="Pemeriksaan terakhir"
               value={
                 isCheckingHealth
                   ? 'Memeriksa...'
@@ -525,23 +528,23 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               setFilterAuditDate('');
             }}
           >
-            <FormField label="Pencarian Aksi / Resource / Alasan">
+            <FormField label="Cari">
               <input
                 type="text"
                 value={searchAudit}
                 onChange={(e) => setSearchAudit(e.target.value)}
-                placeholder="Cari action, resource, atau alasan..."
+                placeholder="Aksi, data, lembaga, atau alasan…"
                 className="kontrol kontrol-cari"
               />
             </FormField>
-            <FormField label="Filter Lembaga">
+            <FormField label="Lembaga">
               <select
                 value={filterAuditTenant}
                 onChange={(e) => setFilterAuditTenant(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Lembaga</option>
-                <option value="platform_global">Platform Global</option>
+                <option value="all">Semua lembaga</option>
+                <option value="platform_global">Tingkat platform</option>
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -555,10 +558,10 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 onChange={(e) => setFilterAuditRole(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Peran</option>
-                <option value="superadmin">SUPERADMIN</option>
-                <option value="admin">ADMIN</option>
-                <option value="musammi">MUSAMMI</option>
+                <option value="all">Semua peran</option>
+                <option value="superadmin">Superadmin</option>
+                <option value="admin">Admin lembaga</option>
+                <option value="musammi">Musammi'</option>
               </select>
             </FormField>
             <FormField label="Aksi">
@@ -567,7 +570,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 onChange={(e) => setFilterAuditAction(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Action</option>
+                <option value="all">Semua aksi</option>
                 {availableAuditActions.map((act) => (
                   <option key={act} value={act}>
                     {labelAksiAudit(act)}
@@ -580,7 +583,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 type="date"
                 value={filterAuditDate}
                 onChange={(e) => setFilterAuditDate(e.target.value)}
-                className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="kontrol"
               />
             </FormField>
           </FilterBar>
@@ -595,13 +598,13 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 </p>
               </div>
               <StatusBadge
-                label={`Menampilkan ${filteredAuditLogs.length} dari ${auditLogs.length} event`}
+                label={`${filteredAuditLogs.length} dari ${auditLogs.length} peristiwa`}
                 tone="primary"
               />
             </div>
             {filteredAuditLogs.length === 0 ? (
               <EmptyState
-                title="Tidak Ada Peristiwa audit yang Cocok"
+                title="Tidak ada peristiwa yang cocok"
                 description="Belum ada catatan audit yang sesuai dengan filter pencarian saat ini."
                 actionLabel="Atur ulang"
                 onAction={() => {
@@ -619,11 +622,11 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     <tr>
                       <th>Waktu</th>
                       <th>Lembaga</th>
-                      <th>Aktor</th>
+                      <th>Pelaku</th>
                       <th>Peran</th>
-                      <th>Action</th>
-                      <th>Resource</th>
-                      <th>Reason</th>
+                      <th>Aksi</th>
+                      <th>Data</th>
+                      <th>Alasan</th>
                       <th className="text-right">Detail</th>
                     </tr>
                   </thead>
@@ -634,10 +637,10 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           {new Date(log.created_at).toLocaleString('id-ID')}
                         </td>
                         <td className="text-xs font-semibold text-slate-900">
-                          {log.organization_name || 'Platform Global'}
+                          {log.organization_name || 'Tingkat platform'}
                         </td>
-                        <td className="font-mono text-xs text-slate-500">
-                          {log.actor_id ? `${String(log.actor_id).slice(0, 8)}...` : 'system'}
+                        <td className="text-xs text-slate-700" title={log.actor_id || undefined}>
+                          {namaPelaku(accounts, log.actor_id)}
                         </td>
                         <td>
                           <StatusBadge
@@ -651,12 +654,11 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                             }
                           />
                         </td>
-                        <td className="font-mono text-xs font-semibold text-slate-900">
+                        <td className="text-xs font-semibold text-slate-900">
                           <span title={log.action}>{labelAksiAudit(log.action)}</span>
                         </td>
-                        <td className="font-mono text-xs text-slate-600">
-                          {log.resource_type}
-                          {log.resource_id ? ` (${String(log.resource_id).slice(0, 8)})` : ''}
+                        <td className="text-xs text-slate-600" title={log.resource_id ? `${log.resource_type} ${log.resource_id}` : log.resource_type}>
+                          {labelDataAudit(log.resource_type)}
                         </td>
                         <td className="text-xs text-slate-600 max-w-xs truncate">
                           {log.reason || '-'}

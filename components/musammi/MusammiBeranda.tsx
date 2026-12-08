@@ -308,7 +308,8 @@ const MusammiBeranda: React.FC = () => {
               <BookOpen size={18} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-semibold text-slate-900 truncate">Assalamualaikum, {sapaan}</h1>
+              <p className="text-xs text-slate-500">Assalamualaikum,</p>
+              <h1 className="text-base font-semibold leading-snug text-slate-900 break-words">{sapaan}</h1>
               <p className="text-xs text-slate-500 truncate mt-0.5">
                 {tglMasehiPendek}
                 {tglHijriah ? ` · ${tglHijriah}` : ''}

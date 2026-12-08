@@ -63,7 +63,12 @@ const Login: React.FC<LoginProps> = ({ onBack, configOverrides }) => {
   const publishedConfig = configOverrides || dbConfig;
   const appName = publishedConfig.theme?.appName || 'Lajnah Quran';
 
-  const [mode, setModeMentah] = useState<Mode>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('lupa') ? 'lupa' : 'login'));
+  const [mode, setModeMentah] = useState<Mode>(() => {
+    if (typeof window === 'undefined') return 'login';
+    const q = new URLSearchParams(window.location.search);
+    // ?daftar=1 dipakai tombol "Daftarkan lembaga" di halaman depan.
+    return q.get('lupa') ? 'lupa' : q.get('daftar') ? 'register' : 'login';
+  });
   const [regType, setRegType] = useState<'create' | 'join'>('create');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<Pesan>(null);

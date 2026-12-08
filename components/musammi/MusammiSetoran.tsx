@@ -116,6 +116,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
 
   const [slot, setSlot] = useState<string>(params.get('slot') || '');
   useEffect(() => {
+    if (slotOptions.length === 0) return; // data belum termuat: pertahankan ?slot dari tautan
     if (!slot || !slotOptions.includes(slot)) {
       const def = sesiBerjalan?.info.code;
       setSlot(def && slotOptions.includes(def) ? def : slotOptions[0] || '');

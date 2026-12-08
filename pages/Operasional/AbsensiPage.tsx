@@ -109,8 +109,10 @@ const AbsensiPage: React.FC = () => {
   const waktuList = useMemo(() => opsiWaktu(mine, sessionSlots), [mine, sessionSlots]);
   const [slot, setSlot] = useState(params.get('slot') || '');
   useEffect(() => {
-    if (!slot || !waktuList.includes(slot)) setSlot(waktuList[0] || '');
-  }, [waktuList, slot]);
+    // Saat data masih dimuat daftar waktu kosong: jangan ganti pilihan dari tautan (mis. ?slot=Ashar).
+    if (loading || waktuList.length === 0) return;
+    if (!slot || !waktuList.includes(slot)) setSlot(waktuList[0]);
+  }, [waktuList, slot, loading]);
 
   useEffect(() => {
     const p = new URLSearchParams(params);
@@ -163,12 +165,13 @@ const AbsensiPage: React.FC = () => {
       <PageHeader
         title="Absensi"
         description={isAdmin
-          ? 'Semua halaqah pada waktu terpilih. Status yang diisi Musammi\' juga terlihat di sini dan sebaliknya.'
+          ? 'Hanya halaqah yang punya jadwal pada waktu terpilih. Ganti waktu untuk melihat halaqah lain. Status yang diisi Musammi\' juga terlihat di sini dan sebaliknya.'
           : 'Absensi halaqah yang Anda pegang.'}
       />
 
       <div className="grid grid-cols-3 gap-3">
-        <StatCard label="Halaqah" value={visible.length} />
+        <StatCard label="Halaqah" value={visible.length}
+          meta={mine.length > visible.length ? `Terjadwal pada ${sessionSlots.find((x) => x.code === slot)?.name || slot || 'waktu ini'} · dari ${mine.length} halaqah` : undefined} />
         <StatCard label="Terisi" value={`${ringkasan.terisi}/${ringkasan.total}`} tone={ringkasan.total && ringkasan.terisi >= ringkasan.total ? 'success' : 'neutral'} />
         <StatCard label="Hadir" value={`${ringkasan.hadir}/${ringkasan.terisi}`} tone={ringkasan.terisi ? 'success' : 'neutral'} />
       </div>

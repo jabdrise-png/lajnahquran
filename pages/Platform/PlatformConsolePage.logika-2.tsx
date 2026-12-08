@@ -29,6 +29,7 @@ import Modal from '../../components/Modal';
 import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
+import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
 import { PlatformSection, TenantSetupState, TenantItem, AccountGrantSummary, AccountInvitationSummary, PlatformAccountItem, SupportSessionItem, AuditLogItem, HealthCheckResult, SaaSPlanDefinition, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, PlatformConsolePageProps } from './PlatformConsolePage.logika';
 import { usePlatformConsolePageLogikaBagian2Bagian1 } from './PlatformConsolePage.logika-1';
 
@@ -271,15 +272,24 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
   ]);
 
   const availableAuditActions = useMemo(() => {
+    // Satu pilihan per label (beberapa kode aksi bisa berlabel sama, mis. record_attendance & save_attendance_batch).
     const set = new Set<string>();
     auditLogs.forEach((l) => {
-      if (l.action) set.add(l.action);
+      if (l.action) set.add(labelAksiAudit(l.action));
     });
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
   }, [auditLogs]);
 
   const filteredAuditLogs = useMemo(() => {
+    // Sesi bantuan dulu dicatat dua kali (oleh server dan oleh konsol). Tampilkan satu saja per sesi & jenis.
+    const dariKonsol = new Set(auditLogs
+      .filter((l) => /^support_session\.(started|ended)$/.test(l.action))
+      .map((l) => `${l.action.endsWith('started') ? 'mulai' : 'akhir'}|${l.resource_id}`));
+    const kembar = (l: AuditLogItem) =>
+      (l.action === 'start_support_session' && dariKonsol.has(`mulai|${l.resource_id}`))
+      || (l.action === 'end_support_session' && dariKonsol.has(`akhir|${l.resource_id}`));
     return auditLogs.filter((l) => {
+      if (kembar(l)) return false;
       if (
         filterAuditRole !== 'all' &&
         (l.actor_role || '').toLowerCase() !== filterAuditRole.toLowerCase()
@@ -293,7 +303,7 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
           return false;
         }
       }
-      if (filterAuditAction !== 'all' && l.action !== filterAuditAction) {
+      if (filterAuditAction !== 'all' && labelAksiAudit(l.action) !== filterAuditAction) {
         return false;
       }
       if (filterAuditDate) {
@@ -302,8 +312,8 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
       }
       if (searchAudit.trim()) {
         const q = searchAudit.trim().toLowerCase();
-        const matchAction = l.action.toLowerCase().includes(q);
-        const matchResource = l.resource_type.toLowerCase().includes(q);
+        const matchAction = l.action.toLowerCase().includes(q) || labelAksiAudit(l.action).toLowerCase().includes(q);
+        const matchResource = String(l.resource_type || '').toLowerCase().includes(q) || labelDataAudit(l.resource_type).toLowerCase().includes(q);
         const matchReason = (l.reason || '').toLowerCase().includes(q);
         const matchOrg = (l.organization_name || '').toLowerCase().includes(q);
         const matchActor = (l.actor_id || '').toLowerCase().includes(q);
@@ -506,7 +516,7 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
       });
 
       NotificationStore.addNotification(
-        `Lembaga "${createdOrg.name}" berstatus DISIAPKAN dan undangan Admin telah diterbitkan. Lembaga akan otomatis AKTIF setelah Admin mengonfirmasi undangan di /invite.`,
+        `Lembaga "${createdOrg.name}" sedang disiapkan dan undangan Admin sudah dibuat. Lembaga otomatis aktif setelah Admin menerima undangannya.`,
         'success'
       );
 

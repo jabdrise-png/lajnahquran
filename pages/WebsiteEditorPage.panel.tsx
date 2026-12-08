@@ -285,7 +285,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={heroSec.data.buttonLink || '/login'}
                     onChange={(e) => updateSectionData('hero', { buttonLink: e.target.value })}
-                    placeholder="/login atau https://wa.me/..."
+                    placeholder="/login?daftar=1 atau https://…"
                     className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
                   />
                 </div>

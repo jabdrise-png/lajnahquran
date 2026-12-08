@@ -9,10 +9,12 @@ export interface AppNotification {
 }
 
 type Listener = (notifications: AppNotification[]) => void;
+type ListenerBaru = (notification: AppNotification) => void;
 
 class NotificationStoreImpl {
     private notifications: AppNotification[] = [];
     private listeners: Set<Listener> = new Set();
+    private listenersBaru: Set<ListenerBaru> = new Set();
 
     addNotification(message: string, type: 'success' | 'error' | 'info' = 'info') {
         const notification: AppNotification = {
@@ -26,6 +28,16 @@ class NotificationStoreImpl {
         // Keep only last 50 notifications
         this.notifications = [notification, ...this.notifications].slice(0, 50);
         this.notifyListeners();
+        // Pemberitahuan di layar (toast) hanya menerima pesan yang baru masuk.
+        this.listenersBaru.forEach((l) => l(notification));
+    }
+
+    /** Berlangganan pesan baru saja (dipakai pemberitahuan di layar). */
+    subscribeBaru(listener: ListenerBaru) {
+        this.listenersBaru.add(listener);
+        return () => {
+            this.listenersBaru.delete(listener);
+        };
     }
 
     markAsRead(id: string) {

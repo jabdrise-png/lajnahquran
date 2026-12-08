@@ -240,11 +240,11 @@ export interface PlatformConsolePageProps {
 export const labelStatus = (status?: string | null): string => {
   const k = String(status || '').toLowerCase();
   const peta: Record<string, string> = {
-    active: 'AKTIF', suspended: 'DITANGGUHKAN', invited: 'DIUNDANG', revoked: 'DICABUT', expired: 'KEDALUWARSA',
-    provisioning: 'DISIAPKAN', provisioning_failed: 'GAGAL DIBUAT', archived: 'DIARSIPKAN', trial: 'UJI COBA',
-    pending: 'MENUNGGU', accepted: 'DITERIMA', ended: 'SELESAI', superadmin: 'SUPERADMIN', admin: 'ADMIN', musammi: "MUSAMMI'", system: 'SISTEM',
+    active: 'Aktif', suspended: 'Ditangguhkan', invited: 'Diundang', revoked: 'Dicabut', expired: 'Kedaluwarsa',
+    provisioning: 'Sedang dibuat', provisioning_failed: 'Gagal dibuat', archived: 'Diarsipkan', trial: 'Uji coba',
+    pending: 'Menunggu', accepted: 'Diterima', ended: 'Selesai', superadmin: 'Superadmin', admin: 'Admin', musammi: "Musammi'", system: 'Sistem',
   };
-  return peta[k] || k.toUpperCase();
+  return peta[k] || (k ? k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' ') : '-');
 };
 
 // ============================================================================
@@ -292,6 +292,44 @@ export const labelPeranAkun = (role?: string | null): string =>
 /** Kode aktivitas audit → kalimat yang mudah dibaca. */
 const AKSI_AUDIT: [RegExp, string][] = [
   [/^UPDATE_INTEGRATION_SECRETS$/i, 'Mengubah pengaturan Telegram'],
+  [/^TELEGRAM_LINKED$/i, 'Wali menautkan Telegram'],
+  [/^TELEGRAM_UNLINKED$/i, 'Memutus tautan Telegram wali'],
+  [/^TELEGRAM_CODE_REGENERATED$/i, 'Membuat ulang kode Telegram'],
+  [/^TELEGRAM_LINK_INVALID_FORMAT$/i, 'Kode Telegram tidak valid'],
+  [/^CREATE_ANNOUNCEMENT$/i, 'Membuat pengumuman'],
+  [/^UPDATE_ANNOUNCEMENT$/i, 'Mengubah pengumuman'],
+  [/^DELETE_ANNOUNCEMENT$/i, 'Menghapus pengumuman'],
+  [/^UPDATE_ORGANIZATION_PROFILE$/i, 'Mengubah profil lembaga'],
+  [/^PUBLISH_TARGET_PLAN_VERSION$/i, 'Menerbitkan rencana target'],
+  [/^PUBLISH_RUBRIC_VERSION$/i, 'Menerbitkan rubrik ujian'],
+  [/^record_exam_attempt$/i, 'Mencatat nilai ujian'],
+  [/^record_remedial_exam$/i, 'Mencatat nilai remedial'],
+  [/^correct_exam_attempt$/i, 'Mengoreksi nilai ujian'],
+  [/^void_exam_attempt$/i, 'Membatalkan nilai ujian'],
+  [/^publish_report_card$/i, 'Menerbitkan raport'],
+  [/^amend_report_card$/i, 'Menerbitkan amandemen raport'],
+  [/^submit_period_form$/i, 'Mengirim formulir evaluasi'],
+  [/^correct_period_form$/i, 'Mengoreksi formulir evaluasi'],
+  [/^reopen_period_form$/i, 'Membuka kembali formulir evaluasi'],
+  [/^delete_evaluation_period$/i, 'Menghapus periode evaluasi'],
+  [/^close_academic_year$/i, 'Menutup tahun ajaran'],
+  [/^close_semester$/i, 'Menutup semester'],
+  [/^set_recording_mode$/i, 'Mengubah mode pencatatan halaqah'],
+  [/^open_session$/i, 'Membuka sesi halaqah'],
+  [/^(save_attendance_batch|record_attendance|update_attendance)$/i, 'Menyimpan absensi'],
+  [/^correct_attendance$/i, 'Mengoreksi absensi'],
+  [/^delete_attendance$/i, 'Menghapus absensi'],
+  [/^create_recitation$/i, 'Mencatat setoran'],
+  [/^correct_recitation$/i, 'Mengoreksi setoran'],
+  [/^void_recitation$/i, 'Membatalkan setoran'],
+  [/^mutasi$/i, 'Memindahkan santri (mutasi)'],
+  [/^pendaftaran\.setujui$/i, 'Menyetujui pendaftaran lembaga'],
+  [/^pendaftaran\.tolak$/i, 'Menolak pendaftaran lembaga'],
+  [/^pembayaran\.catat$/i, 'Mencatat pembayaran'],
+  [/^pembayaran\.batal$/i, 'Membatalkan pembayaran'],
+  [/^paket\.simpan$/i, 'Mengubah paket langganan'],
+  [/^invitation\.accepted$/i, 'Menerima undangan akun'],
+  [/^tenant\.provisioning_retried$/i, 'Mengulang pembuatan lembaga'],
   [/^record_attendance$/i, 'Menyimpan absensi'],
   [/^cms\.landing_page\.published$/i, 'Menerbitkan halaman depan'],
   [/^cms\.landing_page\.draft_saved$/i, 'Menyimpan draf halaman depan'],
@@ -312,5 +350,27 @@ export const labelAksiAudit = (action?: string | null): string => {
   const a = String(action || '');
   const hit = AKSI_AUDIT.find(([re]) => re.test(a));
   if (hit) return hit[1];
-  return a.replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\w/, (c) => c.toUpperCase()) || '-';
+  return a.replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) || '-';
+};
+
+/** Jenis data pada catatan audit → nama yang mudah dibaca. */
+const DATA_AUDIT: Record<string, string> = {
+  attendance_records: 'Absensi santri', musammi_attendance_records: "Absensi musammi'", attendance: 'Absensi',
+  recitation_entries: 'Setoran', setoran_harian: 'Setoran', halaqah_sessions: 'Sesi halaqah', halaqah: 'Halaqah',
+  santri: 'Santri', musammi: "Musammi'", organizations: 'Lembaga', organization: 'Lembaga', tenant: 'Lembaga',
+  access_grants: 'Hak akses', profiles: 'Akun', invitations: 'Undangan', support_access_sessions: 'Sesi bantuan',
+  support_session: 'Sesi bantuan', informasi: 'Pengumuman', announcement: 'Pengumuman', exam_attempts: 'Nilai ujian',
+  report_cards: 'Raport', period_forms: 'Formulir evaluasi', evaluation_periods: 'Periode evaluasi',
+  target_plans: 'Rencana target', target_plan_versions: 'Rencana target', exam_rubrics: 'Rubrik ujian',
+  telegram_settings: 'Pengaturan Telegram', integration_secrets: 'Integrasi', platform_settings: 'Pengaturan platform',
+  landing_page: 'Halaman depan', cms: 'Halaman depan', academic_years: 'Tahun ajaran', paket: 'Paket langganan',
+  pendaftaran: 'Pendaftaran', pembayaran: 'Pembayaran', student_enrollments: 'Kelas santri',
+};
+export const labelDataAudit = (resource?: string | null): string => {
+  const r = String(resource || '').trim();
+  if (!r) return '-';
+  const k = r.toLowerCase();
+  if (DATA_AUDIT[k]) return DATA_AUDIT[k];
+  const awal = Object.keys(DATA_AUDIT).find((x) => k.startsWith(`${x}.`) || k.startsWith(`${x}_`));
+  return awal ? DATA_AUDIT[awal] : r.replace(/[._]+/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 };

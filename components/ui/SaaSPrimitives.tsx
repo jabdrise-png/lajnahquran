@@ -351,7 +351,7 @@ export const TenantContextBar: React.FC<{
               activeSession ? 'bg-amber-400 animate-pulse' : 'bg-blue-500'
             }`}
           />
-          {activeSession ? 'sesi bantuan TENANT AKTIF' : 'KONSOL PLATFORM GLOBAL'}
+          {activeSession ? 'Sesi bantuan berjalan' : 'Konsol platform'}
         </span>
         <span aria-hidden="true" className="text-slate-500">
           ·

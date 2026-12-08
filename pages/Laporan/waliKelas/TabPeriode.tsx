@@ -28,9 +28,9 @@ function rentangCepat(c: Cepat): [string, string] | null {
 }
 
 const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number; nama: string; kelas: string }) => void; segar: number }> = ({ siap, sambungkan, segar }) => {
-  const [cepat, setCepat] = useState<Cepat>('bulan_lalu');
-  const [mulai, setMulai] = useState(rentangCepat('bulan_lalu')![0]);
-  const [selesai, setSelesai] = useState(rentangCepat('bulan_lalu')![1]);
+  const [cepat, setCepat] = useState<Cepat>('bulan_ini');
+  const [mulai, setMulai] = useState(rentangCepat('bulan_ini')![0]);
+  const [selesai, setSelesai] = useState(rentangCepat('bulan_ini')![1]);
   const [marhalah, setMarhalah] = useState('');
   const [daftar, setDaftar] = useState<Baris[] | null>(null);
   const [pilih, setPilih] = useState<number[]>([]);
@@ -97,8 +97,8 @@ const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number;
           </label>
           <label className="kontrol-label"><span>Cepat</span>
             <select className="kontrol-dalam" value={cepat} onChange={(e) => gantiCepat(e.target.value as Cepat)}>
-              <option value="bulan_lalu">Bulan lalu</option>
               <option value="bulan_ini">Bulan ini</option>
+              <option value="bulan_lalu">Bulan lalu</option>
               <option value="pekan_lalu">Pekan lalu</option>
               <option value="30">30 hari terakhir</option>
               <option value="pilih">Tanggal pilihan</option>

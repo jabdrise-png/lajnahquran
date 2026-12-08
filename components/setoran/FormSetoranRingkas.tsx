@@ -335,7 +335,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           ) : santriTetap ? (
             <div className="flex items-center justify-between gap-3">
               <span className="keterangan truncate">
-                {terakhir ? `Terakhir: ${teksRentang(terakhir)} · ${kapan(terakhir.tanggal, today)}` : 'Belum ada setoran sebelumnya'}
+                {terakhir ? `Terakhir: ${[namaJenis(terakhir.kind), teksRentang(terakhir)].filter(Boolean).join(' ')} · ${kapan(terakhir.tanggal, today)}` : 'Belum ada setoran sebelumnya'}
               </span>
               {lastAtt ? (
                 <span className={`badge ${statusSantri?.counts_as_present ? 'badge-hijau' : 'badge-kuning'}`}>{statusSantri?.name || lastAtt}</span>

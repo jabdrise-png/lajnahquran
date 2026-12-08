@@ -1,9 +1,10 @@
 /** Tab Wali & kode: kode unik per santri, status tertaut, undangan, buat ulang kode, putuskan, pesan uji. */
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Download, RefreshCw, Send, Unlink } from 'lucide-react';
 import Modal from '../../../components/Modal';
 import { Checkbox, EmptyState, StatusBadge } from '../../../components/ui/SaaSPrimitives';
 import { useSupabaseData } from '../../../hooks/useSupabaseData';
+import { supabase } from '../../../lib/supabaseClient';
 import { NotificationStore } from '../../../lib/NotificationStore';
 import { tampilkanError } from '../../../lib/pesanError';
 import { exportToExcel } from '../../../lib/utils';
@@ -20,7 +21,34 @@ const salin = async (teks: string, label: string) => {
 };
 
 const TabWali: React.FC<KonteksTab> = ({ siap }) => {
-  const { allSantri, halaqah, appSettings, orgName, fetchData } = useSupabaseData();
+  const { allSantri: allSantriCache, halaqah, appSettings, orgName, fetchData, getOrgId } = useSupabaseData();
+  // Status tautan dibaca segar dari server: wali menautkan lewat bot, sehingga data santri
+  // yang dimuat saat aplikasi dibuka bisa tertinggal (header 2/24, tabel 1/24).
+  const [tautanSegar, setTautanSegar] = useState<Map<number, { chat: string | null; sejak: string | null }> | null>(null);
+  const muatTautan = useCallback(async () => {
+    try {
+      const orgId = await getOrgId();
+      if (!orgId) return;
+      const { data, error } = await (supabase as any).from('santri')
+        .select('id, telegram_chat_id, telegram_linked_at').eq('organization_id', orgId).limit(5000);
+      if (error) return;
+      const m = new Map<number, { chat: string | null; sejak: string | null }>();
+      (data || []).forEach((r: { id: number; telegram_chat_id: string | null; telegram_linked_at: string | null }) =>
+        m.set(Number(r.id), { chat: r.telegram_chat_id || null, sejak: r.telegram_linked_at || null }));
+      setTautanSegar(m);
+    } catch { /* tetap pakai data yang sudah dimuat */ }
+  }, [getOrgId]);
+  useEffect(() => {
+    void muatTautan();
+    // Admin sering kembali dari Telegram setelah wali menautkan: segarkan saat tab aktif lagi.
+    const saatFokus = () => { if (document.visibilityState === 'visible') void muatTautan(); };
+    document.addEventListener('visibilitychange', saatFokus);
+    return () => document.removeEventListener('visibilitychange', saatFokus);
+  }, [muatTautan]);
+  const allSantri = useMemo(() => !tautanSegar ? allSantriCache : (allSantriCache as any[]).map((s) => {
+    const t = tautanSegar.get(Number(s.id));
+    return t ? { ...s, telegram_chat_id: t.chat || undefined, telegram_linked_at: t.sejak } : s;
+  }), [allSantriCache, tautanSegar]);
   const username = (appSettings.find((s: any) => s.key === 'TELEGRAM_BOT_USERNAME')?.value || '').trim();
   const [status, setStatus] = useState('');
   const [cari, setCari] = useState('');
@@ -55,7 +83,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
     setSibuk(true);
     try {
       for (const s of dipilih) await rpc('rpc_buat_ulang_kode_telegram', { p_santri_id: s.id, p_putuskan: false });
-      await fetchData();
+      await Promise.all([fetchData(), muatTautan()]);
       NotificationStore.addNotification(`Kode baru untuk ${dipilih.length} santri dibuat.`, 'success');
     } catch (e) { tampilkanError(e, 'Gagal membuat ulang kode'); }
     finally { setSibuk(false); }
@@ -64,7 +92,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
     if (!(await konfirmasi({ title: `Putuskan Telegram wali ${s.nama}?`, description: 'Wali tidak lagi menerima pesan sampai mengirim kode lagi.', confirmLabel: 'Putuskan' }))) return;
     try {
       await rpc('rpc_putus_telegram', { p_santri_id: s.id });
-      await fetchData();
+      await Promise.all([fetchData(), muatTautan()]);
       NotificationStore.addNotification('Tautan Telegram diputus.', 'success');
     } catch (e) { tampilkanError(e, 'Gagal memutus tautan'); }
   };
@@ -96,6 +124,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
       {tampil.length === 0 ? <EmptyState title="Tidak ada santri" description="Tidak ada santri aktif yang cocok dengan filter." /> : (
         <div className="wadah-tabel">
           <Toolbar kiri={<><span className="font-medium text-slate-900">{p.terpilih.length} dipilih</span> dari {tampil.length} santri · {tertaut}/{santriAktif.length} wali tertaut</>}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => void muatTautan()} title="Muat ulang status tautan wali"><RefreshCw /> Segarkan status</button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={ekspor}><Download /> Unduh kode</button>
             <button type="button" className="btn btn-secondary btn-sm" disabled={!dipilih.length || sibuk} onClick={buatUlang}><RefreshCw /> Buat ulang kode</button>
             <button type="button" className="btn btn-primary btn-sm" disabled={!dipilih.length} onClick={salinUndangan}><Copy /> Salin undangan ({dipilih.length})</button>

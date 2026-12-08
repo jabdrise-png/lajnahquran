@@ -65,7 +65,8 @@ const SesiHalaqahPage: React.FC = () => {
     return w.length ? w : sessionSlots.filter((s) => s.is_active).map((s) => s.code);
   }, [active, sessionSlots]);
   const [slot, setSlot] = useState(params.get('slot') || '');
-  useEffect(() => { if (!slot || !slotOptions.includes(slot)) setSlot(slotOptions[0] || ''); }, [slotOptions]); // eslint-disable-line
+  // Daftar waktu kosong = data belum termuat; pertahankan pilihan dari tautan.
+  useEffect(() => { if (slotOptions.length && (!slot || !slotOptions.includes(slot))) setSlot(slotOptions[0]); }, [slotOptions]); // eslint-disable-line
   const [tab, setTab] = useState<Tab>(((params.get('tab') as Tab) || (/recitations/.test(window.location.pathname) ? 'setoran' : 'absensi')));
   // Fase 7: tab Riwayat butuh data lama; tanggal lampau juga memicu muat riwayat.
   const { pastikanTanggal } = useSupabaseData();

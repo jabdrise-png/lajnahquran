@@ -1,5 +1,7 @@
 // Dipecah otomatis dari BukuAbsensiPage.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen BukuAbsensiPage.
 // Ubah perilaku di sini; tampilan ada di BukuAbsensiPage.tsx.
+import { kunciAbsensi } from '../lib/bukuAbsensi';
+import { awalJendelaOperasional } from '../hooks/useSupabaseData.absensi';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
 import ActionDropdown from '../components/ActionDropdown';
@@ -18,6 +20,7 @@ import {
   Check
 } from 'lucide-react';
 import type { Page, Peran, Waktu } from '../types';
+
 
 
 export interface BukuAbsensiPageProps {
@@ -50,7 +53,6 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     orgLogo,
     loading
   } = useSupabaseData();
-  useRiwayat(); // Fase 7: riwayat absensi/setoran dimuat saat halaman ini dibuka
 
   const isAdminUser = userProfile?.role === 'admin' || userProfile?.role === 'superadmin';
   const [correctionTarget, setCorrectionTarget] = useState<{
@@ -104,6 +106,10 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     const sunday = endOfWeek(new Date(), { weekStartsOn: 1 });
     return format(sunday, 'yyyy-MM-dd');
   });
+
+  // Kinerja: absensi 14 hari terakhir sudah termuat saat aplikasi dibuka. Riwayat semester (berat)
+  // hanya diunduh bila rentang yang dipilih mulai sebelum jendela itu.
+  useRiwayat({ aktif: Boolean(startDate) && startDate < awalJendelaOperasional() });
 
   const daysInRange: Date[] = useMemo(() => {
     if (!startDate || !endDate) return [new Date()];
@@ -304,22 +310,30 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   // ---------------------------------------------------------------------------
   // 5. PEMETAAN DATA ABSENSI (Lookup Map O(1))
   // ---------------------------------------------------------------------------
+  // Absensi disimpan per sesi halaqah. Kunci memuat halaqah agar santri yang ikut dua halaqah
+  // tidak menampilkan status halaqah lain di barisnya. Catatan lama tanpa halaqah memakai kunci tanpa halaqah.
   const attendanceLookup = useMemo(() => {
     const map = new Map<string, string>();
     (attendance || []).forEach(rec => {
       if (rec.date && rec.personId && rec.waktu) {
         const dateKey = rec.date.length >= 10 ? rec.date.substring(0, 10) : rec.date;
         const peranKey = rec.peran || 'Santri';
-        const keyWithRole = `${rec.personId}_${peranKey}_${dateKey}_${rec.waktu.toLowerCase().trim()}`;
-        const keySimple = `${rec.personId}_${dateKey}_${rec.waktu.toLowerCase().trim()}`;
-        map.set(keyWithRole, rec.status || 'Hadir');
-        if (!map.has(keySimple)) {
-          map.set(keySimple, rec.status || 'Hadir');
+        const st = rec.status || 'Hadir';
+        if (rec.halaqahId !== null && rec.halaqahId !== undefined) {
+          map.set(kunciAbsensi(rec.personId, peranKey, rec.halaqahId, dateKey, rec.waktu), st);
+        } else {
+          const tanpaHalaqah = kunciAbsensi(rec.personId, peranKey, null, dateKey, rec.waktu);
+          if (!map.has(tanpaHalaqah)) map.set(tanpaHalaqah, st);
         }
       }
     });
     return map;
   }, [attendance]);
+
+  const statusAbsensi = (personId: number, peran: string, halaqahId: number | null, dateStr: string, session: string) =>
+    attendanceLookup.get(kunciAbsensi(personId, peran, halaqahId, dateStr, session))
+    || attendanceLookup.get(kunciAbsensi(personId, peran, null, dateStr, session))
+    || '';
 
   // ---------------------------------------------------------------------------
   // 6. DAFTAR SANTRI & MUSAMMI SATU TABEL TUNGGAL (DENGAN FILTER & SORTIR)
@@ -448,11 +462,9 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   ]);
 
   // Render badge status cell
-  const renderStatusCell = (personId: number, peran: string, date: Date, session: string) => {
+  const renderStatusCell = (personId: number, peran: string, halaqahId: number | null, date: Date, session: string) => {
     const dateStr = format(date, 'yyyy-MM-dd');
-    const keyWithRole = `${personId}_${peran}_${dateStr}_${session.toLowerCase().trim()}`;
-    const keySimple = `${personId}_${dateStr}_${session.toLowerCase().trim()}`;
-    const status = attendanceLookup.get(keyWithRole) || attendanceLookup.get(keySimple);
+    const status = statusAbsensi(personId, peran, halaqahId, dateStr, session);
 
     if (!status) {
       return <span className="text-slate-300 font-normal">-</span>;
@@ -503,7 +515,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   };
 
   // Ringkasan per santri / musammi
-  const calculateStudentSummary = (personId: number, peran: string) => {
+  const calculateStudentSummary = (personId: number, peran: string, halaqahId: number | null = null) => {
     let h = 0,
       i = 0,
       s = 0,
@@ -513,9 +525,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     daysInRange.forEach(d => {
       const dateStr = format(d, 'yyyy-MM-dd');
       activeWaktuSessions.forEach(sess => {
-        const keyWithRole = `${personId}_${peran}_${dateStr}_${sess.toLowerCase().trim()}`;
-        const keySimple = `${personId}_${dateStr}_${sess.toLowerCase().trim()}`;
-        const st = attendanceLookup.get(keyWithRole) || attendanceLookup.get(keySimple);
+        const st = statusAbsensi(personId, peran, halaqahId, dateStr, sess);
         if (st) {
           const stL = st.toLowerCase();
           if (stL === 'hadir') h++;
@@ -537,7 +547,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   const handlePrint = () => {
     window.print();
   };
-  return { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, studentRows, renderStatusCell, calculateStudentSummary, handlePrint };
+  return { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint };
 }
 
 export type BukuAbsensiPageLogika = ReturnType<typeof useBukuAbsensiPageLogika>;

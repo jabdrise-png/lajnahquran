@@ -254,6 +254,10 @@ const RekapNilaiPage: React.FC = () => {
       total: semua.length,
       lengkap: semua.filter((s) => komponen[s.id].lengkap).length,
       terbit: semua.filter((s) => terbit[s.id]).length,
+      berubah: semua.filter((s) => {
+        const rc = terbit[s.id]; const k = komponen[s.id];
+        return Boolean(rc && k.lengkap && Number(rc.final_score) !== Number(k.nilai_akhir));
+      }).length,
     };
   }, [santri, komponen, terbit]);
 
@@ -377,6 +381,16 @@ const RekapNilaiPage: React.FC = () => {
           </div>
         )}
 
+        {ringkas.berubah > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+            <AlertTriangle size={18} className="shrink-0 text-amber-600" />
+            <div className="min-w-0 flex-1"><b>{ringkas.berubah} raport terbit</b> nilainya sudah berubah sejak diterbitkan. Raport yang dipegang wali masih memakai nilai lama.</div>
+            {filterStatus !== 'berubah'
+              ? <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFilterStatus('berubah')}>Tampilkan saja</button>
+              : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilterStatus('semua')}>Tampilkan semua</button>}
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-3">
           <StatCard label="Total santri" value={ringkas.total} />
           <StatCard label="Siap terbit" value={ringkas.lengkap} tone="success" />
@@ -414,7 +428,8 @@ const RekapNilaiPage: React.FC = () => {
               </thead>
               <tbody>
                 {baris.map(({ s, k, rc, berubah }) => (
-                  <tr key={s.id} className={pilih.has(s.id) ? 'bg-blue-50/40' : ''}>
+                  <tr key={s.id} className={pilih.has(s.id) ? 'bg-blue-50/40' : berubah ? 'bg-amber-50/60' : ''}
+                    style={berubah ? { boxShadow: 'inset 3px 0 0 #f59e0b' } : undefined}>
                     <td><input type="checkbox" checked={pilih.has(s.id)} onChange={() => setPilih((p) => { const n = new Set(p); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })} /></td>
                     <td><div className="font-semibold text-slate-800">{s.nama}</div><div className="text-xs text-slate-400">{s.kelas || '-'} · {halaqahSantri.get(s.id) || '-'}</div></td>
                     <td data-label="Semester" className="text-right tabular-nums">{tampilNilai(k.semester?.nilai)}{k.semester?.is_remedial ? <span className="text-xs text-slate-400"> R</span> : null}</td>
@@ -427,13 +442,18 @@ const RekapNilaiPage: React.FC = () => {
                       {k.peringatan.length > 0 && <div className="text-amber-700 mt-0.5">{k.peringatan.join('; ')}</div>}
                     </td>
                     <td data-label="Raport" className="text-xs whitespace-nowrap">
-                      {rc ? (
-                        <div>
-                          <span className="font-semibold text-blue-700">Terbit v{rc.version_no}</span> <span className="text-slate-400">{rc.verification_code}</span>
-                          {berubah && <div className="text-amber-700">Nilai berubah ({tampilNilai(rc.final_score)} → {tampilNilai(k.nilai_akhir)})</div>}
-                          {isAdmin && berubah && <button type="button" className="font-semibold text-amber-700 underline" onClick={() => amandemen(s.id)}>Amandemen</button>}
+                      {rc ? (berubah ? (
+                        <div className="space-y-1.5">
+                          <span className="badge badge-kuning"><AlertTriangle size={12} /> Nilai berubah</span>
+                          <div className="text-slate-600">Di raport v{rc.version_no}: <b className="tabular-nums">{tampilNilai(rc.final_score)}</b> → sekarang <b className="tabular-nums">{tampilNilai(k.nilai_akhir)}</b></div>
+                          {isAdmin && <button type="button" className="btn btn-secondary btn-sm" onClick={() => amandemen(s.id)}><RefreshCw size={13} /> Terbitkan amandemen</button>}
                         </div>
-                      ) : <span className="text-slate-400">Belum terbit</span>}
+                      ) : (
+                        <div>
+                          <span className="badge badge-biru">Terbit v{rc.version_no}</span>
+                          <div className="mt-1 text-slate-400">{rc.verification_code}</div>
+                        </div>
+                      )) : <span className="text-slate-400">Belum terbit</span>}
                     </td>
                   </tr>
                 ))}
