@@ -17,6 +17,9 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { KOLOM_SANTRI, periksaSantri, type DataSantriImpor } from '../../lib/imporData';
+import { cobaSimpan, simpanBertahap, type BarisImpor } from '../../lib/pratinjauImpor';
+import { pesanErrorRamah } from '../../lib/pesanError';
 import { statusSantriAktif } from '../../lib/statusAktif';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
@@ -408,68 +411,27 @@ export function useSantriPageLogika() {
     };
 
     // Import/Export Logic
+    // Paket 10 · template, pratinjau impor, dan ekspor dengan kolom yang sama (file ekspor bisa diimpor ulang).
+    const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataSantriImpor>[] | null>(null);
+
+    const panduanReferensi = () => [
+        ...(masterMarhalahs || []).map((m) => ({ Jenis: 'Marhalah', Nama: m.nama, Keterangan: 'Tulis persis di kolom Marhalah' })),
+        ...(masterKelasRelasi || []).map((k) => ({
+            Jenis: 'Kelas', Nama: k.nama_kelas,
+            Keterangan: `Kelas di marhalah ${(masterMarhalahs || []).find((m) => m.id === k.marhalah_id)?.nama || 'mana saja'}`,
+        })),
+    ];
+
     const handleDownloadTemplate = () => {
-        // Sample data for Template sheet
-        const sampleMarhalah = masterMarhalahs?.[0];
-        const sampleKelas = masterKelasRelasi?.find((k) => !sampleMarhalah || k.marhalah_id === sampleMarhalah.id);
-
-        const dummyData = [
-            {
-                'Nama Santri': 'Abdullah Pratama',
-                'ID Marhalah': sampleMarhalah ? sampleMarhalah.id : 1,
-                'Nama Marhalah': sampleMarhalah ? sampleMarhalah.nama : 'Ulya',
-                'ID Kelas': sampleKelas ? sampleKelas.id : 101,
-                'Nama Kelas': sampleKelas ? sampleKelas.nama_kelas : '10-A',
-                'NIS / Kode': 'S001',
-                'Tanggal Lahir': '2012-05-01',
-                'Asal': 'Bogor',
-                'Nama Wali': 'Fulan Ahmad',
-                'No HP Wali': '08123456789'
-            },
-            {
-                'Nama Santri': 'Zaid bin Tsabit',
-                'ID Marhalah': sampleMarhalah ? sampleMarhalah.id : 1,
-                'Nama Marhalah': sampleMarhalah ? sampleMarhalah.nama : 'Ulya',
-                'ID Kelas': sampleKelas ? sampleKelas.id : 101,
-                'Nama Kelas': sampleKelas ? sampleKelas.nama_kelas : '10-A',
-                'NIS / Kode': 'S002',
-                'Tanggal Lahir': '2011-11-20',
-                'Asal': 'Bandung',
-                'Nama Wali': 'Tsabit',
-                'No HP Wali': '08129876543'
-            }
+        const m = masterMarhalahs?.[0];
+        const k = masterKelasRelasi?.find((x) => !m || x.marhalah_id === m.id);
+        const contoh = [
+            { 'Nama Santri': 'Abdullah Pratama', NIS: '2024001', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '2012-05-01', Asal: 'Bogor', 'Nama Wali': 'Fulan Ahmad', 'No HP Wali': '081234567890' },
+            { 'Nama Santri': 'Zaid bin Tsabit', NIS: '2024002', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '20/11/2011', Asal: 'Bandung', 'Nama Wali': 'Tsabit', 'No HP Wali': '081298765432' },
         ];
-
-        // Guide / Reference data for Sheet 2
-        const guideMarhalahRows = (masterMarhalahs || []).map((m) => ({
-            'Tipe': 'Marhalah',
-            'ID': m.id,
-            'Nama': m.nama,
-            'Keterangan': 'Gunakan ID atau Nama ini di kolom Marhalah'
-        }));
-
-        const guideKelasRows = (masterKelasRelasi || []).map((k) => {
-            const m = masterMarhalahs?.find((mar) => mar.id === k.marhalah_id);
-            return {
-                'Tipe': 'Kelas',
-                'ID': k.id,
-                'Nama': k.nama_kelas,
-                'Keterangan': `Kelas untuk Marhalah: ${m ? m.nama : 'Semua'}`
-            };
-        });
-
-        const guideData = [...guideMarhalahRows, ...guideKelasRows];
-
-        // Fase 7: template 2 lembar dengan exceljs (dimuat saat dipakai)
         import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
-            { nama: 'Data Santri', data: dummyData, lebar: [25, 14, 18, 12, 16, 14, 22, 16] },
-            {
-                nama: 'Panduan Master ID',
-                data: guideData.length > 0 ? guideData : [
-                    { 'Tipe': 'Info', 'ID': '-', 'Nama': '-', 'Keterangan': 'Belum ada data master marhalah/kelas di Pengaturan.' }
-                ],
-                lebar: [12, 10, 22, 45],
-            },
+            { nama: 'Data Santri', data: contoh, lebar: [24, 12, 16, 12, 14, 16, 20, 16] },
+            { nama: 'Panduan', data: panduanReferensi().length ? panduanReferensi() : [{ Jenis: 'Info', Nama: '-', Keterangan: 'Belum ada marhalah/kelas. Atur di Pengaturan.' }], lebar: [12, 22, 45] },
         ], 'template_import_santri.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
 
@@ -477,159 +439,66 @@ export function useSantriPageLogika() {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
-            const orgId = await getOrgId();
-            const csvData = await parseSpreadsheet(file);
-            if (!csvData || csvData.length === 0) {
-                NotificationStore.addNotification('File kosong atau format tidak sesuai.', 'error');
-                return;
-            }
-
-            let success = 0;
-            const errors: string[] = [];
-
-            for (let i = 0; i < csvData.length; i++) {
-                const row = csvData[i];
-                const rowNum = i + 2; // header is row 1, data starts row 2
-
-                const nama = (row['nama santri'] || row.nama || '').toString().trim();
-                if (!nama) continue; // skip empty rows
-
-                // 1. Resolve Marhalah (Check ID first, then Nama)
-                const rawMId = row['id marhalah'] || row.marhalah_id || row['id_marhalah'];
-                const rawMNama = (row['nama marhalah'] || row.marhalah || '').toString().trim();
-
-                let resolvedMarhalah: any = null;
-
-                if (rawMId !== undefined && rawMId !== null && String(rawMId).trim() !== '') {
-                    const parsedMId = Number(rawMId);
-                    resolvedMarhalah = masterMarhalahs?.find((m) => m.id === parsedMId);
-                }
-
-                if (!resolvedMarhalah && rawMNama) {
-                    resolvedMarhalah = masterMarhalahs?.find((m) => 
-                        m.nama.trim().toLowerCase() === rawMNama.toLowerCase()
-                    );
-                }
-
-                if (!resolvedMarhalah) {
-                    const displayM = rawMNama || rawMId || 'Kosong';
-                    errors.push(`Baris ${rowNum} (${nama}): Marhalah '${displayM}' tidak terdaftar di Master Marhalah. Harap pilih Marhalah yang terdaftar di Pengaturan.`);
-                    continue;
-                }
-
-                // 2. Resolve Kelas (Check ID first, then Nama matched with resolvedMarhalah)
-                const rawKId = row['id kelas'] || row.kelas_id || row['id_kelas'];
-                const rawKNama = (row['nama kelas'] || row.kelas || '').toString().trim();
-
-                let resolvedKelas: any = null;
-
-                if (rawKId !== undefined && rawKId !== null && String(rawKId).trim() !== '') {
-                    const parsedKId = Number(rawKId);
-                    resolvedKelas = masterKelasRelasi?.find((k) => k.id === parsedKId);
-                }
-
-                if (!resolvedKelas && rawKNama) {
-                    // Find class by name and ensure it belongs to the matched marhalah
-                    resolvedKelas = masterKelasRelasi?.find((k) => 
-                        k.nama_kelas.trim().toLowerCase() === rawKNama.toLowerCase() &&
-                        (!k.marhalah_id || k.marhalah_id === resolvedMarhalah.id)
-                    );
-                }
-
-                if (!resolvedKelas) {
-                    const displayK = rawKNama || rawKId || 'Kosong';
-                    errors.push(`Baris ${rowNum} (${nama}): Kelas '${displayK}' tidak valid atau tidak terdaftar pada Marhalah '${resolvedMarhalah.nama}'.`);
-                    continue;
-                }
-
-                // 3. Prepare payload with guaranteed IDs and verified names
-                const m_id = resolvedMarhalah.id;
-                const m_nama = resolvedMarhalah.nama;
-                const k_id = resolvedKelas.id;
-                const k_nama = resolvedKelas.nama_kelas;
-
-                const legacyEnumList = ['Mutawassithah', 'Aliyah', 'Jamiah'];
-                const safeLegacyMarhalah = legacyEnumList.includes(m_nama) ? m_nama : 'Mutawassithah';
-
-                const payload: any = {
-                    organization_id: orgId,
-                    nama: nama,
-                    marhalah: m_nama,
-                    kelas: k_nama,
-                    marhalah_id: m_id,
-                    kelas_id: k_id,
-                    kode: (row['nis / kode'] || row.nis || row.kode || '')?.toString().trim() || null,
-                    nama_wali: (row['nama wali'] || row.nama_wali || '')?.toString().trim() || null,
-                    no_hp_wali: (row['no hp wali'] || row.no_hp_wali || '')?.toString().trim() || null,
-                    tanggal_lahir: normalizeTanggal(row['tanggal lahir'] || row.tanggal_lahir) || null,
-                    asal: (row['asal'] || row.asal || '')?.toString().trim() || null,
-                    status: 'active'
-                };
-                if (!payload.kode) {
-                    errors.push(`Baris ${rowNum} (${nama}): NIS wajib diisi.`);
-                    continue;
-                }
-                
-                let { data: newSantri, error } = await supabase.from('santri').insert(payload).select().single();
-                if (error && (error.message?.toLowerCase().includes('enum') || error.code === '22P02')) {
-                    payload.marhalah = safeLegacyMarhalah;
-                    const res = await supabase.from('santri').insert(payload).select().single();
-                    newSantri = res.data;
-                    error = res.error;
-                }
-
-                if (error) {
-                    console.error("Import error line", rowNum, error);
-                    errors.push(`Baris ${rowNum} (${nama}): Gagal simpan ke database (${error.message})`);
-                } else {
-                    success++;
-                    if (selectedAcademicYear && newSantri) {
-                        const { error: enrollErr } = await (supabase.from('student_enrollments' as any) as any).upsert(
-                            {
-                                organization_id: orgId,
-                                student_id: newSantri.id,
-                                santri_id: newSantri.id,
-                                academic_year_id: selectedAcademicYear.id,
-                                master_marhalah_id: m_id || null,
-                                master_kelas_id: k_id || null,
-                                marhalah: m_nama,
-                                kelas: k_nama,
-                                status: 'active',
-                                enrollment_status: 'active',
-                                enrolled_at: new Date().toISOString().split('T')[0],
-                            },
-                            { onConflict: 'organization_id,student_id,academic_year_id' }
-                        );
-                        if (enrollErr) {
-                            errors.push(`Baris ${rowNum} (${nama}): Gagal membuat enrollment (${enrollErr.message})`);
-                        }
-                    }
-                }
-            }
-
-            await fetchData();
-            
-            let resultMessage = `Hasil Import Santri: Berhasil ${success} santri, Gagal/Ditolak ${errors.length} baris.`;
-            if (errors.length > 0) {
-                resultMessage += ` Detail: ` + errors.slice(0, 3).join('; ');
-            }
-            NotificationStore.addNotification(resultMessage, errors.length > 0 ? 'info' : 'success');
+            const rows = await parseSpreadsheet(file);
+            setPratinjauImpor(periksaSantri(rows, {
+                marhalah: (masterMarhalahs || []).map((m) => ({ id: String(m.id), nama: m.nama })),
+                kelas: (masterKelasRelasi || []).map((k) => ({ id: String(k.id), nama_kelas: k.nama_kelas, marhalah_id: k.marhalah_id ? String(k.marhalah_id) : null })),
+                santriAda: (allSantri || []).map((x) => ({ id: x.id, kode: x.kode })),
+            }));
         } catch (e: any) {
-            NotificationStore.addNotification(`Import gagal: ${e.message}`, 'error');
+            NotificationStore.addNotification(`File tidak bisa dibaca: ${e?.message || e}`, 'error');
         } finally {
             if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
+    const simpanImporSantri = async (baris: BarisImpor[], lapor: (n: number) => void) => {
+        const orgId = await getOrgId();
+        const tahun = selectedAcademicYear;
+        const hasil = await simpanBertahap(baris as BarisImpor<DataSantriImpor>[], (b) => cobaSimpan(b.no, async () => {
+            const d = b.data!;
+            const isi: Record<string, unknown> = {
+                nama: d.nama, kode: d.kode, marhalah: d.marhalah.nama, kelas: d.kelas.nama_kelas,
+                marhalah_id: d.marhalah.id, kelas_id: d.kelas.id, tanggal_lahir: d.tanggal_lahir, asal: d.asal,
+                nama_wali: d.nama_wali, no_hp_wali: d.no_hp_wali,
+            };
+            let santriId = d.id;
+            if (santriId) {
+                const { error } = await supabase.from('santri').update(isi).eq('id', santriId).eq('organization_id', orgId);
+                if (error) throw error;
+            } else {
+                const { data, error } = await supabase.from('santri').insert({ ...isi, organization_id: orgId, status: 'active' } as any).select('id').single();
+                if (error) throw error;
+                santriId = (data as any)?.id;
+            }
+            if (santriId && tahun) {
+                const { error } = await (supabase.from('student_enrollments' as any) as any).upsert({
+                    organization_id: orgId, student_id: santriId, santri_id: santriId, academic_year_id: tahun.id,
+                    master_marhalah_id: d.marhalah.id, master_kelas_id: d.kelas.id, marhalah: d.marhalah.nama, kelas: d.kelas.nama_kelas,
+                    status: 'active', enrollment_status: 'active', enrolled_at: new Date().toISOString().slice(0, 10),
+                }, { onConflict: 'organization_id,student_id,academic_year_id' });
+                if (error) throw new Error(`Santri tersimpan, tetapi kelas tahun ajaran gagal: ${pesanErrorRamah(error)}`);
+            }
+        }, pesanErrorRamah), lapor);
+        await fetchData();
+        return hasil;
+    };
+
+    const handleExportExcel = () => exportToExcel(filteredData.map((x) => ({
+        'Nama Santri': x.nama, NIS: x.kode || '', Marhalah: x.marhalah || '', Kelas: x.kelas || '',
+        'Tanggal Lahir': (x as any).tanggal_lahir || '', Asal: (x as any).asal || '', 'Nama Wali': x.nama_wali || '', 'No HP Wali': x.no_hp_wali || '',
+        Status: statusSantriAktif(x.status) ? 'Aktif' : 'Nonaktif',
+    })), 'Data_Santri');
+
     const handleExportPDF = () => {
         // Mengubah kolom Kode menjadi ID
-        const columns = ['ID', 'Nama', 'Marhalah', 'Kelas', 'Wali', 'No HP'];
+        const columns = ['NIS', 'Nama', 'Marhalah', 'Kelas', 'Wali', 'No HP'];
         const rows = filteredData.map(s => [
-            s.id, s.nama, s.marhalah, s.kelas, s.nama_wali || '-', s.no_hp_wali || '-'
+            s.kode || '-', s.nama, s.marhalah, s.kelas, s.nama_wali || '-', s.no_hp_wali || '-'
         ]);
         exportToPDF('Data Santri', columns, rows, 'Data_Santri');
     };
-  return { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF };
+  return { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI };
 }
 
 export type SantriPageLogika = ReturnType<typeof useSantriPageLogika>;

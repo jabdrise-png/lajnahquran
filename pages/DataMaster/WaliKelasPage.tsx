@@ -14,6 +14,10 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import SambungTelegramWali from '../../components/wali/SambungTelegramWali';
 import { Link2 } from 'lucide-react';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { cobaSimpan, simpanBertahap, type BarisImpor } from '../../lib/pratinjauImpor';
+import { pesanErrorRamah } from '../../lib/pesanError';
+import { KOLOM_WALI, periksaWali, type DataWaliImpor } from '../../lib/imporData';
 
 const WaliKelasPage: React.FC = () => {
     const { getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, fetchData, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -195,43 +199,48 @@ const WaliKelasPage: React.FC = () => {
     };
 
     // Import/Export
+    // Paket 10 · template Excel, pratinjau impor (kelas ditautkan ke data kelas), ekspor dengan kolom template.
+    const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataWaliImpor>[] | null>(null);
     const handleDownloadTemplate = () => {
-        const headers = ['nama', 'marhalah', 'kelas', 'no_hp'];
-        const dummy = [{ nama: 'Ustadz Abu Fulan', marhalah: 'Mutawassithah', kelas: '1A', no_hp: '08123456789' }];
-        exportToExcel(dummy, 'template_wali_kelas');
+        const m = masterMarhalahs?.[0];
+        const k = masterKelasRelasi?.find((x) => !m || x.marhalah_id === m.id);
+        const contoh = [{ Nama: 'Ustadz Abu Fulan', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'No HP': '081234567890' }];
+        const panduan = (masterKelasRelasi || []).map((x) => ({ Marhalah: (masterMarhalahs || []).find((mm) => mm.id === x.marhalah_id)?.nama || '-', Kelas: x.nama_kelas }));
+        import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
+            { nama: 'Data Wali Kelas', data: contoh, lebar: [26, 18, 12, 16] },
+            { nama: 'Pilihan Kelas', data: panduan.length ? panduan : [{ Marhalah: '-', Kelas: 'Belum ada kelas' }], lebar: [18, 14] },
+        ], 'template_import_wali_kelas.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
 
     const handleImportExcel = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]; if(!file) return;
+        const file = e.target.files?.[0]; if (!file) return;
         try {
-            const orgId = await getOrgId();
-            if(!selectedAcademicYear) {
-                NotificationStore.addNotification("Pilih tahun ajaran terlebih dahulu", "error");
-                return;
-            }
-            const excelData = await parseSpreadsheet(file);
-            let success = 0; let fail = 0;
-            for(const row of excelData) {
-                if(!row.nama) continue;
-                const payload = { 
-                    organization_id: orgId, 
-                    academic_year_id: selectedAcademicYear.id,
-                    nama: row.nama, marhalah: row.marhalah || 'Mutawassithah',
-                    kelas: row.kelas?.toString() || '1A', no_hp: row.no_hp?.toString() || ''
-                };
-                const { error } = await supabase.from('wali_kelas').insert(payload);
-                if(error) {
-                    console.error('Import error for row', row, error);
-                    fail++; 
-                } else {
-                    success++;
-                }
-            }
-            await fetchWali();
-            NotificationStore.addNotification(`Import selesai. Sukses: ${success}, Gagal: ${fail}`, fail > 0 ? 'info' : 'success');
-        } catch(e: any) { NotificationStore.addNotification(`Import gagal: ${e.message}`, 'error'); }
-        finally { if(fileInputRef.current) fileInputRef.current.value = ''; }
+            if (!selectedAcademicYear) { NotificationStore.addNotification('Pilih tahun ajaran terlebih dahulu', 'error'); return; }
+            const rows = await parseSpreadsheet(file);
+            setPratinjauImpor(periksaWali(rows, {
+                marhalah: (masterMarhalahs || []).map((m) => ({ id: String(m.id), nama: m.nama })),
+                kelas: (masterKelasRelasi || []).map((k) => ({ id: String(k.id), nama_kelas: k.nama_kelas, marhalah_id: k.marhalah_id ? String(k.marhalah_id) : null })),
+                waliAda: waliList.map((w) => ({ id: w.id, nama: w.nama, kelas: w.kelas, kelas_id: (w as any).kelas_id ? String((w as any).kelas_id) : null })),
+            }));
+        } catch (e: any) { NotificationStore.addNotification(`File tidak bisa dibaca: ${e?.message || e}`, 'error'); }
+        finally { if (fileInputRef.current) fileInputRef.current.value = ''; }
     };
+
+    const simpanImpor = async (baris: BarisImpor[], lapor: (n: number) => void) => {
+        const orgId = await getOrgId();
+        const hasil = await simpanBertahap(baris as BarisImpor<DataWaliImpor>[], (b) => cobaSimpan(b.no, async () => {
+            const d = b.data!;
+            const isi = { nama: d.nama, marhalah: d.marhalah.nama, kelas: d.kelas.nama_kelas, marhalah_id: d.marhalah.id, kelas_id: d.kelas.id, no_hp: d.no_hp };
+            const { error } = d.id
+                ? await supabase.from('wali_kelas').update(isi as any).eq('id', d.id).eq('organization_id', orgId)
+                : await supabase.from('wali_kelas').insert({ ...isi, organization_id: orgId, academic_year_id: selectedAcademicYear!.id } as any);
+            if (error) throw error;
+        }, pesanErrorRamah), lapor);
+        await fetchWali();
+        return hasil;
+    };
+
+    const handleExportExcel = () => exportToExcel(filteredData.map((w) => ({ Nama: w.nama, Marhalah: w.marhalah || '', Kelas: w.kelas || '', 'No HP': w.no_hp || '' })), 'Data_Wali_Kelas');
 
     const handleExportPDF = () => {
         const columns = ['Nama', 'Marhalah', 'Kelas', 'No HP'];
@@ -243,7 +252,9 @@ const WaliKelasPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.csv" className="hidden" />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor wali kelas" kolom={KOLOM_WALI} baris={pratinjauImpor || []}
+                satuan="wali kelas" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_wali_kelas" />
 
             <PageHeader
                 title="Wali Kelas"
@@ -260,7 +271,7 @@ const WaliKelasPage: React.FC = () => {
                         </ActionDropdown>
 
                         <ActionDropdown label="Ekspor data" icon={<Download size={16}/>}>
-                            <button onClick={() => exportToExcel(waliList, 'Data_Wali_Kelas')} className="menu-item">
+                            <button onClick={handleExportExcel} className="menu-item">
                                 <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel
                             </button>
                             <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">

@@ -5,6 +5,7 @@
  * (Mode Rekap atau koreksi Admin); catatan & isian bebas selalu boleh.
  */
 import type { PeriodFormField } from './rekapAdapter';
+import type { BarisImpor } from './pratinjauImpor';
 
 export interface DrafImpor {
   ziyadah?: string; murojaah?: string; surah?: string; ayah?: string; surah2?: string; ayah2?: string;
@@ -85,4 +86,47 @@ export function petakanImpor(data: Record<string, unknown>[], tujuan: BarisTujua
     if (Object.keys(d).length) hasil[t.santri_id] = d;
   });
   return { hasil, jumlah: Object.keys(hasil).length, tidakCocok, peringatan };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Paket 10 · pratinjau per baris (dipakai PratinjauImpor). Hasil tetap dimuat ke draf, bukan langsung disimpan.
+// ---------------------------------------------------------------------------------------------
+
+export const KOLOM_PRATINJAU_EVALUASI = [KOLOM.nama, KOLOM.nis, KOLOM.ziyadah, KOLOM.murojaah, KOLOM.totalJuz, KOLOM.kelancaran, KOLOM.catatan];
+
+export function pratinjauEvaluasi(
+  data: Record<string, unknown>[], tujuan: BarisTujuan[], isianBebas: PeriodFormField[], kelancaranValid: string[],
+): BarisImpor<{ santriId: number; draf: DrafImpor }>[] {
+  const kolom = (row: Record<string, unknown>, nama: string) => {
+    const k = Object.keys(row).find((x) => norm(x) === norm(nama));
+    return k === undefined ? '' : String(row[k] ?? '').trim();
+  };
+  return data.map((row, i) => {
+    const no = i + 2;
+    const tampil: Record<string, string> = Object.fromEntries(KOLOM_PRATINJAU_EVALUASI.map((k) => [k, kolom(row, k)]));
+    const id = Number(kolom(row, KOLOM.id));
+    const nis = kolom(row, KOLOM.nis);
+    const nama = norm(kolom(row, KOLOM.nama));
+    const t = tujuan.find((x) => (id && x.santri_id === id) || (nis && x.kode && String(x.kode) === nis) || (!id && !nis && nama && norm(x.nama) === nama));
+    if (!t) return { no, status: 'galat' as const, tampil, pesan: ['Santri tidak ada di halaqah dan periode ini'] };
+    tampil[KOLOM.nama] = t.nama;
+    const pesan: string[] = [];
+    const angka: [keyof typeof KOLOM, number, number][] = [['ziyadah', 0, 604], ['murojaah', 0, 604], ['totalJuz', 0, 30], ['surah', 1, 114], ['surah2', 1, 114], ['ayah', 1, 286], ['ayah2', 1, 286]];
+    if (t.bolehSistem) {
+      angka.forEach(([k, min, max]) => {
+        const v = kolom(row, KOLOM[k]);
+        if (!v) return;
+        const n = Number(v.replace(',', '.'));
+        if (!Number.isFinite(n) || n < min || n > max) pesan.push(`${KOLOM[k]} "${v}" harus angka ${min}–${max}`);
+      });
+    }
+    if (pesan.length) return { no, status: 'galat' as const, tampil, pesan };
+    const r = petakanImpor([row], [t], isianBebas, kelancaranValid);
+    const catatan = r.peringatan.map((p) => `${p.replace(/^Baris \d+ \([^)]*\): /, '')} Dilewati.`);
+    const adaSistem = angka.some(([k]) => kolom(row, KOLOM[k])) || kolom(row, KOLOM.kelancaran);
+    if (!t.bolehSistem && adaSistem) catatan.push('Isian hafalan diabaikan (halaqah tidak memakai Mode Rekap); hanya catatan & isian tambahan yang dimuat.');
+    const draf = r.hasil[t.santri_id];
+    if (!draf) return { no, status: 'galat' as const, tampil, pesan: ['Tidak ada isian yang bisa dimuat', ...catatan] };
+    return { no, status: 'baru' as const, tampil, pesan: catatan, data: { santriId: t.santri_id, draf } };
+  });
 }

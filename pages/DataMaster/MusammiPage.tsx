@@ -13,6 +13,10 @@ import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSP
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import { namaRapi } from '../../lib/tampilan';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { KOLOM_MUSAMMI, periksaMusammi, type DataMusammiImpor } from '../../lib/imporData';
+import { cobaSimpan, simpanBertahap, type BarisImpor } from '../../lib/pratinjauImpor';
+import { pesanErrorRamah } from '../../lib/pesanError';
 
 const MusammiPage: React.FC = () => {
     const { musammi, santri, fetchData, loading, error, getOrgId, selectedAcademicYear, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
@@ -340,79 +344,63 @@ const MusammiPage: React.FC = () => {
     };
 
     // Import/Export
+    // Paket 10 · template Excel, pratinjau impor, ekspor dengan kolom template.
+    const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataMusammiImpor>[] | null>(null);
     const handleDownloadTemplate = () => {
-        const headers = ['Tipe (Santri/Independen)', 'ID Santri', 'Nama Lengkap', 'Marhalah', 'Kelas', 'No HP', 'Kode'];
-        const dummy1 = ['Independen', '', 'Ustadz Fulan', 'Aliyah', '3A', '08123456789', 'M001'];
-        const dummy2 = ['Santri', '201', 'Ahmad Santri', '', '', '', 'M002'];
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), dummy1.join(','), dummy2.join(',')].join('\n');
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "template_musammi_baru.csv");
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        const m = masterMarhalahs?.[0];
+        const contoh = [
+            { 'Nama Lengkap': 'Ustadz Fulan', Kode: 'M001', 'NIS Santri': '', Marhalah: m?.nama || '', Kelas: '', 'No HP': '081234567890' },
+            { 'Nama Lengkap': '', Kode: 'M002', 'NIS Santri': santri[0]?.kode || '2024001', Marhalah: '', Kelas: '', 'No HP': '' },
+        ];
+        const panduan = [
+            { Kolom: 'Nama Lengkap', Keterangan: "Wajib, kecuali NIS Santri diisi (nama diambil dari data santri)." },
+            { Kolom: 'Kode', Keterangan: "Opsional. Bila sama dengan musammi' yang sudah ada, datanya diperbarui." },
+            { Kolom: 'NIS Santri', Keterangan: "Isi bila musammi' adalah santri (mis. santri senior)." },
+            { Kolom: 'Marhalah / Kelas', Keterangan: `Opsional. Marhalah: ${(masterMarhalahs || []).map((x) => x.nama).join(', ') || '-'}` },
+        ];
+        import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
+            { nama: "Data Musammi'", data: contoh, lebar: [24, 10, 14, 16, 12, 16] },
+            { nama: 'Panduan', data: panduan, lebar: [18, 70] },
+        ], 'template_import_musammi.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
 
     const handleImportCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]; if (!file) return;
         try {
-            const orgId = await getOrgId();
-            if (!selectedAcademicYear) {
-                NotificationStore.addNotification("Pilih tahun ajaran terlebih dahulu", "error");
-                return;
-            }
-            const csvData = await parseSpreadsheet(file);
-            let success = 0; let fail = 0;
-            for (const row of csvData) {
-                const tipe = String(row['tipe (santri/independen)'] || row.tipe || '').toLowerCase();
-                const idSantri = parseInt(row['id santri'] || row.id_santri) || null;
-                const nama = row['nama lengkap'] || row.nama;
-                
-                let finalNama = nama;
-                let finalMarhalah = row.marhalah || null;
-                let finalKelas = row.kelas?.toString() || null;
-                let finalNoHp = row['no hp'] || row.no_hp?.toString() || null;
-
-                if ((tipe === 'santri' || idSantri) && idSantri) {
-                    const foundSantri = santri.find(s => s.id === idSantri);
-                    if (foundSantri) {
-                        finalNama = finalNama || foundSantri.nama;
-                        finalMarhalah = finalMarhalah || foundSantri.marhalah;
-                        finalKelas = finalKelas || foundSantri.kelas;
-                        finalNoHp = finalNoHp || foundSantri.no_hp_wali || null;
-                    }
-                }
-
-                if (!finalNama) continue;
-                
-                
-                const m_nama = finalMarhalah || 'Belum Diisi';
-                const k_nama = finalKelas || 'Belum Diisi';
-                const m_id = masterMarhalahs?.find((m) => m.nama === m_nama)?.id || null;
-                const k_id = masterKelasRelasi?.find((k) => k.nama_kelas === k_nama && k.marhalah_id === m_id)?.id || null;
-
-                const payload = {
-                    organization_id: orgId,
-                    academic_year_id: selectedAcademicYear.id,
-                    santri_id: idSantri,
-                    nama: finalNama, 
-                    marhalah: m_nama,
-                    kelas: k_nama, 
-                    kode: row.kode?.toString() || null, 
-                    no_hp: finalNoHp,
-                    marhalah_id: m_id,
-                    kelas_id: k_id
-                };
-                const { error } = await supabase.from('musammi').insert(payload);
-                if (error) {
-                    console.error('Insert error:', error);
-                    fail++;
-                } else success++;
-            }
-            await fetchData();
-            NotificationStore.addNotification(`Import selesai. Sukses: ${success}, Gagal: ${fail}`, fail > 0 ? 'info' : 'success');
-        } catch (e: any) { NotificationStore.addNotification(`Import gagal: ${e.message}`, 'error'); }
+            if (!selectedAcademicYear) { NotificationStore.addNotification('Pilih tahun ajaran terlebih dahulu', 'error'); return; }
+            const rows = await parseSpreadsheet(file);
+            setPratinjauImpor(periksaMusammi(rows, {
+                marhalah: (masterMarhalahs || []).map((m) => ({ id: String(m.id), nama: m.nama })),
+                kelas: (masterKelasRelasi || []).map((k) => ({ id: String(k.id), nama_kelas: k.nama_kelas, marhalah_id: k.marhalah_id ? String(k.marhalah_id) : null })),
+                santri: santri.map((x) => ({ id: x.id, kode: x.kode, nama: x.nama, no_hp_wali: x.no_hp_wali })),
+                musammiAda: musammi.map((x) => ({ id: x.id, kode: x.kode, nama: x.nama })),
+            }));
+        } catch (e: any) { NotificationStore.addNotification(`File tidak bisa dibaca: ${e?.message || e}`, 'error'); }
         finally { if (fileInputRef.current) fileInputRef.current.value = ''; }
     };
+
+    const simpanImpor = async (baris: BarisImpor[], lapor: (n: number) => void) => {
+        const orgId = await getOrgId();
+        const hasil = await simpanBertahap(baris as BarisImpor<DataMusammiImpor>[], (b) => cobaSimpan(b.no, async () => {
+            const d = b.data!;
+            const isi = {
+                nama: d.nama, kode: d.kode, santri_id: d.santri_id, no_hp: d.no_hp,
+                marhalah: d.marhalah?.nama || 'Belum Diisi', kelas: d.kelas?.nama_kelas || 'Belum Diisi',
+                marhalah_id: d.marhalah?.id || null, kelas_id: d.kelas?.id || null,
+            };
+            const { error } = d.id
+                ? await supabase.from('musammi').update(isi as any).eq('id', d.id).eq('organization_id', orgId)
+                : await supabase.from('musammi').insert({ ...isi, organization_id: orgId, academic_year_id: selectedAcademicYear!.id } as any);
+            if (error) throw error;
+        }, pesanErrorRamah), lapor);
+        await fetchData();
+        return hasil;
+    };
+
+    const handleExportExcel = () => exportToExcel(filteredData.map((m) => ({
+        'Nama Lengkap': m.nama, Kode: m.kode || '', 'NIS Santri': santri.find((x) => x.id === (m as any).santri_id)?.kode || '',
+        Marhalah: m.marhalah || '', Kelas: m.kelas || '', 'No HP': (m as any).no_hp || '',
+    })), 'Data_Musammi');
 
     const handleExportPDF = () => {
         const columns = ['Kode', 'Nama', 'Marhalah', 'Kelas', 'No HP'];
@@ -425,7 +413,9 @@ const MusammiPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor musammi'" kolom={KOLOM_MUSAMMI} baris={pratinjauImpor || []}
+                satuan="musammi'" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_musammi" />
             <PageHeader
                 title="Musammi'"
                 description="Daftar santri senior (Aliyah/Jamiah) yang bertugas menyimak hafalan."
@@ -440,7 +430,7 @@ const MusammiPage: React.FC = () => {
                             </button>
                         )}
                         <ActionDropdown label="Ekspor">
-                            <button onClick={() => exportToExcel(musammi, 'Data_Musammi')} className="menu-item">
+                            <button onClick={handleExportExcel} className="menu-item">
                                 <FileSpreadsheet size={15} className="mr-2 text-emerald-600"/> Ekspor Excel
                             </button>
                             <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">

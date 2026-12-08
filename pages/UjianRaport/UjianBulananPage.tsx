@@ -21,6 +21,9 @@ import {
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { teksSel } from '../../lib/excel';
+import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 interface Draf { nilai: string; materi: string; mode: Mode }
@@ -171,24 +174,43 @@ const UjianBulananPage: React.FC = () => {
       Nilai: t?.final_score ?? '', Predikat: t?.predikat || '', Percobaan: t?.attempt_no ?? '' };
   }), `Ujian_Bulanan_${(periode?.label || 'periode').replace(/\s+/g, '_')}`);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Paket 10 · pratinjau impor: baris valid dimuat ke draf, lalu disimpan dengan tombol Simpan seperti biasa.
+  const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<{ id: number; nilai: string; materi: string; remedial: boolean }>[] | null>(null);
   const impor = async (file: File) => {
     try {
       const data: any[] = await parseSpreadsheet(file);
-      let n = 0;
-      const next = { ...draf };
-      for (const row of data) {
-        const key = (k: string) => row[Object.keys(row).find((x) => x.toLowerCase().trim() === k) || ''];
-        const id = Number(key('id')) || baris.find(({ s }) => s.kode && String(s.kode) === String(key('nis') ?? ''))?.s.id;
-        const nilai = key('nilai');
-        if (!id || nilai === undefined || nilai === '' || !baris.some(({ s }) => s.id === id)) continue;
-        const t = nilaiRaport(id);
-        next[id] = { nilai: String(nilai), materi: String(key('materi (juz)') ?? key('materi') ?? t?.materi_juz ?? ''), mode: t ? 'remedial' : 'baru' };
-        n++;
-      }
-      setDraf(next);
-      NotificationStore.addNotification(n ? `${n} baris dimuat. Periksa lalu klik Simpan (santri yang sudah punya nilai dimuat sebagai remedial).` : 'Tidak ada baris yang cocok (kolom ID/NIS dan Nilai).', n ? 'info' : 'error');
+      const kunciAda = (row: any, k: string) => teksSel(row[Object.keys(row).find((x) => x.toLowerCase().trim() === k) || '']);
+      setPratinjauImpor(data.map((row, i) => {
+        const nis = kunciAda(row, 'nis');
+        const idTeks = kunciAda(row, 'id');
+        const nilai = kunciAda(row, 'nilai').replace(',', '.');
+        const materiFile = kunciAda(row, 'materi (juz)') || kunciAda(row, 'materi');
+        const cocok = baris.find(({ s }) => (idTeks && String(s.id) === idTeks) || (nis && s.kode && String(s.kode) === nis));
+        const tampil = { NIS: nis || idTeks, Nama: cocok?.s.nama || kunciAda(row, 'nama'), 'Materi (Juz)': materiFile, Nilai: nilai };
+        const pesan: string[] = [];
+        if (!cocok) pesan.push('Santri tidak ada di daftar ujian ini (periksa NIS, halaqah, atau filter)');
+        if (!nilai) pesan.push('Nilai kosong');
+        else if (!Number.isFinite(Number(nilai)) || Number(nilai) < 0 || Number(nilai) > 100) pesan.push(`Nilai "${nilai}" harus angka 0–100`);
+        if (pesan.length || !cocok) return { no: i + 2, status: 'galat' as const, tampil, pesan };
+        const t = nilaiRaport(cocok.s.id);
+        return {
+          no: i + 2, status: t ? 'perbarui' as const : 'baru' as const, tampil,
+          pesan: t ? [`Sudah bernilai ${t.final_score ?? '-'}: dimuat sebagai remedial`] : [],
+          data: { id: cocok.s.id, nilai, materi: materiFile || String(t?.materi_juz ?? ''), remedial: Boolean(t) },
+        };
+      }));
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileRef.current) fileRef.current.value = ''; }
+  };
+  const muatImporKeDraf = async (dipilih: BarisImpor[]): Promise<HasilSimpanBaris[]> => {
+    const next = { ...draf };
+    (dipilih as BarisImpor<{ id: number; nilai: string; materi: string; remedial: boolean }>[]).forEach((b) => {
+      const d = b.data!;
+      next[d.id] = { nilai: d.nilai, materi: d.materi, mode: d.remedial ? 'remedial' : 'baru' };
+    });
+    setDraf(next);
+    NotificationStore.addNotification(`${dipilih.length} nilai dimuat. Periksa lalu klik Simpan.`, 'info');
+    return dipilih.map((b) => ({ no: b.no, ok: true }));
   };
 
   // ---------- Telegram ke wali ----------
@@ -228,7 +250,10 @@ const UjianBulananPage: React.FC = () => {
             <button type="button" onClick={ekspor} disabled={!periodId} className="btn btn-secondary"><Download size={15} /> Ekspor</button>
             <button type="button" onClick={() => fileRef.current?.click()} disabled={!periodId} className="btn btn-secondary"><Upload size={15} /> Impor</button>
             <button type="button" onClick={() => { setTemplateDraf(template); setKirimBuka(true); }} disabled={!periodId} className="btn btn-secondary"><Send size={15} /> Kirim ke wali</button>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
+            <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian bulanan" kolom={['NIS', 'Nama', 'Materi (Juz)', 'Nilai']}
+              baris={pratinjauImpor || []} labelAksi="Muat" satuan="nilai" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_bulanan"
+              keterangan="Gunakan file hasil Ekspor sebagai template (kolom ID/NIS, Materi (Juz), Nilai). Nilai dimuat ke tabel; klik Simpan untuk menyimpan." />
           </div>
         }
       />

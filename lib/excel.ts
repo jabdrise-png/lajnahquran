@@ -58,7 +58,8 @@ export function bacaCsv(teks: string): any[][] {
   }
   if (sel !== '' || baris.length) { baris.push(sel); hasil.push(baris); }
   return hasil
-    .map((b) => b.map((x) => (x === '' ? undefined : /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : x)))
+    // Angka berawalan nol (NIS 007, HP 0812…) dan angka panjang tetap teks agar tidak berubah.
+    .map((b) => b.map((x) => (x === '' ? undefined : /^-?\d+(\.\d+)?$/.test(x) && !/^-?0\d/.test(x) && x.replace(/\D/g, '').length < 12 ? Number(x) : x)))
     .filter((b) => b.some((x) => x !== undefined && x !== ''));
 }
 
@@ -125,4 +126,35 @@ export async function unduhExcel(lembar: LembarExcel[], namaFile: string): Promi
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Paket 10 · nilai sel untuk impor
+// ---------------------------------------------------------------------------------------------
+
+/** Nilai sel → teks rapi ('' bila kosong). Angka bulat ditulis tanpa notasi ilmiah. */
+export function teksSel(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number') return Number.isInteger(v) ? v.toFixed(0) : String(v);
+  return String(v).trim();
+}
+
+/**
+ * Nomor HP dari sel. Excel sering menyimpan 08123… sebagai angka 8123… (nol hilang):
+ * deret angka 9–13 digit yang diawali 8 dikembalikan nol depannya. Format lain dibiarkan.
+ */
+export function hpSel(v: unknown): string {
+  const t = teksSel(v);
+  if (/^8\d{8,12}$/.test(t)) return `0${t}`;
+  return t;
+}
+
+/** Ambil sel pertama yang terisi dari beberapa kemungkinan nama kolom (judul sudah huruf kecil). */
+export function ambilKolom(baris: Record<string, unknown>, ...nama: string[]): string {
+  for (const n of nama) {
+    const v = teksSel(baris[n]);
+    if (v) return v;
+  }
+  return '';
 }

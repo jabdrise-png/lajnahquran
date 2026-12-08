@@ -11,6 +11,10 @@ import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { cobaSimpan, simpanBertahap, type BarisImpor } from '../../lib/pratinjauImpor';
+import { pesanErrorRamah } from '../../lib/pesanError';
+import { KOLOM_MUSYRIF, periksaMusyrif, type DataMusyrifImpor } from '../../lib/imporData';
 
 export interface Musyrif {
     id: number;
@@ -154,46 +158,45 @@ const MusyrifDataPage: React.FC = () => {
     };
 
     // Import/Export
+    // Paket 10 · template Excel, pratinjau impor, ekspor dengan kolom template.
+    const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataMusyrifImpor>[] | null>(null);
     const handleDownloadTemplate = () => {
-        const headers = ['nama', 'marhalah', 'no_hp'];
-        const dummy = ['Musyrif Fulan', 'Mutawassithah', '08123456789'];
-        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), dummy.join(',')].join('\n');
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "template_musyrif.csv");
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        const contoh = [{ Nama: 'Ustadz Fulan', Marhalah: masterMarhalahs?.[0]?.nama || 'Ulya', 'No HP': '081234567890' }];
+        const panduan = (masterMarhalahs || []).map((m) => ({ Marhalah: m.nama }));
+        import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
+            { nama: 'Data Musyrif', data: contoh, lebar: [26, 18, 16] },
+            { nama: 'Pilihan Marhalah', data: panduan.length ? panduan : [{ Marhalah: 'Belum ada marhalah' }], lebar: [26] },
+        ], 'template_import_musyrif.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
 
     const handleImportCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0]; if(!file) return;
+        const file = e.target.files?.[0]; if (!file) return;
         try {
-            const orgId = await getOrgId();
-            if(!selectedAcademicYear) {
-                NotificationStore.addNotification("Pilih tahun ajaran terlebih dahulu", "error");
-                return;
-            }
-            const csvData = await parseSpreadsheet(file);
-            let success = 0; let fail = 0;
-            for(const row of csvData) {
-                if(!row.nama) continue;
-                const payload = { 
-                    organization_id: orgId,
-                    academic_year_id: selectedAcademicYear.id,
-                    nama: row.nama, marhalah: row.marhalah || 'Mutawassithah',
-                    no_hp: row.no_hp?.toString()
-                };
-                const { error } = await (supabase as any).from('musyrifs').insert(payload);
-                if(error) {
-                    console.error('Import error row', row, error);
-                    fail++;
-                } else success++;
-            }
-            await fetchMusyrif();
-            NotificationStore.addNotification(`Import selesai. Sukses: ${success}, Gagal: ${fail}`, fail > 0 ? 'info' : 'success');
-        } catch(e: any) { NotificationStore.addNotification(`Import gagal: ${e.message}`, 'error'); }
-        finally { if(fileInputRef.current) fileInputRef.current.value = ''; }
+            if (!selectedAcademicYear) { NotificationStore.addNotification('Pilih tahun ajaran terlebih dahulu', 'error'); return; }
+            const rows = await parseSpreadsheet(file);
+            setPratinjauImpor(periksaMusyrif(rows, {
+                marhalah: (masterMarhalahs || []).map((m) => ({ id: String(m.id), nama: m.nama })),
+                musyrifAda: musyrifList.map((m) => ({ id: m.id, nama: m.nama })),
+            }));
+        } catch (e: any) { NotificationStore.addNotification(`File tidak bisa dibaca: ${e?.message || e}`, 'error'); }
+        finally { if (fileInputRef.current) fileInputRef.current.value = ''; }
     };
+
+    const simpanImpor = async (baris: BarisImpor[], lapor: (n: number) => void) => {
+        const orgId = await getOrgId();
+        const hasil = await simpanBertahap(baris as BarisImpor<DataMusyrifImpor>[], (b) => cobaSimpan(b.no, async () => {
+            const d = b.data!;
+            const isi = { nama: d.nama, marhalah: d.marhalah.nama, no_hp: d.no_hp };
+            const { error } = d.id
+                ? await (supabase as any).from('musyrifs').update(isi).eq('id', d.id).eq('organization_id', orgId)
+                : await (supabase as any).from('musyrifs').insert({ ...isi, organization_id: orgId, academic_year_id: selectedAcademicYear!.id });
+            if (error) throw error;
+        }, pesanErrorRamah), lapor);
+        await fetchMusyrif();
+        return hasil;
+    };
+
+    const handleExportExcel = () => exportToExcel(filteredData.map((m) => ({ Nama: m.nama, Marhalah: m.marhalah || '', 'No HP': m.no_hp || '' })), 'Data_Musyrif');
 
     const handleExportPDF = () => {
         const columns = ['Nama', 'Marhalah', 'No HP'];
@@ -205,7 +208,9 @@ const MusyrifDataPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor musyrif" kolom={KOLOM_MUSYRIF} baris={pratinjauImpor || []}
+                satuan="musyrif" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_musyrif" />
 
             <PageHeader
                 title="Musyrif Asrama"
@@ -222,7 +227,7 @@ const MusyrifDataPage: React.FC = () => {
                         </ActionDropdown>
 
                         <ActionDropdown label="Ekspor data" icon={<Download size={16}/>}>
-                            <button onClick={() => exportToExcel(musyrifList, 'Data_Musyrif')} className="menu-item">
+                            <button onClick={handleExportExcel} className="menu-item">
                                 <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel
                             </button>
                             <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">

@@ -20,7 +20,9 @@ import {
   ringkasDaftarJuz, tampilNilai, type JuzKhoto,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
-import { konfirmasi } from '../../components/ui/Konfirmasi';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { teksSel } from '../../lib/excel';
+import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
@@ -160,37 +162,64 @@ const UjianSemesterPage: React.FC = () => {
     return t.juz_scores.map((j) => ({ ...dasar, Juz: j.juz, Kabir: j.kabir, Shoghir: j.shoghir, 'Nilai Custom': j.custom ? j.nilai ?? '' : '', 'Nilai Juz': j.nilai ?? '', 'Nilai Akhir': t.final_score ?? '', Predikat: t.predikat || '' }));
   }), `Ujian_Semester_${semester}_${selectedAcademicYear?.name || ''}`.replace(/[\s/]+/g, '_'));
   const fileRef = useRef<HTMLInputElement>(null);
+  // Paket 10 · pratinjau per baris (satu baris = satu juz); disimpan per santri setelah dipilih.
+  type DataJuz = { sid: number; juz: JuzKhoto };
+  const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataJuz>[] | null>(null);
   const impor = async (file: File) => {
     try {
       const data: any[] = await parseSpreadsheet(file);
-      const per = new Map<number, JuzKhoto[]>();
-      for (const row of data) {
-        const key = (k: string) => row[Object.keys(row).find((x) => x.toLowerCase().trim() === k) || ''];
-        const id = Number(key('id'));
-        const juz = Number(key('juz'));
-        if (!id || !(juz >= 1 && juz <= 30) || !baris.some(({ s }) => s.id === id)) continue;
-        const list = per.get(id) || [];
-        const cust = key('nilai custom');
-        list.push({ juz, kabir: Number(key('kabir')) || 0, shoghir: Number(key('shoghir')) || 0,
-          nilai_custom: cust === undefined || cust === null || String(cust).trim() === '' ? null : Number(cust) });
-        per.set(id, list);
-      }
-      if (!per.size) { NotificationStore.addNotification('Tidak ada baris yang cocok (kolom ID, Juz, Kabir, Shoghir, Nilai Custom opsional).', 'error'); return; }
-      if (!(await konfirmasi({ title: `Simpan nilai semester ${per.size} santri?`, description: 'Nilai diambil dari file. Santri yang sudah punya nilai disimpan sebagai remedial.', confirmLabel: 'Simpan', tone: 'primary' }))) return;
-      let ok = 0; const gagal: string[] = [];
-      const entries = [...per.entries()];
-      const ukuranBatch = 10;
-      for (let i = 0; i < entries.length; i += ukuranBatch) {
-        const potong = entries.slice(i, i + ukuranBatch);
-        await Promise.all(potong.map(async ([sid, juz]) => {
-          try { await simpanUjian({ santriId: sid, jenis: 'semester', juz, mode: nilaiRaport(sid) ? 'remedial' : 'baru' }, { refresh: false }); ok++; }
-          catch (e) { gagal.push(pesanErrorRamah(e)); }
-        }));
-      }
-      await segarkanUjian();
-      NotificationStore.addNotification(`${ok} santri tersimpan${gagal.length ? `, ${gagal.length} gagal (${gagal[0]})` : ''}.`, gagal.length ? 'error' : 'success');
+      const ambil = (row: any, k: string) => teksSel(row[Object.keys(row).find((x) => x.toLowerCase().trim() === k) || '']);
+      const hasil: BarisImpor<DataJuz>[] = data.map((row, i) => {
+        const idTeks = ambil(row, 'id'); const nis = ambil(row, 'nis');
+        const juzT = ambil(row, 'juz'); const kabirT = ambil(row, 'kabir'); const shoghirT = ambil(row, 'shoghir'); const custT = ambil(row, 'nilai custom').replace(',', '.');
+        const cocok = baris.find(({ s }) => (idTeks && String(s.id) === idTeks) || (nis && s.kode && String(s.kode) === nis));
+        const tampil = { NIS: nis || idTeks, Nama: cocok?.s.nama || ambil(row, 'nama'), Juz: juzT, Kabir: kabirT, Shoghir: shoghirT, 'Nilai Custom': custT };
+        const pesan: string[] = [];
+        if (!cocok) pesan.push('Santri tidak ada di daftar ujian semester ini');
+        const juz = Number(juzT);
+        if (!(Number.isInteger(juz) && juz >= 1 && juz <= 30)) pesan.push(`Juz "${juzT}" harus 1–30`);
+        const kabir = kabirT ? Number(kabirT) : 0; const shoghir = shoghirT ? Number(shoghirT) : 0;
+        if (!(Number.isFinite(kabir) && kabir >= 0)) pesan.push(`Kabir "${kabirT}" harus angka ≥ 0`);
+        if (!(Number.isFinite(shoghir) && shoghir >= 0)) pesan.push(`Shoghir "${shoghirT}" harus angka ≥ 0`);
+        const cust = custT === '' ? null : Number(custT);
+        if (cust !== null && !(Number.isFinite(cust) && cust >= 0 && cust <= 100)) pesan.push(`Nilai custom "${custT}" harus 0–100`);
+        if (pesan.length || !cocok) return { no: i + 2, status: 'galat', tampil, pesan };
+        const ada = nilaiRaport(cocok.s.id);
+        return { no: i + 2, status: ada ? 'perbarui' : 'baru', tampil, pesan: ada ? ['Sudah bernilai: disimpan sebagai remedial'] : [],
+          data: { sid: cocok.s.id, juz: { juz, kabir, shoghir, nilai_custom: cust } as JuzKhoto } };
+      });
+      // Juz yang sama untuk santri yang sama di dua baris = galat.
+      const lihat = new Map<string, number>();
+      setPratinjauImpor(hasil.map((b) => {
+        if (!b.data) return b;
+        const k = `${b.data.sid}|${b.data.juz.juz}`;
+        if (lihat.has(k)) return { ...b, status: 'galat', data: undefined, pesan: [`Juz ${b.data.juz.juz} santri ini sudah ada di baris ${lihat.get(k)}`] };
+        lihat.set(k, b.no);
+        return b;
+      }));
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileRef.current) fileRef.current.value = ''; }
+  };
+  const simpanImpor = async (dipilih: BarisImpor[], lapor: (n: number) => void): Promise<HasilSimpanBaris[]> => {
+    const per = new Map<number, BarisImpor<DataJuz>[]>();
+    (dipilih as BarisImpor<DataJuz>[]).forEach((b) => per.set(b.data!.sid, [...(per.get(b.data!.sid) || []), b]));
+    const kelompok = [...per.entries()];
+    const hasil: HasilSimpanBaris[] = [];
+    for (let i = 0; i < kelompok.length; i += 5) {
+      const potong = await Promise.all(kelompok.slice(i, i + 5).map(async ([sid, daftar]) => {
+        try {
+          await simpanUjian({ santriId: sid, jenis: 'semester', juz: daftar.map((b) => b.data!.juz), mode: nilaiRaport(sid) ? 'remedial' : 'baru' }, { refresh: false });
+          return daftar.map((b) => ({ no: b.no, ok: true }));
+        } catch (e) {
+          const pesan = pesanErrorRamah(e);
+          return daftar.map((b) => ({ no: b.no, ok: false, pesan }));
+        }
+      }));
+      hasil.push(...potong.flat());
+      lapor(hasil.length);
+    }
+    await segarkanUjian();
+    return hasil;
   };
 
   if (loading) return <LoadingState label="Memuat ujian semester…" />;
@@ -209,7 +238,10 @@ const UjianSemesterPage: React.FC = () => {
           <div className="flex gap-2">
             <button type="button" onClick={ekspor} className="btn btn-secondary"><Download size={15} /> Ekspor</button>
             <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-secondary"><Upload size={15} /> Impor</button>
-            <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
+            <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian semester" kolom={['NIS', 'Nama', 'Juz', 'Kabir', 'Shoghir', 'Nilai Custom']}
+              baris={pratinjauImpor || []} labelAksi="Simpan" satuan="baris" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_semester"
+              keterangan="Gunakan file hasil Ekspor sebagai template (satu baris per juz: ID/NIS, Juz, Kabir, Shoghir, Nilai Custom opsional)." />
           </div>
         }
       />

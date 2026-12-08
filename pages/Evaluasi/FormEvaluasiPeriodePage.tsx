@@ -24,7 +24,9 @@ import { hariIni, halaqahSaya } from '../../lib/sesiHalaqah';
 import { useBilahAksi } from '../../lib/penjagaPerubahan';
 import { unik } from '../../components/absensi/FilterSesi';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
-import { KOLOM, kolomTemplat, petakanImpor } from '../../lib/imporEvaluasi';
+import { KOLOM, kolomTemplat, pratinjauEvaluasi, KOLOM_PRATINJAU_EVALUASI, type DrafImpor } from '../../lib/imporEvaluasi';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import type { BarisImpor } from '../../lib/pratinjauImpor';
 import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
 import { hitungTotalHafalan } from '../../lib/totalHafalan';
 import {
@@ -304,27 +306,30 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       return Object.fromEntries(kolom.map((k) => [k, baris[k] ?? '']));
     }), `Evaluasi_${(periode?.name || 'periode').replace(/\s+/g, '_')}_${(halaqahTampil.find((h) => h.id === halaqahId)?.nama || 'halaqah').replace(/\s+/g, '_')}`);
   };
+  // Paket 10 · pratinjau per baris; baris valid dimuat ke draf (belum tersimpan sampai klik Simpan).
+  const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<{ santriId: number; draf: DrafImpor }>[] | null>(null);
   const imporFile = async (file: File) => {
     if (!data) return;
     try {
       const baris: Record<string, unknown>[] = await parseSpreadsheet(file);
-      const hasil = petakanImpor(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
-        isianBebas, predikat.map((p) => p.label));
-      if (hasil.jumlah > 0) {
-        setDraf((d) => {
-          const next = { ...d };
-          Object.entries(hasil.hasil).forEach(([id, p]) => {
-            const sid = Number(id);
-            next[sid] = { ...next[sid], ...p, bebas: { ...next[sid].bebas, ...(p.bebas || {}) } } as Draf;
-          });
-          return next;
-        });
-        setKotor((k) => { const n = new Set(k); Object.keys(hasil.hasil).forEach((id) => n.add(Number(id))); return n; });
-      }
-      const info = [`${hasil.jumlah} santri dimuat ke draf`, hasil.tidakCocok ? `${hasil.tidakCocok} baris tidak cocok dengan santri halaqah ini` : '', hasil.peringatan.length ? `${hasil.peringatan.length} isian dilewati (${hasil.peringatan[0]})` : ''].filter(Boolean).join('; ');
-      NotificationStore.addNotification(hasil.jumlah ? `${info}. Periksa lalu klik Simpan.` : 'Tidak ada baris yang cocok. Gunakan kolom ID/NIS/Nama dari templat.', hasil.jumlah ? 'info' : 'error');
+      setPratinjauImpor(pratinjauEvaluasi(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
+        isianBebas, predikat.map((p) => p.label)));
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileImporRef.current) fileImporRef.current.value = ''; }
+  };
+  const muatImporKeDraf = async (baris: BarisImpor[]) => {
+    const pilih = baris as BarisImpor<{ santriId: number; draf: DrafImpor }>[];
+    setDraf((d) => {
+      const next = { ...d };
+      pilih.forEach((b) => {
+        const { santriId: sid, draf: p } = b.data!;
+        next[sid] = { ...next[sid], ...p, bebas: { ...next[sid].bebas, ...(p.bebas || {}) } } as Draf;
+      });
+      return next;
+    });
+    setKotor((k) => { const n = new Set(k); pilih.forEach((b) => n.add(b.data!.santriId)); return n; });
+    NotificationStore.addNotification(`${pilih.length} santri dimuat ke draf. Periksa lalu klik Simpan.`, 'info');
+    return pilih.map((b) => ({ no: b.no, ok: true }));
   };
 
   const barisKirim = (r: RekapBaris) => {
@@ -429,7 +434,10 @@ const FormEvaluasiPeriodePage: React.FC = () => {
             <button type="button" onClick={unduhTemplat} className="btn btn-secondary btn-sm"><Download size={13} /> Unduh templat</button>
             {bolehUbah && (
               <>
-                <input ref={fileImporRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && imporFile(e.target.files[0])} />
+                <input ref={fileImporRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && imporFile(e.target.files[0])} />
+                <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor evaluasi" kolom={KOLOM_PRATINJAU_EVALUASI} baris={pratinjauImpor || []}
+                  labelAksi="Muat ke draf" satuan="santri" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_evaluasi"
+                  keterangan="Baris yang valid dimuat ke formulir sebagai draf. Data baru tersimpan setelah Anda klik Simpan." />
                 <button type="button" onClick={() => fileImporRef.current?.click()} className="btn btn-soft btn-sm"><Upload size={13} /> Impor Excel/CSV</button>
               </>
             )}

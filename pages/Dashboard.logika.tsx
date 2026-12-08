@@ -138,6 +138,18 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
 
   const klienRpc = supabase as unknown as KlienRpcMinimal;
 
+  // Ringkasan dasbor dimuat bersamaan dengan data utama; sesekali gagal (timeout/jaringan/token diperbarui).
+  // Coba ulang diam-diam; angka terakhir dari cache tetap tampil dan galat hanya dicatat di konsol.
+  const cobaUlang = useCallback(async <T,>(fn: () => Promise<T>): Promise<T> => {
+    const jeda = [0, 1500, 4000];
+    let galat: unknown = null;
+    for (const ms of jeda) {
+      if (ms) await new Promise((r) => setTimeout(r, ms));
+      try { return await fn(); } catch (e) { galat = e; }
+    }
+    throw galat;
+  }, []);
+
   const muatUlangKpi = useCallback(async () => {
     if (!academicYearId) return;
     const dariCache = bacaCacheDashboard<DashboardKpiRpcResult>('kpi', academicYearId, `${daysCount}:${todayStr}`);
@@ -145,14 +157,15 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     setMemuatKpi(true);
     setGalatKpi(null);
     try {
-      const hasil = await ambilDashboardKpiRpc(klienRpc, academicYearId, daysCount, todayStr);
+      const hasil = await cobaUlang(() => ambilDashboardKpiRpc(klienRpc, academicYearId, daysCount, todayStr));
       setKpiData(hasil);
     } catch (e) {
+      console.warn('[dasbor] ringkasan kpi belum termuat', e);
       setGalatKpi(pesanErrorRamah(e));
     } finally {
       setMemuatKpi(false);
     }
-  }, [academicYearId, daysCount, todayStr, klienRpc]);
+  }, [academicYearId, daysCount, todayStr, klienRpc, cobaUlang]);
 
   const muatUlangKehadiran = useCallback(async () => {
     if (!academicYearId) return;
@@ -161,14 +174,15 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     setMemuatKehadiran(true);
     setGalatKehadiran(null);
     try {
-      const hasil = await ambilDashboardKehadiranRpc(klienRpc, academicYearId, daysCount, todayStr);
+      const hasil = await cobaUlang(() => ambilDashboardKehadiranRpc(klienRpc, academicYearId, daysCount, todayStr));
       setKehadiranData(hasil);
     } catch (e) {
+      console.warn('[dasbor] ringkasan kehadiran belum termuat', e);
       setGalatKehadiran(pesanErrorRamah(e));
     } finally {
       setMemuatKehadiran(false);
     }
-  }, [academicYearId, daysCount, todayStr, klienRpc]);
+  }, [academicYearId, daysCount, todayStr, klienRpc, cobaUlang]);
 
   const muatUlangAkademik = useCallback(async () => {
     if (!academicYearId) return;
@@ -177,14 +191,15 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     setMemuatAkademik(true);
     setGalatAkademik(null);
     try {
-      const hasil = await ambilDashboardAkademikRpc(klienRpc, academicYearId, progressScheme, todayStr);
+      const hasil = await cobaUlang(() => ambilDashboardAkademikRpc(klienRpc, academicYearId, progressScheme, todayStr));
       setAkademikData(hasil);
     } catch (e) {
+      console.warn('[dasbor] ringkasan akademik belum termuat', e);
       setGalatAkademik(pesanErrorRamah(e));
     } finally {
       setMemuatAkademik(false);
     }
-  }, [academicYearId, progressScheme, todayStr, klienRpc]);
+  }, [academicYearId, progressScheme, todayStr, klienRpc, cobaUlang]);
 
   // Efek 1: Muat RPC 1 (KPI & Tindakan) dan RPC 2 (Kehadiran & Perlu Perhatian) secara paralel saat tahun ajaran / rentang hari berubah
   useEffect(() => {
@@ -202,6 +217,18 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const segarkanSemuaRpcDashboard = useCallback(async () => {
     await Promise.all([muatUlangKpi(), muatUlangKehadiran(), muatUlangAkademik()]);
   }, [muatUlangKpi, muatUlangKehadiran, muatUlangAkademik]);
+
+  // Tanpa tombol Segarkan: angka disegarkan otomatis saat tab dasbor aktif lagi (paling cepat tiap 60 detik).
+  useEffect(() => {
+    let terakhir = Date.now();
+    const saatTampil = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - terakhir < 60000) return;
+      terakhir = Date.now();
+      void segarkanSemuaRpcDashboard();
+    };
+    document.addEventListener('visibilitychange', saatTampil);
+    return () => document.removeEventListener('visibilitychange', saatTampil);
+  }, [segarkanSemuaRpcDashboard]);
 
   // --------------------------------------------------------------------------
   // NILAI KELUARAN DARI RPC 1 (KARTU KPI & DAFTAR PERLU TINDAKAN)
@@ -420,6 +447,7 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     memuatKpi,
     memuatKehadiran,
     memuatAkademik,
+    kpiTersedia: Boolean(kpiData),
     galatKpi,
     galatKehadiran,
     galatAkademik,

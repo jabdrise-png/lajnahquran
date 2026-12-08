@@ -18,12 +18,13 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { useSantriPageLogika, type SantriPageLogika, normalizeTanggal } from './SantriPage.logika';
 import { statusSantriAktif } from '../../lib/statusAktif';
 import { namaRapi } from '../../lib/tampilan';
+import PratinjauImpor from '../../components/ui/PratinjauImpor';
 
 export * from './SantriPage.logika';
 
 const SantriPage: React.FC = () => {
   const s = useSantriPageLogika();
-  const { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF } = s;
+  const { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI } = s;
 
 
   const tampilStatus = filterStatus !== 'active';
@@ -33,14 +34,17 @@ const SantriPage: React.FC = () => {
     if (error) return <p className="text-error">{error}</p>;
   return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx,.xls" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor santri" kolom={KOLOM_SANTRI} baris={pratinjauImpor || []}
+                satuan="santri" onImpor={simpanImporSantri} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_santri"
+                keterangan="Periksa dulu sebelum disimpan. Santri dengan NIS yang sudah terdaftar akan diperbarui; baris bergalat tidak diimpor." />
             <PageHeader
                 title="Santri"
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
                 actions={
                     <>
                         <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
-                            <button onClick={() => exportToExcel(filteredData, 'Data_Santri')} className="menu-item">
+                            <button onClick={handleExportExcel} className="menu-item">
                                 <FileSpreadsheet size={16} className="text-emerald-600"/> Ekspor Excel
                             </button>
                             <button onClick={handleExportPDF} className="menu-item">
