@@ -16,6 +16,9 @@ import {
   User,
   LogOut,
   RefreshCw,
+  History,
+  Repeat,
+  GraduationCap,
 } from 'lucide-react';
 import type { Page } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
@@ -80,7 +83,6 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
 
   const [openLainnyaDesktop, setOpenLainnyaDesktop] = useState(false);
   const [openProfilDesktop, setOpenProfilDesktop] = useState(false);
-  const [openAkunSayaMobile, setOpenAkunSayaMobile] = useState(false);
   const lainnyaRef = useRef<HTMLDivElement>(null);
   const profilRef = useRef<HTMLDivElement>(null);
 
@@ -187,10 +189,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
     const p = location.pathname;
     if (p.startsWith('/app/dashboard')) return 'beranda';
     if (p === '/app/attendance') return 'absensi';
-    if (p.startsWith('/app/recitations') || p.startsWith('/app/sessions')) return 'setoran';
+    if (p.startsWith('/app/recitations')) return searchParams.get('lihat') === 'riwayat' ? 'lainnya' : 'setoran';
     if (p === '/app/evaluations') return 'evaluasi';
     return 'lainnya';
-  }, [location.pathname, isMobileLainnyaOpen]);
+  }, [location.pathname, isMobileLainnyaOpen, searchParams]);
 
   const goTab = (tab: NavTab) => {
     setOpenLainnyaDesktop(false);
@@ -241,7 +243,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
   const inisial = inisialNama(displayName);
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 print:bg-white">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 print:bg-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <TopUpdateBar onNavigate={onNavigatePage} />
       <GlobalPinnedBanner onNavigate={onNavigatePage} />
       <IndikatorRiwayat />
@@ -322,11 +324,15 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                   >
                     <span className="inline-flex items-center gap-2.5">
                       <ClipboardCheck size={16} className="text-slate-400" />
-                      <span>Ujian bulanan & semester</span>
+                      <span>Ujian bulanan</span>
                     </span>
                       {belumDinilaiUjian > 0 && (
                       <span className="badge badge-kuning" title="Santri belum dinilai">{belumDinilaiUjian}</span>
                     )}
+                  </button>
+                  <button type="button" onClick={() => goPath('/app/exams-semester')} className="menu-item">
+                    <GraduationCap size={16} className="text-slate-400" />
+                    <span>Ujian semester</span>
                   </button>
                   <button
                     type="button"
@@ -335,6 +341,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
                   >
                     <Calendar size={16} className="text-slate-400" />
                     <span>Buku absensi</span>
+                  </button>
+                  <button type="button" onClick={() => goPath('/app/recitations?lihat=riwayat')} className="menu-item">
+                    <History size={16} className="text-slate-400" />
+                    <span>Riwayat & rekap setoran</span>
                   </button>
                   <button
                     type="button"
@@ -477,7 +487,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
               >
                 <span className="inline-flex items-center gap-3 text-sm text-slate-800">
                   <ClipboardCheck size={17} className="text-slate-500 shrink-0" />
-                  <span>Ujian bulanan & semester</span>
+                  <span>Ujian bulanan</span>
                 </span>
                 <span className="inline-flex items-center gap-2">
                   {belumDinilaiUjian > 0 && (
@@ -489,12 +499,36 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
 
               <button
                 type="button"
+                onClick={() => goPath('/app/exams-semester')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <GraduationCap size={17} className="text-slate-500 shrink-0" />
+                  <span>Ujian semester</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => goPath('/app/attendance-book')}
                 className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
               >
                 <span className="inline-flex items-center gap-3 text-sm text-slate-800">
                   <Calendar size={17} className="text-slate-500 shrink-0" />
                   <span>Buku absensi</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => goPath('/app/recitations?lihat=riwayat')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <History size={17} className="text-slate-500 shrink-0" />
+                  <span>Riwayat & rekap setoran</span>
                 </span>
                 <ChevronRight size={16} className="text-slate-400" />
               </button>
@@ -529,54 +563,38 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
 
             {/* Kartu Akun & Keluar */}
             <div className="card divide-y divide-slate-100 overflow-hidden">
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setOpenAkunSayaMobile((v) => !v)}
-                  className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
-                >
+              <button
+                type="button"
+                onClick={() => goPath('/app/profile')}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors"
+              >
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <User size={17} className="text-slate-500 shrink-0" />
+                  <span>Profil saya</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
+              {availableRoles.length > 1 && onSwitchRole && (
+                <div className="px-4 py-3.5 space-y-2">
                   <span className="inline-flex items-center gap-3 text-sm text-slate-800">
-                    <User size={17} className="text-slate-500 shrink-0" />
-                    <span>Akun saya</span>
+                    <Repeat size={17} className="text-slate-500 shrink-0" />
+                    <span>Beralih peran</span>
                   </span>
-                  <ChevronRight
-                    size={16}
-                    className={`text-slate-400 transition-transform ${openAkunSayaMobile ? 'rotate-90' : ''}`}
-                  />
-                </button>
-                {openAkunSayaMobile && (
-                  <div className="px-4 py-3 bg-slate-50 border-t border-slate-100 space-y-2 text-xs text-slate-600">
-                    <div>
-                      Nama: <span className="font-medium text-slate-900">{displayName}</span>
-                    </div>
-                    <button type="button" onClick={() => goPath('/app/profile')} className="btn btn-secondary btn-sm">
-                      <User size={14} /> Profil & kata sandi
-                    </button>
-                    {activeHalaqah && (
-                      <div>
-                        Halaqah aktif: <span className="font-medium text-slate-900">{infoHalaqah.labelLengkap}</span>
-                      </div>
-                    )}
-                    {availableRoles.length > 1 && onSwitchRole && (
-                      <div className="pt-2 space-y-1.5">
-                        <div className="text-slate-500">Beralih peran:</div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {availableRoles.map((r) => (
-                            <button
-                              key={r}
-                              type="button"
-                              onClick={() => onSwitchRole(r)}
-                              className={`btn btn-sm ${r === 'musammi' ? 'btn-primary' : 'btn-secondary'}`}
-                            >
-                              {labelPeran(r)}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                  <div className="flex flex-wrap gap-1.5 pl-8">
+                    {availableRoles.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => onSwitchRole(r)}
+                        className={`btn btn-sm ${r === 'musammi' ? 'btn-primary' : 'btn-secondary'}`}
+                      >
+                        {labelPeran(r)}
+                      </button>
+                    ))}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -603,7 +621,8 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
       <nav
         ref={navBawahRef}
         aria-label="Navigasi utama Musammi"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 print:hidden"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 pt-1.5 print:hidden"
+        style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom))' }}
       >
         <div className="grid grid-cols-5 items-center max-w-md mx-auto">
           {(

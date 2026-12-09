@@ -14,9 +14,13 @@ import {
 } from '../../lib/musammiWorkspace';
 import Modal from '../Modal';
 
-const tglRingkas = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+const tglRingkas = (d: string) => {
+  const t = new Date(`${d}T00:00:00`);
+  const tahunIni = t.getFullYear() === new Date().getFullYear();
+  return t.toLocaleDateString('id-ID', tahunIni ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+};
 import FormSetoranRingkas from '../setoran/FormSetoranRingkas';
+import { angkaId } from '../../lib/tampilanMusammi';
 
 const formatRentangSetoran = (r: SetoranRow) =>
   r.surat_mulai === r.surat_selesai
@@ -24,10 +28,10 @@ const formatRentangSetoran = (r: SetoranRow) =>
     : `${r.surat_mulai} ${r.ayat_mulai} – ${r.surat_selesai} ${r.ayat_selesai}`;
 
 interface MusammiSetoranProps {
-  onBukaRiwayatLengkap?: () => void;
+  /** Riwayat & rekap kini dibuka dari menu Lainnya (/app/recitations?lihat=riwayat). */
 }
 
-const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap }) => {
+const MusammiSetoran: React.FC<MusammiSetoranProps> = () => {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const {
@@ -228,16 +232,6 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
           </div>
         </div>
 
-        {onBukaRiwayatLengkap && (
-          <button
-            type="button"
-            onClick={onBukaRiwayatLengkap}
-            className="btn btn-secondary btn-sm"
-          >
-            <span className="sm:hidden">Riwayat</span>
-            <span className="hidden sm:inline">Riwayat & Rekap</span>
-          </button>
-        )}
       </div>
 
       {/* Baris Pemilih Halaqah / Tanggal / Waktu */}
@@ -271,7 +265,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
 
         <label className="kontrol-label relative">
           <span>Tanggal</span>
-          <span className="flex-1 min-w-0 truncate pr-3 text-sm font-medium tabular-nums text-slate-900 pointer-events-none">{tglRingkas(date)}</span>
+          <span className="flex-1 min-w-0 truncate pr-3 text-sm font-medium tabular-nums text-slate-900 pointer-events-none">{date === today ? 'Hari ini' : tglRingkas(date)}</span>
           <input
             type="date"
             value={date}
@@ -333,7 +327,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
                   </div>
                   {boleh ? (
                     <button type="button" onClick={bukaBaru} className="btn btn-secondary btn-sm shrink-0">
-                      {setoranSantri.length > 0 ? <><Plus size={14} /> Tambah</> : '+ Catat'}
+                      <Plus size={14} /> {setoranSantri.length > 0 ? 'Tambah' : 'Catat'}
                     </button>
                   ) : (
                     <span className="badge badge-kuning shrink-0">{namaStatus || 'Tidak hadir'}</span>
@@ -353,7 +347,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = ({ onBukaRiwayatLengkap })
                         title="Ketuk untuk mengoreksi"
                       >
                         <span className="min-w-0 truncate">
-                          <b className="font-medium text-slate-800">{namaJenis(r.kind)}</b> · {formatRentangSetoran(r)} · {r.jumlah_halaman} hal
+                          <b className="font-medium text-slate-800">{namaJenis(r.kind)}</b> · {formatRentangSetoran(r)} · {angkaId(r.jumlah_halaman)} hal
                         </span>
                         <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : 'badge-hijau'}`}>{r.nilai || 'Selesai'}</span>
                       </button>

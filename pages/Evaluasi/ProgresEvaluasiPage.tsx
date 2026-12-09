@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calculator, Download, ExternalLink, RefreshCw, Search, Unlock } from 'lucide-react';
 import { useSupabaseData, useRiwayat, useDataBerat } from '../../hooks/useSupabaseData';
+import { rentangTanggal } from '../../lib/tampilanMusammi';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
@@ -62,10 +63,11 @@ const ProgresEvaluasiPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const isMusammi = role === 'musammi';
   const today = hariIni();
 
   const periods = useMemo(() => periodeTahunAjaran(evaluationPeriods, selectedAcademicYear?.id), [evaluationPeriods, selectedAcademicYear]);
-  const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || 'pemantauan');
+  const [tab, setTab] = useState<Tab>((params.get('tab') as Tab) || (role === 'musammi' ? 'rekap' : 'pemantauan'));
   const [periodId, setPeriodId] = useState(params.get('period') || '');
   const [filterMarhalah, setFilterMarhalah] = useState('all');
   const [filterJenis, setFilterJenis] = useState('all');
@@ -240,13 +242,13 @@ const ProgresEvaluasiPage: React.FC = () => {
       {dialogAlasan}
       <PageHeader
         title="Progres Evaluasi"
-        description="Rekap Periode: satu angka resmi per santri per periode. Laporan, target, dan raport membaca rekap ini."
-        actions={
+        description={isMusammi ? 'Capaian santri halaqah Anda per periode.' : 'Rekap Periode: satu angka resmi per santri per periode. Laporan, target, dan raport membaca rekap ini.'}
+        actions={isMusammi ? undefined : (
           <button type="button" onClick={() => navigate(`/app/evaluations?period=${periodId}`)}
             className="btn btn-primary">
             <ExternalLink size={15} /> Buka Form Periode
           </button>
-        }
+        )}
       />
 
       <div className="panel-filter"><div className={`grid-filter ${tab === 'pemantauan' || tab === 'halaqah' ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-6'}`}>
@@ -254,35 +256,35 @@ const ProgresEvaluasiPage: React.FC = () => {
             {periods.length === 0 && <option value="">Belum ada periode</option>}
             {periods.map((p) => <option key={p.id} value={p.id}>{p.name}{p.needs_review ? ' (tanggal perlu dicek)' : ''}</option>)}
           </select></label>
-        <label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => { setFilterMarhalah(e.target.value); setFilterKelas('all'); }}>
+        {!isMusammi && <><label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => { setFilterMarhalah(e.target.value); setFilterKelas('all'); }}>
             <option value="all">Semua</option>
             {(masterMarhalahs || []).map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
           </select></label>
         <label className="kontrol-label"><span>Jenis halaqah</span><select className="kontrol-dalam" value={filterJenis} onChange={(e) => setFilterJenis(e.target.value)}>
             <option value="all">Semua</option>
             {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
-          </select></label>
-        {tab !== 'pemantauan' && tab !== 'halaqah' && (
+          </select></label></>}
+        {!isMusammi && tab !== 'pemantauan' && tab !== 'halaqah' && (
           <label className="kontrol-label"><span>Kelas</span><select className="kontrol-dalam" value={filterKelas} onChange={(e) => setFilterKelas(e.target.value)}>
               <option value="all">Semua</option>
               {kelasList.map((k) => <option key={k} value={k}>{k}</option>)}
             </select></label>
         )}
-        <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
+        {(!isMusammi || halaqahOpsi.length > 1) && <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua</option>
             {halaqahOpsi.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
-          </select></label>
+          </select></label>}
         {tab !== 'pemantauan' && tab !== 'halaqah' && (
           <label className="kontrol-label sm:col-span-2 lg:col-span-1"><span>Cari santri</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama…" /></label>
         )}
       </div></div>
-      {periode && <p className="text-xs text-slate-500">{periode.start_date} s.d. {periode.end_date}{periode.needs_review ? ' · tanggal periode hasil pemindahan data lama perlu dicek di Pengaturan Evaluasi' : ''}</p>}
+      {periode && <p className="text-xs text-slate-500">{rentangTanggal(periode.start_date, periode.end_date)}{periode.needs_review ? ' · tanggal periode hasil pemindahan data lama perlu dicek di Pengaturan Evaluasi' : ''}</p>}
 
       <div className="tabs">
-        {tabBtn('pemantauan', 'Pemantauan Periode')}
-        {tabBtn('rekap', 'Rekap Santri')}
+        {!isMusammi && tabBtn('pemantauan', 'Pemantauan Periode')}
+        {tabBtn('rekap', isMusammi ? 'Rekap santri' : 'Rekap Santri')}
         {tabBtn('halaqah', 'Progres Halaqah')}
-        {tabBtn('pivot', 'Pivot')}
+        {!isMusammi && tabBtn('pivot', 'Pivot')}
         {tabBtn('statistik', 'Statistik')}
       </div>
 

@@ -145,10 +145,16 @@ const INITIAL_MESSAGE: ChatMessage = {
     created_at: new Date().toISOString()
 };
 
-const ChatWidget: React.FC = () => {
+interface ChatWidgetProps {
+    /** Di HP, tombol chat hanya tampil pada halaman ini (mis. Beranda musammi') agar tidak menutupi isian. */
+    tampilHpDi?: string[];
+}
+
+const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>(bacaPercakapan);
     const location = useLocation();
+    const sembunyiDiHp = Boolean(tampilHpDi) && !isOpen && !tampilHpDi!.includes(location.pathname);
     useEffect(() => { if (messages.length) simpanPercakapan(messages); }, [messages]);
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(false);
@@ -244,7 +250,7 @@ const ChatWidget: React.FC = () => {
     };
 
     return (
-        <div className="fixed right-4 sm:right-6 z-40 flex flex-col items-end"
+        <div className={`fixed right-4 sm:right-6 z-40 flex-col items-end ${sembunyiDiHp ? 'hidden lg:flex' : 'flex'}`}
             style={{ bottom: 'calc(1rem + var(--tinggi-nav-bawah, 0px) + var(--tinggi-bilah-aksi, 0px))' }}>
             {isOpen && (
                 <div className="mb-4 w-80 sm:w-[410px] h-[520px] max-h-[82vh] bg-white rounded-xl shadow-xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-10 duration-200">

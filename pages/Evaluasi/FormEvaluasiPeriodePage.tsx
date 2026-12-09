@@ -29,6 +29,8 @@ import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import type { BarisImpor } from '../../lib/pratinjauImpor';
 import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
 import { hitungTotalHafalan } from '../../lib/totalHafalan';
+import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
+import { bacaHalaqahMusammi } from '../../lib/musammiWorkspace';
 import {
   MODE_LABEL, STATUS_FORM_LABEL, labelIsianSistem, normalisasiRekap, periodeBawaan, periodeTahunAjaran,
   rekapBelumLengkap, teksPosisi, type EvaluationPeriod, type PeriodFormField, type PeriodRecap, type FormStatus, type RecordingMode,
@@ -101,7 +103,7 @@ function totalDari(maju: [number | null, number | null], mundur: [number | null,
   return cacheTotal.get(key)!;
 }
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
+const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
 
 const badgeStatus: Record<FormStatus, string> = {
   belum_diisi: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -148,6 +150,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const isMusammi = role === 'musammi';
   const today = hariIni();
 
   const periods = useMemo(() => periodeTahunAjaran(evaluationPeriods, selectedAcademicYear?.id), [evaluationPeriods, selectedAcademicYear]);
@@ -181,8 +184,12 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   }, [periods, periodId, today]);
   useEffect(() => {
     if (halaqahTampil.length === 0) return;
-    if (!halaqahId || !halaqahTampil.some((h) => h.id === halaqahId)) setHalaqahId(halaqahTampil[0]?.id || 0);
-  }, [halaqahTampil, halaqahId]);
+    if (!halaqahId || !halaqahTampil.some((h) => h.id === halaqahId)) {
+      // Musammi': buka halaqah yang sedang aktif di Beranda/Absensi/Setoran, bukan sekadar yang pertama
+      const aktif = isMusammi ? bacaHalaqahMusammi() : null;
+      setHalaqahId(halaqahTampil.find((h) => Number(h.id) === aktif)?.id || halaqahTampil[0]?.id || 0);
+    }
+  }, [halaqahTampil, halaqahId, isMusammi]);
   useEffect(() => {
     const p = new URLSearchParams(params);
     if (periodId) p.set('period', periodId); else p.delete('period');
@@ -431,14 +438,14 @@ const FormEvaluasiPeriodePage: React.FC = () => {
         description={isAdmin ? 'Rekap capaian santri per periode. Mode Harian terisi otomatis dari setoran harian; Mode Rekap diisi di akhir periode.' : 'Isi capaian santri halaqah Anda untuk periode ini.'}
         actions={data ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={unduhTemplat} className="btn btn-secondary btn-sm"><Download size={13} /> Unduh templat</button>
+            <button type="button" onClick={unduhTemplat} className={`btn btn-secondary btn-sm ${isMusammi ? 'hidden sm:inline-flex' : ''}`}><Download size={13} /> Unduh templat</button>
             {bolehUbah && (
               <>
                 <input ref={fileImporRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && imporFile(e.target.files[0])} />
                 <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor evaluasi" kolom={KOLOM_PRATINJAU_EVALUASI} baris={pratinjauImpor || []}
                   labelAksi="Muat ke draf" satuan="santri" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_evaluasi"
                   keterangan="Baris yang valid dimuat ke formulir sebagai draf. Data baru tersimpan setelah Anda klik Simpan." />
-                <button type="button" onClick={() => fileImporRef.current?.click()} className="btn btn-soft btn-sm"><Upload size={13} /> Impor Excel/CSV</button>
+                <button type="button" onClick={() => fileImporRef.current?.click()} className={`btn btn-soft btn-sm ${isMusammi ? 'hidden sm:inline-flex' : ''}`}><Upload size={13} /> Impor Excel/CSV</button>
               </>
             )}
           </div>
@@ -459,7 +466,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
               {periods.length === 0 && <option value="">Belum ada periode</option>}
               {periods.map((p) => (
                 <option key={p.id} value={p.id} disabled={p.needs_review}>
-                  {p.name} ({p.start_date} s.d. {p.end_date}){p.needs_review ? ' — tanggal perlu dicek Admin' : ''}
+                  {p.name}{isMusammi ? '' : ` · ${rentangTanggal(p.start_date, p.end_date)}`}{p.needs_review ? ' — tanggal perlu dicek Admin' : ''}
                 </option>
               ))}
             </select>
@@ -502,7 +509,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-sm sm:text-xs">
             <span className="badge badge-biru">{MODE_LABEL[mode]}</span>
             <span className={`badge ${badgeStatus[status]}`}>{STATUS_FORM_LABEL[status]}</span>
-            {periode && <span className="text-slate-500">{periode.start_date} s.d. {periode.end_date}</span>}
+            {periode && <span className="text-slate-500">{rentangTanggal(periode.start_date, periode.end_date)}</span>}
             {form?.source === 'migrasi' && <span className="text-slate-500">· data pindahan aplikasi lama</span>}
             <div className="ml-auto flex gap-2">
               {mode === 'harian' && bolehUbah && (
@@ -572,11 +579,11 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                   <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2">
                     <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.ziyadah}
                       {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-0.5`} value={d.ziyadah} onChange={(e) => ubah(r.santri_id, { ziyadah: e.target.value })} />
-                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{r.ziyadah_pages ?? '-'} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
+                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(r.ziyadah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
                     <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.murojaah}
                       {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-0.5`} value={d.murojaah} onChange={(e) => ubah(r.santri_id, { murojaah: e.target.value })} />
-                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{r.murojaah_pages ?? '-'} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
+                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(r.murojaah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
                     <div className="col-span-2 text-sm sm:text-xs font-semibold text-slate-500">{label.posisi} {edit && <span className="font-normal">({dua ? 'depan: Al-Fatihah →' : maju ? 'Al-Fatihah →' : 'An-Nas →'} sampai)</span>}
                       {edit ? (
@@ -611,7 +618,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                       {edit && !posMaju[0] && !posMundur[0] ? (
                         <input type="number" min={0} max={30} step="any" className={`${inputCls} mt-0.5`} placeholder="juz" value={d.totalJuz} onChange={(e) => ubah(r.santri_id, { totalJuz: e.target.value })} />
                       ) : (
-                        <div className="mt-0.5 text-sm font-semibold text-slate-800">{(total?.juz ?? r.total_juz) ?? '-'} <span className="text-sm sm:text-xs font-normal text-slate-400">juz</span></div>
+                        <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(total?.juz ?? r.total_juz)} <span className="text-sm sm:text-xs font-normal text-slate-400">juz</span></div>
                       )}
                     </div>
                     <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.kelancaran}
@@ -672,7 +679,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           )}
 
           {bolehUbah && (
-            <div className="fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72"
+            <div className={`fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
               style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
               <span className="mr-auto min-w-0 truncate text-xs text-slate-500">
                 {adaPerubahan ? `${kotor.size ? `${kotor.size} santri diubah` : 'Isian kegiatan diubah'} · draf boleh belum lengkap` : 'Tidak ada perubahan'}

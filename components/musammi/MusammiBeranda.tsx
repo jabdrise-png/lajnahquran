@@ -237,10 +237,12 @@ const MusammiBeranda: React.FC = () => {
   }, [activeHalaqah, evaluationPeriods, selectedAcademicYear, periodForms, today, roster, periodeUjianBulanan, examAttempts]);
 
   const [semuaSantriHp, setSemuaSantriHp] = useState(false);
+  // Semua hook WAJIB dipanggil sebelum return awal di bawah (aturan hook React);
+  // bila tidak, Beranda galat "Rendered more hooks" saat data selesai dimuat.
+  const profilSaya = useProfilSaya();
 
   if (loading) return <LoadingState label="Memuat beranda musammi'…" />;
 
-  const profilSaya = useProfilSaya();
   const namaSaya = profilSaya?.nama || userProfile?.full_name || musammiSaya[0]?.nama || '';
   const sapaan = sapaanMusammi(namaSaya, profilSaya ? profilSaya.sapaan : undefined);
   const tglMasehiPanjang = formatTanggalMasehi(today, false);

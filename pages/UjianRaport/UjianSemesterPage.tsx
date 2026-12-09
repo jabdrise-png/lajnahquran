@@ -23,10 +23,11 @@ import { useFilterAkademik } from '../../components/FilterAkademik';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { teksSel } from '../../lib/excel';
 import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
+import PilihJenisUjian from '../../components/musammi/PilihJenisUjian';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50';
+const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50';
 
 const UjianSemesterPage: React.FC = () => {
   const {
@@ -36,6 +37,8 @@ const UjianSemesterPage: React.FC = () => {
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const isMusammi = role === 'musammi';
+  const khususLayarLebar = isMusammi ? 'hidden sm:inline-flex' : '';
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
   const [tab, setTab] = useState<Tab>('nilai');
   const [filterHalaqah, setFilterHalaqah] = useState('all');
@@ -49,6 +52,7 @@ const UjianSemesterPage: React.FC = () => {
   const boleh = useMemo(() => halaqahPenguji(halaqah, {
     isAdmin, userId: userProfile?.id, myMusammiIds, penguji: pengujiUjian, semester, jenis: 'semester',
   }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, pengujiUjian, semester]);
+  const halaqahDiuji = useMemo(() => halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)), [halaqah, boleh, fa]);
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
     const out: { s: any; h: any }[] = [];
@@ -231,13 +235,14 @@ const UjianSemesterPage: React.FC = () => {
   return (
     <div className="space-y-5 pb-12">
       {dialogAlasan}
+      {isMusammi && <PilihJenisUjian aktif="semester" />}
       <PageHeader
         title="Ujian Semester"
-        description={`Khoto per juz → nilai otomatis (nilai awal ${rubrikAktif.initial_score} − kabir×${rubrikAktif.deduction_major} − shoghir×${rubrikAktif.deduction_minor}, minimum ${rubrikAktif.min_score}) · KKM ${rubrikAktif.passing_score} · Semester ${semester}`}
+        description={isMusammi ? `Isi khoto kabir & shoghir per juz; nilai dihitung otomatis · KKM ${rubrikAktif.passing_score}` : `Khoto per juz → nilai otomatis (nilai awal ${rubrikAktif.initial_score} − kabir×${rubrikAktif.deduction_major} − shoghir×${rubrikAktif.deduction_minor}, minimum ${rubrikAktif.min_score}) · KKM ${rubrikAktif.passing_score} · Semester ${semester}`}
         actions={
           <div className="flex gap-2">
-            <button type="button" onClick={ekspor} className="btn btn-secondary"><Download size={15} /> Ekspor</button>
-            <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-secondary"><Upload size={15} /> Impor</button>
+            <button type="button" onClick={ekspor} className={`btn btn-secondary ${khususLayarLebar}`}><Download size={15} /> Ekspor</button>
+            <button type="button" onClick={() => fileRef.current?.click()} className={`btn btn-secondary ${khususLayarLebar}`}><Upload size={15} /> Impor</button>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian semester" kolom={['NIS', 'Nama', 'Juz', 'Kabir', 'Shoghir', 'Nilai Custom']}
               baris={pratinjauImpor || []} labelAksi="Simpan" satuan="baris" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_semester"
@@ -245,13 +250,13 @@ const UjianSemesterPage: React.FC = () => {
           </div>
         }
       />
-      <div className="panel-filter"><div className="grid-filter">
-        {fa.kontrol}
+      {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">
+        {!isMusammi && fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
-            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
+            {halaqahDiuji.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
-      </div></div>
+      </div></div>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="tabs">
           {tabBtn('nilai', 'Nilai')}

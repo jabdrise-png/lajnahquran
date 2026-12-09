@@ -11,10 +11,6 @@ import {
   resetTelegramNotifyGuardsForTesting,
 } from "../api/notify/telegram";
 import {
-  processWhatsAppNotification,
-  resetWhatsAppNotifyGuardsForTesting,
-} from "../api/notify/whatsapp";
-import {
   processChatRequest,
   resetChatRateAndQuotaForTesting,
   SYSTEM_INSTRUCTION,
@@ -609,10 +605,9 @@ async function runFase3Verification() {
   );
 
   // =========================================================================
-  // 3. TELEGRAM & WHATSAPP NOTIFICATION API HARDENING
+  // 3. TELEGRAM NOTIFICATION API HARDENING
   // =========================================================================
   resetTelegramNotifyGuardsForTesting();
-  resetWhatsAppNotifyGuardsForTesting();
 
   // 3a. Musammi mengirim ke santri dalam halaqah penugasannya sendiri (Santri 1001 di Halaqah 10) -> BERHASIL
   let tgTokenUsedForMusammi = "";
@@ -651,20 +646,11 @@ async function runFase3Verification() {
     musammiClient
   );
 
-  const musammiUnassignedSantriWa = await processWhatsAppNotification(
+  // 3d. Musammi mencoba mengirim ke Chat ID bebas di luar lembaga -> DITOLAK (403)
+  const musammiArbitraryTg = await processTelegramNotification(
     "Bearer token",
     {
-      santriId: 1002,
-      message: "Setoran Ananda Muadz via WA",
-    },
-    musammiClient
-  );
-
-  // 3d. Musammi mencoba mengirim ke nomor / Chat ID bebas di luar lembaga -> DITOLAK (403)
-  const musammiArbitraryWa = await processWhatsAppNotification(
-    "Bearer token",
-    {
-      target: "089988887777",
+      chatId: "888777666",
       message: "Halo ini pesan bebas menggunakan token lembaga",
     },
     musammiClient
@@ -682,15 +668,14 @@ async function runFase3Verification() {
 
   recordTest(
     "INT-09",
-    "Musammi hanya dapat mengirim notifikasi ke santri penugasannya; percobaan ke halaqah lain, manipulasi chatId, nomor sembarang, atau pesan bebas ditolak (403)",
+    "Musammi hanya dapat mengirim notifikasi ke santri penugasannya; percobaan ke halaqah lain, manipulasi chatId, chatId sembarang, atau pesan bebas ditolak (403)",
     musammiValidTg.status === 200 &&
       tgTokenUsedForMusammi.includes(rawTgTokenV2) &&
       musammiTamperedChatId.status === 403 &&
       musammiUnassignedSantriTg.status === 403 &&
-      musammiUnassignedSantriWa.status === 403 &&
-      musammiArbitraryWa.status === 403 &&
+      musammiArbitraryTg.status === 403 &&
       musammiFreeTextToGlobalGroup.status === 403,
-    `ValidAssigned=${musammiValidTg.status}, TamperedChatId=${musammiTamperedChatId.status}, UnassignedTg=${musammiUnassignedSantriTg.status}, UnassignedWa=${musammiUnassignedSantriWa.status}, ArbitraryWa=${musammiArbitraryWa.status}, FreeTextGlobal=${musammiFreeTextToGlobalGroup.status}`
+    `ValidAssigned=${musammiValidTg.status}, TamperedChatId=${musammiTamperedChatId.status}, UnassignedTg=${musammiUnassignedSantriTg.status}, ArbitraryTg=${musammiArbitraryTg.status}, FreeTextGlobal=${musammiFreeTextToGlobalGroup.status}`
   );
 
   // 3f. Isolasi Token Lintas Tenant: Tenant A tidak dapat memakai token Tenant B atau mengirim ke santri Tenant B
@@ -737,39 +722,39 @@ async function runFase3Verification() {
     adminAClient
   );
 
-  // 3h. Pengiriman WA terverifikasi oleh Admin mencatat audit_logs & idempotency menahan duplikasi
-  let waFetchCount = 0;
-  const adminValidWa1 = await processWhatsAppNotification(
+  // 3h. Pengiriman Telegram terverifikasi oleh Admin mencatat audit_logs & idempotency menahan duplikasi
+  let tgFetchCount = 0;
+  const adminValidTg1 = await processTelegramNotification(
     "Bearer token",
     {
       santriId: 1001,
-      idempotencyKey: "idem-wa-test-1",
+      idempotencyKey: "idem-tg-test-1",
       message: "Laporan Tahfidz Ananda Zaid bin Tsabit: Alhamdulillah tuntas Juz 30.",
     },
     adminAClient,
     (async () => {
-      waFetchCount += 1;
-      return new Response(JSON.stringify({ status: true, id: "fonnte-1" }), { status: 200 });
+      tgFetchCount += 1;
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 2 } }), { status: 200 });
     }) as any
   );
 
-  const adminValidWaDuplicate = await processWhatsAppNotification(
+  const adminValidTgDuplicate = await processTelegramNotification(
     "Bearer token",
     {
       santriId: 1001,
-      idempotencyKey: "idem-wa-test-1",
+      idempotencyKey: "idem-tg-test-1",
       message: "Laporan Tahfidz Ananda Zaid bin Tsabit: Alhamdulillah tuntas Juz 30.",
     },
     adminAClient,
     (async () => {
-      waFetchCount += 1;
-      return new Response(JSON.stringify({ status: true, id: "fonnte-2" }), { status: 200 });
+      tgFetchCount += 1;
+      return new Response(JSON.stringify({ ok: true, result: { message_id: 3 } }), { status: 200 });
     }) as any
   );
 
-  const hasNotificationAuditTrail =
-    state.audit_logs.some((a) => a.action === "SEND_TELEGRAM_NOTIFICATION" && a.organization_id === ORG_A) &&
-    state.audit_logs.some((a) => a.action === "SEND_WHATSAPP_NOTIFICATION" && a.organization_id === ORG_A);
+  const hasNotificationAuditTrail = state.audit_logs.some(
+    (a) => a.action === "SEND_TELEGRAM_NOTIFICATION" && a.organization_id === ORG_A
+  );
 
   recordTest(
     "INT-10",
@@ -777,12 +762,12 @@ async function runFase3Verification() {
     adminAToTenantBSantri.status === 403 &&
       disableTokenRes.status === 200 &&
       sendWhileDisabledRes.status === 403 &&
-      adminValidWa1.status === 200 &&
-      adminValidWaDuplicate.status === 200 &&
-      adminValidWaDuplicate.data?.deduplicated === true &&
-      waFetchCount === 1 &&
+      adminValidTg1.status === 200 &&
+      adminValidTgDuplicate.status === 200 &&
+      adminValidTgDuplicate.data?.deduplicated === true &&
+      tgFetchCount === 1 &&
       hasNotificationAuditTrail,
-    `CrossTenant=${adminAToTenantBSantri.status}, DisabledTokenSend=${sendWhileDisabledRes.status}, WaFetchCount=${waFetchCount}, AuditRecorded=${hasNotificationAuditTrail}`
+    `CrossTenant=${adminAToTenantBSantri.status}, DisabledTokenSend=${sendWhileDisabledRes.status}, TgFetchCount=${tgFetchCount}, AuditRecorded=${hasNotificationAuditTrail}`
   );
 
   // =========================================================================

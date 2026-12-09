@@ -125,11 +125,11 @@ const ProfilPage: React.FC = () => {
       <div className="card flex items-center gap-4 p-5">
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-600 text-base font-semibold text-white">{inisial(profil.nama || '')}</div>
         <div className="min-w-0 flex-1">
-          <div className="text-base font-semibold text-slate-900">{namaTampil}</div>
+          <div className="text-base font-semibold text-slate-900 break-words">{namaTampil}</div>
           <div className="truncate text-sm text-slate-500">{profil.email}</div>
           {profil.peran.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {profil.peran.map((p, i) => <span key={i} className={`badge ${p.peran === 'admin' ? 'badge-biru' : 'badge-netral'}`}>{LABEL_PERAN[p.peran] || p.peran}{p.lembaga ? ` · ${p.lembaga}` : ''}</span>)}
+              {profil.peran.map((p, i) => <span key={i} className={`badge max-w-full whitespace-normal text-left leading-snug ${p.peran === 'admin' ? 'badge-biru' : 'badge-netral'}`}>{LABEL_PERAN[p.peran] || p.peran}{p.lembaga ? ` · ${p.lembaga}` : ''}</span>)}
             </div>
           )}
         </div>

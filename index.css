@@ -30,7 +30,8 @@
   /* ---- Tombol ---- */
   .btn { @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-sm font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
   .btn svg { @apply h-4 w-4 shrink-0; }
-  .btn-sm { @apply h-8 gap-1.5 px-3 text-sm; }
+  /* HP: tinggi 40px agar mudah diketuk jari; layar lebar tetap 32px */
+  .btn-sm { @apply h-10 gap-1.5 px-3 text-sm sm:h-8; }
   .btn-lg { @apply h-12 px-5 text-base; }
   .btn-primary { @apply border-transparent bg-blue-600 text-white hover:bg-blue-700; }
   .btn-secondary { @apply border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900; }
@@ -73,7 +74,7 @@
 
   /* ---- Tab ---- */
   .tabs { @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1; }
-  .tab { @apply inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900; }
+  .tab { @apply inline-flex h-9 sm:h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900; }
   .tab svg { @apply h-4 w-4 shrink-0; }
   .tab-aktif { @apply bg-white text-slate-900 ring-1 ring-slate-200; }
 

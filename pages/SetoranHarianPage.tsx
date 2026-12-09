@@ -6,7 +6,9 @@
  * Tidak ada lagi alur validasi (accepted/returned).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Download, BookOpen } from 'lucide-react';
+import { Plus, Download, BookOpen, ChevronLeft } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { angkaId } from '../lib/tampilanMusammi';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { normalizeRole } from '../lib/permissions';
 import { PageHeader, LoadingState } from '../components/ui/SaaSPrimitives';
@@ -25,7 +27,12 @@ export default function SetoranHarianPage() {
   const { halaqah, setoranHarian, recitationKinds, musammi, allSantri, userProfile, loading } = useSupabaseData();
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
-  const [lihatRiwayatMusammi, setLihatRiwayatMusammi] = useState(false);
+  const isMusammi = role === 'musammi';
+  // Musammi': riwayat & rekap dibuka dari menu Lainnya lewat ?lihat=riwayat
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const lihatRiwayatMusammi = params.get('lihat') === 'riwayat';
+  const [filterLanjut, setFilterLanjut] = useState(false);
   const today = hariIni();
 
   const myMusammiIds = useMemo(
@@ -68,27 +75,29 @@ export default function SetoranHarianPage() {
   const totalZiyadah = rows.filter((r) => r.adds_memorization).reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
 
   if (role === 'musammi' && !lihatRiwayatMusammi) {
-    return <MusammiSetoran onBukaRiwayatLengkap={() => setLihatRiwayatMusammi(true)} />;
+    return <MusammiSetoran />;
   }
 
   if (loading) return <LoadingState label="Memuat setoran…" />;
 
   return (
     <div className="space-y-4 pb-24">
+      {isMusammi ? (
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => navigate('/app/dashboard?menu=lainnya')} className="btn-icon -ml-2" aria-label="Kembali ke Lainnya">
+            <ChevronLeft size={20} />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-xl font-semibold text-slate-900">Riwayat & rekap setoran</h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">Setoran santri halaqah Anda per periode</p>
+          </div>
+        </div>
+      ) : (
       <PageHeader
         title="Setoran & Murojaah"
         description="Setoran langsung sah saat dicatat. Koreksi dan pembatalan oleh Admin dengan alasan."
         actions={
           <div className="flex items-center gap-2">
-            {role === 'musammi' && (
-              <button
-                type="button"
-                onClick={() => setLihatRiwayatMusammi(false)}
-                className="btn btn-secondary"
-              >
-                Kembali ke Sesi Setoran
-              </button>
-            )}
             {mine.length > 0 && (
               <button type="button" onClick={() => setCatat(true)} className="btn btn-primary">
                 <Plus size={16} /> Catat setoran
@@ -97,6 +106,7 @@ export default function SetoranHarianPage() {
           </div>
         }
       />
+      )}
 
       <div className="tabs">
         {([['daftar', 'Daftar setoran'], ['rekap', 'Rekap per santri']] as const).map(([id, label]) => (
@@ -108,15 +118,28 @@ export default function SetoranHarianPage() {
       <div className="panel-filter">
         <div className="grid-filter">
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari" />
+          {isMusammi ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:col-span-2">
+              <label className="kontrol-label"><span>Dari</span><input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="kontrol-dalam" aria-label="Dari tanggal" /></label>
+              <label className="kontrol-label"><span>Sampai</span><input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="kontrol-dalam" aria-label="Sampai tanggal" /></label>
+            </div>
+          ) : (
           <label className="kontrol-label"><span>Periode</span>
             <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="kontrol-dalam pr-1" aria-label="Dari tanggal" />
             <span className="text-slate-400">–</span>
             <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="kontrol-dalam" aria-label="Sampai tanggal" />
           </label>
+          )}
           <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol">
             <option value="all">Semua jenis setoran</option>
             {recitationKinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
           </select>
+          {isMusammi && (
+            <button type="button" onClick={() => setFilterLanjut((v) => !v)} className="btn btn-secondary w-full">
+              {filterLanjut ? 'Sembunyikan filter' : 'Filter lainnya'}
+            </button>
+          )}
+          {(!isMusammi || filterLanjut) && <>
           {tab === 'daftar' ? (
             <label className="kontrol-label cursor-pointer gap-2.5">
               <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4" />
@@ -127,13 +150,14 @@ export default function SetoranHarianPage() {
               <Download size={16} /> Ekspor Excel
             </button>
           )}
-          {fa.kontrol}
-          <label className="kontrol-label"><span>Halaqah</span>
+          {!isMusammi && fa.kontrol}
+          {(!isMusammi || halaqahMine.length > 1) && <label className="kontrol-label"><span>Halaqah</span>
             <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} className="kontrol-dalam">
               <option value="all">Semua</option>
               {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
             </select>
-          </label>
+          </label>}
+          </>}
         </div>
       </div>
 
@@ -141,7 +165,7 @@ export default function SetoranHarianPage() {
         <div className="wadah-tabel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
             <span className="text-sm text-slate-600">
-              <span className="font-medium text-slate-900 tabular-nums">{rows.length}</span> setoran · {totalHal} halaman · ziyadah yang menambah hafalan: {totalZiyadah} halaman
+              <span className="font-medium text-slate-900 tabular-nums">{rows.length}</span> setoran · {angkaId(totalHal)} halaman · ziyadah yang menambah hafalan: {angkaId(totalZiyadah)} halaman
             </span>
             {rows.length > 500 && <span className="text-xs text-slate-500">Menampilkan 500 terbaru. Persempit periode untuk melihat lainnya.</span>}
           </div>
@@ -169,6 +193,7 @@ export default function SetoranHarianPage() {
           filterHalaqah={halaqahId}
           filterSkema={jenis === 'all' ? 'all' : (recitationKinds.find((k) => k.code === jenis)?.name || jenis)}
           searchQuery={cari}
+          batasHalaqah={isAdmin ? undefined : mine.map((h) => Number(h.id))}
         />
       )}
 

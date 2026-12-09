@@ -29,6 +29,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
 
   // Rekap per santri (pindahan dari Analitik) & tambah absensi manual
   const [tampilan, setTampilan] = useState<'matriks' | 'rekap'>('matriks');
+  const [filterLanjut, setFilterLanjut] = useState(false);
   const [bukaTambah, setBukaTambah] = useState(false);
   useEffect(() => {
     // Dari Analitik › Santri perlu perhatian: buka rekap dengan nama & rentang yang sama
@@ -142,6 +143,13 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             <label className="kontrol-label"><span>Sampai</span><input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="kontrol-dalam" title="Tanggal Selesai" /></label>
           </div>
 
+          {/* Musammi': filter peran/marhalah/kelas/jenis disembunyikan di balik satu tombol */}
+          {!isAdminUser && (
+            <button type="button" onClick={() => setFilterLanjut((v) => !v)} className="btn btn-secondary col-span-full sm:col-span-1">
+              {filterLanjut ? 'Sembunyikan filter' : 'Filter lainnya'}
+            </button>
+          )}
+          {(isAdminUser || filterLanjut) && <>
           {/* 3. Peran */}
           <div className="relative w-full col-span-1">
             <select
@@ -202,6 +210,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               ))}
             </select>
           </div>
+          </>}
 
           {/* 7. Waktu (Dropdown Multiselect) */}
           <div className="col-span-1 relative z-50" ref={waktuDropdownRef}>

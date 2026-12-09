@@ -220,7 +220,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
           >
             {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/dashboard" replace />}
             <div className="print:hidden">
-              <ChatWidget />
+              <ChatWidget tampilHpDi={['/app/dashboard']} />
             </div>
           </MusammiShell>
         ) : (

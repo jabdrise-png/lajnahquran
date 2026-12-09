@@ -183,7 +183,7 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     label: 'Sesi Halaqah',
     group: 'operasional',
     parentGroupLabel: 'Operasional harian',
-    roles: ['admin', 'musammi', 'superadmin'],
+    roles: ['admin', 'superadmin'], // musammi' memakai tab Absensi & Setoran
     breadcrumb: ['Operasional harian', 'Sesi Halaqah'],
     description: 'Absensi dan setoran satu halaqah dalam satu layar ringkas.',
     keywords: ['sesi', 'halaqah', 'jadwal', 'musammi', 'mulai sesi'],
@@ -342,7 +342,7 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     label: 'Analitik & Laporan',
     group: 'akademik',
     parentGroupLabel: 'Absensi',
-    roles: ['admin', 'musammi', 'superadmin'],
+    roles: ['admin', 'superadmin'], // analitik lembaga untuk pimpinan
     breadcrumb: ['Absensi', 'Analitik & Laporan'],
     description: 'Analitik kehadiran: ringkasan, per kelas, per sesi, tren panjang, santri perlu perhatian.',
     keywords: ['laporan', 'analitik', 'rekap global', 'tren historis', 'export'],

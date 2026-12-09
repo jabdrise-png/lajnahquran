@@ -85,15 +85,16 @@ export const TopUpdateBar: React.FC<TopUpdateBarProps> = ({ onNavigate }) => {
                     <button
                         type="button"
                         onClick={handleViewDetail}
-                        className="text-blue-600 hover:text-blue-700 font-medium transition-colors text-xs sm:text-sm hover:underline flex items-center"
+                        className="text-blue-600 hover:text-blue-700 font-medium transition-colors text-xs sm:text-sm hover:underline flex items-center py-2.5 -my-2.5"
                     >
-                        Lihat Catatan Pembaruan &rarr;
+                        <span className="sm:hidden">Lihat &rarr;</span>
+                        <span className="hidden sm:inline">Lihat Catatan Pembaruan &rarr;</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={handleDismiss}
-                        className="text-slate-400 hover:text-slate-700 p-1 -mr-1 rounded hover:bg-slate-200/60 transition-colors"
+                        className="text-slate-400 hover:text-slate-700 p-2.5 -my-2 -mr-2.5 rounded hover:bg-slate-200/60 transition-colors"
                         title="Tutup pemberitahuan"
                         aria-label="Tutup pemberitahuan"
                     >

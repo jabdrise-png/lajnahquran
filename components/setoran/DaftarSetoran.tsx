@@ -3,6 +3,7 @@
  * Tidak ada lagi tombol validasi.
  */
 import React, { useState } from 'react';
+import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
 import { History, Pencil, XCircle } from 'lucide-react';
 import type { Halaqah, Santri } from '../../types';
 import type { SetoranRow } from '../../lib/v2Adapter';
@@ -52,19 +53,20 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
       <ul className={`${tanpaBingkai ? '' : 'card '}divide-y divide-slate-100`}>
         {rows.map((r) => (
           <li key={r.id} className="px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="min-w-0 flex-1">
+            {/* HP: teks memakai satu baris penuh, nilai & tombol di bawahnya */}
+            <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
               <div className="text-sm font-semibold text-slate-800 truncate">
                 {nama(r.santri_id)} <span className="font-normal text-slate-500">· {r.skema}</span>
               </div>
               <div className="text-sm sm:text-xs text-slate-600">
-                {showDate && <>{r.tanggal} {r.waktu} · </>}{rentang(r)} · {r.jumlah_halaman} hal · K{r.kesalahan_kabir}/S{r.kesalahan_shoghir}
+                {showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{rentang(r)} · {angkaId(r.jumlah_halaman)} hal · K{r.kesalahan_kabir}/S{r.kesalahan_shoghir}
                 {halaqahNama(r.halaqah_id) && showDate && <> · {halaqahNama(r.halaqah_id)}</>}
               </div>
             </div>
             <span className={`text-sm sm:text-xs font-semibold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
               {r.nilai || '-'}{r.is_repeat ? ' · Ulang' : ''}
             </span>
-            <div className="flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-1">
               <button type="button" title="Riwayat revisi" onClick={() => bukaRiwayat(r)} className="btn-icon"><History size={18} /></button>
               {/* Koreksi: Admin & musammi' halaqah itu (server memeriksa); pembatalan hanya Admin */}
               <button type="button" title="Koreksi" onClick={() => setKoreksi(r)} className="btn-icon"><Pencil size={18} /></button>

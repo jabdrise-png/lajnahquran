@@ -62,8 +62,9 @@ export const GlobalPinnedBanner: React.FC<GlobalPinnedBannerProps> = ({ onNaviga
     if (loading) return null;
 
     // Jika sudah SELESAI LOADING, baru cek apakah tanggalnya benar-benar kosong.
-    const isMissingDates = (!activeSemesterDates?.startDate || !activeSemesterDates?.endDate) && !dismissedMissingDates;
     const canManageSettings = userProfile?.role === 'super_admin' || userProfile?.role === 'admin';
+    // Peringatan tanggal semester hanya untuk yang bisa memperbaikinya (Admin)
+    const isMissingDates = canManageSettings && (!activeSemesterDates?.startDate || !activeSemesterDates?.endDate) && !dismissedMissingDates;
 
     const handleDismiss = (id: number) => {
         const newDismissed = [...dismissedIds, id];

@@ -24,6 +24,8 @@ import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { teksSel } from '../../lib/excel';
 import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
+import { useBilahAksi } from '../../lib/penjagaPerubahan';
+import PilihJenisUjian from '../../components/musammi/PilihJenisUjian';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 interface Draf { nilai: string; materi: string; mode: Mode }
@@ -39,7 +41,7 @@ Predikat: {{predikat}}
 
 Semoga pencapaian ananda terus meningkat dan membawa keberkahan.`;
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
+const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
 
 const UjianBulananPage: React.FC = () => {
   const {
@@ -50,6 +52,9 @@ const UjianBulananPage: React.FC = () => {
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const role = normalizeRole(userProfile?.role);
   const isAdmin = role === 'admin' || role === 'superadmin';
+  const isMusammi = role === 'musammi';
+  // Musammi' di HP: alat admin (ekspor/impor/kirim) disembunyikan agar daftar santri langsung terlihat
+  const khususLayarLebar = isMusammi ? 'hidden sm:inline-flex' : '';
   const semester: string = selectedAcademicYear?.active_semester || 'Ganjil';
 
   const periodeList = useMemo(
@@ -61,6 +66,7 @@ const UjianBulananPage: React.FC = () => {
     if (periodeList.length && !periodeList.some((p) => p.id === periodId)) setPeriodId(periodeList[periodeList.length - 1].id);
   }, [periodeList, periodId]);
   const periode = periodeList.find((p) => p.id === periodId);
+  useBilahAksi(Boolean(periodId) && !loading, 64);
 
   const myMusammiIds = useMemo(
     () => musammi.filter((m) => userProfile?.id && m.user_id === userProfile.id).map((m) => Number(m.id)),
@@ -72,6 +78,7 @@ const UjianBulananPage: React.FC = () => {
 
   const [filterHalaqah, setFilterHalaqah] = useState('all');
   const fa = useFilterAkademik('keduanya');
+  const halaqahDiuji = useMemo(() => halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)), [halaqah, boleh, fa]);
   const [cari, setCari] = useState('');
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -239,17 +246,18 @@ const UjianBulananPage: React.FC = () => {
   if (loading) return <LoadingState label="Memuat ujian bulanan…" />;
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="space-y-5" style={{ paddingBottom: 'calc(6rem + var(--tinggi-nav-bawah, 0px))' }}>
       {dialogAlasan}
+      {isMusammi && <PilihJenisUjian aktif="bulanan" />}
       <PageHeader
         title="Ujian Bulanan"
         description={`Nilai akhir 0–100 dan materi juz · Semester ${semester} ${selectedAcademicYear?.name || ''} · KKM ${rubrikAktif.passing_score}`}
         actions={
           <div className="flex flex-wrap gap-2">
             {isAdmin && <button type="button" onClick={() => setKelola(true)} className="btn btn-secondary"><Settings2 size={15} /> Kelola ujian</button>}
-            <button type="button" onClick={ekspor} disabled={!periodId} className="btn btn-secondary"><Download size={15} /> Ekspor</button>
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={!periodId} className="btn btn-secondary"><Upload size={15} /> Impor</button>
-            <button type="button" onClick={() => { setTemplateDraf(template); setKirimBuka(true); }} disabled={!periodId} className="btn btn-secondary"><Send size={15} /> Kirim ke wali</button>
+            <button type="button" onClick={ekspor} disabled={!periodId} className={`btn btn-secondary ${khususLayarLebar}`}><Download size={15} /> Ekspor</button>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={!periodId} className={`btn btn-secondary ${khususLayarLebar}`}><Upload size={15} /> Impor</button>
+            <button type="button" onClick={() => { setTemplateDraf(template); setKirimBuka(true); }} disabled={!periodId} className={`btn btn-secondary ${khususLayarLebar}`}><Send size={15} /> Kirim ke wali</button>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian bulanan" kolom={['NIS', 'Nama', 'Materi (Juz)', 'Nilai']}
               baris={pratinjauImpor || []} labelAksi="Muat" satuan="nilai" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_bulanan"
@@ -259,13 +267,13 @@ const UjianBulananPage: React.FC = () => {
       />
 
       {/* UI v2 · filter 4 dimensi satu baris; pilihan ujian & cari di bilah atas tabel */}
-      <div className="panel-filter"><div className="grid-filter">
-        {fa.kontrol}
+      {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">
+        {!isMusammi && fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
-            {halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)).map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
+            {halaqahDiuji.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>
-      </div></div>
+      </div></div>}
 
       <div className="wadah-tabel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
@@ -353,8 +361,9 @@ const UjianBulananPage: React.FC = () => {
       </div>
 
       {periodId && (
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur pl-4 pr-20 py-3 flex items-center justify-end gap-2 lg:pl-72">
-          <span className="mr-auto text-xs text-slate-500 hidden sm:inline">{isiDraf.length ? `${isiDraf.length} nilai belum disimpan` : 'Isi nilai lalu Simpan'}</span>
+        <div className={`fixed left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
+          style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
+          <span className="mr-auto min-w-0 truncate text-xs text-slate-500">{isiDraf.length ? `${isiDraf.length} nilai belum disimpan` : 'Isi nilai lalu Simpan'}</span>
           <button type="button" disabled={menyimpan || isiDraf.length === 0} onClick={simpan}
             className="btn btn-primary whitespace-nowrap">
             <Save size={15} /> {menyimpan ? 'Menyimpan…' : 'Simpan nilai'}
