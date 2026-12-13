@@ -184,7 +184,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         children: [
           { id: 'notifikasi_telegram', label: 'Notifikasi Telegram', page: 'NotifikasiTelegram' },
           { id: 'laporan_wali_kelas', label: 'Laporan Wali Kelas', page: 'LaporanWaliKelas' },
-          { id: 'laporan_mudir', label: 'Laporan Mudir', page: 'LaporanMudir' },
+          { id: 'laporan_mudir', label: 'Laporan Lembaga', page: 'LaporanMudir' },
         ]
       },
       { id: 'g_sistem', label: 'Data & sistem', isGroup: true },

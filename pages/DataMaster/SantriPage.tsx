@@ -10,7 +10,9 @@ import ActionDropdown from '../../components/ActionDropdown';
 import { useSupabaseData, useRiwayat } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { Marhalah, Santri } from '../../types';
-import { Plus, Trash, Upload, Download, Search, Edit, FileText, FileSpreadsheet, ChevronRight, Send, Link as LinkIcon, ListFilter, ArrowUpDown } from 'lucide-react';
+import { Plus, Trash, Upload, Download, Search, Edit, FileText, FileSpreadsheet, ChevronRight, Send, Link as LinkIcon, ListFilter, ArrowUpDown, TrendingUp, ArrowRightLeft } from 'lucide-react';
+import { PindahKelasDialog } from '../../components/PindahKelasDialog';
+import { tampilkanError } from '../../lib/pesanError';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
@@ -28,6 +30,20 @@ const SantriPage: React.FC = () => {
 
 
   const tampilStatus = filterStatus !== 'active';
+  // Paket 16: pindah kelas bertanggal (riwayat kelas tetap tercatat)
+  const [pindah, setPindah] = useState<Santri | null>(null);
+  const pindahkan = async (o: { kelasId: string; berlaku: string; catatan: string }) => {
+    if (!pindah) return;
+    const { error: e } = await (supabase as any).rpc('rpc_pindah_kelas', { p_student_id: pindah.id, p_kelas_id: o.kelasId, p_berlaku: o.berlaku, p_catatan: o.catatan || null, p_academic_year_id: selectedAcademicYear?.id ?? null });
+    if (e) { tampilkanError(e, 'Gagal memindahkan kelas'); return; }
+    NotificationStore.addNotification(`${namaRapi(pindah.nama)} dipindahkan kelas.`, 'success');
+    setPindah(null);
+    await fetchData();
+  };
+  const pilihanKelas = (masterKelasRelasi || []).map((k) => ({
+    id: String(k.id),
+    nama: `${(masterMarhalahs || []).find((m) => String(m.id) === String(k.marhalah_id))?.nama || ''} ${k.nama_kelas}`.trim(),
+  })).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
   const waliBelumLengkap = filteredData.filter((x) => !x.nama_wali || !x.no_hp_wali).length;
 
     if (loading) return <LoadingState label="Memuat data…" />;
@@ -35,6 +51,10 @@ const SantriPage: React.FC = () => {
   return (
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            {pindah && (
+                <PindahKelasDialog nama={namaRapi(pindah.nama)} kelasLama={`${pindah.marhalah || ''} ${pindah.kelas || ''}`.trim()}
+                    pilihanKelas={pilihanKelas.filter((k) => k.id !== String(pindah.kelas_id))} onBatal={() => setPindah(null)} onPindah={pindahkan} />
+            )}
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor santri" kolom={KOLOM_SANTRI} baris={pratinjauImpor || []}
                 satuan="santri" onImpor={simpanImporSantri} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_santri"
                 keterangan="Periksa dulu sebelum disimpan. Santri dengan NIS yang sudah terdaftar akan diperbarui; baris bergalat tidak diimpor." />
@@ -191,6 +211,14 @@ const SantriPage: React.FC = () => {
                                     </td>
                                     <td data-label="Aksi" className="text-right">
                                         <div className="inline-flex items-center justify-end gap-1">
+                                            <button type="button" onClick={() => navigate(`/app/capaian/${s.id}`)} className="btn-icon" aria-label="Profil capaian" title="Profil capaian">
+                                                <TrendingUp size={16} />
+                                            </button>
+                                            {s.kelas_id && (
+                                                <button type="button" onClick={() => setPindah(s)} className="btn-icon" aria-label="Pindah kelas" title="Pindah kelas">
+                                                    <ArrowRightLeft size={16} />
+                                                </button>
+                                            )}
                                             <button type="button" onClick={() => openModal(s)} className="btn-icon" aria-label="Ubah santri" title="Ubah">
                                                 <Edit size={16} />
                                             </button>

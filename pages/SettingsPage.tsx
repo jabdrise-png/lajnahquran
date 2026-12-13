@@ -1,3 +1,4 @@
+import { PengaturanKopLaporan } from '../components/PengaturanKopLaporan';
 import React, { useState, useEffect } from 'react';
 import { KartuLangganan } from '../components/LanggananLembaga';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -488,6 +489,8 @@ const SettingsPage: React.FC = () => {
                     </div>
                 </form>
             </section>
+
+            <PengaturanKopLaporan namaLembaga={orgName} logoLembaga={orgLogo} />
 
             {/* Master Marhalah & Kelas Section */}
             <section className="grid grid-cols-1 md:grid-cols-2 gap-5">

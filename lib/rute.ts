@@ -3,7 +3,7 @@ import { ActiveRoleStore, pilihPeranAktif } from './activeRole';
 import type { Page } from '../types';
 
 
-export type CanonicalRole = 'superadmin' | 'admin' | 'musammi';
+export type CanonicalRole = 'superadmin' | 'admin' | 'musammi' | 'wali_kelas';
 export type MembershipStatus = 'invited' | 'active' | 'suspended' | 'revoked';
 
 export interface SaaSRouteConfig {
@@ -154,7 +154,7 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     pageKey: 'Profil',
     label: 'Profil saya',
     group: 'utama',
-    roles: ['admin', 'musammi', 'superadmin'],
+    roles: ['admin', 'musammi', 'wali_kelas', 'superadmin'],
     breadcrumb: ['Akun', 'Profil saya'],
     description: 'Nama, sapaan, nomor HP, ganti kata sandi, dan keluar dari semua perangkat.',
     keywords: ['profil', 'akun', 'kata sandi', 'password', 'sapaan'],
@@ -350,16 +350,40 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
   },
 
   {
+    id: 'tenant_kelas_saya',
+    path: '/app/kelas-saya',
+    pageKey: 'KelasSaya',
+    label: 'Kelas Saya',
+    group: 'utama',
+    roles: ['wali_kelas'],
+    breadcrumb: ['Wali kelas', 'Kelas Saya'],
+    description: 'Capaian santri kelas wali kelas (hanya lihat).',
+    keywords: ['kelas saya', 'wali kelas'],
+    showInSidebar: false,
+  },
+  {
+    id: 'tenant_profil_capaian',
+    path: '/app/capaian',
+    pageKey: 'ProfilCapaian',
+    label: 'Profil Capaian Santri',
+    group: 'akademik',
+    roles: ['admin', 'musammi', 'superadmin'],
+    breadcrumb: ['Santri', 'Profil capaian'],
+    description: 'Seluruh capaian satu santri dalam satu tahun ajaran: hafalan, ziyadah, murojaah, kehadiran, ujian, riwayat halaqah & kelas.',
+    keywords: ['profil capaian', 'capaian santri', 'detail santri', 'riwayat santri'],
+    showInSidebar: false,
+  },
+  {
     id: 'tenant_laporan_mudir',
-    path: '/app/reports/mudir',
+    path: '/app/reports/lembaga',
     pageKey: 'LaporanMudir',
-    label: 'Laporan Mudir',
+    label: 'Laporan Lembaga',
     group: 'akademik',
     parentGroupLabel: 'Laporan & Wali',
     roles: ['admin', 'superadmin'],
-    breadcrumb: ['Laporan & Wali', 'Laporan Mudir'],
-    description: 'PDF rekap lembaga bulanan (per periode) dan semester dari Rekap Periode, untuk mudir.',
-    keywords: ['laporan mudir', 'pdf', 'rekap bulanan', 'rekap semester'],
+    breadcrumb: ['Laporan & Wali', 'Laporan Lembaga'],
+    description: 'Laporan lembaga bulanan & semester: kesimpulan, grafik, target, daftar perhatian, isian santri; PDF ber-kop.',
+    keywords: ['laporan lembaga', 'laporan mudir', 'pdf', 'rekap bulanan', 'rekap semester', 'kop surat'],
     showInSidebar: true,
   },
   {

@@ -10,6 +10,7 @@ export function normalizeRole(raw?: string | null): CanonicalRole | 'pending' | 
   if (r === 'super_admin' || r === 'superadmin') return 'superadmin';
   if (r === 'admin' || r === 'admin_mahad') return 'admin';
   if (r === 'musammi' || r === 'pengajar') return 'musammi';
+  if (r === 'wali_kelas' || r === 'walikelas') return 'wali_kelas';
   if (r === 'pending' || r === 'invited') return 'pending';
   return 'unknown';
 }
@@ -19,6 +20,7 @@ export function formatCanonicalRoleLabel(raw?: string | null): string {
   if (role === 'superadmin') return 'Superadmin Platform';
   if (role === 'admin') return 'Admin Lembaga';
   if (role === 'musammi') return 'Musammi';
+  if (role === 'wali_kelas') return 'Wali Kelas';
   if (role === 'pending') return 'Menunggu Aktivasi';
   return 'Pengguna';
 }
@@ -31,6 +33,9 @@ export function resolveRouteByPath(pathname: string): SaaSRouteConfig | undefine
   }
   if (canonicalPath.startsWith('/app/students/')) {
     return SAAS_ROUTE_MAP.find((r) => r.path === '/app/students');
+  }
+  if (canonicalPath.startsWith('/app/capaian/')) {
+    return SAAS_ROUTE_MAP.find((r) => r.path === '/app/capaian');
   }
   if (canonicalPath.startsWith('/app/halaqah/')) {
     return SAAS_ROUTE_MAP.find((r) => r.path === '/app/halaqah');
@@ -453,7 +458,7 @@ export async function resolveTenantContextLangsung(
       // Peran yang dipakai = pilihan pengguna (ActiveRoleStore) bila masih aktif; jika tidak, Admin lebih dulu.
       const activeOrgGrants = matchingOrgGrants.filter((g) => getEffectiveGrantStatus(g) === 'active');
       const availableRoles = Array.from(new Set(activeOrgGrants.map((g) => normalizeRole(g.role) as string)))
-        .filter((r) => r === 'admin' || r === 'musammi');
+        .filter((r) => r === 'admin' || r === 'musammi' || r === 'wali_kelas');
       const chosenRole = pilihPeranAktif(availableRoles, preferredRole ?? ActiveRoleStore.get());
       const targetGrant =
         activeOrgGrants.find((g) => normalizeRole(g.role) === chosenRole) ||

@@ -49,7 +49,7 @@ export const ActiveRoleStore = {
 };
 
 /** Urutan peran tenant: peran pertama dipakai bila belum ada pilihan. */
-export const TENANT_ROLE_ORDER = ['admin', 'musammi'];
+export const TENANT_ROLE_ORDER = ['admin', 'musammi', 'wali_kelas'];
 
 /** Pilih peran aktif dari daftar peran aktif dan pilihan tersimpan. */
 export function pilihPeranAktif(available: string[], preferred: string | null | undefined): string | null {
@@ -62,4 +62,4 @@ export function pilihPeranAktif(available: string[], preferred: string | null | 
 }
 
 export const labelPeran = (role?: string | null) =>
-  role === 'admin' ? 'Admin Lembaga' : role === 'musammi' ? "Musammi'" : role === 'superadmin' ? 'Superadmin' : role || '-';
+  role === 'admin' ? 'Admin Lembaga' : role === 'musammi' ? "Musammi'" : role === 'wali_kelas' ? 'Wali Kelas' : role === 'superadmin' ? 'Superadmin' : role || '-';

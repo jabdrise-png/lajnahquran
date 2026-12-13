@@ -71,6 +71,9 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_08_01_hapus_lembaga_kosong.sql` | Konsol Platform: Superadmin menghapus lembaga yang benar-benar kosong (tanpa santri, halaqah, musammi, absensi, setoran, akun aktif); rujukan ikut dibersihkan, profil dilepas | sudah |
 | `2026_12_09_01_kinerja_absensi.sql` | Paket 9 (kinerja absensi: policy cepat + indeks) | belum |
 | `2026_12_09_02_kesiapan_produksi.sql` | Paket 11 (quran_juz dikunci, riwayat migrasi, galat aplikasi, pemakaian AI, profil) | belum |
+| `2026_12_10_01_laporan_mudir.sql` | Paket 13 (Laporan Mudir: kehadiran musammi' per halaqah, rpc_kehadiran_musammi) | belum |
+| `2026_12_12_01_kop_laporan.sql` | Paket 14 (kop surat & tanda tangan Laporan Lembaga: tabel kop_laporan + rpc baca/simpan) | belum |
+| `2026_12_13_01_pindah_kelas_wali_kelas.sql` | Paket 16 (pindah kelas bertanggal: riwayat_kelas_santri + rpc_pindah_kelas; peran Wali Kelas aktif + rpc_kelas_saya) | belum |
 
 ## Pemeriksaan sebelum migrasi
 

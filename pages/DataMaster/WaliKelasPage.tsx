@@ -13,7 +13,8 @@ import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSP
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import SambungTelegramWali from '../../components/wali/SambungTelegramWali';
-import { Link2 } from 'lucide-react';
+import { Link2, UserPlus } from 'lucide-react';
+import { UndangWaliKelasDialog } from '../../components/UndangWaliKelasDialog';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { cobaSimpan, simpanBertahap, type BarisImpor } from '../../lib/pratinjauImpor';
 import { pesanErrorRamah } from '../../lib/pesanError';
@@ -31,6 +32,7 @@ const WaliKelasPage: React.FC = () => {
     const [filterKelas, setFilterKelas] = useState<string | 'all'>('all');
     const [search, setSearch] = useState('');
     const [sambung, setSambung] = useState<WaliKelas | null>(null);
+    const [undang, setUndang] = useState<WaliKelas | null>(null);
 
     // Form
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -327,6 +329,7 @@ const WaliKelasPage: React.FC = () => {
                                 <th>Kelas</th>
                                 <th>No HP</th>
                                 <th>Telegram</th>
+                                <th>Akun</th>
                                 <th className="text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -355,6 +358,11 @@ const WaliKelasPage: React.FC = () => {
                                             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSambung(w)}><Link2 size={14} /> Sambungkan</button>
                                         )}
                                     </td>
+                                    <td data-label="Akun">
+                                        {w.user_id
+                                            ? <StatusBadge label="Akun aktif" tone="success" dot />
+                                            : <button type="button" className="btn btn-secondary btn-sm" onClick={() => setUndang(w)}><UserPlus size={14} /> Buat akun</button>}
+                                    </td>
                                     <td data-label="Aksi" className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                                             <button onClick={() => openModal(w)} className="btn-icon w-9">
@@ -369,7 +377,7 @@ const WaliKelasPage: React.FC = () => {
                             ))}
                             {paginatedData.length === 0 && (
                                 <tr>
-                                    <td colSpan={6} className="py-16 text-center">
+                                    <td colSpan={7} className="py-16 text-center">
                                         <div className="flex flex-col items-center justify-center text-slate-400">
                                             <Search size={48} className="mb-4 opacity-20" />
                                             <p className="text-sm font-medium">Tidak ada data wali kelas ditemukan.</p>
@@ -469,6 +477,7 @@ const WaliKelasPage: React.FC = () => {
                 </div>
             </Modal>
             <SambungTelegramWali wali={sambung} onTutup={() => { setSambung(null); fetchWali(); }} />
+            {undang && <UndangWaliKelasDialog waliKelasId={undang.id} nama={undang.nama} kelas={`${undang.marhalah || ''} ${undang.kelas || ''}`.trim()} onTutup={(ok) => { setUndang(null); if (ok) fetchWali(); }} />}
         </div>
     );
 };

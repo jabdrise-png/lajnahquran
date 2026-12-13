@@ -256,7 +256,7 @@ test('Admin boleh menambah peran Musammi\' untuk dirinya sendiri, tetapi tidak b
 
 test('peran dari tabel roles: peran nonaktif atau asing ditolak', async () => {
   await as(db, ID.superadmin, async () => {
-    await expectError(db.query(MANAGE, [ID.admin2, ID.org, 'wali_kelas']), /belum aktif/);
+    await expectError(db.query(MANAGE, [ID.admin2, ID.org, 'wali_santri']), /belum aktif/);
     await expectError(db.query(MANAGE, [ID.admin2, ID.org, 'kepala_sekolah']), /belum aktif|tidak valid/);
   });
   await expectError(

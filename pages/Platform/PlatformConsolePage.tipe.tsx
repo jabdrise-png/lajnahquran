@@ -76,7 +76,7 @@ export interface TenantItem {
 
 export interface AccountGrantSummary {
   id: string;
-  role: 'superadmin' | 'admin' | 'musammi' | 'pending' | 'unknown';
+  role: 'superadmin' | 'admin' | 'musammi' | 'wali_kelas' | 'pending' | 'unknown';
   rawRole: string;
   status: 'active' | 'invited' | 'suspended' | 'revoked' | 'expired';
   organizationId: string | null;
@@ -102,7 +102,7 @@ export interface PlatformAccountItem {
   userId: string;
   fullName: string;
   email?: string;
-  role: 'superadmin' | 'admin' | 'musammi' | 'pending' | 'unknown';
+  role: 'superadmin' | 'admin' | 'musammi' | 'wali_kelas' | 'pending' | 'unknown';
   rawRole: string;
   status: 'active' | 'invited' | 'suspended' | 'revoked' | 'expired';
   organizationId: string | null;

@@ -32,7 +32,7 @@ FITUR UTAMA
 4. Ujian bulanan & semester: nilai per santri; nilai ulang tercatat sebagai remedial. Impor Excel tersedia dengan pratinjau. Nilai & Raport menggabungkan komponen menjadi nilai akhir; raport yang sudah terbit tidak berubah. Bila nilai berubah setelah terbit, Admin menerbitkan Amandemen (versi baru). Keaslian raport bisa dicek di halaman Verifikasi dengan kodenya.
 5. Data master: Santri, Musammi', Halaqah, Wali Kelas, Musyrif. Impor Excel memakai template dari tombol "Unduh template"; sebelum disimpan muncul pratinjau dengan status Baru/Diperbarui/Galat dan alasannya. Ekspor Excel memakai kolom yang sama sehingga bisa diedit lalu diimpor kembali.
 6. Telegram (Notifikasi Telegram, khusus Admin): lembaga memakai bot sendiri. Tab "Wali & kode" berisi kode unik per santri; wali menautkan dengan mengirim kode ke bot. Pesan dikirim lewat antrian; status terlihat di tab Riwayat. Wali kelas juga bisa menerima laporan harian kelasnya.
-7. Laporan: Analitik & Laporan, Laporan Mudir, Laporan Wali Kelas (rekap per periode, bisa dikirim ke wali).
+7. Laporan: Analitik & Laporan, Laporan Lembaga, Laporan Wali Kelas (rekap per periode, bisa dikirim ke wali).
 8. Tahun ajaran & kenaikan kelas: atur semester aktif beserta tanggal mulai dan selesai (wajib agar laporan tampil), kenaikan kelas, dan penutupan tahun.
 9. Akun: Akses & Undangan untuk mengundang musammi'/admin. Lupa kata sandi lewat tautan "Lupa kata sandi" di halaman Masuk. Profil dan ganti kata sandi ada di menu akun › Profil saya.
 

@@ -81,6 +81,7 @@ export async function processInvitationPayload(
     role: requestedRoleInput,
     mahadName,
     musammiId,
+    waliKelasId,
     expiresInHours,
   } = body || {};
 
@@ -96,17 +97,19 @@ export async function processInvitationPayload(
       ? "superadmin"
       : requestedRoleInput === "admin" || requestedRoleInput === "admin_mahad"
       ? "admin"
+      : requestedRoleInput === "wali_kelas"
+      ? "wali_kelas"
       : "musammi";
 
   // KEPUTUSAN PRODUK & KEAMANAN (Bagian 1 & 2.A):
   // Admin Lembaga HANYA boleh mengundang/membuat akun dengan role 'musammi' pada organisasinya sendiri.
   // Hanya Superadmin yang dapat menetapkan role 'admin' atau 'superadmin'.
-  if (canonicalRole === "admin" && requestedRole !== "musammi") {
+  if (canonicalRole === "admin" && requestedRole !== "musammi" && requestedRole !== "wali_kelas") {
     return {
       status: 403,
       data: {
         error:
-          "Akses ditolak: Admin Lembaga hanya berwenang mengundang Musammi. Pembuatan akun Admin atau Superadmin hanya dapat dilakukan oleh Superadmin Platform.",
+          "Akses ditolak: Admin Lembaga hanya berwenang mengundang Musammi atau Wali Kelas. Pembuatan akun Admin atau Superadmin hanya dapat dilakukan oleh Superadmin Platform.",
       },
     };
   }
@@ -269,6 +272,28 @@ export async function processInvitationPayload(
           error: `Profil Musammi "${musammiRow.nama}" sudah tertaut ke akun pengguna lain (${musammiRow.user_id.slice(0, 8)}...).`,
         },
       };
+    }
+  }
+
+  // 3b. Paket 16: undangan Wali Kelas wajib menautkan baris wali_kelas di lembaga yang sama
+  const parsedWaliKelasId =
+    waliKelasId !== undefined && waliKelasId !== null && String(waliKelasId).trim() !== "" ? Number(waliKelasId) : null;
+  if (requestedRole === "wali_kelas") {
+    if (parsedWaliKelasId === null || Number.isNaN(parsedWaliKelasId) || parsedWaliKelasId <= 0 || !finalOrgId) {
+      await markProvisioningFailedIfApplicable("Undangan wali kelas wajib memilih data wali kelas.");
+      return { status: 400, data: { error: "Undangan wali kelas wajib dibuat dari data wali kelas di lembaga ini." } };
+    }
+    const { data: waliRow, error: waliErr } = await mutationClient
+      .from("wali_kelas")
+      .select("id, nama, organization_id, user_id")
+      .eq("id", parsedWaliKelasId)
+      .eq("organization_id", finalOrgId)
+      .maybeSingle();
+    if (waliErr || !waliRow) {
+      return { status: 400, data: { error: "Data wali kelas tidak ditemukan di lembaga ini." } };
+    }
+    if (waliRow.user_id) {
+      return { status: 409, data: { error: `Wali kelas "${waliRow.nama}" sudah tertaut ke akun lain. Lepaskan tautannya dulu.` } };
     }
   }
 
@@ -568,6 +593,19 @@ export async function processInvitationPayload(
     }
   }
 
+  // 8b. Paket 16: tautkan wali kelas
+  if (requestedRole === "wali_kelas" && parsedWaliKelasId !== null && finalOrgId) {
+    const { error: waliLinkErr } = await mutationClient
+      .from("wali_kelas")
+      .update({ user_id: targetUserId })
+      .eq("id", parsedWaliKelasId)
+      .eq("organization_id", finalOrgId);
+    if (waliLinkErr) {
+      await rollbackPartialCreation(`Gagal menautkan akun ke data wali kelas: ${waliLinkErr.message}`);
+      return { status: 500, data: { error: `Gagal menautkan akun ke data wali kelas (transaksi dibatalkan): ${waliLinkErr.message}` } };
+    }
+  }
+
   // 9. Catat Audit Log
   try {
     await mutationClient.from("audit_logs").insert({
@@ -584,6 +622,7 @@ export async function processInvitationPayload(
         status: initialGrantStatus,
         organization_id: finalOrgId,
         musammi_id: parsedMusammiId,
+        wali_kelas_id: parsedWaliKelasId,
         expires_at: expiresAtIso,
         retried: Boolean(existingGrant),
       },

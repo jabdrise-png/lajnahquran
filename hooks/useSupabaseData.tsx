@@ -48,6 +48,26 @@ function useSupabaseDataInternal() {
         await segarkanEvaluasi();
     }, [segarkanEvaluasi, getOrgId]);
 
+    /** Paket 16: banyak periode sekaligus (pembuat periode semester) — satu kali simpan, satu kali muat ulang. */
+    const simpanBanyakPeriode = useCallback(async (rows: { name: string; start_date: string; end_date: string; academic_year_id?: number | null }[]) => {
+        if (!rows.length) return;
+        const orgId = await getOrgId();
+        const { error } = await (supabase as any).from('evaluation_periods')
+            .insert(rows.map((p) => ({ name: p.name.trim(), start_date: p.start_date, end_date: p.end_date, academic_year_id: p.academic_year_id ?? null, organization_id: orgId })));
+        if (error) throw error;
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi, getOrgId]);
+
+    /** Paket 16: rapikan nama banyak periode (tanggal tidak berubah). */
+    const ubahNamaPeriode = useCallback(async (rows: { id: string; name: string }[]) => {
+        const orgId = await getOrgId();
+        for (const r of rows) {
+            const { error } = await (supabase as any).from('evaluation_periods').update({ name: r.name.trim() }).eq('organization_id', orgId).eq('id', r.id);
+            if (error) throw error;
+        }
+        await segarkanEvaluasi();
+    }, [segarkanEvaluasi, getOrgId]);
+
     const hapusPeriode = useCallback(async (periodId: string, reason?: string | null) => {
         await rpcRekap('rpc_hapus_periode', { p_period: periodId, p_reason: reason?.trim() || null });
         await segarkanEvaluasi();
@@ -805,7 +825,7 @@ function useSupabaseDataInternal() {
         // Fase 4: Rekap Periode
         evaluationPeriods, periodeEvaluasi, periodFormFields, periodRecaps, periodForms,
         bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian, statusPeriode,
-        simpanPeriode, hapusPeriode, setModeHalaqah, simpanIsianForm, hapusIsianForm,
+        simpanPeriode, simpanBanyakPeriode, ubahNamaPeriode, hapusPeriode, setModeHalaqah, simpanIsianForm, hapusIsianForm,
         saveMultipleAppSettings,
         // Fase 5: Ujian & Raport
         examAttempts, periodeUjianBulanan, rubrikAktif, pengaturanRaport, pengujiUjian, catatanRaport,

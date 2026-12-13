@@ -499,9 +499,9 @@ export function useSupabaseDataInternalMuat() {
 
             // Fetch active semester dates from canonical V2 `semesters` table first, fallback to `app_settings`
             const currSemName = selectedAcademicYear.active_semester || 'Ganjil';
-            const v2ActiveSem = ((semestersData as any[]) || []).find(
-                (sem) => sem.name === currSemName || sem.is_active === true
-            );
+            // nama semester dicocokkan persis dulu (bug lama: baris "is_active" semester lain bisa terambil)
+            const daftarSem = ((semestersData as any[]) || []);
+            const v2ActiveSem = daftarSem.find((sem) => sem.name === currSemName) || daftarSem.find((sem) => sem.is_active === true);
             let activeSemStartDate: string | null = v2ActiveSem?.start_date || null;
             let activeSemEndDate: string | null = v2ActiveSem?.end_date || null;
 

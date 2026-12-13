@@ -17,7 +17,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { exportToExcel } from '../../lib/utils';
 import { hariIni } from '../../lib/sesiHalaqah';
-import { SantriDetailProgressView } from '../../components/SantriDetailProgressView';
+import ProfilCapaianSantriPage from '../Laporan/ProfilCapaianSantri';
 import StudentProgressComponent from '../StudentProgress';
 import StatistikPerkembangan from '../StatistikPerkembangan';
 import {
@@ -204,33 +204,10 @@ const ProgresEvaluasiPage: React.FC = () => {
     }), `Rekap_Periode_${(periode?.name || 'periode').replace(/\s+/g, '_')}`);
   };
 
-  // ---------- Detail santri (komponen lama) ----------
-  const evalColors = useMemo(() => {
-    const out: Record<string, string> = {};
-    try { Object.assign(out, JSON.parse(appSettings.find((s) => s.key === 'EVALUATION_COLORS')?.value || '{}')); } catch { /* abaikan */ }
-    (evaluationSettings || []).forEach((e) => { if (e.color) out[e.label] = e.color; });
-    return out;
-  }, [appSettings, evaluationSettings]);
-  const allCategories = useMemo(() => Array.from(new Set((evaluationSettings || []).map((e) => e.category))) as string[], [evaluationSettings]);
-  const getOptions = (category: string) => (evaluationSettings || [])
-    .filter((e) => e.category === category)
-    .map((e) => ({ label: e.label, color: evalColors[e.label], score: e.score ?? undefined }));
-
+  // ---------- Detail santri: Profil Capaian Santri (Paket 16; menggantikan komponen lama) ----------
   if (loading) return <LoadingState label="Memuat progres & evaluasi…" />;
 
-  if (detail) {
-    return (
-      <div className="pb-12">
-        <SantriDetailProgressView
-          santri={detail} selectedPeriod={periodId} onPeriodChange={setPeriodId} periods={[...periodeEvaluasi].reverse()}
-          appSettings={appSettings} halaqahList={halaqah} studentProgress={studentProgress} localProgress={{}}
-          studentEvaluations={studentEvaluations} attendance={attendance} setoranHarian={setoranHarian as any}
-          allCategories={allCategories} getOptions={getOptions} evalColors={evalColors} classTargets={classTargets}
-          onBack={() => setDetail(null)}
-        />
-      </div>
-    );
-  }
+  if (detail) return <ProfilCapaianSantriPage santriId={Number(detail.id)} onKembali={() => setDetail(null)} />;
 
   const tabBtn = (t: Tab, teks: string) => (
     <button key={t} type="button" onClick={() => setTab(t)}

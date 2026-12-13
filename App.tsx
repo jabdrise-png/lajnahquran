@@ -46,6 +46,8 @@ const RekapNilaiPage = lazyHalaman(() => import('./pages/UjianRaport/RekapNilaiP
 const PengaturanNilaiPage = lazyHalaman(() => import('./pages/UjianRaport/PengaturanNilaiPage'));
 const NotifikasiTelegramPage = lazyHalaman(() => import('./pages/Pengaturan/NotifikasiTelegramPage'));
 const LaporanMudirPage = lazyHalaman(() => import('./pages/Laporan/LaporanMudirPage'));
+const ProfilCapaianSantriPage = lazyHalaman(() => import('./pages/Laporan/ProfilCapaianSantri'));
+const KelasSayaPage = lazyHalaman(() => import('./pages/WaliKelas/KelasSayaPage'));
 const LaporanWaliKelasPage = lazyHalaman(() => import('./pages/Laporan/LaporanWaliKelasPage'));
 
 // LAPORAN & SISTEM PAGES
@@ -437,7 +439,10 @@ const App: React.FC = () => {
         <Route path="report-cards" element={<RekapNilaiPage />} />
         <Route path="settings/rubrics" element={<PengaturanNilaiPage />} />
         <Route path="telegram" element={<NotifikasiTelegramPage />} />
-        <Route path="reports/mudir" element={<LaporanMudirPage />} />
+        <Route path="reports/lembaga" element={<LaporanMudirPage />} />
+        <Route path="reports/mudir" element={<Navigate to="/app/reports/lembaga" replace />} />
+        <Route path="capaian/:studentId" element={<ProfilCapaianSantriPage />} />
+        <Route path="kelas-saya" element={<KelasSayaPage namaLembaga={orgDetails?.name || ''} />} />
         <Route path="reports/wali-kelas" element={<LaporanWaliKelasPage />} />
         <Route
           path="reports"

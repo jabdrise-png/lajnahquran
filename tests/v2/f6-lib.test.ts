@@ -8,7 +8,6 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rekapLembaga, periodeDalamRentang, ringkasUjian, fmt } from '../../lib/laporanMudir';
-import { buatPdfMudir } from '../../lib/laporanMudirPdf';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const read = (p: string) => bacaModul(ROOT, p);
@@ -60,22 +59,16 @@ test('laporan semester: periode dalam rentang; jumlah ziyadah; kehadiran Σhadir
   assert.equal(fmt(null), '-');
 });
 
-test('PDF mudir terbentuk (A4 landscape, ringkasan + halaqah + rincian santri)', () => {
-  const r = rekapLembaga({ periode: periode.slice(0, 2) as any, recaps: recaps as any, forms: forms as any, halaqah, santri });
-  const doc = buatPdfMudir({ lembaga: 'Lajnah Uji', judul: 'Laporan Semester Ganjil', subjudul: 'uji', ...r, ujian: null, catatan: ['catatan'] });
-  assert.equal(doc.getNumberOfPages(), 2);
-  const bytes = doc.output('arraybuffer');
-  assert.ok(bytes.byteLength > 2000);
-  assert.equal(new TextDecoder().decode(new Uint8Array(bytes).slice(0, 5)), '%PDF-');
-});
+// PDF mudir (Paket 13: bergrafik, dari analisisMudir) diuji di tests/v2/paket13.test.ts.
 
 test('layar & kode Fase 6 terpasang; WhatsApp Fonnte tidak tampil; pesan setoran tidak dikirim dari layar', () => {
   const perm = read('lib/permissions.ts');
   assert.match(perm, /path: '\/app\/telegram',\s*pageKey: 'NotifikasiTelegram'/);
-  assert.match(perm, /path: '\/app\/reports\/mudir',\s*pageKey: 'LaporanMudir'/);
+  assert.match(perm, /path: '\/app\/reports\/lembaga',\s*pageKey: 'LaporanMudir'/);
   const app = read('App.tsx');
   assert.match(app, /path="telegram" element={<NotifikasiTelegramPage \/>}/);
-  assert.match(app, /path="reports\/mudir" element={<LaporanMudirPage \/>}/);
+  assert.match(app, /path="reports\/lembaga" element={<LaporanMudirPage \/>}/);
+  assert.match(app, /path="reports\/mudir" element={<Navigate to="\/app\/reports\/lembaga" replace \/>}/, 'alamat lama dialihkan');
   const side = read('components/Sidebar.tsx');
   assert.match(side, /page: 'NotifikasiTelegram'/);
   assert.match(side, /page: 'LaporanMudir'/);

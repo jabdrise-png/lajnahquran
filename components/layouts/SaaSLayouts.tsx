@@ -10,6 +10,7 @@ import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { TenantContextBar } from '../ui/SaaSPrimitives';
 import TarikSegarkan from '../ui/TarikSegarkan';
 import MusammiShell from '../musammi/MusammiShell';
+import WaliKelasShell from '../WaliKelasShell';
 import { AcademicYearProvider } from '../../lib/AcademicYearContext';
 import { SupabaseDataProvider, IndikatorRiwayat } from '../../hooks/useSupabaseData';
 import {
@@ -203,6 +204,19 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
   };
 
   const isMusammiShell = canonicalRole === 'musammi' && !isSuperAdmin;
+  const isWaliKelasShell = canonicalRole === 'wali_kelas' && !isSuperAdmin;
+
+  // Paket 16: wali kelas hanya punya Kelas Saya & Profil (tanpa pemuat data lembaga)
+  if (isWaliKelasShell) {
+    return (
+      <AcademicYearProvider>
+        <WaliKelasShell userName={userName} orgName={supportSession?.organizationName || orgName} orgLogo={orgLogo}
+          onLogout={onLogout} availableRoles={availableRoles} onSwitchRole={onSwitchRole}>
+          {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/kelas-saya" replace />}
+        </WaliKelasShell>
+      </AcademicYearProvider>
+    );
+  }
 
   return (
     <AcademicYearProvider>

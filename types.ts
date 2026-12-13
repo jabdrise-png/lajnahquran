@@ -345,6 +345,8 @@ export type Page =
   | 'PengaturanNilai'
   | 'NotifikasiTelegram'
   | 'LaporanMudir'
+  | 'KelasSaya'
+  | 'ProfilCapaian'
   | 'LaporanWaliKelas'
   | 'Wali Santri' 
   | 'Pusat Informasi' 

@@ -1,6 +1,6 @@
 /**
  * Fase 6 · Laporan mudir (bulanan per periode & semester) — hitungan murni dari Rekap Periode.
- * Dipakai layar Laporan Mudir & pembuat PDF (lib/laporanMudirPdf.ts). Diuji di tests/v2/f6-lib.test.ts.
+ * Paket 13: layar & PDF kini memakai lib/analisisMudir.ts; rekapLembaga tetap untuk kompatibilitas & uji f6-lib.
  *
  * Aturan gabungan beberapa periode (semester):
  *  - ziyadah & murojaah dijumlah;
