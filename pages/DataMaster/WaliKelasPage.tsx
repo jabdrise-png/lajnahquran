@@ -9,6 +9,7 @@ import { Marhalah, WaliKelas } from '../../types';
 import { Plus, Trash, Download, Edit, Upload, FileSpreadsheet, FileText, Search, ChevronRight } from 'lucide-react';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
+import { muatGrant, aturPeran } from '../../lib/tautAkun';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
@@ -33,6 +34,9 @@ const WaliKelasPage: React.FC = () => {
     const [search, setSearch] = useState('');
     const [sambung, setSambung] = useState<WaliKelas | null>(null);
     const [undang, setUndang] = useState<WaliKelas | null>(null);
+    // Paket 17: status akun dibaca dari peran sebenarnya (access_grants), bukan hanya "ada akun tertaut"
+    const [grantPeta, setGrantPeta] = useState<Map<string, { id: string; role: string; status: string }[]>>(new Map());
+    const [sibukAkun, setSibukAkun] = useState<number | null>(null);
 
     // Form
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -55,7 +59,51 @@ const WaliKelasPage: React.FC = () => {
         }
         const { data } = await (supabase.from('wali_kelas') as any).select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id);
         if (data) setWaliList(data as unknown as WaliKelas[]);
+        const ids = Array.from(new Set(((data || []) as WaliKelas[]).map((w) => w.user_id).filter(Boolean))) as string[];
+        if (ids.length) {
+            const g = await muatGrant(orgId, ids);
+            const peta = new Map<string, { id: string; role: string; status: string }[]>();
+            g.forEach((x) => peta.set(x.user_id, [...(peta.get(x.user_id) || []), x]));
+            setGrantPeta(peta);
+        } else setGrantPeta(new Map());
         setLoading(false);
+    };
+
+    /** Status akun wali kelas: wali aktif / undangan / akun tertaut tapi belum berperan wali kelas / belum ada akun. */
+    const statusAkun = (w: WaliKelas): 'aktif' | 'diundang' | 'belum_peran' | 'tanpa_akun' => {
+        if (!w.user_id) return 'tanpa_akun';
+        const g = (grantPeta.get(w.user_id) || []).find((x) => x.role === 'wali_kelas');
+        if (g?.status === 'active') return 'aktif';
+        if (g?.status === 'invited') return 'diundang';
+        return 'belum_peran';
+    };
+    const jadikanWali = async (w: WaliKelas) => {
+        if (!w.user_id) return;
+        setSibukAkun(w.id);
+        try {
+            const orgId = await getOrgId();
+            await aturPeran(null, w.user_id, orgId, 'wali_kelas', 'active', `Penetapan wali kelas ${w.nama}`);
+            NotificationStore.addNotification(`${w.nama} sekarang bisa masuk sebagai Wali Kelas.`, 'success');
+            await fetchWali();
+        } catch (e) { NotificationStore.addNotification(pesanErrorRamah(e), 'error'); } finally { setSibukAkun(null); }
+    };
+    const lepasTautan = async (w: WaliKelas) => {
+        if (!w.user_id) return;
+        if (!(await konfirmasi({ title: `Lepas akun dari ${w.nama}?`, description: 'Akun ini tidak lagi melihat Kelas Saya untuk kelas ini. Data kelas dan santri tidak berubah.', confirmLabel: 'Lepas', tone: 'danger' }))) return;
+        setSibukAkun(w.id);
+        try {
+            const orgId = await getOrgId();
+            const { error } = await (supabase.from('wali_kelas') as any).update({ user_id: null }).eq('id', w.id).eq('organization_id', orgId);
+            if (error) throw error;
+            // cabut peran wali kelas bila akun ini tidak lagi menjadi wali kelas mana pun
+            const masihWali = waliList.some((x) => x.id !== w.id && x.user_id === w.user_id);
+            const g = (grantPeta.get(w.user_id) || []).find((x) => x.role === 'wali_kelas' && x.status !== 'revoked');
+            if (!masihWali && g) {
+                await aturPeran(g.id, w.user_id, orgId, 'wali_kelas', 'revoked', `Lepas tautan wali kelas ${w.nama}`);
+            }
+            NotificationStore.addNotification('Tautan akun dilepas.', 'success');
+            await fetchWali();
+        } catch (e) { NotificationStore.addNotification(pesanErrorRamah(e), 'error'); } finally { setSibukAkun(null); }
     };
 
     useEffect(() => { fetchWali(); }, [selectedAcademicYear]);
@@ -359,9 +407,21 @@ const WaliKelasPage: React.FC = () => {
                                         )}
                                     </td>
                                     <td data-label="Akun">
-                                        {w.user_id
-                                            ? <StatusBadge label="Akun aktif" tone="success" dot />
-                                            : <button type="button" className="btn btn-secondary btn-sm" onClick={() => setUndang(w)}><UserPlus size={14} /> Buat akun</button>}
+                                        {(() => {
+                                            const st = statusAkun(w);
+                                            if (st === 'tanpa_akun') return <button type="button" className="btn btn-secondary btn-sm" onClick={() => setUndang(w)}><UserPlus size={14} /> Buat akun</button>;
+                                            return (
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    {st === 'aktif' && <StatusBadge label="Wali kelas aktif" tone="success" dot />}
+                                                    {st === 'diundang' && <StatusBadge label="Undangan belum diterima" tone="warning" dot />}
+                                                    {st === 'belum_peran' && (<>
+                                                        <StatusBadge label="Belum jadi wali kelas" tone="warning" dot />
+                                                        <button type="button" className="btn btn-primary btn-sm" disabled={sibukAkun === w.id} onClick={() => jadikanWali(w)}>Jadikan wali kelas</button>
+                                                    </>)}
+                                                    <button type="button" className="btn btn-ghost btn-sm" disabled={sibukAkun === w.id} onClick={() => lepasTautan(w)}>Lepas</button>
+                                                </div>
+                                            );
+                                        })()}
                                     </td>
                                     <td data-label="Aksi" className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">

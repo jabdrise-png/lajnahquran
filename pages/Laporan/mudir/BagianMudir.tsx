@@ -5,6 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useHp } from '../../../hooks/useHp';
 import { StatCard, StatusBadge } from '../../../components/ui/SaaSPrimitives';
 import { Kartu } from '../analitik/bersama';
 import { fmtA, kartuAngka, type AnalisisMudir } from '../../../lib/analisisMudir';
@@ -152,17 +153,6 @@ export const DaftarPerhatian: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
     </div>
   );
 };
-
-/** true di layar HP (< 640px). */
-function useHp() {
-  const q = '(max-width: 639px)';
-  const [hp, setHp] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia?.(q); if (!m) return undefined;
-    const f = () => setHp(m.matches); m.addEventListener?.('change', f); return () => m.removeEventListener?.('change', f);
-  }, []);
-  return hp;
-}
 
 const Selisih: React.FC<{ v: number | null; satuan?: string }> = ({ v, satuan = '' }) =>
   v === null || Math.abs(v) < 0.05 ? null : (

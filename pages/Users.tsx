@@ -6,6 +6,12 @@ import { NotificationStore } from '../lib/NotificationStore';
 import { ConfirmDialog, PageHeader } from '../components/ui/SaaSPrimitives';
 import { resolveTenantContext } from '../lib/permissions';
 import { bolehKelolaAkses } from '../lib/aksesPengguna';
+import { useAcademicYear } from '../lib/AcademicYearContext';
+import { muatDataTaut, sinkronWali, perlunyaTaut, type DataTaut } from '../lib/tautAkun';
+import PilihTautAkun from '../components/PilihTautAkun';
+
+/** Paket 17: label peran yang benar (dulu peran selain Musammi' tampil sebagai "Admin Lembaga"). */
+const LABEL_PERAN: Record<string, string> = { admin: 'Admin Lembaga', musammi: "Musammi'", wali_kelas: 'Wali Kelas', superadmin: 'Superadmin platform', super_admin: 'Superadmin platform' };
 
 interface UserProfile {
     id: string;
@@ -34,6 +40,11 @@ const Users: React.FC = () => {
     const [currentUser, setCurrentUser] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    // Paket 17: data untuk menautkan akun (Musammi' & Wali Kelas tahun ajaran terpilih)
+    const { selectedAcademicYear } = useAcademicYear();
+    const [dataMusammi, setDataMusammi] = useState<DataTaut[]>([]);
+    const [dataWali, setDataWali] = useState<DataTaut[]>([]);
+    const [tautId, setTautId] = useState<string>('');
     
     // Modal & Form State
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -75,7 +86,6 @@ const Users: React.FC = () => {
                 setLoading(false);
                 return;
             }
-
             // Fetch Users
             let query = supabase
                 .from('profiles')
@@ -88,15 +98,11 @@ const Users: React.FC = () => {
                     organizations ( id, name )
                 `)
                 .order('role', { ascending: false });
-                
             if (currentProfile && currentProfile.role !== 'super_admin' && currentProfile.role !== 'superadmin') {
                 query = query.eq('organization_id', currentProfile.organization_id);
             }
-
             const { data: userData, error: userError } = await query;
-
             if (userError) throw userError;
-
             // Ambil status access_grants otoritatif
             let grantsMap = new Map<string, { id: string; role: string; status: string; expires_at?: string | null }>();
             const grantsByUserOrg = new Map<string, { id: string; role: string; status: string }[]>();
@@ -124,7 +130,6 @@ const Users: React.FC = () => {
             } catch {
                 // fallback jika tabel access_grants belum ada
             }
-
             const enrichedUsers = ((userData as unknown as UserProfile[]) || []).map((u) => {
                 const g = grantsMap.get(`${u.id}:${u.organization_id || 'global'}`) || grantsMap.get(u.id);
                 let grantStatus: UserProfile['grant_status'] =
@@ -141,7 +146,6 @@ const Users: React.FC = () => {
                     grants: grantsByUserOrg.get(`${u.id}:${u.organization_id || 'global'}`) || [],
                 };
             });
-
             // Manual sort to put 'pending' / 'invited' at top
             const sortedData = enrichedUsers.sort((a, b) => {
                 const aPending = a.role === 'pending' || a.grant_status === 'invited';
@@ -151,17 +155,21 @@ const Users: React.FC = () => {
                 return 0;
             });
             setUsers(sortedData);
-
             // Fetch Organizations (For Dropdown)
             const { data: orgData, error: orgError } = await supabase
                 .from('organizations')
                 .select('id, name')
                 .order('name');
-            
             if (!orgError && orgData) {
                 setOrganizations(orgData);
             }
-
+            // Paket 17: baris Musammi' & Wali Kelas (untuk tautan akun dan tanda "belum tertaut")
+            const orgTaut = currentProfile?.organization_id;
+            if (orgTaut && selectedAcademicYear?.id) {
+                const t = await muatDataTaut(orgTaut, selectedAcademicYear.id);
+                setDataMusammi(t.musammi);
+                setDataWali(t.wali);
+            }
         } catch (error: any) {
             console.error("Error fetching data:", error);
         } finally {
@@ -171,11 +179,11 @@ const Users: React.FC = () => {
 
     useEffect(() => {
         fetchData();
-    }, []);
-
+    }, [selectedAcademicYear?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    /** Akun berperan Musammi'/Wali Kelas yang belum tertaut ke datanya → belum bisa melihat santri. */
+    const belumTertaut = (u: UserProfile) => perlunyaTaut(u.id, u.grants || [], dataMusammi, dataWali);
     // BUG-04/05: siapa boleh mengubah grant baris ini? (aturan di lib/aksesPengguna.ts)
     const canManageGrant = (user: UserProfile): boolean => bolehKelolaAkses(currentUser, user);
-
     const handleApproveUser = (id: string, name: string) => {
         setConfirmApproveTarget({ id, name });
     };
@@ -191,11 +199,9 @@ const Users: React.FC = () => {
             const targetOrgId = isSuperCaller
                 ? targetUser?.organization_id
                 : currentUser?.organization_id;
-
             if (!targetOrgId) {
                 throw new Error('Organisasi pengguna tidak valid.');
             }
-
             // Gunakan fungsi server-side khusus rpc_manage_access_grant yang memverifikasi aktor
             const { error: rpcError } = await (supabase as any).rpc('rpc_manage_access_grant', {
                 p_grant_id: null,
@@ -205,11 +211,9 @@ const Users: React.FC = () => {
                 p_status: 'active',
                 p_reason: `Aktivasi akun oleh ${isSuperCaller ? 'Superadmin' : 'Admin Lembaga'}`,
             });
-
             if (rpcError) {
                 throw rpcError;
             }
-
             NotificationStore.addNotification(
                 `Pengguna ${name} telah diaktifkan sebagai ${approvedRole === 'admin' ? 'Admin Lembaga' : 'Musammi'}.`,
                 'success'
@@ -237,7 +241,6 @@ const Users: React.FC = () => {
             const targetUser = users.find((u) => u.id === id);
             const isSuperCaller = currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin';
             const targetOrgId = isSuperCaller ? targetUser?.organization_id : currentUser?.organization_id;
-
             // FASE 2 INVARIANT: Jangan pernah melakukan DELETE pada tabel profiles agar histori akademik & audit log tetap utuh.
             // Gunakan rpc_revoke_invitation (untuk status invited) atau rpc_manage_access_grant (status = 'revoked').
             if (status === 'invited') {
@@ -264,7 +267,6 @@ const Users: React.FC = () => {
                 });
                 if (rpcErr) throw rpcErr;
             }
-
             NotificationStore.addNotification(
                 `Hak akses ${name} berhasil dicabut (REVOKED). Data historis tetap terjaga.`,
                 'success'
@@ -289,6 +291,7 @@ const Users: React.FC = () => {
             setCreationType('existing_org');
             setFormData({ email: '', password: '', fullName: '', mahadName: '', targetOrgId: currentUser?.organization_id || '', role: 'musammi' });
         }
+        setTautId('');
         setIsModalOpen(true);
     };
 
@@ -304,6 +307,7 @@ const Users: React.FC = () => {
             targetOrgId: user.organization_id || '',
             role: user.role || 'musammi'
         });
+        setTautId(String(dataWali.find((w) => w.user_id === user.id)?.id || ''));
         setIsModalOpen(true);
     };
 
@@ -313,7 +317,6 @@ const Users: React.FC = () => {
             NotificationStore.addNotification("Nama Lengkap wajib diisi.", "error");
             return;
         }
-        
         if (modalMode === 'add') {
             if (!formData.email) {
                 NotificationStore.addNotification("Email wajib diisi untuk user baru.", "error");
@@ -338,23 +341,18 @@ const Users: React.FC = () => {
                  return;
             }
         }
-
         setIsSubmitting(true);
-
         try {
             if (modalMode === 'add') {
                 // --- ADD NEW USER FLOW (Murni Serverless /api/invitations tanpa signUp anonim + setTimeout di browser) ---
                 const { data: { session } } = await supabase.auth.getSession();
                 const token = session?.access_token;
-
                 if (!token) {
                     throw new Error('Sesi autentikasi tidak ditemukan. Silakan muat ulang halaman dan login kembali.');
                 }
-
                 let targetOrganizationId = formData.targetOrgId || currentUser?.organization_id || '';
                 const isSuperCaller = currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin';
                 const isNewTenantProvisioning = creationType === 'new_org' && isSuperCaller;
-
                 if (isNewTenantProvisioning) {
                     const slug = formData.mahadName
                         .toLowerCase()
@@ -375,17 +373,17 @@ const Users: React.FC = () => {
                     }
                     targetOrganizationId = rpcOrg.id;
                 }
-
                 if (!targetOrganizationId) {
                     throw new Error("Organisasi tujuan wajib dipilih.");
                 }
-
                 const effectiveRequestedRole = !isSuperCaller
-                    ? 'musammi'
+                    ? (formData.role === 'wali_kelas' ? 'wali_kelas' : 'musammi')
                     : formData.role === 'super_admin'
                     ? 'superadmin'
                     : formData.role;
-
+                if (effectiveRequestedRole === 'wali_kelas' && !tautId) {
+                    throw new Error('Pilih data wali kelas yang akan memakai akun ini.');
+                }
                 const resp = await fetch('/api/invitations', {
                     method: 'POST',
                     headers: {
@@ -400,9 +398,10 @@ const Users: React.FC = () => {
                         organizationId: targetOrganizationId,
                         mahadName: formData.mahadName.trim() || undefined,
                         isTenantProvisioning: isNewTenantProvisioning,
+                        waliKelasId: effectiveRequestedRole === 'wali_kelas' ? Number(tautId) : undefined,
+                        musammiId: effectiveRequestedRole === 'musammi' && tautId ? Number(tautId) : undefined,
                     })
                 });
-
                 const result = await resp.json().catch(() => ({}));
                 if (!resp.ok) {
                     if (isNewTenantProvisioning && targetOrganizationId) {
@@ -467,7 +466,10 @@ const Users: React.FC = () => {
                     if (rpcErr) throw rpcErr;
                 } else if (targetOrgId) {
                     const activeNow = (userToEdit.grants || []).filter(g => g.status === 'active' && g.role !== 'superadmin');
-                    const manageable = (role: string) => isSuperCaller ? true : role === 'musammi';
+                    const manageable = (role: string) => isSuperCaller ? true : role === 'musammi' || role === 'wali_kelas';
+                    if (formRoles.includes('wali_kelas') && !tautId) {
+                        throw new Error('Pilih kelas yang diwalikan akun ini.');
+                    }
                     const toAdd = formRoles.filter(r => !activeNow.some(g => g.role === r) && manageable(r));
                     const toRemove = isEditingSelf ? [] : activeNow.filter(g => !formRoles.includes(g.role) && manageable(g.role));
                     if (!isEditingSelf && formRoles.length === 0) {
@@ -490,6 +492,10 @@ const Users: React.FC = () => {
                         if (rpcErr) throw rpcErr;
                     }
                 }
+
+                // 2b. Paket 17: tautkan akun ke data wali kelas (lepas dari kelas lama bila diganti / perannya dicabut)
+                if (targetOrgId && !isEditingSelf) await sinkronWali(dataWali, currentUserId!, targetOrgId, formRoles.includes('wali_kelas') ? tautId : null,
+                    (userToEdit.grants || []).some((g) => g.role === 'wali_kelas' && g.status === 'active'));
 
                 // 3. Update Org Name (Only if super_admin and org name actually changed)
                 if (isSuperCaller && userToEdit.organization_id && formData.mahadName && formData.mahadName !== userToEdit.organizations?.name) {
@@ -628,22 +634,21 @@ const Users: React.FC = () => {
                                                 <span className="badge badge-kuning">
                                                     Menunggu Aktivasi
                                                 </span>
-                                            ) : user.role === 'musammi' ? (
-                                                <span className="badge badge-hijau">
-                                                    Musammi'
-                                                </span>
                                             ) : (
-                                                <span className="badge badge-biru">
-                                                    Admin Lembaga
+                                                <span className={`badge ${user.role === 'admin' ? 'badge-biru' : 'badge-hijau'}`}>
+                                                    {LABEL_PERAN[user.role] || user.role}
                                                 </span>
                                             )}
                                             {(user.grants || [])
                                                 .filter(g => g.status === 'active' && g.role !== 'superadmin' && g.role !== user.role)
                                                 .map(g => (
                                                     <span key={g.id} className="badge badge-hijau">
-                                                        + {g.role === 'musammi' ? "Musammi'" : g.role === 'admin' ? 'Admin Lembaga' : g.role}
+                                                        + {LABEL_PERAN[g.role] || g.role}
                                                     </span>
                                                 ))}
+                                            {belumTertaut(user).map((r) => (
+                                                <span key={r} className="badge badge-kuning" title={r === 'Wali Kelas' ? 'Tautkan di Data Wali Kelas atau lewat Ubah' : "Tautkan di Data Musammi'"}>Belum tertaut ke data {r} · belum bisa melihat santri</span>
+                                            ))}
                                         </div>
                                     </td>
                                     <td data-label="Status">
@@ -884,6 +889,7 @@ const Users: React.FC = () => {
                                 {[
                                     { role: 'admin', label: 'Admin Lembaga' },
                                     { role: 'musammi', label: "Musammi' (Pengampu Halaqah)" },
+                                    { role: 'wali_kelas', label: 'Wali Kelas (melihat capaian santri kelasnya)' },
                                 ].map(opt => {
                                     const isSelf = currentUserId === currentUser?.id;
                                     const callerIsSuper = currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin';
@@ -891,7 +897,7 @@ const Users: React.FC = () => {
                                     // Super: semua; Admin: hanya Musammi'; akun sendiri: hanya menambah Musammi'
                                     const editable = isSelf
                                         ? opt.role === 'musammi' && !users.find(u => u.id === currentUserId)?.grants?.some(g => g.role === 'musammi' && g.status === 'active')
-                                        : callerIsSuper || opt.role === 'musammi';
+                                        : callerIsSuper || opt.role === 'musammi' || opt.role === 'wali_kelas';
                                     return (
                                         <label key={opt.role} className={`flex items-center gap-2 text-sm ${editable ? 'text-slate-800' : 'text-slate-400'}`}>
                                             <input
@@ -905,13 +911,14 @@ const Users: React.FC = () => {
                                         </label>
                                     );
                                 })}
+                                {formRoles.includes('wali_kelas') && <PilihTautAkun jenis="wali_kelas" data={dataWali} userId={currentUserId} nilai={tautId} onUbah={(id) => setTautId(id)} />}
                                 <p className="text-xs text-slate-500">Satu akun boleh memegang lebih dari satu peran. Setelah login, pengguna memilih peran yang dipakai.</p>
                             </div>
                         ) : (
                         <select 
                             className="block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
                             value={formData.role}
-                            onChange={e => setFormData({...formData, role: e.target.value})}
+                            onChange={e => { setFormData({...formData, role: e.target.value}); setTautId(''); }}
                             disabled={modalMode === 'edit' && currentUserId === currentUser?.id}
                         >
                             {(currentUser?.role === 'super_admin' ||
@@ -919,14 +926,21 @@ const Users: React.FC = () => {
                               (modalMode === 'edit' && currentUserId === currentUser?.id && formData.role === 'admin')) && (
                                 <option value="admin">Admin Lembaga</option>
                             )}
-                            <option value="musammi">Musammi (Pengampu Halaqah)</option>
+                            <option value="musammi">Musammi' (Pengampu Halaqah)</option>
+                            {!(currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin') && modalMode === 'add' && (
+                                <option value="wali_kelas">Wali Kelas (melihat capaian santri kelasnya)</option>
+                            )}
                             {(currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin') && (
                                 <option value="super_admin">Superadmin Platform</option>
                             )}
                         </select>
                         )}
+                        {modalMode === 'add' && !(currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin') && (
+                            <PilihTautAkun jenis={formData.role === 'wali_kelas' ? 'wali_kelas' : 'musammi'} data={formData.role === 'wali_kelas' ? dataWali : dataMusammi} nilai={tautId}
+                                onUbah={(id, nama) => { setTautId(id); if (nama && !formData.fullName) setFormData({ ...formData, fullName: nama }); }} />
+                        )}
                         <p className="text-xs text-slate-400 mt-1">
-                            Sesuai arsitektur keamanan 3-Role SaaS, Admin Lembaga hanya dapat membuat/mengelola akun Musammi. Penunjukan Admin Lembaga hanya dilakukan oleh Superadmin Platform.
+                            Admin Lembaga dapat membuat akun Musammi' dan Wali Kelas. Penunjukan Admin Lembaga hanya dilakukan oleh Superadmin Platform.
                         </p>
                     </div>
 

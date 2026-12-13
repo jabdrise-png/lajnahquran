@@ -5,7 +5,8 @@
  * Menggantikan detail santri lama di Progres Evaluasi (yang membaca data model lama).
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Download, Send } from 'lucide-react';
+import { ArrowLeft, Download, Send, Share2 } from 'lucide-react';
+import { useHp } from '../../hooks/useHp';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
@@ -41,6 +42,10 @@ export const ProfilCapaianSantri: React.FC<{
   const hari = new Date().toISOString().slice(0, 10);
   const semester = semesterBerjalan(data, hari);
   const [sibuk, setSibuk] = useState<'pdf' | 'kirim' | null>(null);
+  const hp = useHp();
+  // HP: PDF bisa langsung dibagikan (WhatsApp, dll.) bila peramban mendukung berbagi berkas
+  const bisaBagikan = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function'
+    && navigator.canShare({ files: [new File([''], 'a.pdf', { type: 'application/pdf' })] });
   const hMap = useMemo(() => new Map(data.halaqah.map((h) => [Number(h.id), h])), [data.halaqah]);
   const prof = useMemo(() => {
     if (!s) return null;
@@ -69,14 +74,18 @@ export const ProfilCapaianSantri: React.FC<{
     ...halaqahRiw.map((m) => ({ jenis: 'Halaqah' as const, nama: hMap.get(Number(m.halaqah_id))?.nama || `#${m.halaqah_id}`, mulai: m.valid_from, sampai: m.valid_to })),
   ];
 
-  const unduh = async () => {
+  const unduh = async (bagikan = false) => {
     if (!prof) return;
     setSibuk('pdf');
     try {
       const { data: k } = await (supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown }> }).rpc('rpc_kop_laporan');
       const { buatPdfProfil } = await import('../../lib/profilSantriPdf');
       const doc = buatPdfProfil({ lembaga: namaLembaga, nama: s.nama, identitas: `${identitas} · NIS ${s.nis || s.kode || '-'}`, tahun: data.tahunNama, semester, prof, ujian, riwayat: riwayatGabung, kop: normalisasiKop(k, namaLembaga) });
-      doc.save(`Profil_Capaian_${s.nama.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`);
+      const namaBerkas = `Profil_Capaian_${s.nama.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`;
+      if (bagikan) {
+        const berkas = new File([doc.output('blob')], namaBerkas, { type: 'application/pdf' });
+        try { await navigator.share({ files: [berkas], title: `Profil capaian ${s.nama}` }); } catch { /* dibatalkan pengguna */ }
+      } else doc.save(namaBerkas);
     } catch (e) { tampilkanError(e, 'Gagal membuat PDF'); } finally { setSibuk(null); }
   };
   const kirim = async () => {
@@ -98,14 +107,15 @@ export const ProfilCapaianSantri: React.FC<{
             <p className="mt-1 text-sm text-slate-600">{identitas}</p>
             <p className="text-xs text-slate-500">Tahun ajaran {data.tahunNama} · NIS {s.nis || s.kode || '-'}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             {bolehKirim && (
               <button type="button" className="btn btn-secondary" onClick={kirim} disabled={!prof || !s.telegram_chat_id || sibuk !== null}
                 title={s.telegram_chat_id ? 'Kirim ringkasan ke Telegram wali santri' : 'Telegram wali santri belum tertaut'}>
                 <Send size={15} /> {sibuk === 'kirim' ? 'Mengirim…' : 'Kirim ke wali santri'}
               </button>
             )}
-            <button type="button" className="btn btn-primary" onClick={unduh} disabled={!prof || sibuk !== null}><Download size={15} /> {sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF'}</button>
+            {hp && bisaBagikan && <button type="button" className="btn btn-secondary" onClick={() => unduh(true)} disabled={!prof || sibuk !== null}><Share2 size={15} /> Bagikan PDF</button>}
+            <button type="button" className="btn btn-primary" onClick={() => unduh()} disabled={!prof || sibuk !== null}><Download size={15} /> {sibuk === 'pdf' ? 'Membuat PDF…' : 'Unduh PDF'}</button>
           </div>
         </div>
       </div>
@@ -126,7 +136,7 @@ export const ProfilCapaianSantri: React.FC<{
         )}
 
         <Kartu judul="Perkembangan hafalan" ket="Garis: total hafalan (juz) · Batang: ziyadah per periode (halaman)">
-          <div className="h-[240px]">
+          <div className={hp ? 'h-[190px]' : 'h-[240px]'}>
             <ResponsiveContainer>
               <ComposedChart data={prof.grafik} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={WARNA.grid} />
@@ -145,6 +155,22 @@ export const ProfilCapaianSantri: React.FC<{
         </Kartu>
 
         <Kartu judul="Riwayat per periode" tanpaPadding>
+          {hp ? (
+            <ul className="divide-y divide-slate-100">
+              {prof.riwayat.map((b) => (
+                <li key={b.periode.id} className="px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-medium text-slate-900">{b.label}</span>
+                    <span className="text-sm tabular-nums text-slate-900">{b.total_juz === null ? '-' : `${fmtA(b.total_juz)} juz`}</span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-slate-500">
+                    {[b.halaqah, b.ziyadah !== null && `ziyadah ${fmtA(b.ziyadah)} hal`, b.murojaah !== null && `murojaah ${fmtA(b.murojaah)} hal`, b.kehadiran !== null && `hadir ${b.kehadiran}%`, b.kelancaran].filter(Boolean).join(' · ')}
+                  </div>
+                  {b.catatan && <div className="mt-0.5 text-xs text-slate-500">{b.catatan}</div>}
+                </li>
+              ))}
+            </ul>
+          ) : (
           <div className="overflow-x-auto">
             <table className="tabel tabel-kartu">
               <thead><tr>
@@ -166,12 +192,25 @@ export const ProfilCapaianSantri: React.FC<{
               </tbody>
             </table>
           </div>
+          )}
         </Kartu>
       </>)}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Kartu judul="Ujian" tanpaPadding>
-          {!ujian.length ? <p className="p-4 text-sm text-slate-500">Belum ada nilai ujian tahun ini.</p> : (
+          {!ujian.length ? <p className="p-4 text-sm text-slate-500">Belum ada nilai ujian tahun ini.</p> : hp ? (
+            <ul className="divide-y divide-slate-100">
+              {ujian.map((u) => (
+                <li key={u.id} className="flex items-baseline justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <div className="font-medium text-slate-900">{u.exam_type === 'semester' ? 'Ujian semester' : 'Ujian bulanan'} {u.semester_name}{u.is_remedial ? ' (remedial)' : ''}</div>
+                    <div className="text-xs text-slate-500">{u.predikat || '-'} · {u.passed ? 'lulus' : 'belum lulus'}</div>
+                  </div>
+                  <span className="text-base font-semibold tabular-nums text-slate-900">{fmtA(u.final_score)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
             <table className="tabel tabel-kartu">
               <thead><tr><th className="text-left">Ujian</th><th className="text-right">Nilai</th><th className="text-left">Hasil</th></tr></thead>
               <tbody>

@@ -4,7 +4,9 @@
  * bukan dari pemuat data aplikasi — wali kelas tidak mengunduh data lembaga.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
+import { useHp } from '../../hooks/useHp';
+import { StatusBadge } from '../../components/ui/SaaSPrimitives';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatCard, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
 import { analisisMudir, fmtA, bacaAturanMurojaah, type AnggotaMasuk, type HalaqahMasuk, type SantriMasuk, type TargetKelasMasuk } from '../../lib/analisisMudir';
@@ -39,9 +41,23 @@ export function dataDariKelasSaya(d: DataKelasSaya): DataCapaian {
   };
 }
 
+type BarisSantri = ReturnType<typeof analisisMudir>['perSantri'][number];
+/** Perlu perhatian = diperkirakan belum mencapai target semester, atau belum ada rekap sama sekali. */
+const perluPerhatian = (x: BarisSantri) => x.proyeksi?.status === 'diperkirakan_belum' || !x.terekap;
+const LabelStatus: React.FC<{ x: BarisSantri }> = ({ x }) => {
+  if (!x.terekap) return <StatusBadge label="Belum direkap" tone="neutral" />;
+  const st = x.proyeksi?.status;
+  if (st === 'diperkirakan_belum') return <StatusBadge label="Belum capai target" tone="warning" />;
+  if (st === 'tercapai') return <StatusBadge label="Target tercapai" tone="success" />;
+  if (st === 'diperkirakan_tercapai') return <StatusBadge label="Sesuai jalur" tone="info" />;
+  return <span className="text-xs text-slate-400">-</span>;
+};
+
 export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({ d, namaLembaga }) => {
   const [buka, setBuka] = useState<number | null>(null);
   const [cari, setCari] = useState('');
+  const [saring, setSaring] = useState<'semua' | 'perhatian'>('semua');
+  const hp = useHp();
   const data = useMemo(() => dataDariKelasSaya(d), [d]);
   const semester = semesterBerjalan(data);
   const pindahKeluar = useMemo(() => new Map((d.santri || []).filter((x) => x.sampai).map((x) => [Number(x.id), x.sampai!])), [d.santri]);
@@ -62,6 +78,9 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
       riwayatKelas={(d.riwayat_kelas || []).filter((r) => Number(r.student_id) === buka)} onKembali={() => setBuka(null)} />;
   }
   const q = cari.trim().toLowerCase();
+  const semua = a ? [...a.perSantri].sort((x, y) => Number(perluPerhatian(y)) - Number(perluPerhatian(x)) || x.nama.localeCompare(y.nama)) : [];
+  const perhatian = semua.filter(perluPerhatian);
+  const tampil = (saring === 'perhatian' ? perhatian : semua).filter((x) => !q || x.nama.toLowerCase().includes(q));
   return (
     <div className="space-y-4 pb-12">
       <PageHeader title={`Kelas ${[d.wali?.marhalah, d.wali?.kelas].filter(Boolean).join(' ')}`} description={`Wali kelas: ${d.wali?.nama || '-'} · Semester ${semester} ${data.tahunNama}`} />
@@ -73,32 +92,60 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
           <StatCard label="Kehadiran" value={fmtA(a.kpi.kehadiran, '%')} meta="semester ini" />
         </div>
         <section className="card">
-          <div className="card-header flex-wrap gap-2">
-            <div><h2 className="judul-bagian">Santri kelas ini</h2><p className="keterangan">Yang diperkirakan belum mencapai target di atas. Klik nama untuk melihat profil.</p></div>
-            <input className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm sm:w-56" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
+          <div className="sticky top-[57px] z-20 flex flex-col gap-2 rounded-t-xl border-b border-slate-100 bg-white/95 p-3 backdrop-blur sm:top-[61px] sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
+            <div className="flex items-center gap-2 sm:w-72">
+              <Search size={16} className="shrink-0 text-slate-400" />
+              <input className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
+            </div>
+            <div className="flex gap-2">
+              <button type="button" className={`tab ${saring === 'semua' ? 'tab-aktif' : ''}`} onClick={() => setSaring('semua')}>Semua ({semua.length})</button>
+              <button type="button" className={`tab ${saring === 'perhatian' ? 'tab-aktif' : ''}`} onClick={() => setSaring('perhatian')}>Perlu perhatian ({perhatian.length})</button>
+            </div>
           </div>
-          <div className="overflow-x-auto">
-            <table className="tabel tabel-kartu">
-              <thead><tr><th className="text-left">Santri</th><th className="text-right">Hafalan</th><th className="text-right">Ziyadah/bln</th><th className="text-right">Hadir</th><th className="text-left">Target semester</th><th /></tr></thead>
-              <tbody>
-                {[...a.perSantri].filter((x) => !q || x.nama.toLowerCase().includes(q))
-                  .sort((x, y) => Number(y.proyeksi?.status === 'diperkirakan_belum') - Number(x.proyeksi?.status === 'diperkirakan_belum') || x.nama.localeCompare(y.nama))
-                  .map((x) => (
+          {!tampil.length ? <p className="p-6 text-center text-sm text-slate-500">{saring === 'perhatian' ? 'Tidak ada santri yang perlu perhatian. Alhamdulillah.' : 'Santri tidak ditemukan.'}</p> : hp ? (
+            <ul className="divide-y divide-slate-100">
+              {tampil.map((x) => (
+                <li key={x.santri_id}>
+                  <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-slate-50" onClick={() => setBuka(x.santri_id)}>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-slate-900">{x.nama}</span>
+                        <LabelStatus x={x} />
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {x.total_juz === null ? 'Belum ada rekap' : `${fmtA(x.total_juz)}${x.target_hafalan ? `/${fmtA(x.target_hafalan)}` : ''} juz`}
+                        {x.ziyadah_per_bulan !== null && ` · ${fmtA(x.ziyadah_per_bulan)} hal/bln`}
+                        {x.kehadiran !== null && ` · hadir ${fmtA(x.kehadiran, '%')}`}
+                      </div>
+                      {pindahKeluar.has(x.santri_id) && <div className="text-xs text-slate-500">Pindah kelas sejak {pindahKeluar.get(x.santri_id)}</div>}
+                    </div>
+                    <ChevronRight size={16} className="shrink-0 text-slate-300" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="tabel">
+                <thead><tr><th className="text-left">Santri</th><th className="text-right">Hafalan</th><th className="text-right">Ziyadah/bln</th><th className="text-right">Hadir</th><th className="text-left">Target semester</th><th /></tr></thead>
+                <tbody>
+                  {tampil.map((x) => (
                     <tr key={x.santri_id} className="cursor-pointer hover:bg-slate-50" onClick={() => setBuka(x.santri_id)}>
                       <td className="font-medium text-slate-900">
                         {x.nama}
                         <div className="text-xs font-normal text-slate-500">{x.halaqah}{pindahKeluar.has(x.santri_id) ? ` · pindah kelas sejak ${pindahKeluar.get(x.santri_id)}` : ''}</div>
                       </td>
-                      <td data-label="Hafalan" className="text-right tabular-nums">{x.total_juz === null ? '-' : `${fmtA(x.total_juz)}${x.target_hafalan ? ` / ${fmtA(x.target_hafalan)}` : ''} juz`}</td>
-                      <td data-label="Ziyadah/bln" className="text-right tabular-nums">{x.ziyadah_per_bulan === null ? '-' : `${fmtA(x.ziyadah_per_bulan)} hal`}</td>
-                      <td data-label="Hadir" className="text-right tabular-nums">{fmtA(x.kehadiran, '%')}</td>
-                      <td data-label="Target semester">{x.proyeksi ? LABEL_PROYEKSI[x.proyeksi.status] : '-'}</td>
+                      <td className="text-right tabular-nums">{x.total_juz === null ? '-' : `${fmtA(x.total_juz)}${x.target_hafalan ? ` / ${fmtA(x.target_hafalan)}` : ''} juz`}</td>
+                      <td className="text-right tabular-nums">{x.ziyadah_per_bulan === null ? '-' : `${fmtA(x.ziyadah_per_bulan)} hal`}</td>
+                      <td className="text-right tabular-nums">{fmtA(x.kehadiran, '%')}</td>
+                      <td><LabelStatus x={x} /></td>
                       <td className="text-right text-slate-400"><ChevronRight size={16} /></td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </>)}
     </div>
