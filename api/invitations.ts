@@ -547,6 +547,8 @@ export async function processInvitationPayload(
         organization_id: requestedRole === "superadmin" ? null : finalOrgId,
         user_id: targetUserId,
         musammi_id: parsedMusammiId,
+        // Paket 18: ikat token ke grant yang tepat (akun Musammi' aktif + undangan Wali Kelas = dua grant)
+        access_grant_id: upsertedGrant?.id || null,
         invited_by: callerId,
         status: "pending",
         expires_at: expiresAtIso,

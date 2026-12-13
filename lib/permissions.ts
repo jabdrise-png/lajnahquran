@@ -487,7 +487,8 @@ export async function resolveTenantContextLangsung(
       }
 
       const canonical = normalizeRole(targetGrant.role);
-      const isValidTenantRole = canonical === 'admin' || canonical === 'musammi';
+      // Paket 18: Wali Kelas peran lembaga yang sah (dulu tertolak → layar "Menunggu Aktivasi").
+      const isValidTenantRole = canonical === 'admin' || canonical === 'musammi' || canonical === 'wali_kelas';
 
       return {
         userId,

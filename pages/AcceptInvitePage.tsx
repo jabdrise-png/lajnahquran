@@ -234,6 +234,8 @@ export const AcceptInvitePage: React.FC = () => {
       const activatedRole = String(rpcResult.role || '').toLowerCase();
       if (activatedRole === 'superadmin') {
         navigate('/platform/dashboard', { replace: true });
+      } else if (activatedRole === 'wali_kelas') {
+        navigate('/app/kelas-saya', { replace: true });
       } else if (activatedRole === 'musammi') {
         navigate('/app/sessions', { replace: true });
       } else {

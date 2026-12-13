@@ -49,4 +49,5 @@ export const DAFTAR_MIGRASI: string[] = [
   '2026_12_10_01_laporan_mudir.sql',
   '2026_12_12_01_kop_laporan.sql',
   '2026_12_13_01_pindah_kelas_wali_kelas.sql',
+  '2026_12_13_02_undangan_pgcrypto.sql',
 ];
