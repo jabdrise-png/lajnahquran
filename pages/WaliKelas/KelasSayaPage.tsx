@@ -9,39 +9,13 @@ import { useHp } from '../../hooks/useHp';
 import { StatusBadge } from '../../components/ui/SaaSPrimitives';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatCard, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
-import { analisisMudir, fmtA, bacaAturanMurojaah, type AnggotaMasuk, type HalaqahMasuk, type SantriMasuk, type TargetKelasMasuk } from '../../lib/analisisMudir';
+import { fmtA } from '../../lib/analisisMudir';
+import { dataDariKelasSaya, keadaanKelas, type Analisis, type DataKelasSaya } from '../../lib/kelasSaya';
 import { LABEL_PROYEKSI } from '../../lib/analisisLanjut';
-import { periodeDalam, periodeTahun, rentangSemester, rentangTahun, type SemesterBaris } from '../../lib/cakupanLaporan';
-import { semesterBerjalan, type DataCapaian, type RiwayatKelas, type SantriCapaian } from '../../lib/profilSantri';
-import type { EvaluationPeriod, PeriodRecap } from '../../lib/rekapAdapter';
-import type { PercobaanUjian } from '../../lib/ujian';
 import { ProfilCapaianSantri } from '../Laporan/ProfilCapaianSantri';
 
-interface DataKelasSaya {
-  wali: { id: number; nama: string; kelas: string; marhalah: string; kelas_id: string } | null;
-  tahun?: { id: number; name: string };
-  semesters?: SemesterBaris[];
-  santri?: (SantriCapaian & { mulai: string | null; sampai: string | null })[];
-  periode?: EvaluationPeriod[]; recaps?: PeriodRecap[];
-  halaqah?: { id: number; nama: string; is_active?: boolean }[];
-  anggota?: AnggotaMasuk[]; target?: TargetKelasMasuk[]; ujian?: PercobaanUjian[];
-  riwayat_kelas?: (RiwayatKelas & { student_id: number })[];
-  aturan_murojaah?: string | null;
-}
-
-/** Ubah jawaban rpc_kelas_saya menjadi DataCapaian (dipakai daftar kelas & profil santri). */
-export function dataDariKelasSaya(d: DataKelasSaya): DataCapaian {
-  const sem = d.semesters || [];
-  const ganjil = rentangSemester(sem, [], d.tahun?.id, 'Ganjil'); const genap = rentangSemester(sem, [], d.tahun?.id, 'Genap');
-  return {
-    tahunId: d.tahun?.id ?? null, tahunNama: d.tahun?.name || '-',
-    santri: d.santri || [], halaqah: d.halaqah || [], periode: d.periode || [], recaps: d.recaps || [],
-    target: d.target || [], ujian: d.ujian || [], anggota: (d.anggota || []) as DataCapaian['anggota'],
-    ganjil, genap, tahun: rentangTahun(ganjil, genap), aturanMurojaah: d.aturan_murojaah ?? null,
-  };
-}
-
-type BarisSantri = ReturnType<typeof analisisMudir>['perSantri'][number];
+type BarisSantri = Analisis['perSantri'][number];
+export { dataDariKelasSaya };
 /** Perlu perhatian = diperkirakan belum mencapai target semester, atau belum ada rekap sama sekali. */
 const perluPerhatian = (x: BarisSantri) => x.proyeksi?.status === 'diperkirakan_belum' || !x.terekap;
 const LabelStatus: React.FC<{ x: BarisSantri }> = ({ x }) => {
@@ -59,19 +33,9 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
   const [saring, setSaring] = useState<'semua' | 'perhatian'>('semua');
   const hp = useHp();
   const data = useMemo(() => dataDariKelasSaya(d), [d]);
-  const semester = semesterBerjalan(data);
+  const keadaan = useMemo(() => keadaanKelas(data), [data]);
+  const { semester, analisis: a, alasan, tanpaHalaqah } = keadaan;
   const pindahKeluar = useMemo(() => new Map((d.santri || []).filter((x) => x.sampai).map((x) => [Number(x.id), x.sampai!])), [d.santri]);
-  const a = useMemo(() => {
-    const ps = periodeDalam(periodeTahun(data.periode, data.tahunId, data.tahun), semester === 'Genap' ? data.genap : data.ganjil);
-    if (!ps.length || !data.santri.length) return null;
-    return analisisMudir({
-      jenis: 'semester', periode: ps, semuaPeriode: data.periode, recaps: data.recaps, forms: [],
-      halaqah: data.halaqah as unknown as HalaqahMasuk[], santri: data.santri as unknown as SantriMasuk[],
-      anggota: data.anggota as unknown as AnggotaMasuk[], target: data.target, semester,
-      aturanMurojaah: bacaAturanMurojaah(data.aturanMurojaah ?? undefined),
-      akhirSemester: (semester === 'Genap' ? data.genap.selesai : data.ganjil.selesai) || null,
-    });
-  }, [data, semester]);
 
   if (buka !== null) {
     return <ProfilCapaianSantri santriId={buka} data={data} namaLembaga={namaLembaga}
@@ -84,7 +48,29 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
   return (
     <div className="space-y-4 pb-12">
       <PageHeader title={`Kelas ${[d.wali?.marhalah, d.wali?.kelas].filter(Boolean).join(' ')}`} description={`Wali kelas: ${d.wali?.nama || '-'} · Semester ${semester} ${data.tahunNama}`} />
-      {!a ? <div className="card p-6 text-sm text-slate-500">Belum ada rekap untuk kelas ini pada semester ini.</div> : (<>
+      {!a ? (
+        <>
+          <div className="card p-4 sm:p-5">
+            <p className="font-medium text-slate-800">{alasan?.judul}</p>
+            <p className="mt-1 text-sm text-slate-500">{alasan?.isi}</p>
+          </div>
+          {data.santri.length > 0 && (
+            <section className="card">
+              <h2 className="border-b border-slate-100 px-4 py-3 font-semibold text-slate-800">Santri ({data.santri.length})</h2>
+              <ul className="divide-y divide-slate-100">
+                {[...data.santri].sort((x, y) => x.nama.localeCompare(y.nama)).map((x) => (
+                  <li key={x.id}>
+                    <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50" onClick={() => setBuka(Number(x.id))}>
+                      <span className="min-w-0 flex-1 truncate text-slate-900">{x.nama}</span>
+                      <ChevronRight size={16} className="shrink-0 text-slate-400" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      ) : (<>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Santri" value={String(a.kpi.santri_aktif)} meta={`${a.kpi.santri_terekap} sudah direkap`} />
           <StatCard label="Rata-rata hafalan" value={a.kpi.rata_total_juz === null ? '-' : `${fmtA(a.kpi.rata_total_juz)} juz`} meta={a.kpi.target_hafalan_dinilai ? `${a.kpi.target_hafalan_tercapai} dari ${a.kpi.target_hafalan_dinilai} capai target` : undefined} />
@@ -147,6 +133,24 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
             </div>
           )}
         </section>
+        {tanpaHalaqah.length > 0 && (
+          <section className="card">
+            <div className="border-b border-slate-100 px-4 py-3">
+              <h2 className="font-semibold text-slate-800">Belum masuk halaqah ({tanpaHalaqah.length})</h2>
+              <p className="mt-0.5 text-xs text-slate-500">Santri kelas ini yang belum tercatat di halaqah mana pun, jadi belum ikut dihitung. Minta admin memasukkannya ke halaqah.</p>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {tanpaHalaqah.map((x) => (
+                <li key={x.id}>
+                  <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50" onClick={() => setBuka(Number(x.id))}>
+                    <span className="min-w-0 flex-1 truncate text-slate-900">{x.nama}</span>
+                    <ChevronRight size={16} className="shrink-0 text-slate-400" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </>)}
     </div>
   );

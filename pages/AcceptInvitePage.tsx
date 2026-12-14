@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { NotificationStore } from '../lib/NotificationStore';
-import { formatCanonicalRoleLabel } from '../lib/permissions';
+import { formatCanonicalRoleLabel, bersihkanCacheKonteks } from '../lib/permissions';
 
 type InvitationTokenState = 'loading' | 'pending' | 'accepted' | 'expired' | 'revoked' | 'invalid' | 'legacy_no_token';
 
@@ -232,15 +232,15 @@ export const AcceptInvitePage: React.FC = () => {
       );
 
       const activatedRole = String(rpcResult.role || '').toLowerCase();
-      if (activatedRole === 'superadmin') {
-        navigate('/platform/dashboard', { replace: true });
-      } else if (activatedRole === 'wali_kelas') {
-        navigate('/app/kelas-saya', { replace: true });
-      } else if (activatedRole === 'musammi') {
-        navigate('/app/sessions', { replace: true });
-      } else {
-        navigate('/app/dashboard', { replace: true });
-      }
+      const tujuan = activatedRole === 'superadmin' ? '/platform/dashboard'
+        : activatedRole === 'wali_kelas' ? '/app/kelas-saya'
+        : activatedRole === 'musammi' ? '/app/sessions'
+        : '/app/dashboard';
+      // Paket 19: status akun di aplikasi terbaca SEBELUM aktivasi (saat login & simpan sandi) → masih "diundang".
+      // Kosongkan dan muat ulang agar langsung masuk, bukan layar "Menunggu Aktivasi".
+      bersihkanCacheKonteks();
+      if (typeof window !== 'undefined' && window.location) window.location.replace(tujuan);
+      else navigate(tujuan, { replace: true });
     } catch (err: any) {
       NotificationStore.addNotification(err.message || 'Gagal mengaktifkan undangan.', 'error');
       if (tokenParam) {

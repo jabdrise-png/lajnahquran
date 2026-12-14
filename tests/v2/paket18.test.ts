@@ -125,7 +125,7 @@ test('login: akun yang hanya Wali Kelas masuk sebagai Wali Kelas (bukan "Menungg
 });
 
 test('setelah aktivasi, wali kelas langsung ke Kelas Saya; migrasi terdaftar', () => {
-  assert.match(read('pages/AcceptInvitePage.tsx'), /activatedRole === 'wali_kelas'\) \{\s*navigate\('\/app\/kelas-saya'/);
+  assert.match(read('pages/AcceptInvitePage.tsx'), /activatedRole === 'wali_kelas' \? '\/app\/kelas-saya'/);
   assert.match(read('lib/daftarMigrasi.ts'), /2026_12_13_02_undangan_pgcrypto\.sql/);
   assert.match(read('database/migrations/README.md'), /2026_12_13_02_undangan_pgcrypto\.sql/);
 });
