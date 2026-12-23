@@ -264,6 +264,7 @@ export function useSupabaseDataInternalMutasi() {
             }
         }
         await fetchData();
+        return halaqahResult ? Number(halaqahResult.id) : null;
     }, [assignHalaqahMusammi, fetchData, getOrgId, selectedAcademicYear?.id]);
 
     const updateHalaqah = useCallback(async (id: number, updatedData: {
@@ -291,40 +292,27 @@ export function useSupabaseDataInternalMutasi() {
         await fetchData();
     }, [assignHalaqahMusammi, fetchData, getOrgId]);
 
-    const deleteHalaqahBatch = useCallback(async (ids: number[]) => {
-        if (ids.length === 0) return;
-        const orgId = await getOrgId();
-        // Arsipkan halaqah tanpa menghapus histori keanggotaan atau sesi (Fase 4 Section 4)
-        const { error } = await (supabase as any)
-            .from('halaqah')
-            .update({ is_active: false, updated_at: new Date().toISOString() } as any)
-            .eq('organization_id', orgId)
-            .in('id', ids);
+    /** Paket 20 · Arsipkan halaqah DAN keluarkan santrinya per `tanggal` (hari terakhir di halaqah), atomik di server. */
+    const deleteHalaqahBatch = useCallback(async (ids: number[], tanggal?: string): Promise<{ halaqah: number; santri: number }> => {
+        if (ids.length === 0) return { halaqah: 0, santri: 0 };
+        const { data, error } = await (supabase as any).rpc('rpc_arsip_halaqah', { p_ids: ids, p_tanggal: tanggal || new Date().toISOString().slice(0, 10) });
         if (error) {
-            console.error(error);
-            NotificationStore.addNotification("Gagal mengarsipkan Halaqah: " + error.message, "error");
+            NotificationStore.addNotification("Gagal mengarsipkan halaqah: " + error.message, "error");
             throw error;
         }
         await fetchData();
-    }, [fetchData, getOrgId]);
+        return data as { halaqah: number; santri: number };
+    }, [fetchData]);
 
-    const deleteHalaqah = useCallback(async (id: number) => {
-        const orgId = await getOrgId();
-        const { error } = await (supabase as any).from('halaqah').update({ is_active: false, updated_at: new Date().toISOString() } as any).eq('organization_id', orgId).eq('id', id);
-        if (error) {
-            console.error(error);
-            NotificationStore.addNotification("Gagal mengarsipkan Halaqah: " + error.message, "error");
-            throw error;
-        }
-        await fetchData();
-    }, [fetchData, getOrgId]);
+    const deleteHalaqah = useCallback((id: number, tanggal?: string) => deleteHalaqahBatch([id], tanggal), [deleteHalaqahBatch]);
 
-    const restoreHalaqah = useCallback(async (id: number) => {
-        const orgId = await getOrgId();
-        const { error } = await (supabase as any).from('halaqah').update({ is_active: true, updated_at: new Date().toISOString() } as any).eq('organization_id', orgId).eq('id', id);
+    /** Pulihkan halaqah arsip; bila `kembalikanSantri`, santri yang dikeluarkan saat diarsipkan dimasukkan lagi per `tanggal`. */
+    const restoreHalaqah = useCallback(async (id: number, kembalikanSantri = false, tanggal?: string): Promise<{ dikembalikan: number; dilewati: { nama: string; alasan: string }[] }> => {
+        const { data, error } = await (supabase as any).rpc('rpc_pulihkan_halaqah', { p_id: id, p_kembalikan_santri: kembalikanSantri, p_tanggal: tanggal || new Date().toISOString().slice(0, 10) });
         if (error) throw error;
         await fetchData();
-    }, [fetchData, getOrgId]);
+        return data as { dikembalikan: number; dilewati: { nama: string; alasan: string }[] };
+    }, [fetchData]);
 
     const keluarkanSantri = useCallback(async (halaqahId: number, santriId: number, tanggal?: string) => {
         const orgId = await getOrgId();
@@ -408,27 +396,20 @@ export function useSupabaseDataInternalMutasi() {
         await fetchData();
     }, [fetchData, getOrgId, selectedAcademicYear?.id]);
 
-    const addSantriToHalaqah = useCallback(async (halaqahId: number, newSantri: Santri) => {
-        const orgId = await getOrgId();
-        const startDate = new Date().toISOString().split('T')[0];
-        const { error: v2Err } = await (supabase.from('halaqah_student_memberships' as any) as any).insert({
-            organization_id: orgId,
-            academic_year_id: selectedAcademicYear?.id || null,
-            halaqah_id: halaqahId,
-            student_id: newSantri.id,
-            valid_from: startDate,
-            valid_to: null,
-            status: 'active'
+    /**
+     * Paket 20 · Tambah (dan/atau keluarkan) anggota halaqah sekaligus per `tanggal`, atomik di server.
+     * Santri yang sudah di halaqah lain berjenis SAMA dipindahkan; jenis berbeda dibiarkan.
+     * (Dulu menerima satu objek santri padahal dipanggil dengan daftar id → santri baru gagal tersimpan.)
+     */
+    const addSantriToHalaqah = useCallback(async (halaqahId: number, tambah: number[], tanggal?: string, keluar: number[] = [], segarkan = true): Promise<{ ditambah: number; dipindah: number; dikeluarkan: number }> => {
+        const { data, error } = await (supabase as any).rpc('rpc_atur_anggota_halaqah', {
+            p_halaqah_id: halaqahId, p_tambah: tambah, p_keluar: keluar, p_tanggal: tanggal || new Date().toISOString().slice(0, 10),
         });
-        if (v2Err) {
-            console.error(v2Err);
-            NotificationStore.addNotification(`Gagal menambahkan santri ke halaqah: ${v2Err.message}`, "error");
-            throw v2Err;
-        }
+        if (error) throw error;
+        if (segarkan) await fetchData();
+        return data as { ditambah: number; dipindah: number; dikeluarkan: number };
+    }, [fetchData]);
 
-        await fetchData();
-    }, [fetchData, getOrgId, selectedAcademicYear?.id]);
-    
     // ------------------------------------------------------------------
     // Fase 2: absensi & setoran hanya lewat RPC V2 (tidak ada tulis ke tabel lama)
     // ------------------------------------------------------------------

@@ -13,6 +13,8 @@ import type { PercobaanUjian } from './ujian';
 export interface BarisRiwayat {
   periode: EvaluationPeriod; label: string; halaqah: string;
   ziyadah: number | null; murojaah: number | null; kehadiran: number | null; kelancaran: string | null; total_juz: number | null; catatan: string | null;
+  /** murojaah setara juz per bulan (26 hari halaqah) — sebanding dengan target murojaah */
+  murojaah_juz_bln: number | null;
 }
 export interface ProfilSantri {
   riwayat: BarisRiwayat[];
@@ -20,7 +22,7 @@ export interface ProfilSantri {
   ziyadah_per_bulan: number | null; murojaah_juz_per_bulan: number | null; kehadiran: number | null;
   ziyadah_total: number;
   proyeksi: Proyeksi | null;
-  grafik: { label: string; total_juz: number | null; ziyadah: number | null }[];
+  grafik: { label: string; total_juz: number | null; ziyadah: number | null; murojaah_juz_bln: number | null; kehadiran: number | null }[];
 }
 
 const ada = (v: unknown) => v !== null && v !== undefined && v !== '';
@@ -40,6 +42,7 @@ export function profilSantri(o: {
       ziyadah: ada(r.ziyadah_pages) ? Number(r.ziyadah_pages) : null, murojaah: ada(r.murojaah_pages) ? Number(r.murojaah_pages) : null,
       kehadiran: kh === null ? null : Math.round(kh), kelancaran: r.kelancaran || null,
       total_juz: ada(r.total_juz) ? Number(r.total_juz) : null, catatan: r.notes || null,
+      murojaah_juz_bln: ada(r.murojaah_pages) && bulanSetara(r, p).b > 0 ? r1(Number(r.murojaah_pages) / 20 / bulanSetara(r, p).b) : null,
     };
   }).filter((b) => [b.ziyadah, b.murojaah, b.total_juz, b.kehadiran].some((v) => v !== null && v !== 0) || b.catatan)
     .sort((a, b) => b.periode.start_date.localeCompare(a.periode.start_date));
@@ -62,7 +65,7 @@ export function profilSantri(o: {
     kehadiran: sesi > 0 ? Math.round((hadir / sesi) * 100) : null,
     ziyadah_total: r1(zSum),
     proyeksi: proyeksiTarget(terakhir, o.target_hafalan, lajuTiga, o.sisaBulan),
-    grafik: [...riwayat].reverse().map((x) => ({ label: x.label, total_juz: x.total_juz, ziyadah: x.ziyadah })),
+    grafik: [...riwayat].reverse().map((x) => ({ label: x.label, total_juz: x.total_juz, ziyadah: x.ziyadah, murojaah_juz_bln: x.murojaah_juz_bln, kehadiran: x.kehadiran })),
   };
 }
 

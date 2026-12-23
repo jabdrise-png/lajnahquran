@@ -17,6 +17,9 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
+import ArsipHalaqahDialog from '../../components/halaqah/ArsipHalaqahDialog';
+import PulihkanHalaqahDialog from '../../components/halaqah/PulihkanHalaqahDialog';
+import KonfirmasiTambahSantri from '../../components/halaqah/KonfirmasiTambahSantri';
 import { useHalaqahPageLogika, type HalaqahPageLogika, WaktuDropdown, SearchableMusammiSelect } from './HalaqahPage.logika';
 
 export * from './HalaqahPage.logika';
@@ -24,14 +27,31 @@ export * from './HalaqahPage.logika';
 const HalaqahPage: React.FC = () => {
   const s = useHalaqahPageLogika();
   if ((s as any).__berhenti) return (s as any).__kembali;
-  const { location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent } = s;
+  const { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent } = s;
 
   return (
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor halaqah" kolom={KOLOM_HALAQAH} baris={pratinjauImpor || []}
                 satuan="baris" onImpor={simpanImporHalaqah} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_halaqah"
-                keterangan="Satu baris = satu santri. Halaqah yang namanya sudah ada diperbarui; santri yang belum menjadi anggota ditambahkan." />
+                keterangan={<div className="space-y-2">
+                    <p>Satu baris = satu santri. Halaqah yang namanya sudah ada diperbarui; santri yang belum menjadi anggota ditambahkan.
+                        Santri yang sudah di halaqah lain berjenis <span className="font-semibold">sama</span> dipindahkan; jenis berbeda dibiarkan. Santri yang tidak ada di file tidak dikeluarkan.</p>
+                    {ringkasImpor.length > 0 && (
+                        <ul className="max-h-32 overflow-auto rounded-lg border border-slate-200 bg-white text-xs">
+                            {ringkasImpor.map((r) => (
+                                <li key={r.nama} className="flex flex-wrap justify-between gap-2 border-b border-slate-100 px-3 py-1.5 last:border-0">
+                                    <span className="font-medium text-slate-800">{r.nama} <span className="font-normal text-slate-500">· {r.baru ? 'halaqah baru' : 'diperbarui'}</span></span>
+                                    <span className="text-slate-600">{[r.tambah && `${r.tambah} santri ditambahkan`, r.pindah && `${r.pindah} dipindahkan dari halaqah lain`, r.galat && `${r.galat} baris galat`].filter(Boolean).join(' · ') || 'tanpa perubahan anggota'}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <label className="flex flex-wrap items-center gap-2">
+                        <span className="field-label">Santri masuk mulai</span>
+                        <input type="date" className="rounded-lg border-slate-300 text-sm" value={tanggalImpor} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setTanggalImpor(e.target.value)} />
+                    </label>
+                </div>} />
             <PageHeader
                 title="Halaqah"
                 description="Kelola kelompok halaqah, penugasan Musammi, riwayat mutasi anggota, dan deteksi bentrok waktu sesi otomatis."
@@ -274,7 +294,7 @@ const HalaqahPage: React.FC = () => {
                                                     <td className="text-sm font-semibold text-slate-600"><KelasLabel text={s.kelas} id={s.kelas_id} /></td>
                                                     <td className="text-right">
                                                         {!rosterAsOfDate && (
-                                                            <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex justify-end">
+                                                            <div className="flex justify-end">
                                                                 <button title="Mutasi / Keluarkan Santri" onClick={() => openManageStatusModal(s.id)} className="btn btn-secondary">
                                                                     <RefreshCw size={14} strokeWidth={2.5}/> Kelola Status
                                                                 </button>
@@ -683,6 +703,7 @@ const HalaqahPage: React.FC = () => {
                         <input 
                             type="date"
                             value={manageDate}
+                            max={new Date().toISOString().slice(0, 10)}
                             onChange={(e) => setManageDate(e.target.value)}
                             className="field w-full"
                             required
@@ -716,6 +737,10 @@ const HalaqahPage: React.FC = () => {
                     </div>
                 </form>
             </Modal>
+            {dialogArsip && <ArsipHalaqahDialog isOpen halaqah={dialogArsip.halaqah} onClose={() => dialogArsip.selesai(null)} onArsipkan={(t) => dialogArsip.selesai(t)} />}
+            {dialogPulih && <PulihkanHalaqahDialog isOpen nama={dialogPulih.nama} jumlahSantri={dialogPulih.jumlah} onClose={() => dialogPulih.selesai(null)} onPulihkan={(k, t) => dialogPulih.selesai({ kembalikan: k, tanggal: t })} />}
+            {dialogAnggota && <KonfirmasiTambahSantri isOpen halaqah={dialogAnggota.halaqah} jenis={dialogAnggota.jenis} tambah={dialogAnggota.rencana.tambah} keluar={dialogAnggota.rencana.keluar}
+                onClose={() => dialogAnggota.selesai(null)} onSimpan={(t) => dialogAnggota.selesai(t)} />}
         </div>
     );
 };

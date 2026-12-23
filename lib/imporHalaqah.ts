@@ -20,20 +20,28 @@ export interface DataHalaqahImpor {
   /** Santri yang ditambahkan (null = baris hanya data halaqah/musammi'). */
   santriId: number | null;
   sudahAnggota: boolean;
+  /** Nama halaqah berjenis sama yang ditinggalkan (santri dipindahkan), bila ada. */
+  pindahDari?: string | null;
+  /** No urut tidak diisi di file → halaqah yang sudah ada tetap memakai no urut lamanya. */
+  noUrutKosong?: boolean;
 }
 
 interface RefHalaqah {
-  halaqah: { id: number; nama: string; santri?: { id: number }[] }[];
+  /** Halaqah AKTIF (yang diarsipkan tidak boleh ikut: impor tidak menulis ke halaqah arsip). */
+  halaqah: { id: number; nama: string; jenis?: string | null; marhalah?: string | null; santri?: { id: number }[] }[];
+  /** Nama halaqah yang diarsipkan — nama sama ditolak agar santri tidak masuk ke halaqah arsip. */
+  arsip?: string[];
   musammi: { id: number; nama: string; kode?: string | null }[];
   santri: { id: number; nama: string; kode?: string | null }[];
-  /** Nama halaqah lain tempat santri sudah aktif (untuk catatan). */
-  halaqahSantri: Map<number, string[]>;
+  /** Halaqah lain tempat santri sudah aktif. Jenis sama → santri dipindahkan; jenis lain → dibiarkan. */
+  halaqahSantri: Map<number, (string | { nama: string; jenis?: string | null })[]>;
   jenis: string[];
   marhalah: string[];
   waktuDariTeks: (teks: string) => string[];
 }
 
 const kecil = (t: string) => t.trim().toLowerCase();
+const rapi = (t?: string | null) => String(t ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah): BarisImpor<DataHalaqahImpor>[] {
   // 1. Kumpulkan atribut halaqah per nama (boleh diisi di baris mana saja dalam kelompoknya).
@@ -85,6 +93,12 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
     if (a.noUrut && !/^\d+$/.test(a.noUrut)) pesan.push('No urut harus angka');
 
     const adaHalaqah = ref.halaqah.find((h) => kecil(h.nama) === kecil(r.nama));
+    if (!adaHalaqah && (ref.arsip || []).some((n) => kecil(n) === kecil(r.nama))) {
+      pesan.push(`Nama "${r.nama}" dipakai halaqah yang sudah diarsipkan. Pulihkan halaqah itu dulu (filter Diarsipkan), atau pakai nama lain`);
+    }
+    if (!adaHalaqah && !a.jenis) pesan.push('Jenis wajib diisi untuk halaqah baru (cukup di salah satu baris halaqah ini)');
+    const jenisTujuan = rapi(a.jenis || adaHalaqah?.jenis);
+    let pindahDari: string | null = null;
     let santriId: number | null = null;
     let sudahAnggota = false;
     const cariSantri = r.nis || r.idSantriLama || r.namaSantri;
@@ -101,8 +115,12 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
         santriId = s.id;
         sudahAnggota = Boolean(adaHalaqah?.santri?.some((x) => x.id === s!.id));
         if (sudahAnggota) catatan.push('Sudah anggota halaqah ini');
-        const lain = (ref.halaqahSantri.get(s.id) || []).filter((n) => kecil(n) !== kecil(r.nama));
-        if (lain.length) catatan.push(`Juga aktif di ${lain.join(', ')}`);
+        const lain = (ref.halaqahSantri.get(s.id) || []).map((x) => (typeof x === 'string' ? { nama: x, jenis: null } : x))
+          .filter((x) => kecil(x.nama) !== kecil(r.nama));
+        const samaJenis = jenisTujuan ? lain.filter((x) => rapi(x.jenis) === jenisTujuan) : [];
+        const jenisLain = lain.filter((x) => !samaJenis.includes(x));
+        if (!sudahAnggota && samaJenis.length) { pindahDari = samaJenis.map((x) => x.nama).join(', '); catatan.push(`Dipindahkan dari ${pindahDari} (jenis sama)`); }
+        if (jenisLain.length) catatan.push(`Tetap juga di ${jenisLain.map((x) => (x.jenis ? `${x.nama} (${x.jenis})` : x.nama)).join(', ')}`);
       }
     }
 
@@ -112,10 +130,12 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
       no: i + 2, status: adaHalaqah ? 'perbarui' : 'baru', tampil, pesan: catatan,
       data: {
         kunci: kecil(r.nama), halaqahId: adaHalaqah?.id ?? null, nama: r.nama, noUrut: Number(a.noUrut) || 999,
-        jenis: ref.jenis.find((j) => kecil(j) === kecil(a.jenis || '')) || a.jenis || ref.jenis[0] || '',
-        marhalah: ref.marhalah.find((x) => kecil(x) === kecil(a.marhalah || '')) || a.marhalah || ref.marhalah[0] || '',
+        // kolom kosong pada halaqah yang sudah ada = biarkan nilai lamanya (dulu tertimpa pilihan pertama)
+        jenis: ref.jenis.find((j) => kecil(j) === kecil(a.jenis || '')) || a.jenis || adaHalaqah?.jenis || ref.jenis[0] || '',
+        marhalah: ref.marhalah.find((x) => kecil(x) === kecil(a.marhalah || '')) || a.marhalah || adaHalaqah?.marhalah || ref.marhalah[0] || '',
         waktu, musammiId: m.id,
-        santriId, sudahAnggota,
+        santriId, sudahAnggota, pindahDari,
+        noUrutKosong: !a.noUrut,
       },
     };
   });

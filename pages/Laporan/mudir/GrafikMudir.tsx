@@ -39,41 +39,50 @@ const TickPeriode: React.FC<{ x?: number; y?: number; payload?: { value: string 
 };
 /** Selang label: semua bila ≤ 6 periode; selebihnya dijarangkan (judul lengkap tetap di tooltip). */
 const selangLabel = (n: number) => (n <= 6 ? 0 : Math.ceil(n / 6) - 1);
-export const TrenMudir: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
-  const seri: { judul: string; ket: string; kunci: 'ziyadah_per_santri' | 'murojaah_juz_per_santri' | 'kehadiran'; warna: string; satuan: string; maks?: number }[] = [
-    { judul: 'Ziyadah per santri', ket: 'halaman per bulan (26 hari halaqah)', kunci: 'ziyadah_per_santri', warna: WARNA.ziyadah, satuan: ' hal' },
-    { judul: 'Murojaah per santri', ket: 'juz per bulan (26 hari halaqah)', kunci: 'murojaah_juz_per_santri', warna: WARNA.murojaah, satuan: ' juz' },
-    { judul: 'Kehadiran santri', ket: '% hadir', kunci: 'kehadiran', warna: WARNA.hadir, satuan: '%', maks: 100 },
-  ];
-  return (
-    <div className="grid gap-4 lg:grid-cols-3">
-      {seri.map((s) => {
-        const ada = a.tren.some((t) => t[s.kunci] !== null);
-        const akhir = [...a.tren].reverse().find((t) => t[s.kunci] !== null);
-        return (
-          <Kartu key={s.kunci} judul={`Tren ${s.judul.toLowerCase()}`} ket={s.ket}
-            aksi={akhir ? <span className="text-sm font-semibold tabular-nums text-slate-900">{fmtA(akhir[s.kunci])}{s.satuan}</span> : undefined}>
-            <div className="h-[196px]">
-              {!ada ? KOSONG('Belum ada data') : (
-                <ResponsiveContainer>
-                  <LineChart data={a.tren} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke={WARNA.grid} />
-                    <XAxis dataKey="label" tick={<TickPeriode />} tickLine={false} axisLine={false} interval={selangLabel(a.tren.length)} height={34} padding={{ left: 18, right: 18 }} />
-                    <YAxis tick={SUMBU} tickLine={false} axisLine={false} domain={[0, s.maks ?? 'auto']} width={44} />
-                    <Tooltip cursor={{ stroke: WARNA.grid }} content={({ active, payload }: TipProps) => active && payload?.length
-                      ? <KotakTooltip judul={String(payload[0].payload.label)} baris={[[s.judul, `${fmtA(payload[0].payload[s.kunci] as number | null)}${s.satuan}`], ['Santri terekap', String(payload[0].payload.santri_terekap)]]} />
-                      : null} />
-                    <Line type="linear" dataKey={s.kunci} stroke={s.warna} strokeWidth={2} dot={{ r: 3, fill: s.warna }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </Kartu>
-        );
-      })}
-    </div>
-  );
-};
+export type SeriTren = { judul: string; ket: string; kunci: 'ziyadah_per_santri' | 'murojaah_juz_per_santri' | 'kehadiran' | 'rata_total_juz'; warna: string; satuan: string; maks?: number; rujukan?: { nilai: number; label: string } | null; /** sumbu tidak dari nol (perubahan kecil pada angka besar, mis. total juz) */ rapat?: boolean };
+export const SERI_TREN = {
+  hafalan: { judul: 'Rata-rata hafalan', ket: 'total juz rata-rata santri', kunci: 'rata_total_juz', warna: WARNA.ziyadah, satuan: ' juz', rapat: true },
+  ziyadah: { judul: 'Ziyadah per santri', ket: 'halaman per bulan (26 hari halaqah)', kunci: 'ziyadah_per_santri', warna: WARNA.ziyadah, satuan: ' hal' },
+  murojaah: { judul: 'Murojaah per santri', ket: 'juz per bulan (26 hari halaqah)', kunci: 'murojaah_juz_per_santri', warna: WARNA.murojaah, satuan: ' juz' },
+  hadir: { judul: 'Kehadiran santri', ket: '% hadir', kunci: 'kehadiran', warna: WARNA.hadir, satuan: '%', maks: 100 },
+} satisfies Record<string, SeriTren>;
+
+/** Grafik tren kecil berdampingan (satu ukuran per grafik — tanpa sumbu ganda). */
+export const TrenKecil: React.FC<{ tren: AnalisisMudir['tren']; seri: SeriTren[]; kolom?: string; tinggi?: number; judulKartu?: (judul: string) => string }> = ({ tren, seri, kolom = 'lg:grid-cols-3', tinggi = 196, judulKartu = (x) => x }) => (
+  <div className={`grid gap-4 ${kolom}`}>
+    {seri.map((s) => {
+      const ada = tren.some((t) => t[s.kunci] !== null);
+      const akhir = [...tren].reverse().find((t) => t[s.kunci] !== null);
+      return (
+        <Kartu key={s.kunci} judul={judulKartu(s.judul)} ket={s.ket}
+          aksi={akhir ? <span className="text-sm font-semibold tabular-nums text-slate-900">{fmtA(akhir[s.kunci])}{s.satuan}</span> : undefined}>
+          <div style={{ height: tinggi }}>
+            {!ada ? KOSONG('Belum ada data') : (
+              <ResponsiveContainer>
+                <LineChart data={tren} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke={WARNA.grid} />
+                  <XAxis dataKey="label" tick={<TickPeriode />} tickLine={false} axisLine={false} interval={selangLabel(tren.length)} height={34} padding={{ left: 18, right: 18 }} />
+                  <YAxis tick={SUMBU} tickLine={false} axisLine={false} width={44} allowDecimals={false}
+                    domain={s.rapat ? [(m: number) => Math.max(0, Math.floor(m - 2)), (m: number) => Math.ceil(m + 1)] : [0, s.maks ?? ((m: number) => Math.ceil(Math.max(m, s.rujukan?.nilai ?? 0) * 1.1))]} />
+                  {s.rujukan && <ReferenceLine y={s.rujukan.nilai} stroke={WARNA.rujukan} strokeDasharray="4 4"
+                    label={{ value: s.rujukan.label, position: 'insideTopRight', fontSize: 11, fill: WARNA.teksLemah }} />}
+                  <Tooltip cursor={{ stroke: WARNA.grid }} content={({ active, payload }: TipProps) => active && payload?.length
+                    ? <KotakTooltip judul={String(payload[0].payload.label)} baris={[[s.judul, `${fmtA(payload[0].payload[s.kunci] as number | null)}${s.satuan}`], ...(s.rujukan ? [[s.rujukan.label, `${fmtA(s.rujukan.nilai)}${s.satuan}`] as [string, string]] : []), ['Santri terekap', String(payload[0].payload.santri_terekap)]]} />
+                    : null} />
+                  <Line type="linear" dataKey={s.kunci} stroke={s.warna} strokeWidth={2} dot={{ r: 4, fill: s.warna }} activeDot={{ r: 6 }} connectNulls={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Kartu>
+      );
+    })}
+  </div>
+);
+
+export const TrenMudir: React.FC<{ a: AnalisisMudir }> = ({ a }) => (
+  <TrenKecil tren={a.tren} judulKartu={(x) => `Tren ${x.toLowerCase()}`} seri={[SERI_TREN.ziyadah, SERI_TREN.murojaah, SERI_TREN.hadir]} />
+);
 
 // ------------------------------------------------------------------ perbandingan halaqah
 export const PerbandinganHalaqah: React.FC<{ a: AnalisisMudir }> = ({ a }) => {

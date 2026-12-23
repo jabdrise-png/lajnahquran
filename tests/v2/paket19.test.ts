@@ -108,7 +108,7 @@ test('pesan kosong menyebut sebab yang tepat', () => {
   const santri = [{ id: 1, nama: 'A', mulai: null, sampai: null }] as DataKelasSaya['santri'];
   assert.match(keadaanKelas(dataDariKelasSaya({ ...dasar, santri, semesters: [] })).alasan!.judul, /Tanggal semester belum diatur/);
   const semesters = [{ academic_year_id: 1, name: 'Ganjil', start_date: '2026-07-01', end_date: '2026-12-31' }] as DataKelasSaya['semesters'];
-  assert.match(keadaanKelas(dataDariKelasSaya({ ...dasar, santri, semesters, periode: [] }), '2026-10-01').alasan!.judul, /Belum ada periode evaluasi di semester Ganjil/);
+  assert.match(keadaanKelas(dataDariKelasSaya({ ...dasar, santri, semesters, periode: [] }), '2026-10-01').alasan!.judul, /Belum ada periode evaluasi di semester ganjil/i);
   const ui = read('pages/WaliKelas/KelasSayaPage.tsx');
   assert.doesNotMatch(ui, /Belum ada rekap untuk kelas ini pada semester ini/);
   assert.match(ui, /keadaanKelas\(/);

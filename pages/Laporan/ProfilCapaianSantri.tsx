@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Download, Send, Share2 } from 'lucide-react';
 import { useHp } from '../../hooks/useHp';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { useRentangSemester } from '../../hooks/useRentangSemester';
 import { supabase } from '../../lib/supabaseClient';
@@ -18,7 +18,7 @@ import { sendCustomTelegramMessage } from '../../lib/telegram';
 import { StatCard, EmptyState, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { Kartu } from './analitik/bersama';
 import { WARNA } from '../../lib/warnaMudir';
-import { fmtA, targetHafalanSantri, type TargetKelasMasuk } from '../../lib/analisisMudir';
+import { bacaAturanMurojaah, fmtA, targetHafalanSantri, targetMurojaahSantri, type TargetKelasMasuk } from '../../lib/analisisMudir';
 import { LABEL_PROYEKSI, sisaBulan } from '../../lib/analisisLanjut';
 import { periodeTahun, labelSumbu } from '../../lib/cakupanLaporan';
 import { normalisasiKop } from '../../lib/kopLaporan';
@@ -65,9 +65,12 @@ export const ProfilCapaianSantri: React.FC<{
     .sort((a, b) => b.valid_from.localeCompare(a.valid_from)), [data.anggota, santriId]);
 
   if (!s) return <EmptyState title="Santri tidak ditemukan" description="Santri ini tidak ada pada tahun ajaran yang dilihat." />;
-  const hSekarang = halaqahRiw.find((m) => !m.valid_to);
-  const h = hSekarang ? hMap.get(Number(hSekarang.halaqah_id)) : undefined;
-  const identitas = [s.marhalah, s.kelas && `Kelas ${s.kelas}`, h && `Halaqah ${h.nama}`, h?.musammi?.nama].filter(Boolean).join(' · ');
+  // halaqah sekarang: keanggotaan terbuka di halaqah yang masih aktif (boleh lebih dari satu, jenis berbeda)
+  const hSekarang = halaqahRiw.filter((m) => !m.valid_to).map((m) => hMap.get(Number(m.halaqah_id))).filter((x): x is NonNullable<typeof x> => !!x && x.is_active !== false);
+  const identitas = [s.marhalah, s.kelas && `Kelas ${s.kelas}`,
+    hSekarang.length === 1 ? `Halaqah ${hSekarang[0].nama}${hSekarang[0].musammi?.nama ? ` (${hSekarang[0].musammi.nama})` : ''}` : hSekarang.length ? `Halaqah ${hSekarang.map((x) => x.nama).join(', ')}` : null,
+  ].filter(Boolean).join(' · ');
+  const targetMj = prof ? targetMurojaahSantri(s.marhalah, prof.total_juz, bacaAturanMurojaah(data.aturanMurojaah ?? undefined)) : null;
   const adaKel = !!prof?.riwayat.some((b) => b.kelancaran);
   const riwayatGabung = [
     ...riwayatKelas.map((k) => ({ jenis: 'Kelas' as const, nama: [k.marhalah_name, k.class_name].filter(Boolean).join(' ') || '-', mulai: k.berlaku_mulai, sampai: k.berlaku_sampai })),
@@ -153,6 +156,43 @@ export const ProfilCapaianSantri: React.FC<{
             </ResponsiveContainer>
           </div>
         </Kartu>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Kartu judul="Murojaah per periode" ket={`juz per bulan (26 hari halaqah)${targetMj ? ` · garis putus: target ${fmtA(targetMj)} juz` : ''}`}>
+            <div className={hp ? 'h-[170px]' : 'h-[200px]'}>
+              {!prof.grafik.some((g) => g.murojaah_juz_bln !== null) ? <div className="flex h-full items-center justify-center text-sm text-slate-500">Belum ada data murojaah</div> : (
+              <ResponsiveContainer>
+                <BarChart data={prof.grafik} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke={WARNA.grid} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} interval={prof.grafik.length > 6 ? Math.ceil(prof.grafik.length / 6) - 1 : 0} height={34}
+                    tick={({ x, y, payload }: { x: number; y: number; payload: { value: string } }) => (
+                      <text x={x} y={y + 12} textAnchor="middle" fontSize={11} fill={WARNA.teksLemah}>{labelSumbu(payload.value).map((b, i) => <tspan key={i} x={x} dy={i ? 12 : 0}>{b}</tspan>)}</text>
+                    )} />
+                  <YAxis tick={SUMBU} tickLine={false} axisLine={false} allowDecimals={false} domain={[0, (m: number) => Math.ceil(Math.max(m, targetMj ?? 0) * 1.1)]} />
+                  <Tooltip formatter={(v: number) => [`${fmtA(v)} juz/bulan`, 'Murojaah']} />
+                  {targetMj && <ReferenceLine y={targetMj} stroke={WARNA.rujukan} strokeDasharray="4 4" label={{ value: 'target', position: 'insideTopRight', fontSize: 11, fill: WARNA.teksLemah }} />}
+                  <Bar dataKey="murojaah_juz_bln" fill={WARNA.murojaah} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>)}
+            </div>
+          </Kartu>
+          <Kartu judul="Kehadiran per periode" ket="% hadir">
+            <div className={hp ? 'h-[170px]' : 'h-[200px]'}>
+              <ResponsiveContainer>
+                <LineChart data={prof.grafik} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
+                  <CartesianGrid vertical={false} stroke={WARNA.grid} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} interval={prof.grafik.length > 6 ? Math.ceil(prof.grafik.length / 6) - 1 : 0} height={34} padding={{ left: 12, right: 12 }}
+                    tick={({ x, y, payload }: { x: number; y: number; payload: { value: string } }) => (
+                      <text x={x} y={y + 12} textAnchor="middle" fontSize={11} fill={WARNA.teksLemah}>{labelSumbu(payload.value).map((b, i) => <tspan key={i} x={x} dy={i ? 12 : 0}>{b}</tspan>)}</text>
+                    )} />
+                  <YAxis tick={SUMBU} tickLine={false} axisLine={false} domain={[0, 100]} />
+                  <Tooltip formatter={(v: number) => [`${fmtA(v)}%`, 'Kehadiran']} />
+                  <Line dataKey="kehadiran" stroke={WARNA.hadir} strokeWidth={2} dot={{ r: 4, fill: WARNA.hadir }} connectNulls={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </Kartu>
+        </div>
 
         <Kartu judul="Riwayat per periode" tanpaPadding>
           {hp ? (

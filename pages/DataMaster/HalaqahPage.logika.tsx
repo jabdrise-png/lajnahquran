@@ -20,7 +20,8 @@ import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { WaktuDropdown, SearchableMusammiSelect } from './HalaqahPage.pilihan';
-import { konfirmasi } from '../../components/ui/Konfirmasi';
+import { rencanaAnggota, type RencanaAnggota } from '../../lib/rencanaAnggota';
+import type { HalaqahArsip } from '../../components/halaqah/ArsipHalaqahDialog';
 import { KOLOM_HALAQAH, periksaHalaqah, type DataHalaqahImpor } from '../../lib/imporHalaqah';
 import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
 import { pesanErrorRamah } from '../../lib/pesanError';
@@ -82,6 +83,19 @@ export function useHalaqahPageLogika() {
 
     // Archive filter
     const [filterStatus, setFilterStatus] = useState<'Aktif' | 'Diarsipkan' | 'Semua'>('Aktif');
+    // Paket 20 · dialog berbasis janji: arsip (keluarkan santri), pulihkan, konfirmasi anggota
+    const [dialogArsip, setDialogArsip] = useState<{ halaqah: HalaqahArsip[]; selesai: (tanggal: string | null) => void } | null>(null);
+    const [dialogPulih, setDialogPulih] = useState<{ nama: string; jumlah: number; selesai: (h: { kembalikan: boolean; tanggal: string } | null) => void } | null>(null);
+    const [dialogAnggota, setDialogAnggota] = useState<{ halaqah: string; jenis: string | null; rencana: RencanaAnggota; selesai: (tanggal: string | null) => void } | null>(null);
+    const mintaArsip = (h: HalaqahArsip[]) => new Promise<string | null>((selesai) => setDialogArsip({ halaqah: h, selesai: (t) => { setDialogArsip(null); selesai(t); } }));
+    const mintaPulih = (nama: string, jumlah: number) => new Promise<{ kembalikan: boolean; tanggal: string } | null>((selesai) => setDialogPulih({ nama, jumlah, selesai: (x) => { setDialogPulih(null); selesai(x); } }));
+    const mintaKonfirmasiAnggota = (halaqahNama: string, jenis: string | null, rencana: RencanaAnggota) =>
+        new Promise<string | null>((selesai) => setDialogAnggota({ halaqah: halaqahNama, jenis, rencana, selesai: (t) => { setDialogAnggota(null); selesai(t); } }));
+    const jumlahAnggotaAktif = (id: number) => {
+        const h = halaqah.find((x) => x.id === id);
+        return h ? (h.active_santri || h.santri || []).length : 0;
+    };
+    const hariIniStr = () => new Date().toISOString().slice(0, 10);
 
     // Form
     const [newHalaqahName, setNewHalaqahName] = useState('');
@@ -264,12 +278,13 @@ export function useHalaqahPageLogika() {
 
     const handleBulkDelete = async () => {
         if (selectedHalaqahIds.length === 0) return;
-        if (!(await konfirmasi({ title: `Arsipkan ${selectedHalaqahIds.length} halaqah?`, description: 'Halaqah yang diarsipkan tidak tampil di halaman mana pun. Riwayatnya tetap tersimpan dan bisa dikembalikan dari filter Diarsipkan.', confirmLabel: 'Arsipkan' }))) return;
+        const tanggal = await mintaArsip(selectedHalaqahIds.map((id) => ({ id, nama: halaqah.find((h) => h.id === id)?.nama || `#${id}`, jumlahSantri: jumlahAnggotaAktif(id) })));
+        if (!tanggal) return;
         setIsSubmitting(true);
         try {
-            await deleteHalaqahBatch(selectedHalaqahIds);
+            const r = await deleteHalaqahBatch(selectedHalaqahIds, tanggal);
             setSelectedHalaqahIds([]);
-            NotificationStore.addNotification("Data halaqah berhasil diarsipkan.", "success");
+            NotificationStore.addNotification(`${r.halaqah} halaqah diarsipkan${r.santri ? `, ${r.santri} santri dikeluarkan` : ''}.`, "success");
         } catch (e: any) {
             NotificationStore.addNotification("Gagal mengarsipkan beberapa data: " + e.message, "error");
         } finally {
@@ -305,61 +320,31 @@ export function useHalaqahPageLogika() {
             if (!selectedMusammiId) throw new Error("Pilih Musammi");
             if (selectedWaktu.length === 0) throw new Error("Pilih setidaknya satu waktu halaqah.");
             
-            const today = new Date().toISOString().split('T')[0];
-            // Removed mutasi checking for create to allow multiple halaqahs
-
             const finalJenis = isCustomJenis ? customJenisName : selectedJenis;
-
-            const mutasiList: { santriId: number, oldHalaqahId: number, santriName: string, oldHalaqahName: string }[] = [];
-            for (const santriId of selectedSantriIds) {
-                for (const h of halaqahAktifCtx) {
-                    // Check if santri is in another halaqah with the SAME jenis
-                    if (samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
-                        const santriName = santri.find(s => s.id === santriId)?.nama || `ID ${santriId}`;
-                        mutasiList.push({ santriId, oldHalaqahId: h.id, santriName, oldHalaqahName: h.nama });
-                        break;
-                    }
-                }
+            const namaSantri = (id: number) => santri.find((x) => x.id === id)?.nama || `Santri #${id}`;
+            const ringkas = halaqahAktifCtx.map((h) => ({ id: h.id, nama: h.nama, jenis: h.jenis, jenis_id: (h as any).jenis_id ?? null, santri: h.active_santri || h.santri || [] }));
+            const rencana = rencanaAnggota({ targetId: null, jenis: finalJenis, dipilih: selectedSantriIds, sekarang: [], halaqahAktif: ringkas, namaSantri });
+            let tanggal = hariIniStr();
+            if (rencana.tambah.length) {
+                const t = await mintaKonfirmasiAnggota(newHalaqahName, finalJenis || null, rencana);
+                if (!t) return;
+                tanggal = t;
             }
 
-            if (mutasiList.length > 0) {
-                NotificationStore.addNotification(`Memindahkan (mutasi) ${mutasiList.length} santri dari halaqah sebelumnya ke halaqah baru ini.`, 'info');
-            }
-
-            const santriObj = santri.filter(s => selectedSantriIds.includes(s.id));
-            
             const m_id = masterMarhalahs?.find((m) => m.nama === selectedMarhalah)?.id || null;
-            await addHalaqah({
+            const idBaru = await addHalaqah({
                 marhalah_id: m_id,
                 nama: newHalaqahName,
                 musammi_id: parseInt(selectedMusammiId),
-                santri: santriObj,
+                santri: [],
                 marhalah: selectedMarhalah,
                 jenis: finalJenis,
                 waktu: selectedWaktu,
                 no_urut: noUrut,
                 recording_mode: selectedMode
             });
-
-            // Tutup keanggotaan lama untuk santri yang dimutasi ke halaqah baru ini (tanpa menelan error)
-            const orgId = await getOrgId();
-            for (const m of mutasiList) {
-                const { error: hsmMutErr } = await (supabase as any)
-                    .from('halaqah_student_memberships')
-                    .update({
-                        valid_to: today,
-                        status: 'transferred',
-                    })
-                    .eq('organization_id', orgId)
-                    .eq('halaqah_id', m.oldHalaqahId)
-                    .eq('student_id', m.santriId)
-                    .is('valid_to', null);
-                if (hsmMutErr) throw hsmMutErr;
-
-            }
-            if (mutasiList.length > 0) {
-                await fetchData();
-            }
+            // Paket 20: anggota lewat server — santri dari halaqah berjenis sama dipindahkan, bukan tercatat ganda
+            if (idBaru && rencana.tambah.length) await addSantriToHalaqah(idBaru, rencana.tambah.map((x) => x.id), tanggal);
             setModalType(null);
             NotificationStore.addNotification("Berhasil membuat halaqah baru dan menambahkan anggota santri.", "success");
         } catch (e: any) { 
@@ -395,36 +380,16 @@ export function useHalaqahPageLogika() {
             }
 
             const currentIds = (selectedHalaqah.active_santri || selectedHalaqah.santri).map(s => s.id);
-            const newIds = selectedSantriIds;
-            const toAdd = newIds.filter(id => !currentIds.includes(id));
-            const toRemove = currentIds.filter(id => !newIds.includes(id));
-            const today = new Date().toISOString().split('T')[0];
-
-            if (toAdd.length > 0) {
-                const directAddIds: number[] = [];
-                for (const santriId of toAdd) {
-                    let oldHalaqah: Halaqah | undefined;
-                    for (const h of halaqahAktifCtx) {
-                        if (h.id !== selectedHalaqah.id && samaJenis(h.jenis, finalJenis) && (h.active_santri || h.santri).find(s => s.id === santriId)) {
-                            oldHalaqah = h;
-                            break;
-                        }
-                    }
-
-                    if (oldHalaqah) {
-                        await mutasiSantri(santriId, oldHalaqah.id, selectedHalaqah.id, today);
-                    } else {
-                        directAddIds.push(santriId);
-                    }
-                }
-                if (directAddIds.length > 0) {
-                    await addSantriToHalaqah(selectedHalaqah.id, directAddIds, today);
-                }
-            }
-
-            if (toRemove.length > 0) {
-                for (const santriId of toRemove) {
-                    await keluarkanSantri(selectedHalaqah.id, santriId, today);
+            const namaSantri = (id: number) => santri.find((x) => x.id === id)?.nama || [...(selectedHalaqah.active_santri || selectedHalaqah.santri)].find((x) => x.id === id)?.nama || `Santri #${id}`;
+            const ringkas = halaqahAktifCtx.map((h) => ({ id: h.id, nama: h.nama, jenis: h.jenis, jenis_id: (h as any).jenis_id ?? null, santri: h.active_santri || h.santri || [] }));
+            const rencana = rencanaAnggota({ targetId: selectedHalaqah.id, jenis: finalJenis, dipilih: selectedSantriIds, sekarang: currentIds, halaqahAktif: ringkas, namaSantri });
+            if (rencana.tambah.length || rencana.keluar.length) {
+                const tanggal = await mintaKonfirmasiAnggota(newHalaqahName || selectedHalaqah.nama, finalJenis || null, rencana);
+                if (tanggal) {
+                    // Paket 20: satu panggilan server — tambah, pindah (jenis sama), keluarkan; dulu santri baru gagal tersimpan
+                    await addSantriToHalaqah(selectedHalaqah.id, rencana.tambah.map((x) => x.id), tanggal, rencana.keluar.map((x) => x.id), false);
+                } else {
+                    NotificationStore.addNotification('Data halaqah tersimpan. Perubahan anggota dibatalkan.', 'info');
                 }
             }
 
@@ -487,16 +452,27 @@ export function useHalaqahPageLogika() {
 
     const handleDelete = async (id: number) => {
         const nama = halaqah.find((h) => h.id === id)?.nama || 'halaqah ini';
-        if (!(await konfirmasi({ title: `Arsipkan ${nama}?`, description: 'Halaqah yang diarsipkan tidak tampil di halaman mana pun. Riwayatnya tetap tersimpan dan bisa dikembalikan dari filter Diarsipkan.', confirmLabel: 'Arsipkan' }))) return;
-        await deleteHalaqah(id);
-        if(selectedHalaqah?.id === id) setSelectedHalaqah(null);
-        NotificationStore.addNotification("Halaqah berhasil diarsipkan.", "info");
+        const tanggal = await mintaArsip([{ id, nama, jumlahSantri: jumlahAnggotaAktif(id) }]);
+        if (!tanggal) return;
+        try {
+            const r = await deleteHalaqah(id, tanggal);
+            if(selectedHalaqah?.id === id) setSelectedHalaqah(null);
+            NotificationStore.addNotification(`Halaqah diarsipkan${r.santri ? `, ${r.santri} santri dikeluarkan` : ''}.`, "info");
+        } catch { /* pesan sudah ditampilkan */ }
     };
 
     const handleRestore = async (id: number) => {
-        await restoreHalaqah(id);
-        if(selectedHalaqah?.id === id) setSelectedHalaqah(null);
-        NotificationStore.addNotification("Halaqah berhasil dikembalikan menjadi aktif.", "success");
+        const nama = halaqah.find((h) => h.id === id)?.nama || 'halaqah ini';
+        const { count } = await (supabase as any).from('halaqah_arsip_anggota').select('student_id', { count: 'exact', head: true })
+            .eq('halaqah_id', id).is('dipulihkan_pada', null);
+        const pilihan = await mintaPulih(nama, Number(count) || 0);
+        if (!pilihan) return;
+        try {
+            const r = await restoreHalaqah(id, pilihan.kembalikan, pilihan.tanggal);
+            if(selectedHalaqah?.id === id) setSelectedHalaqah(null);
+            const lewat = r.dilewati?.length ? ` ${r.dilewati.length} santri dilewati (${r.dilewati.slice(0, 3).map((x) => `${x.nama}: ${x.alasan}`).join('; ')}${r.dilewati.length > 3 ? '; …' : ''}).` : '';
+            NotificationStore.addNotification(`Halaqah aktif kembali${r.dikembalikan ? `, ${r.dikembalikan} santri dikembalikan` : ''}.${lewat}`, "success");
+        } catch (e: any) { NotificationStore.addNotification(`Gagal memulihkan halaqah: ${e?.message || e}`, 'error'); }
     };
 
     const openManageStatusModal = (santriId: number) => {
@@ -511,6 +487,16 @@ export function useHalaqahPageLogika() {
         e.preventDefault();
         if (!selectedHalaqah || !manageSantriId || !manageDate) {
             NotificationStore.addNotification("Harap lengkapi semua data.", "error");
+            return;
+        }
+
+        if (manageDate > hariIniStr()) {
+            NotificationStore.addNotification("Tanggal tidak boleh setelah hari ini.", "error");
+            return;
+        }
+        const masuk = (selectedHalaqah.active_santri || selectedHalaqah.santri || []).find((x: any) => x.id === manageSantriId) as any;
+        if (masuk?.valid_from && manageDate < masuk.valid_from) {
+            NotificationStore.addNotification(`Tanggal tidak boleh sebelum santri masuk halaqah ini (${masuk.valid_from}).`, "error");
             return;
         }
 
@@ -541,6 +527,21 @@ export function useHalaqahPageLogika() {
     // Import/Export Logic
     // Paket 10 · template satu baris per santri, pratinjau impor, simpan per halaqah.
     const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataHalaqahImpor>[] | null>(null);
+    /** Paket 20: tanggal masuk anggota hasil impor (sekali untuk seluruh berkas). */
+    const [tanggalImpor, setTanggalImpor] = useState(() => new Date().toISOString().slice(0, 10));
+    // Paket 20: ringkasan impor per halaqah (baru/diperbarui, santri ditambah/dipindah, galat)
+    const ringkasImpor = useMemo(() => {
+      const m = new Map<string, { nama: string; baru: boolean; tambah: number; pindah: number; galat: number }>();
+      (pratinjauImpor || []).forEach((b) => {
+        const nama = String(b.tampil['Nama Halaqah'] || '').trim(); if (!nama) return;
+        const r = m.get(nama.toLowerCase()) || { nama, baru: b.status === 'baru', tambah: 0, pindah: 0, galat: 0 };
+        if (b.status === 'galat') r.galat += 1;
+        else if (b.data?.santriId && !b.data.sudahAnggota) { r.tambah += 1; if (b.data.pindahDari) r.pindah += 1; }
+        if (b.status === 'perbarui') r.baru = false;
+        m.set(nama.toLowerCase(), r);
+      });
+      return [...m.values()];
+    }, [pratinjauImpor]);
     const handleDownloadTemplate = () => {
         const contohJenis = globalJenisHalaqah[0] || '';
         const contohMarhalah = globalMarhalahs[0] || '';
@@ -560,9 +561,20 @@ export function useHalaqahPageLogika() {
             { Kolom: "Musammi'", Keterangan: "Kode atau nama persis seperti di Data Musammi'." },
             { Kolom: 'NIS Santri', Keterangan: 'Disarankan diisi (lebih pasti daripada nama).' },
         ];
+        panduan.push(
+            { Kolom: 'Satu santri, beberapa halaqah', Keterangan: 'Boleh, asal jenis halaqahnya berbeda. Bila santri sudah di halaqah lain berjenis SAMA, ia dipindahkan ke halaqah di file ini.' },
+            { Kolom: 'Halaqah yang sudah ada', Keterangan: 'Dikenali dari namanya. Kolom yang dikosongkan tidak mengubah data lama. Santri yang tidak ada di file TIDAK dikeluarkan.' },
+            { Kolom: 'Daftar Santri / Daftar Musammi\'', Keterangan: 'Lembar bantuan: salin NIS dan nama dari sana agar tidak salah ketik.' },
+        );
+        // Lembar bantuan: data yang sudah ada di aplikasi (santri aktif & musammi')
+        const daftarSantri = [...santri].sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || '')) || a.nama.localeCompare(b.nama))
+            .map((x) => ({ 'NIS Santri': x.kode || '', 'Nama Santri': x.nama, Marhalah: x.marhalah || '', Kelas: x.kelas || '' }));
+        const daftarMusammi = [...musammi].sort((a, b) => a.nama.localeCompare(b.nama)).map((x) => ({ "Musammi'": x.kode || x.nama, 'Nama lengkap': x.nama }));
         import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
             { nama: 'Data Halaqah', data, lebar: [18, 9, 14, 14, 18, 20, 12, 22] },
             { nama: 'Panduan', data: panduan, lebar: [32, 70] },
+            { nama: 'Daftar Santri', data: daftarSantri.length ? daftarSantri : [{ 'NIS Santri': '', 'Nama Santri': '', Marhalah: '', Kelas: '' }], lebar: [14, 28, 14, 12] },
+            { nama: "Daftar Musammi'", data: daftarMusammi.length ? daftarMusammi : [{ "Musammi'": '', 'Nama lengkap': '' }], lebar: [18, 28] },
         ], 'template_import_halaqah.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
 
@@ -571,11 +583,15 @@ export function useHalaqahPageLogika() {
         try {
             if (!selectedAcademicYear) { NotificationStore.addNotification('Pilih tahun ajaran terlebih dahulu', 'error'); return; }
             const rows = await parseSpreadsheet(file);
-            const aktif = halaqah.filter((h) => !h.is_archived);
-            const halaqahSantri = new Map<number, string[]>();
-            aktif.forEach((h) => (h.santri || []).forEach((x) => halaqahSantri.set(x.id, [...(halaqahSantri.get(x.id) || []), h.nama])));
+            // Paket 20: hanya halaqah AKTIF yang boleh dituju (arsip = is_active false ATAU is_archived)
+            const aktif = halaqah.filter((h) => halaqahAktif(h));
+            const arsip = halaqah.filter((h) => !halaqahAktif(h)).map((h) => h.nama);
+            const halaqahSantri = new Map<number, { nama: string; jenis: string | null }[]>();
+            aktif.forEach((h) => (h.active_santri || h.santri || []).forEach((x) => halaqahSantri.set(x.id, [...(halaqahSantri.get(x.id) || []), { nama: h.nama, jenis: h.jenis || null }])));
+            setTanggalImpor(new Date().toISOString().slice(0, 10));
             setPratinjauImpor(periksaHalaqah(rows, {
-                halaqah: aktif.map((h) => ({ id: h.id, nama: h.nama, santri: (h.santri || []).map((x) => ({ id: x.id })) })),
+                arsip,
+                halaqah: aktif.map((h) => ({ id: h.id, nama: h.nama, jenis: h.jenis || null, marhalah: h.marhalah || null, santri: (h.active_santri || h.santri || []).map((x) => ({ id: x.id })) })),
                 musammi: musammi.map((x) => ({ id: x.id, nama: x.nama, kode: x.kode })),
                 santri: santri.map((x) => ({ id: x.id, nama: x.nama, kode: x.kode })),
                 halaqahSantri, jenis: globalJenisHalaqah, marhalah: globalMarhalahs,
@@ -595,17 +611,24 @@ export function useHalaqahPageLogika() {
             const d = daftar[0].data!;
             let halaqahId = d.halaqahId;
             try {
-                const isi: Record<string, unknown> = { musammi_id: d.musammiId, marhalah: d.marhalah, jenis: d.jenis, no_urut: d.noUrut, academic_year_id: tahunId };
+                const lama = halaqahId ? halaqah.find((h) => h.id === halaqahId) : undefined;
+                const isi: Record<string, unknown> = { marhalah: d.marhalah, jenis: d.jenis, academic_year_id: tahunId };
+                if (!d.noUrutKosong || !halaqahId) isi.no_urut = d.noUrut;
                 if (d.waktu.length) isi.waktu = d.waktu;
                 if (halaqahId) {
                     const { error } = await supabase.from('halaqah').update(isi as any).eq('id', halaqahId).eq('organization_id', orgId);
                     if (error) throw error;
                 } else {
                     const { data, error } = await supabase.from('halaqah').insert({
-                        ...isi, organization_id: orgId, nama: d.nama, waktu: d.waktu.length ? d.waktu : globalWaktuHalaqah.slice(0, 1),
+                        ...isi, organization_id: orgId, nama: d.nama, musammi_id: d.musammiId, waktu: d.waktu.length ? d.waktu : globalWaktuHalaqah.slice(0, 1),
                     } as any).select('id').single();
                     if (error) throw error;
                     halaqahId = (data as any).id;
+                }
+                // Paket 20: musammi' lewat penugasan (riwayat tercatat, penugasan lama ditutup) — dulu kolomnya ditimpa langsung
+                const musammiLama = lama ? Number((lama as any).musammi_id ?? lama.musammi?.id ?? 0) : 0;
+                if (!lama || musammiLama !== d.musammiId) {
+                    await assignHalaqahMusammi({ halaqahId: halaqahId!, musammiId: d.musammiId, assignmentType: 'primary', validFrom: tanggalImpor });
                 }
             } catch (e) {
                 const pesan = `Halaqah gagal disimpan: ${pesanErrorRamah(e)}`;
@@ -613,17 +636,15 @@ export function useHalaqahPageLogika() {
                 lapor(hasil.length);
                 continue;
             }
-            const tambah = daftar.filter((b) => b.data!.santriId && !b.data!.sudahAnggota);
-            const ditambah = new Set<number>();
+            // Paket 20: anggota lewat server — jenis sama dipindahkan, jenis lain dibiarkan; tanggal dari pratinjau
+            const tambahIds = [...new Set(daftar.filter((b) => b.data!.santriId && !b.data!.sudahAnggota).map((b) => b.data!.santriId!))];
             const galatAnggota = new Map<number, string>();
-            for (const b of tambah) {
-                if (ditambah.has(b.data!.santriId!)) continue;
-                const { error } = await (supabase as any).from('halaqah_student_memberships').insert({
-                    organization_id: orgId, academic_year_id: tahunId || null, halaqah_id: halaqahId, student_id: b.data!.santriId,
-                    valid_from: new Date().toISOString().slice(0, 10), status: 'active',
-                });
-                if (error) galatAnggota.set(b.no, `Santri gagal ditambahkan: ${pesanErrorRamah(error)}`);
-                else ditambah.add(b.data!.santriId!);
+            if (tambahIds.length) {
+                try { await addSantriToHalaqah(halaqahId!, tambahIds, tanggalImpor, [], false); }
+                catch (e) {
+                    const pesan = `Santri gagal ditambahkan: ${pesanErrorRamah(e)}`;
+                    daftar.filter((b) => b.data!.santriId && !b.data!.sudahAnggota).forEach((b) => galatAnggota.set(b.no, pesan));
+                }
             }
             daftar.forEach((b) => hasil.push(galatAnggota.has(b.no) ? { no: b.no, ok: false, pesan: galatAnggota.get(b.no) } : { no: b.no, ok: true }));
             lapor(hasil.length);
@@ -752,7 +773,7 @@ export function useHalaqahPageLogika() {
             </div>
         </div>
     );
-  return { location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent };
+  return { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent };
 }
 
 export type HalaqahPageLogika = ReturnType<typeof useHalaqahPageLogika>;

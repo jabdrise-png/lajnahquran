@@ -109,7 +109,7 @@ export interface BarisHalaqahMudir {
   /** santri yang pernah di halaqah ini dalam rentang lalu pindah ke halaqah lain */
   santri_pindah?: number;
 }
-export interface TitikTren { periode_id: string; label: string; ziyadah_per_santri: number | null; murojaah_juz_per_santri: number | null; kehadiran: number | null; santri_terekap: number }
+export interface TitikTren { periode_id: string; label: string; ziyadah_per_santri: number | null; murojaah_juz_per_santri: number | null; kehadiran: number | null; santri_terekap: number; rata_total_juz: number | null }
 export interface BarisKelas { marhalah: string; kelas: string; santri: number; ziyadah_per_santri: number | null; rata_total_juz: number | null; target_hafalan: number | null; capaian_hafalan: number | null; tercapai: number; dinilai: number }
 export interface RingkasUjianBulanan {
   n: number; rata: number | null; lulus_persen: number | null; kkm: number;
@@ -412,7 +412,7 @@ export function analisisMudir(inp: InputAnalisis): AnalisisMudir {
     : semuaUrut.filter((p) => p.end_date <= akhirIni).slice(-6);
   const tren: TitikTren[] = trenPeriode.map((p) => {
     const k = inp.periode.some((x) => x.id === p.id) && inp.periode.length === 1 ? ini.kpi : hitungKpi(inp, [p], santriIds, hIds, sMap, ini.harap).kpi;
-    return { periode_id: p.id, label: labelPeriode(p), ziyadah_per_santri: k.ziyadah_per_santri, murojaah_juz_per_santri: k.murojaah_juz_per_santri, kehadiran: k.kehadiran, santri_terekap: k.santri_terekap };
+    return { periode_id: p.id, label: labelPeriode(p), ziyadah_per_santri: k.ziyadah_per_santri, murojaah_juz_per_santri: k.murojaah_juz_per_santri, kehadiran: k.kehadiran, santri_terekap: k.santri_terekap, rata_total_juz: k.rata_total_juz };
   });
 
   const uj = inp.ujian ? ringkasUjian(inp.ujian, santriIds) : null;

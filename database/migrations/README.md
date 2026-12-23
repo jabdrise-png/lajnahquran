@@ -76,6 +76,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_13_01_pindah_kelas_wali_kelas.sql` | Paket 16 (pindah kelas bertanggal: riwayat_kelas_santri + rpc_pindah_kelas; peran Wali Kelas aktif + rpc_kelas_saya) | belum |
 | `2026_12_13_02_undangan_pgcrypto.sql` | Paket 18 (tautan undangan: fungsi pgcrypto ditemukan di skema extensions) | belum |
 | `2026_12_13_03_kelas_saya_tanggal_semester.sql` | Paket 19 (Kelas Saya: tanggal semester dari tabel/pengaturan lama/tahun ajaran; periode lama tanpa tahun; awal riwayat kelas) | belum |
+| `2026_12_14_01_halaqah_arsip_anggota.sql` | Paket 20 (Kelas Saya hanya santri aktif; arsip halaqah mengeluarkan santri; pulihkan; atur anggota satu jenis satu halaqah) | belum |
 
 ## Pemeriksaan sebelum migrasi
 
