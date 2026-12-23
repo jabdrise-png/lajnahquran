@@ -182,6 +182,14 @@ export function ringkasDaftarJuz(juz: number[]): string {
 }
 
 /** Percobaan terakhir yang sah untuk satu santri & ujian (periode bulanan tertentu atau semester). */
+/** Nama semester baku (sama dengan server f5_semester): "Genap" bila genap, selain itu "Ganjil". */
+export const bakuSemester = (s?: string | null): 'Ganjil' | 'Genap' =>
+  String(s ?? '').trim().toLowerCase() === 'genap' ? 'Genap' : 'Ganjil';
+
+/** Percobaan ujian ini milik semester `sem`? */
+export const percobaanSemesterIni = (a: { semester_name?: string | null }, sem?: string | null): boolean =>
+  bakuSemester(a.semester_name) === bakuSemester(sem);
+
 export function percobaanTerakhir(list: PercobaanUjian[], santriId: number, examType: 'monthly' | 'semester', periodId: string | null = null) {
   return list
     .filter((a) => a.status === 'valid' && a.santri_id === santriId && a.exam_type === examType && (a.period_id ?? null) === periodId)

@@ -77,6 +77,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_13_02_undangan_pgcrypto.sql` | Paket 18 (tautan undangan: fungsi pgcrypto ditemukan di skema extensions) | belum |
 | `2026_12_13_03_kelas_saya_tanggal_semester.sql` | Paket 19 (Kelas Saya: tanggal semester dari tabel/pengaturan lama/tahun ajaran; periode lama tanpa tahun; awal riwayat kelas) | belum |
 | `2026_12_14_01_halaqah_arsip_anggota.sql` | Paket 20 (Kelas Saya hanya santri aktif; arsip halaqah mengeluarkan santri; pulihkan; atur anggota satu jenis satu halaqah) | belum |
+| `2026_12_23_01_bentrok_per_tahun_ajaran.sql` | Paket 20a (jadwal bentrok hanya memeriksa halaqah tahun ajaran aktif; halaqah tahun lalu tidak lagi memicu peringatan palsu) | belum |
 
 ## Pemeriksaan sebelum migrasi
 

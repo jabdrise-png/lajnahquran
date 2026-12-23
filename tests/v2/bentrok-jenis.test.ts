@@ -1,6 +1,7 @@
 /** Jadwal bentrok: santri & musammi' hanya bentrok di halaqah SAMA jenis (2026_12_07_01). */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { buildTestDb, as, ID } from './helpers/db';
 import { kunciJenisHalaqah } from '../../lib/referensiHalaqah';
@@ -73,4 +74,36 @@ import { pesanErrorRamah } from '../../lib/ramahkanError';
 test('pesan "fitur belum aktif" menyebut fungsi yang hilang', () => {
   assert.match(pesanErrorRamah({ message: 'function digest(bytea, unknown) does not exist', code: '42883' }), /fungsi digest tidak ditemukan/);
   assert.match(pesanErrorRamah({ message: 'Could not find the function public.rpc_x(p_a) in the schema cache', code: 'PGRST202' }), /fungsi rpc_x tidak ditemukan/);
+});
+
+test('halaqah tahun ajaran lalu yang belum ditutup tidak bentrok dengan tahun ini (2026_12_23_01)', async () => {
+  await db.query(`insert into public.academic_years(id, organization_id, name, active_semester, is_active)
+                  values (9002, $1, '2025/2026', 'Genap', false) on conflict do nothing`, [ID.org]);
+  await db.query(`insert into public.halaqah(id, organization_id, nama, musammi_id, marhalah, jenis, waktu, academic_year_id)
+                  values (9701, $1, 'A-lama', $2, 'X', 'Halaqah Utama', array['Subuh9'], 9002),
+                         (9702, $1, 'HUL-baru', $2, 'X', 'Halaqah Utama', array['Subuh9'], $3)`, [ID.org, ID.musammiRow, ID.academicYear]);
+  await db.query(`insert into public.halaqah_student_memberships(organization_id, academic_year_id, halaqah_id, student_id, valid_from)
+                  values ($1, 9002, 9701, $2, current_date - 300), ($1, $3, 9702, $2, current_date)`, [ID.org, ID.santri2, ID.academicYear]);
+  const cek = () => as(db, ID.admin, () =>
+    db.query<any>(`select jenis, halaqah_ids from public.rpc_jadwal_bentrok($1) where waktu = 'Subuh9'`, [ID.org])).then((r) => r.rows);
+  assert.deepEqual(await cek(), []);
+  // Bentrok di dalam tahun ajaran lalu (tidak aktif) juga tidak dilaporkan
+  await db.query(`insert into public.halaqah(id, organization_id, nama, musammi_id, marhalah, jenis, waktu, academic_year_id)
+                  values (9704, $1, 'A-lama-2', $2, 'X', 'Halaqah Utama', array['Subuh9'], 9002)`, [ID.org, ID.musammiRow]);
+  await db.query(`insert into public.halaqah_student_memberships(organization_id, academic_year_id, halaqah_id, student_id, valid_from)
+                  values ($1, 9002, 9704, $2, current_date - 300)`, [ID.org, ID.santri2]);
+  assert.deepEqual(await cek(), []);
+  // Di tahun ajaran yang sama tetap bentrok
+  await db.query(`insert into public.halaqah(id, organization_id, nama, musammi_id, marhalah, jenis, waktu, academic_year_id)
+                  values (9703, $1, 'HUL-baru-2', $2, 'X', 'halaqah utama', array['Subuh9'], $3)`, [ID.org, ID.musammiRow, ID.academicYear]);
+  await db.query(`insert into public.halaqah_student_memberships(organization_id, academic_year_id, halaqah_id, student_id, valid_from)
+                  values ($1, $2, 9703, $3, current_date)`, [ID.org, ID.academicYear, ID.santri2]);
+  const r = await cek();
+  assert.equal(r.length, 2);
+  for (const x of r) assert.deepEqual(x.halaqah_ids.map(Number).sort(), [9702, 9703]);
+});
+
+test('migrasi 2026_12_23_01 tercatat di daftar dan README', () => {
+  assert.match(fs.readFileSync('lib/daftarMigrasi.ts', 'utf8'), /2026_12_23_01_bentrok_per_tahun_ajaran\.sql/);
+  assert.match(fs.readFileSync('database/migrations/README.md', 'utf8'), /2026_12_23_01_bentrok_per_tahun_ajaran\.sql/);
 });

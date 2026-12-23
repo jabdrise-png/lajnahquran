@@ -52,4 +52,5 @@ export const DAFTAR_MIGRASI: string[] = [
   '2026_12_13_02_undangan_pgcrypto.sql',
   '2026_12_13_03_kelas_saya_tanggal_semester.sql',
   '2026_12_14_01_halaqah_arsip_anggota.sql',
+  '2026_12_23_01_bentrok_per_tahun_ajaran.sql',
 ];

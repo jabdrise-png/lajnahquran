@@ -17,7 +17,7 @@ import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
 import {
   halaqahPenguji, nilaiJuzInput, nilaiSemester, percobaanTerakhir, parseDaftarJuz, percobaanRaport, predikatNilai, riwayatPercobaan,
-  ringkasDaftarJuz, tampilNilai, type JuzKhoto,
+  ringkasDaftarJuz, tampilNilai, percobaanSemesterIni, type JuzKhoto,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
@@ -63,18 +63,19 @@ const UjianSemesterPage: React.FC = () => {
     return out;
   }, [halaqah, boleh, filterHalaqah, cari, fa.filter]);
 
-  // Indeks percobaan semester & catatan raport per santri (O(1) saat render baris)
+  // Indeks percobaan semester & catatan raport per santri (O(1) saat render baris).
+  // Hanya semester aktif: nilai semester lain di tahun ajaran yang sama tidak ikut tampil.
   const petaPercobaanSemester = useMemo(() => {
     const m = new Map<number, typeof examAttempts>();
     for (const a of examAttempts) {
-      if (a.exam_type !== 'semester') continue;
+      if (a.exam_type !== 'semester' || !percobaanSemesterIni(a, semester)) continue;
       const sid = Number(a.santri_id);
       const list = m.get(sid);
       if (list) list.push(a);
       else m.set(sid, [a]);
     }
     return m;
-  }, [examAttempts]);
+  }, [examAttempts, semester]);
   const petaCatatanSantri = useMemo(() => {
     const m = new Map<number, string>();
     for (const c of catatanRaport) {
