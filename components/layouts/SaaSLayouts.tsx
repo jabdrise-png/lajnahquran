@@ -118,7 +118,7 @@ export const PlatformLayout: React.FC<ShellCommonProps> = ({
             onLogout={onLogout}
             className="print:hidden"
           />
-          <div className="flex-1 flex flex-col overflow-hidden relative print:overflow-visible print:bg-white">
+          <div className="flex-1 flex flex-col overflow-hidden relative isolate print:overflow-visible print:bg-white">
             <TenantContextBar
               role="superadmin"
               isSuperAdmin={true}
@@ -254,7 +254,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
             onLogout={onLogout}
             className="print:hidden"
           />
-          <div className="flex-1 flex flex-col overflow-hidden relative print:overflow-visible print:bg-white">
+          <div className="flex-1 flex flex-col overflow-hidden relative isolate print:overflow-visible print:bg-white">
             <TenantContextBar
               role={canonicalRole}
               isSuperAdmin={isSuperAdmin}

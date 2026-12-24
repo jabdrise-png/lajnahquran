@@ -25,6 +25,7 @@ import type { HalaqahArsip } from '../../components/halaqah/ArsipHalaqahDialog';
 import { KOLOM_HALAQAH, periksaHalaqah, type DataHalaqahImpor } from '../../lib/imporHalaqah';
 import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
 import { pesanErrorRamah } from '../../lib/pesanError';
+import { useTabelData } from '../../components/ui/TabelData';
 export * from './HalaqahPage.pilihan';
 
 export function useHalaqahPageLogika() {
@@ -262,6 +263,14 @@ export function useHalaqahPageLogika() {
 
     // --- BULK ACTION HANDLERS ---
     
+    // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
+    const tabel = useTabelData(filteredHalaqah, {
+      kolom: {
+        nama: (h) => h.nama, no: (h) => h.no_urut ?? null, jenis: (h) => h.jenis,
+        musammi: (h) => h.musammi?.nama, waktu: (h) => (h.waktu || []).join(', '),
+      },
+      reset: [filterStatus, filterJenis, filterMarhalah, filterSearch],
+    });
     const toggleSelectAll = () => {
         if (selectedHalaqahIds.length === filteredHalaqah.length && filteredHalaqah.length > 0) {
             setSelectedHalaqahIds([]);
@@ -773,7 +782,7 @@ export function useHalaqahPageLogika() {
             </div>
         </div>
     );
-  return { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent };
+  return { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent, tabel };
 }
 
 export type HalaqahPageLogika = ReturnType<typeof useHalaqahPageLogika>;

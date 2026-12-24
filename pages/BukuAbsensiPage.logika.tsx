@@ -2,7 +2,9 @@
 // Ubah perilaku di sini; tampilan ada di BukuAbsensiPage.tsx.
 import { kunciAbsensi } from '../lib/bukuAbsensi';
 import { awalJendelaOperasional } from '../hooks/useSupabaseData.absensi';
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { flushSync } from 'react-dom';
+import { susunLembar, type HalaqahBuku, type LembarBuku } from '../lib/cetakBukuAbsensi';
 import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
 import ActionDropdown from '../components/ActionDropdown';
 import Modal from '../components/Modal';
@@ -293,9 +295,9 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
   ]);
 
   // ---------------------------------------------------------------------------
-  // 4. SORTING: Default urut per halaqah
+  // 4. SORTING: Paket 23 · default nama A–Z (urut per halaqah tinggal klik judul kolom Halaqah)
   // ---------------------------------------------------------------------------
-  const [sortField, setSortField] = useState<'nama' | 'kelas' | 'halaqah' | 'peran'>('halaqah');
+  const [sortField, setSortField] = useState<'nama' | 'kelas' | 'halaqah' | 'peran'>('nama');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const handleSort = (field: 'nama' | 'kelas' | 'halaqah' | 'peran') => {
@@ -433,7 +435,7 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
           }
         }
       } else if (sortField === 'nama') {
-        comparison = a.nama.localeCompare(b.nama, 'id');
+        comparison = a.nama.localeCompare(b.nama, 'id') || a.halaqahNama.localeCompare(b.halaqahNama, 'id', { numeric: true });
       } else if (sortField === 'kelas') {
         comparison = a.kelas.localeCompare(b.kelas, 'id', { numeric: true });
       } else if (sortField === 'peran') {
@@ -544,10 +546,31 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     return { h, i, s, a, t, totalRecorded, percentage };
   };
 
+  // Paket 22: cetak memakai tata letak khusus (matriks per halaqah, A4 mendatar), disusun saat akan dicetak.
+  const [lembarCetak, setLembarCetak] = useState<LembarBuku[]>([]);
+  const [waktuCetak, setWaktuCetak] = useState<Date>(() => new Date());
+  const siapkanCetak = useCallback(() => {
+    flushSync(() => {
+      setWaktuCetak(new Date());
+      setLembarCetak(susunLembar({
+        baris: studentRows,
+        halaqah: permittedHalaqah as unknown as HalaqahBuku[],
+        tanggal: daysInRange.map((d) => format(d, 'yyyy-MM-dd')),
+        waktuAktif: activeWaktuSessions,
+        status: (id, peran, hid, tgl, w) => statusAbsensi(id, peran, hid, tgl, w),
+      }));
+    });
+  }, [studentRows, permittedHalaqah, daysInRange, activeWaktuSessions, attendanceLookup]);
+  // Ctrl+P / menu Cetak browser juga memakai tata letak cetak
+  useEffect(() => {
+    window.addEventListener('beforeprint', siapkanCetak);
+    return () => window.removeEventListener('beforeprint', siapkanCetak);
+  }, [siapkanCetak]);
   const handlePrint = () => {
+    siapkanCetak();
     window.print();
   };
-  return { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint };
+  return { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint, lembarCetak, waktuCetak };
 }
 
 export type BukuAbsensiPageLogika = ReturnType<typeof useBukuAbsensiPageLogika>;

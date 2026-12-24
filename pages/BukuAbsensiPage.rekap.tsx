@@ -4,6 +4,7 @@
  */
 import React from 'react';
 import { StatusBadge } from '../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../components/ui/TabelData';
 import type { StudentRow } from './BukuAbsensiPage.logika';
 
 const KOLOM: { k: 'h' | 't' | 's' | 'i' | 'a'; l: string; c: string }[] = [
@@ -19,7 +20,19 @@ const RekapPerSantri: React.FC<{
   baris: StudentRow[];
   ringkas: (id: number, peran: string, halaqahId: number | null) => Ringkas;
   bukaMatriks: (nama: string) => void;
-}> = ({ baris, ringkas, bukaMatriks }) => (
+}> = ({ baris, ringkas, bukaMatriks }) => {
+  // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
+  const t = useTabelData<StudentRow>(baris, {
+    kolom: {
+      nama: (b) => b.nama, kelas: (b) => `${b.kelas} ${b.halaqahNama}`,
+      h: (b) => ringkas(b.id, b.peran, b.halaqahId).h, t: (b) => ringkas(b.id, b.peran, b.halaqahId).t,
+      s: (b) => ringkas(b.id, b.peran, b.halaqahId).s, i: (b) => ringkas(b.id, b.peran, b.halaqahId).i,
+      a: (b) => ringkas(b.id, b.peran, b.halaqahId).a,
+      persen: (b) => { const r = ringkas(b.id, b.peran, b.halaqahId); return r.totalRecorded ? r.percentage : null; },
+    },
+    cadangan: ['nama', 'kelas'],
+  });
+  return (
   <section className="card">
     <div className="card-header">
       <div>
@@ -36,13 +49,13 @@ const RekapPerSantri: React.FC<{
       <table className="tabel tabel-kartu">
         <thead>
           <tr>
-            <th>Nama</th><th>Kelas · halaqah</th>
-            {KOLOM.map((x) => <th key={x.k} className="text-right">{x.l}</th>)}
-            <th className="w-48">Komposisi</th><th className="text-right">Kehadiran</th>
+            <th><TombolUrut t={t} kunci="nama">Nama</TombolUrut></th><th><TombolUrut t={t} kunci="kelas">Kelas · halaqah</TombolUrut></th>
+            {KOLOM.map((x) => <th key={x.k} className="text-right"><TombolUrut t={t} kunci={x.k}>{x.l}</TombolUrut></th>)}
+            <th className="w-48">Komposisi</th><th className="text-right"><TombolUrut t={t} kunci="persen">Kehadiran</TombolUrut></th>
           </tr>
         </thead>
         <tbody>
-          {baris.map((b) => {
+          {t.isi.map((b) => {
             const r = ringkas(b.id, b.peran, b.halaqahId);
             const tot = r.totalRecorded || 1;
             return (
@@ -67,7 +80,9 @@ const RekapPerSantri: React.FC<{
         </tbody>
       </table>
     </div>
+    <BilahHalaman t={t} />
   </section>
-);
+  );
+};
 
 export default RekapPerSantri;

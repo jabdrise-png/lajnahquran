@@ -50,12 +50,12 @@ const ModalTren: React.FC<{ buka: boolean; onTutup: () => void; f: FilterAnaliti
     setBaris(null);
     rpc<Baris[]>('rpc_tren_absensi', {
       p_mulai: mulai, p_selesai: selesai, p_satuan: satuan,
-      p_marhalah: f.marhalah || null, p_kelas: f.kelas || null, p_slot: f.slot || null,
+      p_marhalah: f.marhalah || null, p_kelas: f.kelas || null, p_slot: f.slot || null, p_jenis: f.jenis || null,
     })
       .then((r) => { if (!batal) setBaris(r || []); })
       .catch((e) => { if (!batal) { setBaris([]); tampilkanError(e, 'Gagal memuat tren'); } });
     return () => { batal = true; };
-  }, [buka, mulai, selesai, satuan, f.marhalah, f.kelas, f.slot]);
+  }, [buka, mulai, selesai, satuan, f.marhalah, f.kelas, f.slot, f.jenis]);
 
   const status = useMemo(() => {
     const ada = new Set<string>((baris || []).map((b) => b.status));

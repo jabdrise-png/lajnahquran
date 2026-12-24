@@ -11,6 +11,7 @@ import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { muatGrant, aturPeran } from '../../lib/tautAkun';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import SambungTelegramWali from '../../components/wali/SambungTelegramWali';
@@ -26,8 +27,6 @@ const WaliKelasPage: React.FC = () => {
     const [waliList, setWaliList] = useState<WaliKelas[]>([]);
     const [loading, setLoading] = useState(true);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 100;
     // Filters
     const [filterMarhalah, setFilterMarhalah] = useState<string | 'all'>('all');
     const [filterKelas, setFilterKelas] = useState<string | 'all'>('all');
@@ -135,12 +134,9 @@ const WaliKelasPage: React.FC = () => {
         });
     }, [waliList, filterMarhalah, filterKelas, search, globalMarhalahs]);
 
-    const paginatedData = useMemo(() => {
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        return filteredData.slice(startIndex, startIndex + itemsPerPage);
-    }, [filteredData, currentPage]);
-
-    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+    // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
+    const tabel = useTabelData(filteredData, { kolom: { nama: (w) => w.nama, marhalah: (w) => w.marhalah, kelas: (w) => w.kelas, hp: (w) => w.no_hp, telegram: (w) => (w.telegram_chat_id ? 0 : 1), akun: (w) => (w.user_id ? 0 : 1) } });
+    const paginatedData = tabel.isi;
 
     const openModal = (wali: WaliKelas | null) => {
         setEditingWali(wali);
@@ -372,12 +368,12 @@ const WaliKelasPage: React.FC = () => {
                     <table className="tabel tabel-kartu">
                         <thead className="sticky top-0 z-10">
                             <tr>
-                                <th>Nama Wali Kelas</th>
-                                <th>Marhalah</th>
-                                <th>Kelas</th>
-                                <th>No HP</th>
-                                <th>Telegram</th>
-                                <th>Akun</th>
+                                <th><TombolUrut t={tabel} kunci="nama">Nama Wali Kelas</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="marhalah">Marhalah</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="kelas">Kelas</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="hp">No HP</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="telegram">Telegram</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="akun">Akun</TombolUrut></th>
                                 <th className="text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -450,32 +446,7 @@ const WaliKelasPage: React.FC = () => {
                 </div>
 
                 {/* Pagination Controls */}
-                {totalPages > 1 && (
-                    <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <span className="text-xs font-medium text-slate-500">
-                            Menampilkan <span className="font-semibold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-semibold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-semibold text-slate-700">{filteredData.length}</span> data
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span className="text-xs font-semibold text-slate-600 min-w-[80px] text-center">
-                                {currentPage} / {totalPages}
-                            </span>
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Selanjutnya
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <BilahHalaman t={tabel} />
             </div>
 
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingWali ? "Edit Wali Kelas" : "Tambah Wali Kelas"}>

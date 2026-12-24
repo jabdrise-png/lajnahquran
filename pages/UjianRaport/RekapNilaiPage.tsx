@@ -22,6 +22,7 @@ import { SpinnerRing } from '../../components/ui/IndikatorMuat';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { tampilNilai, hitungKomponenRaportLokal, halaqahPenguji, type KomponenRaport } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { konfirmasi } from '../../components/ui/Konfirmasi';
 
 interface RaportTerbit {
@@ -248,6 +249,16 @@ const RekapNilaiPage: React.FC = () => {
         || (filterStatus === 'terbit' && rc) || (filterStatus === 'berubah' && berubah))
       .sort((a, b) => (a.s.kelas || '').localeCompare(b.s.kelas || '') || a.s.nama.localeCompare(b.s.nama));
   }, [santri, komponen, terbit, fa.filter, filterStatus, cari]);
+  // Paket 23: urut A–Z bawaan (dulu per kelas), sortir per kolom, 50 baris per halaman
+  const tabel = useTabelData(baris, {
+    kolom: {
+      nama: ({ s }) => s.nama, kelas: ({ s }) => s.kelas, halaqah: ({ s }) => halaqahSantri.get(s.id),
+      semester: ({ k }) => k.semester?.nilai ?? null, bulanan: ({ k }) => (k.bobot.bulanan > 0 ? k.bulanan.rata_rata ?? null : null),
+      hadir: ({ k }) => k.kehadiran.persen, akhir: ({ k }) => k.nilai_akhir ?? null, lengkap: ({ k }) => (k.lengkap ? 0 : 1),
+      raport: ({ rc, berubah }) => (rc ? (berubah ? 1 : 2) : 0),
+    },
+    reset: [fa.filter.marhalah, fa.filter.kelas, fa.filter.jenis, filterStatus, cari],
+  });
   const ringkas = useMemo(() => {
     const semua = santri.filter((s) => komponen[s.id]);
     return {
@@ -417,17 +428,17 @@ const RekapNilaiPage: React.FC = () => {
               <thead>
                 <tr>
                   <th className="w-8"><input type="checkbox" checked={semuaTerpilih} onChange={() => setPilih(semuaTerpilih ? new Set() : new Set(baris.map(({ s }) => s.id)))} /></th>
-                  <th className="text-left">Santri</th>
-                  <th className="text-right">Semester</th>
-                  <th className="text-right">Bulanan</th>
-                  <th className="text-right">Hadir</th>
-                  <th className="text-right">Nilai akhir</th>
-                  <th className="text-left">Kelengkapan</th>
-                  <th className="text-left">Raport</th>
+                  <th className="text-left"><TombolUrut t={tabel} kunci="nama">Santri</TombolUrut> <span className="font-normal text-slate-400">·</span> <TombolUrut t={tabel} kunci="kelas">Kelas</TombolUrut></th>
+                  <th className="text-right"><TombolUrut t={tabel} kunci="semester">Semester</TombolUrut></th>
+                  <th className="text-right"><TombolUrut t={tabel} kunci="bulanan">Bulanan</TombolUrut></th>
+                  <th className="text-right"><TombolUrut t={tabel} kunci="hadir">Hadir</TombolUrut></th>
+                  <th className="text-right"><TombolUrut t={tabel} kunci="akhir">Nilai akhir</TombolUrut></th>
+                  <th className="text-left"><TombolUrut t={tabel} kunci="lengkap">Kelengkapan</TombolUrut></th>
+                  <th className="text-left"><TombolUrut t={tabel} kunci="raport">Raport</TombolUrut></th>
                 </tr>
               </thead>
               <tbody>
-                {baris.map(({ s, k, rc, berubah }) => (
+                {tabel.isi.map(({ s, k, rc, berubah }) => (
                   <tr key={s.id} className={pilih.has(s.id) ? 'bg-blue-50/40' : berubah ? 'bg-amber-50/60' : ''}
                     style={berubah ? { boxShadow: 'inset 3px 0 0 #f59e0b' } : undefined}>
                     <td><input type="checkbox" checked={pilih.has(s.id)} onChange={() => setPilih((p) => { const n = new Set(p); n.has(s.id) ? n.delete(s.id) : n.add(s.id); return n; })} /></td>
@@ -459,6 +470,7 @@ const RekapNilaiPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            <BilahHalaman t={tabel} />
           </div>
         )}
       </div>

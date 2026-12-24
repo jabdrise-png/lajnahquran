@@ -20,7 +20,7 @@ export interface DataAnalitik {
   perhatian: { santri_id: number; nama: string; marhalah: string; kelas: string; halaqah: string | null; total: number; hadir: number; persen: number; beruntun: number; alpa_tgl: string | null; alpa_slot: string | null }[];
 }
 
-export interface FilterAnalitik { mulai: string; selesai: string; marhalah: string; kelas: string; slot: string }
+export interface FilterAnalitik { mulai: string; selesai: string; marhalah: string; kelas: string; slot: string; jenis: string }
 
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await (supabase as unknown as { rpc: (f: string, a: Record<string, unknown>) => Promise<{ data: T; error: unknown }> }).rpc(fn, args);
@@ -35,14 +35,14 @@ export function useAnalitik(f: FilterAnalitik) {
     setMemuat(true);
     try {
       setData(await rpc<DataAnalitik>('rpc_analitik_absensi', {
-        p_mulai: f.mulai, p_selesai: f.selesai, p_marhalah: f.marhalah || null, p_kelas: f.kelas || null, p_slot: f.slot || null,
+        p_mulai: f.mulai, p_selesai: f.selesai, p_marhalah: f.marhalah || null, p_kelas: f.kelas || null, p_slot: f.slot || null, p_jenis: f.jenis || null,
       }));
     } catch (e) {
       tampilkanError(e, 'Gagal memuat analitik absensi');
     } finally {
       setMemuat(false);
     }
-  }, [f.mulai, f.selesai, f.marhalah, f.kelas, f.slot]);
+  }, [f.mulai, f.selesai, f.marhalah, f.kelas, f.slot, f.jenis]);
   useEffect(() => { muat(); }, [muat]);
   return { data, memuat, muat };
 }

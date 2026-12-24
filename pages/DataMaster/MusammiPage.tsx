@@ -10,6 +10,7 @@ import { Plus, Trash, Upload, Download, Search, Edit, FileSpreadsheet, FileText,
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import { namaRapi } from '../../lib/tampilan';
@@ -23,8 +24,6 @@ const MusammiPage: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [editingPerson, setEditingPerson] = useState<Musammi | null>(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 100;
     const [formData, setFormData] = useState({
         santriId: '', nama: '', kode: '', marhalah: '' as string, 
         kelas: '', no_hp: '', isNew: false, user_id: '' as string | null
@@ -192,12 +191,12 @@ const MusammiPage: React.FC = () => {
         });
     }, [santri, modalMarhalah, modalKelas]);
 
-    const paginatedData = useMemo(() => {
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        return filteredData.slice(startIndex, startIndex + itemsPerPage);
-    }, [filteredData, currentPage]);
-
-    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+    // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
+    const tabel = useTabelData(filteredData, {
+        kolom: { nama: (m) => m.nama, kelas: (m) => `${m.marhalah || ''} ${m.kelas || ''}`, hp: (m) => (m as { no_hp?: string | null }).no_hp, akun: (m) => (m.user_id ? 0 : 1) },
+        reset: [filterMarhalah, filterKelas, search],
+    });
+    const paginatedData = tabel.isi;
 
     const openModal = (person: Musammi | null) => {
         setEditingPerson(person);
@@ -508,10 +507,10 @@ const MusammiPage: React.FC = () => {
                                 <th className="w-[60px] text-center">
                                     No
                                 </th>
-                                <th className="min-w-[220px]">Musammi'</th>
-                                <th className="min-w-[140px]">Kelas</th>
-                                <th className="min-w-[130px]">No HP</th>
-                                <th className="min-w-[220px]">Akun</th>
+                                <th className="min-w-[220px]"><TombolUrut t={tabel} kunci="nama">Musammi'</TombolUrut></th>
+                                <th className="min-w-[140px]"><TombolUrut t={tabel} kunci="kelas">Kelas</TombolUrut></th>
+                                <th className="min-w-[130px]"><TombolUrut t={tabel} kunci="hp">No HP</TombolUrut></th>
+                                <th className="min-w-[220px]"><TombolUrut t={tabel} kunci="akun">Akun</TombolUrut></th>
                                 <th className="w-24 text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -531,7 +530,7 @@ const MusammiPage: React.FC = () => {
                                         />
                                     </td>
                                     <td data-label="No" className="text-center text-slate-400 tabular-nums">
-                                        {(currentPage - 1) * itemsPerPage + index + 1}
+                                        {tabel.nomor(index)}
                                     </td>
                                     <td data-label="Musammi'">
                                         <div>
@@ -583,31 +582,7 @@ const MusammiPage: React.FC = () => {
                     </table>
                 </div>
 
-                {/* Pagination Controls */}
-                {totalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
-                        <span className="tabular-nums">
-                            Menampilkan {((currentPage - 1) * itemsPerPage) + 1}–{Math.min(currentPage * itemsPerPage, filteredData.length)} dari {filteredData.length}
-                        </span>
-                        <div className="flex gap-2">
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span className="tabular-nums">{currentPage} / {totalPages}</span>
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Selanjutnya
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <BilahHalaman t={tabel} />
             </div>
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingPerson ? "Edit Data Musammi" : "Tambah Musammi Baru"}>
                 <div className="space-y-4">

@@ -2,8 +2,8 @@
  * Landing page publik (desain kanvas). Isi dari CMS (Editor Website); tiap blok ditampilkan oleh
  * LandingPage.blok.tsx sesuai jenisnya. Dipakai juga sebagai pratinjau langsung di editor.
  */
-import React, { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import { useLandingPageContent } from "../hooks/useLandingPageContent";
 import { LandingPageConfig, logoAplikasi } from "../types/landingPage";
 import { BlokLanding } from "./LandingPage.blok";
@@ -20,6 +20,17 @@ interface LandingPageProps {
 const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides, pilihBlok, blokAktif }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeCustomPageSlug, setActiveCustomPageSlug] = useState<string | null>(null);
+  // Paket 24: halaman tambahan dikelompokkan di menu "Lainnya" agar navbar selalu satu baris
+  const [lainnyaBuka, setLainnyaBuka] = useState(false);
+  const lainnyaRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!lainnyaBuka) return;
+    const klikLuar = (e: MouseEvent) => { if (lainnyaRef.current && !lainnyaRef.current.contains(e.target as Node)) setLainnyaBuka(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setLainnyaBuka(false); };
+    document.addEventListener('mousedown', klikLuar);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', klikLuar); document.removeEventListener('keydown', esc); };
+  }, [lainnyaBuka]);
   const { publishedConfig, loading } = useLandingPageContent();
   const isEmbeddedPreview = Boolean(configOverrides);
 
@@ -45,6 +56,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
   const hero = config.sections.find((s) => s.type === 'hero');
   const tautanUtama = hero?.data?.buttonLink as string | undefined;
   const menu = tampil.map((s) => ({ id: s.id, label: menuBlok(s, config.sections) })).filter((m) => m.label);
+  const halamanTambahan = config.customPages || [];
+  const halamanAktif = halamanTambahan.find((p) => p.slug === activeCustomPageSlug) || null;
 
   const keBlok = (id: string) => {
     setActiveCustomPageSlug(null);
@@ -66,7 +79,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
   const keLogin = () => { if (onLoginClick) onLoginClick(); else window.location.href = "/login"; };
 
   const Logo = ({ kecil }: { kecil?: boolean }) => (
-    <button type="button" onClick={() => setActiveCustomPageSlug(null)} className={`flex items-center gap-2.5 font-bold text-slate-900 ${kecil ? "text-[16px]" : "text-[18px]"}`}>
+    <button type="button" onClick={() => setActiveCustomPageSlug(null)} className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap font-bold text-slate-900 ${kecil ? "text-[16px]" : "text-[18px]"}`}>
       <img src={logoAplikasi(config.theme.logoUrl)} alt="" className={kecil ? "h-7 w-7 object-contain" : "h-[34px] w-[34px] object-contain"} />
       {config.theme.appName}
     </button>
@@ -87,16 +100,35 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
       <header className={`${isEmbeddedPreview ? "relative" : "sticky top-0"} z-40 border-b border-slate-200 bg-white/95 backdrop-blur`}>
         <nav className="mx-auto flex max-w-[1180px] items-center gap-6 px-6 py-4">
           <Logo />
-          <div className="hidden flex-1 flex-wrap justify-center gap-6 text-[15px] md:flex">
-            {menu.map((m) => <button key={m.id} type="button" onClick={() => keBlok(m.id)} className="text-slate-600 hover:text-slate-900">{m.label}</button>)}
-            {(config.customPages || []).map((p) => (
-              <button key={p.id} type="button" onClick={() => setActiveCustomPageSlug(p.slug)} className={activeCustomPageSlug === p.slug ? "text-primary" : "text-slate-600 hover:text-slate-900"}>{p.menuTitle || p.title}</button>
+          <div className="hidden min-w-0 flex-1 flex-nowrap items-center justify-center gap-6 text-[15px] md:flex">
+            {menu.map((m) => <button key={m.id} type="button" onClick={() => keBlok(m.id)} className="whitespace-nowrap text-slate-600 hover:text-slate-900">{m.label}</button>)}
+            {halamanTambahan.length === 1 && halamanTambahan.map((p) => (
+              <button key={p.id} type="button" onClick={() => setActiveCustomPageSlug(p.slug)} className={`whitespace-nowrap ${activeCustomPageSlug === p.slug ? "text-primary" : "text-slate-600 hover:text-slate-900"}`}>{p.menuTitle || p.title}</button>
             ))}
+            {halamanTambahan.length > 1 && (
+              <div ref={lainnyaRef} className="relative">
+                <button type="button" aria-haspopup="menu" aria-expanded={lainnyaBuka} onClick={() => setLainnyaBuka((b) => !b)}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap ${halamanAktif ? "text-primary" : lainnyaBuka ? "text-slate-900" : "text-slate-600 hover:text-slate-900"}`}>
+                  {halamanAktif ? (halamanAktif.menuTitle || halamanAktif.title) : "Lainnya"}
+                  <ChevronDown size={14} className={`transition-transform ${lainnyaBuka ? "rotate-180" : ""}`} />
+                </button>
+                {lainnyaBuka && (
+                  <div role="menu" className="absolute left-1/2 top-full z-50 mt-3 w-60 -translate-x-1/2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                    {halamanTambahan.map((p) => (
+                      <button key={p.id} type="button" role="menuitem" onClick={() => { setActiveCustomPageSlug(p.slug); setLainnyaBuka(false); }}
+                        className={`block w-full rounded-lg px-3 py-2.5 text-left text-[15px] font-medium ${activeCustomPageSlug === p.slug ? "bg-primary-soft text-primary" : "text-slate-900 hover:bg-slate-50"}`}>
+                        {p.menuTitle || p.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-          <div className="ml-auto hidden gap-3 md:flex">
-            <button type="button" onClick={keLogin} className="rounded-[10px] border border-slate-300 px-4 py-2.5 text-[15px] font-medium text-slate-900 hover:bg-slate-50">Masuk</button>
+          <div className="ml-auto hidden shrink-0 gap-3 md:flex">
+            <button type="button" onClick={keLogin} className="whitespace-nowrap rounded-[10px] border border-slate-300 px-4 py-2.5 text-[15px] font-medium text-slate-900 hover:bg-slate-50">Masuk</button>
             {config.theme.navCta !== '' && (
-              <button type="button" onClick={() => aksi(tautanUtama)} className="bg-primary rounded-[10px] px-4 py-2.5 text-[15px] font-semibold text-white">{config.theme.navCta || "Jadwalkan demo"}</button>
+              <button type="button" onClick={() => aksi(tautanUtama)} className="bg-primary whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[15px] font-semibold text-white">{config.theme.navCta || "Jadwalkan demo"}</button>
             )}
           </div>
           <button type="button" className="ml-auto p-2 text-slate-600 md:hidden" aria-label="Menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>

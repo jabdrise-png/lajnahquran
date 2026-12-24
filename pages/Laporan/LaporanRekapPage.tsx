@@ -31,9 +31,11 @@ function rentang(p: Periode, dari: string, sampai: string): [string, string] {
 interface Props { onNavigate?: (page: string) => void }
 
 const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
-  const { allSantri, sessionSlots } = useSupabaseData() as unknown as {
+  const { allSantri, sessionSlots, halaqahTypes, halaqah: daftarHalaqah } = useSupabaseData() as unknown as {
     allSantri?: { marhalah?: string; kelas?: string; status?: string }[];
     sessionSlots?: { code: string; name: string; sort_order?: number; is_active?: boolean }[];
+    halaqahTypes?: { name: string; sort_order?: number; is_active?: boolean }[];
+    halaqah?: { jenis?: string | null }[];
   };
   const [params, setParams] = useSearchParams();
   const awal = params.get('tab');
@@ -44,6 +46,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
   const [marhalah, setMarhalah] = useState('');
   const [kelas, setKelas] = useState('');
   const [slot, setSlot] = useState('');
+  const [jenis, setJenis] = useState('');
   const isiRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,13 +61,22 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
   };
 
   const [mulai, selesai] = rentang(periode, dari, sampai);
-  const f: FilterAnalitik = { mulai, selesai, marhalah, kelas, slot };
+  const f: FilterAnalitik = { mulai, selesai, marhalah, kelas, slot, jenis };
   const { data, memuat } = useAnalitik(f);
 
   const daftarMarhalah = useMemo(() => [...new Set((allSantri || []).map((s) => s.marhalah || '').filter(Boolean))].sort(), [allSantri]);
   const daftarKelas = useMemo(() => [...new Set((allSantri || []).filter((s) => !marhalah || s.marhalah === marhalah)
     .map((s) => s.kelas || '').filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true })), [allSantri, marhalah]);
   const sesi = useMemo(() => (sessionSlots || []).filter((s) => s.is_active !== false).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100)), [sessionSlots]);
+  // Jenis halaqah: dari referensi lembaga, ditambah jenis yang dipakai halaqah tetapi belum ada di referensi
+  const daftarJenis = useMemo(() => {
+    const kunci = (x?: string | null) => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const hasil: string[] = [];
+    [...(halaqahTypes || []).filter((t) => t.is_active !== false).sort((a, b) => (a.sort_order ?? 100) - (b.sort_order ?? 100)).map((t) => t.name),
+      ...(daftarHalaqah || []).map((h) => h.jenis || '')]
+      .forEach((n) => { if (kunci(n) && !hasil.some((x) => kunci(x) === kunci(n))) hasil.push(String(n).trim()); });
+    return hasil;
+  }, [halaqahTypes, daftarHalaqah]);
   const namaSesi = useCallback((c: string) => sesi.find((s) => s.code === c)?.name || c, [sesi]);
   const urutSesi = useCallback((c: string) => sesi.find((s) => s.code === c)?.sort_order ?? 100, [sesi]);
 
@@ -100,7 +112,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
       </div>
 
       <div className="panel-filter">
-        <div className="grid-filter">
+        <div className={`grid-filter ${daftarJenis.length > 1 ? 'xl:grid-cols-5' : ''}`}>
           <label className="kontrol-label"><span>Periode</span>
             <select className="kontrol-dalam" value={periode} onChange={(e) => setPeriode(e.target.value as Periode)}>
               <option value="bulan_ini">Bulan ini</option>
@@ -128,6 +140,14 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
               {sesi.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
             </select>
           </label>
+          {daftarJenis.length > 1 && (
+            <label className="kontrol-label"><span>Jenis halaqah</span>
+              <select className="kontrol-dalam" value={jenis} onChange={(e) => setJenis(e.target.value)}>
+                <option value="">Semua jenis</option>
+                {daftarJenis.map((j) => <option key={j} value={j}>{j}</option>)}
+              </select>
+            </label>
+          )}
           {periode === 'pilih' && (
             <>
               <label className="kontrol-label"><span>Dari</span><input type="date" className="kontrol-dalam" value={dari} max={sampai} onChange={(e) => setDari(e.target.value)} /></label>
@@ -142,7 +162,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
           <div className={memuat ? 'opacity-60 transition-opacity' : ''}>
             {tab === 'ringkasan' && <TabRingkasan d={data} f={f} namaSesi={namaSesi} urutSesi={urutSesi} keBuku={keBuku} />}
             {tab === 'kelas' && <TabKelas d={data} satuMarhalah={!!marhalah || daftarMarhalah.length <= 1} />}
-            {tab === 'sesi' && <TabSesi d={data} />}
+            {tab === 'sesi' && <TabSesi d={data} f={f} keBuku={keBuku} />}
           </div>
         )}
       </div>

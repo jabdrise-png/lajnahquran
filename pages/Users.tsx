@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabaseClient';
 import { Trash2, Search, Building, Plus, Edit, User, Mail, KeyRound, CheckCircle, Copy, Hash } from 'lucide-react';
 import { NotificationStore } from '../lib/NotificationStore';
 import { ConfirmDialog, PageHeader } from '../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../components/ui/TabelData';
 import { resolveTenantContext } from '../lib/permissions';
 import { bolehKelolaAkses } from '../lib/aksesPengguna';
 import { useAcademicYear } from '../lib/AcademicYearContext';
@@ -527,6 +528,8 @@ const Users: React.FC = () => {
         (u.email?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
         (u.organizations?.name?.toLowerCase() || '').includes(searchTerm.toLowerCase())
     );
+    // Paket 23: sortir per kolom & 50 baris per halaman; bawaan: menunggu aktivasi di atas, lalu A–Z
+    const tabel = useTabelData(filteredUsers, { kolom: { tunggu: (u) => (u.role === 'pending' || u.grant_status === 'invited' ? 0 : 1), nama: (u) => u.full_name || u.email, peran: (u) => u.role, status: (u) => u.grant_status, lembaga: (u) => u.organizations?.name }, awal: null, cadangan: ['tunggu', 'nama'], reset: [searchTerm] });
 
     return (
         <div className="space-y-5 pb-12">
@@ -603,10 +606,10 @@ const Users: React.FC = () => {
                 <table className="tabel tabel-kartu">
                     <thead>
                         <tr>
-                            <th>Pengguna</th>
-                            <th>Peran</th>
-                            <th>Status</th>
-                            {lihatLembaga && <th>Lembaga</th>}
+                            <th><TombolUrut t={tabel} kunci="nama">Pengguna</TombolUrut></th>
+                            <th><TombolUrut t={tabel} kunci="peran">Peran</TombolUrut></th>
+                            <th><TombolUrut t={tabel} kunci="status">Status</TombolUrut></th>
+                            {lihatLembaga && <th><TombolUrut t={tabel} kunci="lembaga">Lembaga</TombolUrut></th>}
                             <th className="text-right">Aksi</th>
                         </tr>
                     </thead>
@@ -616,7 +619,7 @@ const Users: React.FC = () => {
                         ) : filteredUsers.length === 0 ? (
                             <tr><td colSpan={lihatLembaga ? 5 : 4} className="py-10 text-center text-sm text-slate-500">Tidak ada pengguna yang cocok.</td></tr>
                         ) : (
-                            filteredUsers.map((user) => (
+                            tabel.isi.map((user) => (
                                 <tr key={user.id} className={user.role === 'pending' || user.grant_status === 'invited' ? 'bg-amber-50/40' : ''}>
                                     <td data-label="Pengguna">
                                         <div>
@@ -733,6 +736,7 @@ const Users: React.FC = () => {
                         )}
                     </tbody>
                 </table>
+                <BilahHalaman t={tabel} />
             </div>
 
             <Modal 

@@ -90,7 +90,9 @@ export function useSantriPageLogika() {
     };
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 100;
+    const itemsPerPage = 50; // Paket 23: 50 baris per halaman
+    // Kembali ke halaman 1 setiap filter/pencarian/urutan berubah, agar tidak terdampar di halaman kosong
+    useEffect(() => { setCurrentPage(1); }, [filterMarhalah, filterKelas, filterSearch, filterStatus, filterUnenrolledOnly, sortConfig]);
 
     // Derived Data (Identitas Master Santri vs Enrollment Tahun Ajaran Aktif)
     const activeSantri = useMemo(() => {
@@ -220,13 +222,9 @@ export function useSantriPageLogika() {
                 return 0;
             });
         } else {
-            result.sort((a, b) => {
-                const mIdxA = globalMarhalahs.indexOf(a.marhalah);
-                const mIdxB = globalMarhalahs.indexOf(b.marhalah);
-                if (mIdxA !== mIdxB) return mIdxA - mIdxB;
-                if (a.kelas !== b.kelas) return (a.kelas || '').localeCompare(b.kelas || '', undefined, { numeric: true });
-                return (a.nama || '').localeCompare(b.nama || '');
-            });
+            // Paket 23: urutan bawaan nama A–Z (pemutus seri: kelas)
+            result.sort((a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { numeric: true, sensitivity: 'base' })
+                || (a.kelas || '').localeCompare(b.kelas || '', 'id', { numeric: true }));
         }
 
         return result;

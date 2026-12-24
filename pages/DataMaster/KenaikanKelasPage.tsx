@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { Marhalah, Santri } from '../../types';
 import { ArrowRight, Check, Search, AlertCircle, XCircle, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import { PageHeader } from '../../components/ui/SaaSPrimitives';
+import { TombolUrut, useTabelData } from '../../components/ui/TabelData';
 
 type PromotionActionType = 'promoted' | 'graduated' | 'transferred' | 'withdrawn';
 
@@ -38,7 +39,7 @@ const KenaikanKelasPage: React.FC = () => {
     const [sourceKelas, setSourceKelas] = useState<string>('');
     const [sourceStatus, setSourceStatus] = useState<string>('all'); // 'all', 'plotted', 'unplotted'
     const [currentPage, setCurrentPage] = useState<number>(1);
-    const itemsPerPage = 25;
+    const itemsPerPage = 50; // Paket 23
 
     const [confirmModalOpen, setConfirmModalOpen] = useState(false);
     const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -204,10 +205,16 @@ const KenaikanKelasPage: React.FC = () => {
     }, [searchQuery, sourceMarhalah, sourceKelas, sourceStatus]);
 
     const totalPages = Math.max(1, Math.ceil(filteredStudents.length / itemsPerPage));
-    const paginatedStudents = useMemo(() => {
-        const start = (currentPage - 1) * itemsPerPage;
-        return filteredStudents.slice(start, start + itemsPerPage);
-    }, [filteredStudents, currentPage]);
+    // Paket 23: urut nama A–Z bawaan & sortir per kolom (halaman tetap memakai bilah bawaan halaman ini)
+    const tabel = useTabelData(filteredStudents, {
+        kolom: {
+            nama: (x) => x.nama, kelas: (x) => `${x.marhalah || ''} ${x.kelas || ''}`,
+            tujuan: (x) => (targetYearClasses.some((tc) => tc.santri_id === x.id) ? 0 : 1),
+        },
+        per: 0,
+    });
+    useEffect(() => { setCurrentPage(1); }, [tabel.urut?.kunci, tabel.urut?.arah]);
+    const paginatedStudents = tabel.semua.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
     const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.checked) {
@@ -448,15 +455,9 @@ const KenaikanKelasPage: React.FC = () => {
                                                 onChange={handleSelectAll}
                                             />
                                         </th>
-                                        <th>
-                                            Nama Santri
-                                        </th>
-                                        <th>
-                                            Kelas Asal & Status Histori
-                                        </th>
-                                        <th>
-                                            Status kelas di TA tujuan
-                                        </th>
+                                        <th><TombolUrut t={tabel} kunci="nama">Nama Santri</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="kelas">Kelas Asal & Status Histori</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="tujuan">Status kelas di TA tujuan</TombolUrut></th>
                                     </tr>
                                 </thead>
                                 <tbody>

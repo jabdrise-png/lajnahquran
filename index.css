@@ -370,3 +370,61 @@ body {
   .tabel-kartu td button { min-height: 40px; font-size: 0.875rem; }
   .tabel-kartu .text-xs { font-size: 0.875rem; }
 }
+
+/* Paket 22 · Cetak Buku Absensi: matriks per halaqah, A4 mendatar (components/absensi/CetakBukuAbsensi.tsx) */
+@media print {
+  @page lq-buku-absensi { size: A4 landscape; margin: 9mm 10mm; }
+  .cetak-buku .lembar { page: lq-buku-absensi; break-after: page; }
+  .cetak-buku .lembar:last-child { break-after: auto; }
+}
+.cetak-buku { font-family: Inter, "Segoe UI", Arial, sans-serif; color: #0f172a; font-size: 9pt; }
+.cetak-buku .kosong-cetak { padding: 24px; font-size: 11pt; }
+.cetak-buku .kop { display: flex; align-items: center; gap: 10px; padding-bottom: 6px; border-bottom: 2px solid #0f172a; }
+.cetak-buku .logo { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+.cetak-buku div.logo { border-radius: 50%; border: 1px dashed #cbd5e1; }
+.cetak-buku .kj { flex: 1; min-width: 0; }
+.cetak-buku .org { font-size: 12pt; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; }
+.cetak-buku .jd { font-size: 9.5pt; font-weight: 600; color: #334155; margin-top: 1px; letter-spacing: .04em; }
+.cetak-buku .kr { text-align: right; font-size: 7.5pt; color: #64748b; }
+.cetak-buku .info { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 7px 0 8px; font-size: 8.5pt; }
+.cetak-buku .info span { color: #64748b; margin-right: 5px; }
+.cetak-buku .info b { font-weight: 600; }
+.cetak-buku table { width: 100%; border-collapse: collapse; }
+.cetak-buku thead { display: table-header-group; }
+.cetak-buku tfoot { display: table-row-group; }
+.cetak-buku tr { break-inside: avoid; page-break-inside: avoid; }
+.cetak-buku th { background: #f1f5f9; font-weight: 600; color: #334155; border: 0.6pt solid #cbd5e1; padding: 3px 2px; font-size: 7.5pt; text-align: center; }
+.cetak-buku td { border: 0.6pt solid #e2e8f0; padding: 3px 3px; font-size: 8.5pt; }
+.cetak-buku .mx td.c { text-align: center; width: 17px; font-weight: 700; font-size: 8pt; padding: 2.5px 0; }
+.cetak-buku .mx .awal { border-left: 1.2pt solid #94a3b8; }
+.cetak-buku .mx th.tg { border-left: 1.2pt solid #94a3b8; line-height: 1.15; }
+.cetak-buku .mx th.tg small { font-weight: 500; color: #64748b; }
+.cetak-buku .ws { font-weight: 500; font-size: 6.5pt; color: #64748b; }
+.cetak-buku .no { width: 20px; text-align: center; color: #64748b; }
+.cetak-buku .nm { text-align: left; white-space: nowrap; font-weight: 500; min-width: 130px; }
+.cetak-buku .kl { width: 30px; text-align: center; }
+.cetak-buku th.rk, .cetak-buku .awal-r { border-left: 1.2pt solid #94a3b8; }
+.cetak-buku .r { text-align: right; width: 24px; font-variant-numeric: tabular-nums; padding-right: 4px; }
+.cetak-buku th.r { text-align: center; padding-right: 2px; }
+.cetak-buku .pc { width: 34px; }
+.cetak-buku .merah { color: #b91c1c; font-weight: 700; }
+.cetak-buku tbody tr:nth-child(even) td { background: #fafbfc; }
+.cetak-buku .k-h { color: #94a3b8; font-weight: 500 !important; }
+.cetak-buku .k-t { background: #ede9fe !important; color: #6d28d9; }
+.cetak-buku .k-i { background: #dbeafe !important; color: #1d4ed8; }
+.cetak-buku .k-s { background: #fef3c7 !important; color: #b45309; }
+.cetak-buku .k-a { background: #fee2e2 !important; color: #b91c1c; }
+.cetak-buku .k-k { background: #e2e8f0 !important; color: #334155; }
+.cetak-buku .kosong { background: repeating-linear-gradient(135deg, #fff 0 3px, #f1f5f9 3px 5px) !important; }
+.cetak-buku tr.mus td { background: #f8fafc !important; border-top: 1.2pt solid #94a3b8; font-style: italic; }
+.cetak-buku tfoot td { background: #f1f5f9; font-weight: 700; border-top: 1.2pt solid #94a3b8; }
+.cetak-buku .tt { text-align: right; padding-right: 8px; color: #334155; }
+.cetak-buku .leg { margin-top: 7px; font-size: 7.5pt; color: #475569; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cetak-buku .leg .k { display: inline-grid; place-items: center; width: 14px; height: 13px; border: 0.6pt solid #cbd5e1; font-weight: 700; font-size: 7pt; margin-left: 6px; }
+.cetak-buku .ttd { display: flex; justify-content: space-between; margin-top: 14px; font-size: 8.5pt; text-align: center; break-inside: avoid; }
+.cetak-buku .ttd > div { width: 42%; }
+.cetak-buku .garis { margin-top: 38px; border-top: 0.8pt solid #0f172a; padding-top: 3px; font-weight: 600; display: inline-block; min-width: 60%; }
+.cetak-buku .kaki { margin-top: 10px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 7pt; color: #94a3b8; border-top: 0.5pt solid #e2e8f0; }
+@media print {
+  .halaman-buku > :not(.cetak-buku) { display: none !important; }
+}

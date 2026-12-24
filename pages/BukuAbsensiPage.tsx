@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import RekapPerSantri from './BukuAbsensiPage.rekap';
 import TambahAbsensiManual from '../components/absensi/TambahAbsensiManual';
+import CetakBukuAbsensi from '../components/absensi/CetakBukuAbsensi';
+import { BilahHalaman, useTabelData } from '../components/ui/TabelData';
 import { PageHeader } from '../components/ui/SaaSPrimitives';
 import type { Page, Peran, Waktu } from '../types';
 import { useBukuAbsensiPageLogika, type BukuAbsensiPageLogika, type BukuAbsensiPageProps, type StudentRow } from './BukuAbsensiPage.logika';
@@ -25,7 +27,12 @@ export * from './BukuAbsensiPage.logika';
 
 export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
   const s = useBukuAbsensiPageLogika(props);
-  const { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint } = s;
+  const { onNavigate, halaqah, santri, attendance, addAttendanceRecords, userProfile, globalWaktuHalaqah, globalAttendanceStatus, masterMarhalahs, orgName, orgLogo, loading, isAdminUser, correctionTarget, setCorrectionTarget, isSavingCorrection, setIsSavingCorrection, handleSaveCorrection, startDate, setStartDate, endDate, setEndDate, daysInRange, availableWaktuList, selectedWaktuSessions, setSelectedWaktuSessions, isWaktuDropdownOpen, setIsWaktuDropdownOpen, waktuDropdownRef, toggleWaktuSession, handleSelectAllWaktu, activeWaktuSessions, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterJenisHalaqah, setFilterJenisHalaqah, filterPeran, setFilterPeran, searchQuery, setSearchQuery, permittedHalaqah, availableMarhalahList, availableJenisHalaqahList, availableKelasList, handleResetFilters, isAnyFilterActive, sortField, setSortField, sortDirection, setSortDirection, handleSort, attendanceLookup, statusAbsensi, studentRows, renderStatusCell, calculateStudentSummary, handlePrint, lembarCetak, waktuCetak } = s;
+  // Paket 23: 50 baris per halaman di layar (urutan dari judul kolom matriks); cetak tetap memuat semua baris
+  const halamanBaris = useTabelData(studentRows, {
+    kolom: {}, awal: null, cadangan: [],
+    reset: [startDate, endDate, filterMarhalah, filterKelas, filterJenisHalaqah, filterPeran, searchQuery, sortField, sortDirection],
+  });
 
   // Rekap per santri (pindahan dari Analitik) & tambah absensi manual
   const [tampilan, setTampilan] = useState<'matriks' | 'rekap'>('matriks');
@@ -51,7 +58,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
   };
 
   return (
-    <div className="space-y-5 pb-12 print:space-y-4">
+    <div className="halaman-buku space-y-5 pb-12 print:space-y-0 print:p-0">
       {/* =====================================================================
           HEADER HALAMAN
       ===================================================================== */}
@@ -91,35 +98,6 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             </>
           }
         />
-      </div>
-
-      {/* =====================================================================
-          KOP LEMBAGA (Hanya Tampil Saat Dicetak / window.print)
-      ===================================================================== */}
-      <div className="hidden print:block mb-4 pb-3 border-b-2 border-slate-900">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {orgLogo && <img src={orgLogo} alt="Logo" className="h-12 w-12 object-contain" />}
-            <div>
-              <h2 className="judul-bagian">
-                {orgName || "LEMBAGA TAHFIZ AL-QUR'AN"}
-              </h2>
-              <p className="text-xs text-slate-700 font-medium">
-                REKAPITULASI BUKU ABSENSI HALAQAH SANTRI
-              </p>
-            </div>
-          </div>
-          <div className="text-right text-xs text-slate-600">
-            <p>
-              Periode:{' '}
-              <span className="font-semibold text-slate-900">
-                {format(daysInRange[0], 'dd MMM yyyy', { locale: localeId })} -{' '}
-                {format(daysInRange[daysInRange.length - 1], 'dd MMM yyyy', { locale: localeId })}
-              </span>
-            </p>
-            <p>Dicetak pada: {format(new Date(), 'dd/MM/yyyy HH:mm')}</p>
-          </div>
-        </div>
       </div>
 
       {/* =====================================================================
@@ -315,7 +293,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         {/* Fase 7 · HP: ringkasan per santri sebagai kartu (matriks tanggal tampil di layar ≥ 640 px & saat cetak) */}
         <div className="sm:hidden print:hidden space-y-2">
           <p className="text-sm text-slate-500 px-1">Ringkasan kehadiran {studentRows.length} orang. Buka di layar lebar untuk melihat matriks per tanggal.</p>
-          {studentRows.map((student) => {
+          {halamanBaris.isi.map((student) => {
             const summary = calculateStudentSummary(student.id, student.peran, student.halaqahId);
             return (
               <div key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="card p-3.5">
@@ -334,8 +312,9 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               </div>
             );
           })}
+          <BilahHalaman t={halamanBaris} className="card" />
         </div>
-        <div className="hidden sm:block print:block relative z-10 bg-white rounded-xl border border-slate-200/90 overflow-hidden print:border print:border-slate-300 print:shadow-none">
+        <div className="hidden sm:block print:hidden relative z-10 bg-white rounded-xl border border-slate-200/90 overflow-hidden print:border print:border-slate-300 print:shadow-none">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
@@ -524,7 +503,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               </thead>
 
               <tbody className="divide-y divide-slate-100">
-                {studentRows.map((student, sIdx) => {
+                {halamanBaris.isi.map((student, sIdx) => {
                   const summary = calculateStudentSummary(student.id, student.peran, student.halaqahId);
 
                   return (
@@ -534,7 +513,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                     >
                       {/* Nomor Urut */}
                       <td className="sticky left-0 print:static print:left-auto z-20 bg-white group-hover:bg-slate-50 py-3 px-2.5 text-center text-slate-500 border-r border-slate-100 text-sm w-12 min-w-[48px] max-w-[48px] transition-colors">
-                        {sIdx + 1}
+                        {halamanBaris.nomor(sIdx)}
                       </td>
 
                       {/* Nama */}
@@ -625,6 +604,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
               </tbody>
             </table>
           </div>
+          <BilahHalaman t={halamanBaris} />
         </div>
         </>
       )}
@@ -720,25 +700,8 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         )}
       </Modal>
 
-      {/* Kolom Tanda Tangan Cetak Fisik */}
-      <div className="hidden print:grid grid-cols-2 gap-8 pt-8 mt-6 text-center text-xs text-slate-800">
-        <div>
-          <p className="text-slate-600 mb-16">Pengampu / Musammi Halaqah</p>
-          <p className="font-semibold border-b border-slate-800 inline-block min-w-[180px] pb-1">
-            ( .................................................. )
-          </p>
-        </div>
-        <div>
-          <p className="text-slate-600 mb-16">
-            Mengetahui,
-            <br />
-            Koordinator Kepengasuhan & Tahfiz
-          </p>
-          <p className="font-semibold border-b border-slate-800 inline-block min-w-[180px] pb-1">
-            ( .................................................. )
-          </p>
-        </div>
-      </div>
+      <CetakBukuAbsensi lembar={lembarCetak} orgName={orgName} orgLogo={orgLogo}
+        dicetakOleh={(userProfile as { full_name?: string } | null)?.full_name || null} dicetakPada={waktuCetak} />
 
       <TambahAbsensiManual buka={bukaTambah} onTutup={() => setBukaTambah(false)} halaqahDiizinkan={permittedHalaqah as never} />
     </div>

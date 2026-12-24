@@ -9,6 +9,7 @@ import { Plus, Trash, Download, Edit, Upload, FileSpreadsheet, FileText, Search,
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
@@ -29,8 +30,6 @@ const MusyrifDataPage: React.FC = () => {
     const [musyrifList, setMusyrifList] = useState<Musyrif[]>([]);
     const [loading, setLoading] = useState(true);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 100;
     
     // Filters
     const [filterMarhalah, setFilterMarhalah] = useState<string | 'all'>('all');
@@ -78,12 +77,9 @@ const MusyrifDataPage: React.FC = () => {
         });
     }, [musyrifList, filterMarhalah, search]);
 
-    const paginatedData = useMemo(() => {
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        return filteredData.slice(startIndex, startIndex + itemsPerPage);
-    }, [filteredData, currentPage]);
-
-    const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+    // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
+    const tabel = useTabelData(filteredData, { kolom: { nama: (w) => w.nama, marhalah: (w) => w.marhalah, hp: (w) => w.no_hp } });
+    const paginatedData = tabel.isi;
 
     const openModal = (musyrif: Musyrif | null) => {
         setEditingMusyrif(musyrif);
@@ -269,9 +265,9 @@ const MusyrifDataPage: React.FC = () => {
                     <table className="tabel tabel-kartu">
                         <thead className="sticky top-0 z-10">
                             <tr>
-                                <th>Nama Musyrif</th>
-                                <th>Marhalah (Yang Diampu)</th>
-                                <th>No HP</th>
+                                <th><TombolUrut t={tabel} kunci="nama">Nama Musyrif</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="marhalah">Marhalah (Yang Diampu)</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="hp">No HP</TombolUrut></th>
                                 <th className="text-right">Aksi</th>
                             </tr>
                         </thead>
@@ -312,32 +308,7 @@ const MusyrifDataPage: React.FC = () => {
                 </div>
 
                 {/* Pagination Controls */}
-                {totalPages > 1 && (
-                    <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                        <span className="text-xs font-medium text-slate-500">
-                            Menampilkan <span className="font-semibold text-slate-700">{((currentPage - 1) * itemsPerPage) + 1}</span> - <span className="font-semibold text-slate-700">{Math.min(currentPage * itemsPerPage, filteredData.length)}</span> dari <span className="font-semibold text-slate-700">{filteredData.length}</span> data
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Sebelumnya
-                            </button>
-                            <span className="text-xs font-semibold text-slate-600 min-w-[80px] text-center">
-                                {currentPage} / {totalPages}
-                            </span>
-                            <button 
-                                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                className="btn btn-secondary btn-sm"
-                            >
-                                Selanjutnya
-                            </button>
-                        </div>
-                    </div>
-                )}
+                <BilahHalaman t={tabel} />
             </div>
 
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingMusyrif ? "Edit Musyrif" : "Tambah Musyrif"}>

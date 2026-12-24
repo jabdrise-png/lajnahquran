@@ -13,6 +13,7 @@ import { PageHeader, LoadingState, EmptyState } from '../../components/ui/SaaSPr
 import Modal from '../../components/Modal';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { supabase } from '../../lib/supabaseClient';
 import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
 import { sendCustomTelegramMessage } from '../../lib/telegram';
@@ -20,6 +21,7 @@ import {
   halaqahPenguji, percobaanRaport, percobaanTerakhir, predikatNilai, riwayatPercobaan, tampilNilai, type PercobaanUjian,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { teksSel } from '../../lib/excel';
@@ -93,6 +95,22 @@ const UjianBulananPage: React.FC = () => {
   const [draf, setDraf] = useState<Record<number, Draf>>({});
   useEffect(() => { setDraf({}); }, [periodId]);
 
+  // Paket 24: materi yang sudah disimpan tanpa nilai (monthly_exam_materi), dimuat per ujian bulanan
+  const [materiTersimpan, setMateriTersimpan] = useState<Map<number, string>>(new Map());
+  useEffect(() => {
+    setMateriTersimpan(new Map());
+    if (!periodId) return;
+    let batal = false;
+    (supabase as any).from('monthly_exam_materi').select('santri_id, materi_juz').eq('period_id', periodId).limit(5000)
+      .then(({ data, error }: { data: { santri_id: number; materi_juz: string }[] | null; error: unknown }) => {
+        if (batal) return;
+        if (error) { tampilkanError(error, 'Gagal memuat materi ujian'); return; }
+        setMateriTersimpan(new Map((data || []).map((r) => [Number(r.santri_id), r.materi_juz])));
+      });
+    return () => { batal = true; };
+  }, [periodId]);
+
+
   // Indeks percobaan bulanan per santri (O(1) saat render baris)
   const petaPercobaanSantri = useMemo(() => {
     const m = new Map<number, PercobaanUjian[]>();
@@ -109,8 +127,19 @@ const UjianBulananPage: React.FC = () => {
   // Nilai yang masuk raport = percobaan dengan nilai tertinggi (sama dengan server)
   const nilaiRaport = (sid: number) => percobaanRaport(petaPercobaanSantri.get(sid) || [], sid, 'monthly', periodId || null);
   const jumlahSah = (sid: number) => (petaPercobaanSantri.get(sid) || []).filter((a) => a.status === 'valid').length;
+  // Paket 23: urut A–Z bawaan, sortir per kolom, 50 baris per halaman. Isian (draf) per santri tetap
+  // tersimpan saat pindah halaman, dan "Simpan semua" menyimpan isian dari semua halaman.
+  const tabel = useTabelData(baris, {
+    kolom: {
+      nama: ({ s }) => s.nama, halaqah: ({ h }) => h.nama, kelas: ({ s }) => s.kelas,
+      materi: ({ s }) => nilaiRaport(s.id)?.materi_juz ?? materiTersimpan.get(Number(s.id)), nilai: ({ s }) => nilaiRaport(s.id)?.final_score ?? null,
+      predikat: ({ s }) => nilaiRaport(s.id)?.predikat,
+    },
+    cadangan: ['nama', 'halaqah'],
+    reset: [periodId, cari, filterHalaqah, fa.filter.marhalah, fa.filter.kelas, fa.filter.jenis],
+  });
   const ubah = (sid: number, patch: Partial<Draf>) =>
-    setDraf((d) => ({ ...d, [sid]: { nilai: d[sid]?.nilai ?? '', materi: d[sid]?.materi ?? (nilaiRaport(sid)?.materi_juz || ''), mode: d[sid]?.mode ?? 'baru', ...patch } }));
+    setDraf((d) => ({ ...d, [sid]: { nilai: d[sid]?.nilai ?? '', materi: d[sid]?.materi ?? (nilaiRaport(sid)?.materi_juz || materiTersimpan.get(sid) || ''), mode: d[sid]?.mode ?? 'baru', ...patch } }));
   const mulai = (sid: number, mode: Mode) => {
     // Koreksi mengganti percobaan TERAKHIR (sama dengan server)
     const t = mode === 'koreksi' ? percobaanTerakhir(petaPercobaanSantri.get(sid) || [], sid, 'monthly', periodId || null) : nilaiRaport(sid);
@@ -120,6 +149,28 @@ const UjianBulananPage: React.FC = () => {
   const [dialogAlasan, mintaAlasan] = useMintaAlasan();
   const [menyimpan, setMenyimpan] = useState(false);
   const isiDraf = (Object.entries(draf) as [string, Draf][]).filter(([, d]) => d.nilai.trim() !== '');
+  // Materi saja (nilai belum diisi) untuk santri yang belum punya nilai di ujian ini: disimpan terpisah
+  const isiMateri = (Object.entries(draf) as [string, Draf][]).filter(([sid, d]) => d.nilai.trim() === '' && d.mode === 'baru'
+    && !nilaiRaport(Number(sid)) && d.materi.trim() !== (materiTersimpan.get(Number(sid)) || ''));
+
+  const simpanMateri = async (): Promise<{ ok: number; gagal: number[]; pesan: string[] }> => {
+    const hasil = { ok: 0, gagal: [] as number[], pesan: [] as string[] };
+    if (!periodId || !isiMateri.length) return hasil;
+    for (let i = 0; i < isiMateri.length; i += 200) {
+      const potong = isiMateri.slice(i, i + 200);
+      const { error } = await (supabase as any).rpc('rpc_simpan_materi_bulanan', {
+        p_period_id: periodId, p_items: potong.map(([sid, d]) => ({ santri_id: Number(sid), materi: d.materi.trim() })),
+      });
+      if (error) { hasil.gagal.push(...potong.map(([sid]) => Number(sid))); hasil.pesan.push(pesanErrorRamah(error)); continue; }
+      hasil.ok += potong.length;
+      setMateriTersimpan((m) => {
+        const n = new Map(m);
+        potong.forEach(([sid, d]) => { if (d.materi.trim()) n.set(Number(sid), d.materi.trim()); else n.delete(Number(sid)); });
+        return n;
+      });
+    }
+    return hasil;
+  };
 
   const simpan = async () => {
     if (!periodId) { NotificationStore.addNotification('Pilih ujian bulanan dulu.', 'error'); return; }
@@ -132,8 +183,9 @@ const UjianBulananPage: React.FC = () => {
     }
     setMenyimpan(true);
     let ok = 0;
-    const gagal: number[] = [];
-    const pesan: string[] = [];
+    const hasilMateri = await simpanMateri();
+    const gagal: number[] = [...hasilMateri.gagal];
+    const pesan: string[] = [...hasilMateri.pesan];
     const petaNama = new Map<number, string>(santri.map((s) => [Number(s.id), s.nama]));
     const ukuranBatch = 10;
     for (let i = 0; i < isiDraf.length; i += ukuranBatch) {
@@ -154,7 +206,7 @@ const UjianBulananPage: React.FC = () => {
     setMenyimpan(false);
     // Baris yang gagal tetap di draf agar bisa diperbaiki
     setDraf((x) => Object.fromEntries(Object.entries(x).filter(([sid]) => gagal.includes(Number(sid)))));
-    if (ok) NotificationStore.addNotification(`${ok} nilai ujian bulanan tersimpan.`, 'success');
+    if (ok || hasilMateri.ok) NotificationStore.addNotification([ok ? `${ok} nilai` : '', hasilMateri.ok ? `${hasilMateri.ok} materi` : ''].filter(Boolean).join(' dan ') + ' ujian bulanan tersimpan.', 'success');
     if (pesan.length) NotificationStore.addNotification(`${pesan.length} gagal disimpan — ${pesan.slice(0, 3).join(' · ')}`, 'error');
   };
 
@@ -309,15 +361,15 @@ const UjianBulananPage: React.FC = () => {
           <table className="tabel tabel-kartu">
             <thead>
               <tr>
-                <th className="text-left">Santri</th>
-                <th className="text-left w-40">Materi (juz)</th>
-                <th className="text-left w-28">Nilai</th>
-                <th className="text-left">Predikat</th>
+                <th className="text-left"><TombolUrut t={tabel} kunci="nama">Santri</TombolUrut> <span className="font-normal text-slate-400">·</span> <TombolUrut t={tabel} kunci="halaqah">Halaqah</TombolUrut> <span className="font-normal text-slate-400">·</span> <TombolUrut t={tabel} kunci="kelas">Kelas</TombolUrut></th>
+                <th className="text-left w-40"><TombolUrut t={tabel} kunci="materi">Materi (juz)</TombolUrut></th>
+                <th className="text-left w-28"><TombolUrut t={tabel} kunci="nilai">Nilai</TombolUrut></th>
+                <th className="text-left"><TombolUrut t={tabel} kunci="predikat">Predikat</TombolUrut></th>
                 <th className="text-right">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              {baris.map(({ s, h }) => {
+              {tabel.isi.map(({ s, h }) => {
                 const t = nilaiRaport(s.id);
                 const d = draf[s.id];
                 const edit = !t || Boolean(d && d.mode !== 'baru');
@@ -325,13 +377,13 @@ const UjianBulananPage: React.FC = () => {
                 const pred = nilaiPrev !== null ? predikatNilai(rubrikAktif, nilaiPrev) : t?.predikat;
                 const lulus = (nilaiPrev ?? t?.final_score ?? null) === null ? null : (nilaiPrev ?? t!.final_score!) >= rubrikAktif.passing_score;
                 return (
-                  <tr key={s.id} className={d ? 'bg-blue-50/30' : ''}>
+                  <tr key={`${h.id}-${s.id}`} className={d ? 'bg-blue-50/30' : ''}>
                     <td>
                       <div className="font-semibold text-slate-800">{s.nama}</div>
                       <div className="text-xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}</div>
                     </td>
                     <td data-label="Materi (juz)">
-                      {edit ? <input className={inputCls} value={d?.materi ?? t?.materi_juz ?? ''} placeholder="mis. 30" onChange={(e) => ubah(s.id, { materi: e.target.value })} />
+                      {edit ? <input className={inputCls} value={d?.materi ?? t?.materi_juz ?? materiTersimpan.get(Number(s.id)) ?? ''} placeholder="mis. 30" onChange={(e) => ubah(s.id, { materi: e.target.value })} />
                         : <span className="text-slate-600">{t?.materi_juz || '-'}</span>}
                     </td>
                     <td data-label="Nilai">
@@ -356,6 +408,7 @@ const UjianBulananPage: React.FC = () => {
               })}
             </tbody>
           </table>
+          <BilahHalaman t={tabel} />
         </div>
       )}
       </div>
@@ -363,10 +416,12 @@ const UjianBulananPage: React.FC = () => {
       {periodId && (
         <div className={`fixed left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
           style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
-          <span className="mr-auto min-w-0 truncate text-xs text-slate-500">{isiDraf.length ? `${isiDraf.length} nilai belum disimpan` : 'Isi nilai lalu Simpan'}</span>
-          <button type="button" disabled={menyimpan || isiDraf.length === 0} onClick={simpan}
+          <span className="mr-auto min-w-0 truncate text-xs text-slate-500">{isiDraf.length || isiMateri.length
+            ? `${[isiDraf.length ? `${isiDraf.length} nilai` : '', isiMateri.length ? `${isiMateri.length} materi` : ''].filter(Boolean).join(' · ')} belum disimpan`
+            : 'Isi materi atau nilai lalu Simpan'}</span>
+          <button type="button" disabled={menyimpan || (isiDraf.length === 0 && isiMateri.length === 0)} onClick={simpan}
             className="btn btn-primary whitespace-nowrap">
-            <Save size={15} /> {menyimpan ? 'Menyimpan…' : 'Simpan nilai'}
+            <Save size={15} /> {menyimpan ? 'Menyimpan…' : 'Simpan'}
           </button>
         </div>
       )}

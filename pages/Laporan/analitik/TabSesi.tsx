@@ -1,12 +1,14 @@
 /**
- * Analitik · Per sesi: angka per sesi, tren per pekan, jenis ketidakhadiran per sesi, rincian.
+ * Analitik · Per sesi: angka per sesi, tren per pekan, jenis ketidakhadiran per sesi, rincian,
+ * lalu riwayat absensi per sesi (tanggal × waktu → per kelas → per santri) paling bawah.
  */
 import React, { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EmptyState, StatCard } from '../../../components/ui/SaaSPrimitives';
-import { AXIS, Kartu, Legenda, WARNA_SESI, fAngka, fPersen, fSelisih, persen, tglPendek, warnaStatus, type DataAnalitik } from './bersama';
+import { AXIS, Kartu, Legenda, WARNA_SESI, fAngka, fPersen, fSelisih, persen, tglPendek, warnaStatus, type DataAnalitik, type FilterAnalitik } from './bersama';
+import RiwayatSesi from './RiwayatSesi';
 
-const TabSesi: React.FC<{ d: DataAnalitik }> = ({ d }) => {
+const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: string) => void }> = ({ d, f, keBuku }) => {
   const sesi = d.sesi;
   const warna = (slot: string) => WARNA_SESI[Math.max(0, sesi.findIndex((s) => s.slot === slot)) % WARNA_SESI.length];
   const tidakHadir = d.status.filter((s) => s.kode !== 'hadir');
@@ -97,6 +99,8 @@ const TabSesi: React.FC<{ d: DataAnalitik }> = ({ d }) => {
           </table>
         </div>
       </Kartu>
+
+      <RiwayatSesi f={f} status={d.status} keBuku={keBuku} />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import { formatPeriodName } from '../lib/utils';
 import { TrendingUp, Save, Upload, Download, Eye, EyeOff, MoreVertical, Edit2, Filter } from 'lucide-react';
 import { ResponsiveContainer, ComposedChart, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import { LoadingState } from '../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut, useTabelData } from '../components/ui/TabelData';
 
 // Helper
 // Fase 4: kolom dari Rekap Periode (Ziyadah = halaman, Murojaah & Total Hafalan = juz)
@@ -140,6 +141,12 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
             return a.nama.localeCompare(b.nama);
         });
     }, [santri, globalFilterMarhalah, globalFilterKelas, globalSearchName, userProfile, halaqah]);
+    // Paket 23: urut nama A–Z bawaan, sortir Nama/Kelas, 50 baris per halaman (isian per santri tetap tersimpan)
+    const tabel = useTabelData<(typeof sortedSantri)[number]>(sortedSantri, {
+        kolom: { nama: (x) => x.nama, kelas: (x) => x.kelas },
+        cadangan: ['nama'],
+        reset: [globalFilterMarhalah, globalFilterKelas, globalSearchName],
+    });
 
     const handleInputChange = (santriId: number, month: string, scheme: string, value: string) => {
         setLocalMatrix(prev => {
@@ -200,8 +207,8 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
                         <thead className="sticky top-0 z-40">
                             <tr>
                                 <th rowSpan={2} className="text-center w-[50px] min-w-[50px] max-w-[50px] sticky left-0 z-50">No</th>
-                                <th rowSpan={2} className="text-left w-[200px] min-w-[200px] max-w-[200px] sticky left-[50px] z-50">Nama Santri</th>
-                                <th rowSpan={2} className="text-center w-[100px] min-w-[100px] max-w-[100px] sticky left-[250px] z-50">Kelas</th>
+                                <th rowSpan={2} className="text-left w-[200px] min-w-[200px] max-w-[200px] sticky left-[50px] z-50"><TombolUrut t={tabel} kunci="nama">Nama Santri</TombolUrut></th>
+                                <th rowSpan={2} className="text-center w-[100px] min-w-[100px] max-w-[100px] sticky left-[250px] z-50"><TombolUrut t={tabel} kunci="kelas">Kelas</TombolUrut></th>
                                 {ALL_SCHEMES.map(scheme => (
                                     <th key={scheme} colSpan={availableMonths.length} className="text-center">
                                         {scheme}
@@ -226,9 +233,9 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
                                     </td>
                                 </tr>
                             ) : (
-                                sortedSantri.map((s, index) => (
+                                tabel.isi.map((s, index) => (
                                     <tr key={s.id}>
-                                        <td className="text-center text-sm font-medium text-slate-400 bg-white group-hover:bg-blue-50 w-[50px] min-w-[50px] max-w-[50px] sticky left-0 z-30 transition-colors">{index + 1}</td>
+                                        <td className="text-center text-sm font-medium text-slate-400 bg-white group-hover:bg-blue-50 w-[50px] min-w-[50px] max-w-[50px] sticky left-0 z-30 transition-colors">{tabel.nomor(index)}</td>
                                         <td className="bg-white w-[200px] min-w-[200px] max-w-[200px] sticky left-[50px] z-30 group-hover:bg-blue-50 transition-colors">
                                             <div className="font-semibold text-slate-800 text-sm whitespace-nowrap overflow-hidden text-ellipsis">{s.nama}</div>
                                             <div className="text-xs text-slate-500 overflow-hidden text-ellipsis">{s.nis || '-'}</div>
@@ -266,6 +273,7 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
                             )}
                         </tbody>
                     </table>
+                    <BilahHalaman t={tabel} />
             </div>
         </div>
     );

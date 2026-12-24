@@ -16,6 +16,7 @@ import { id as localeId } from 'date-fns/locale';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { BilahHalaman, TombolUrut } from '../../components/ui/TabelData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import ArsipHalaqahDialog from '../../components/halaqah/ArsipHalaqahDialog';
 import PulihkanHalaqahDialog from '../../components/halaqah/PulihkanHalaqahDialog';
@@ -27,7 +28,7 @@ export * from './HalaqahPage.logika';
 const HalaqahPage: React.FC = () => {
   const s = useHalaqahPageLogika();
   if ((s as any).__berhenti) return (s as any).__kembali;
-  const { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent } = s;
+  const { ringkasImpor, tanggalImpor, setTanggalImpor, dialogArsip, dialogPulih, dialogAnggota, location, halaqahId, halaqah, musammi, santri, addHalaqah, deleteHalaqah, deleteHalaqahBatch, restoreHalaqah, updateHalaqah, addSantriToHalaqah, keluarkanSantri, mutasiSantri, assignHalaqahMusammi, fetchData, loading, error, getOrgId, globalMarhalahs, globalJenisHalaqah, globalWaktuHalaqah, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, fileInputRef, activeViewTab, setActiveViewTab, selectedHalaqah, setSelectedHalaqah, modalType, setModalType, isSubmitting, setIsSubmitting, manageStatusModalOpen, setManageStatusModalOpen, manageStatusType, setManageStatusType, manageSantriId, setManageSantriId, manageTargetHalaqahId, setManageTargetHalaqahId, manageDate, setManageDate, showRiwayat, setShowRiwayat, rosterAsOfDate, setRosterAsOfDate, musammiModalOpen, setMusammiModalOpen, musammiAssignType, setMusammiAssignType, musammiAssignId, setMusammiAssignId, musammiValidFrom, setMusammiValidFrom, musammiValidTo, setMusammiValidTo, musammiAssignNotes, setMusammiAssignNotes, selectedHalaqahIds, setSelectedHalaqahIds, currentPage, setCurrentPage, itemsPerPage, filterStatus, setFilterStatus, newHalaqahName, setNewHalaqahName, noUrut, setNoUrut, selectedMusammiId, setSelectedMusammiId, selectedJenis, setSelectedJenis, selectedMarhalah, setSelectedMarhalah, selectedWaktu, setSelectedWaktu, selectedSantriIds, setSelectedSantriIds, isCustomJenis, setIsCustomJenis, customJenisName, setCustomJenisName, filterJenis, setFilterJenis, filterMarhalah, setFilterMarhalah, filterSearch, setFilterSearch, availableTypes, scheduleAnalysis, filteredHalaqah, totalPages, paginatedHalaqah, availableSantri, toggleSelectAll, toggleSelectRow, handleBulkDelete, openEditModal, toggleWaktuSelection, handleCreate, handleUpdateHalaqahSubmit, handleAssignMusammiSubmit, handleDelete, handleRestore, openManageStatusModal, handleManageStatusSubmit, handleDownloadTemplate, handleImportCSV, pratinjauImpor, setPratinjauImpor, simpanImporHalaqah, KOLOM_HALAQAH, getDetailedExportData, handleExportExcel, handleExportPDF, renderFormContent, tabel } = s;
 
   return (
         <div className="space-y-5 pb-12 font-sans">
@@ -591,14 +592,14 @@ const HalaqahPage: React.FC = () => {
                                                 }
                                             </button>
                                         </th>
-                                        <th className="w-16 text-center">No/ID</th>
-                                        <th>Nama Halaqah & Jenis</th>
-                                        <th>Musammi'</th>
-                                        <th>Waktu</th>
+                                        <th className="w-16 text-center"><TombolUrut t={tabel} kunci="no">No/ID</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="nama">Nama Halaqah</TombolUrut> <span className="font-normal text-slate-400">&</span> <TombolUrut t={tabel} kunci="jenis">Jenis</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="musammi">Musammi'</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="waktu">Waktu</TombolUrut></th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {paginatedHalaqah.map(h => {
+                                    {tabel.isi.map(h => {
                                         const isSelected = selectedHalaqahIds.includes(h.id);
                                         return (
                                             <tr key={h.id} className={`hover:bg-blue-50/30 transition-colors cursor-pointer group ${isSelected ? 'bg-blue-50/50' : ''}`} onClick={() => { setSelectedHalaqah(h); setShowRiwayat(false); setRosterAsOfDate(''); }}>
@@ -644,34 +645,7 @@ const HalaqahPage: React.FC = () => {
                                 </tbody>
                             </table>
                         </div>
-                        {filteredHalaqah.length > itemsPerPage && (
-                            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-600">
-                                <span>
-                                    Menampilkan <span className="font-semibold">{paginatedHalaqah.length}</span> dari <span className="font-semibold">{filteredHalaqah.length}</span> kelompok halaqah
-                                </span>
-                                <div className="inline-flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={currentPage <= 1}
-                                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                        className="px-3 py-1 rounded border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 font-semibold"
-                                    >
-                                        Sebelumnya
-                                    </button>
-                                    <span className="font-mono">
-                                        Hal {currentPage} / {totalPages}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        disabled={currentPage >= totalPages}
-                                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                        className="btn btn-secondary"
-                                    >
-                                        Berikutnya
-                                    </button>
-                                </div>
-                            </div>
-                        )}
+                        <BilahHalaman t={tabel} />
                     </div>
 
                     {/* Create Modal */}
