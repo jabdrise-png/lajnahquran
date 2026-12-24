@@ -348,17 +348,17 @@ const MusammiPage: React.FC = () => {
     const handleDownloadTemplate = () => {
         const m = masterMarhalahs?.[0];
         const contoh = [
-            { 'Nama Lengkap': 'Ustadz Fulan', Kode: 'M001', 'NIS Santri': '', Marhalah: m?.nama || '', Kelas: '', 'No HP': '081234567890' },
-            { 'Nama Lengkap': '', Kode: 'M002', 'NIS Santri': santri[0]?.kode || '2024001', Marhalah: '', Kelas: '', 'No HP': '' },
+            { 'Nama Lengkap': 'Ustadz Fulan', Kode: 'M001', 'ID Santri': '', 'NIS Santri': '', Marhalah: m?.nama || '', Kelas: '', 'No HP': '081234567890' },
+            { 'Nama Lengkap': '', Kode: 'M002', 'ID Santri': santri[0]?.id || '', 'NIS Santri': santri[0]?.kode || '', Marhalah: '', Kelas: '', 'No HP': '' },
         ];
         const panduan = [
-            { Kolom: 'Nama Lengkap', Keterangan: "Wajib, kecuali NIS Santri diisi (nama diambil dari data santri)." },
+            { Kolom: 'Nama Lengkap', Keterangan: "Wajib, kecuali ID/NIS Santri diisi (nama diambil dari data santri)." },
             { Kolom: 'Kode', Keterangan: "Opsional. Bila sama dengan musammi' yang sudah ada, datanya diperbarui." },
-            { Kolom: 'NIS Santri', Keterangan: "Isi bila musammi' adalah santri (mis. santri senior)." },
+            { Kolom: 'ID Santri / NIS Santri', Keterangan: "Isi salah satu bila musammi' adalah santri (mis. santri senior). Bila keduanya diisi, harus santri yang sama." },
             { Kolom: 'Marhalah / Kelas', Keterangan: `Opsional. Marhalah: ${(masterMarhalahs || []).map((x) => x.nama).join(', ') || '-'}` },
         ];
         import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
-            { nama: "Data Musammi'", data: contoh, lebar: [24, 10, 14, 16, 12, 16] },
+            { nama: "Data Musammi'", data: contoh, lebar: [24, 10, 10, 14, 16, 12, 16] },
             { nama: 'Panduan', data: panduan, lebar: [18, 70] },
         ], 'template_import_musammi.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
@@ -397,7 +397,7 @@ const MusammiPage: React.FC = () => {
     };
 
     const handleExportExcel = () => exportToExcel(filteredData.map((m) => ({
-        'Nama Lengkap': m.nama, Kode: m.kode || '', 'NIS Santri': santri.find((x) => x.id === (m as any).santri_id)?.kode || '',
+        'Nama Lengkap': m.nama, Kode: m.kode || '', 'ID Santri': (m as any).santri_id || '', 'NIS Santri': santri.find((x) => x.id === (m as any).santri_id)?.kode || '',
         Marhalah: m.marhalah || '', Kelas: m.kelas || '', 'No HP': (m as any).no_hp || '',
     })), 'Data_Musammi');
 

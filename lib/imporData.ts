@@ -5,6 +5,8 @@
  */
 import { ambilKolom, hpSel, teksSel } from './excel';
 import { tandaiGanda, type BarisImpor } from './pratinjauImpor';
+import { angkaId, cocokSantri, normNis } from './cocokSantri';
+import { statusSantriAktif } from './statusAktif';
 
 export interface RefMarhalah { id: string; nama: string }
 export interface RefKelas { id: string; nama_kelas: string; marhalah_id?: string | null }
@@ -41,19 +43,37 @@ export const hpSah = (hp: string) => !hp || (/^[+\d][\d\s.-]*$/.test(hp) && hp.r
 const daftarNama = (xs: string[]) => (xs.length ? xs.slice(0, 6).join(', ') + (xs.length > 6 ? ', …' : '') : '(belum ada)');
 
 // ------------------------------------------------------------------ santri
-export const KOLOM_SANTRI = ['Nama Santri', 'NIS', 'Marhalah', 'Kelas', 'Tanggal Lahir', 'Asal', 'Nama Wali', 'No HP Wali'];
+export const KOLOM_SANTRI = ['ID', 'Nama Santri', 'NIS', 'Marhalah', 'Kelas', 'Tanggal Lahir', 'Asal', 'Nama Wali', 'No HP Wali'];
 
 export interface DataSantriImpor {
   id?: number;
-  nama: string; kode: string; marhalah: RefMarhalah; kelas: RefKelas;
+  /** null = NIS tidak diisi (lembaga belum memakai NIS) atau NIS lama dipertahankan. */
+  nama: string; kode: string | null; marhalah: RefMarhalah; kelas: RefKelas;
   tanggal_lahir: string | null; asal: string | null; nama_wali: string | null; no_hp_wali: string | null;
 }
 
+/** Data santri yang sudah ada (untuk mencocokkan ID/NIS dan mendeteksi baris yang tidak berubah). */
+export interface SantriAda {
+  id: number; kode?: string | null; nama?: string; status?: string | null;
+  marhalah_id?: string | null; kelas_id?: string | null; kelas?: string | null;
+  tanggal_lahir?: string | null; asal?: string | null; nama_wali?: string | null; no_hp_wali?: string | null;
+}
+
+/**
+ * Paket 26: santri dikenali lewat ID atau NIS (cukup salah satu).
+ *  - ID → santri itu diperbarui; NIS boleh diisi/diubah selama belum dipakai santri lain.
+ *  - NIS saja → santri ber-NIS itu diperbarui.
+ *  - Tanpa ID & NIS → santri baru (NIS wajib hanya bila lembaga mewajibkan).
+ *  - Santri nonaktif tidak diperbarui lewat impor; baris yang datanya sama persis dilewati.
+ */
 export function periksaSantri(
   rows: Record<string, unknown>[],
-  ref: { marhalah: RefMarhalah[]; kelas: RefKelas[]; santriAda: { id: number; kode?: string | null }[] },
+  ref: { marhalah: RefMarhalah[]; kelas: RefKelas[]; santriAda: SantriAda[]; wajibNis?: boolean },
+  hitung?: { tidakBerubah: number },
 ): BarisImpor<DataSantriImpor>[] {
-  const hasil = rows.map((row, i): BarisImpor<DataSantriImpor> => {
+  const hasil: BarisImpor<DataSantriImpor>[] = [];
+  rows.forEach((row, i) => {
+    const idTeks = ambilKolom(row, 'id', 'id santri', 'id_santri');
     const nama = ambilKolom(row, 'nama santri', 'nama');
     const kode = ambilKolom(row, 'nis', 'nis / kode', 'kode');
     const mTeks = ambilKolom(row, 'marhalah', 'nama marhalah', 'id marhalah', 'marhalah_id');
@@ -63,10 +83,30 @@ export function periksaSantri(
     const asal = ambilKolom(row, 'asal');
     const wali = ambilKolom(row, 'nama wali', 'nama_wali');
     const hp = hpSel(row['no hp wali'] ?? row.no_hp_wali);
-    const tampil = { 'Nama Santri': nama, NIS: kode, Marhalah: mTeks, Kelas: kTeks, 'Tanggal Lahir': tgl || teksSel(tglMentah), Asal: asal, 'Nama Wali': wali, 'No HP Wali': hp };
+    const tampil = { ID: idTeks, 'Nama Santri': nama, NIS: kode, Marhalah: mTeks, Kelas: kTeks, 'Tanggal Lahir': tgl || teksSel(tglMentah), Asal: asal, 'Nama Wali': wali, 'No HP Wali': hp };
     const pesan: string[] = [];
+    const catatan: string[] = [];
     if (!nama) pesan.push('Nama santri kosong');
-    if (!kode) pesan.push('NIS kosong');
+
+    // Santri yang dituju
+    let ada: SantriAda | undefined;
+    if (idTeks) {
+      const id = angkaId(idTeks);
+      ada = id === null ? undefined : ref.santriAda.find((s) => Number(s.id) === id);
+      if (id === null) pesan.push(`ID "${idTeks}" bukan angka`);
+      else if (!ada) pesan.push(`Santri ID ${id} tidak ditemukan. Kosongkan kolom ID untuk santri baru`);
+    }
+    const pemilikNis = kode ? ref.santriAda.find((s) => s.kode && normNis(s.kode) === normNis(kode)) : undefined;
+    if (ada) {
+      if (pemilikNis && Number(pemilikNis.id) !== Number(ada.id)) pesan.push(`NIS "${kode}" sudah dipakai ${pemilikNis.nama || 'santri lain'} (ID ${pemilikNis.id})`);
+      else if (kode && ada.kode && normNis(ada.kode) !== normNis(kode)) catatan.push(`NIS diubah dari ${ada.kode} ke ${kode}`);
+      else if (kode && !ada.kode) catatan.push('NIS baru diisi');
+    } else if (!idTeks && pemilikNis) {
+      ada = pemilikNis;
+    }
+    if (!idTeks && !kode && ref.wajibNis) pesan.push('NIS kosong (lembaga mewajibkan NIS untuk santri baru). Isi NIS, atau ID bila memperbarui santri lama');
+    if (ada && !statusSantriAktif(ada.status)) pesan.push(`Santri ${ada.nama || ''} (ID ${ada.id}) nonaktif. Aktifkan dulu di Data Santri bila ingin diperbarui`);
+
     const m = cariMarhalah(ref.marhalah, mTeks);
     if (!mTeks) pesan.push('Marhalah kosong');
     else if (!m) pesan.push(`Marhalah "${mTeks}" tidak ada. Pilihan: ${daftarNama(ref.marhalah.map((x) => x.nama))}`);
@@ -76,19 +116,31 @@ export function periksaSantri(
     if (teksSel(tglMentah) && !tgl) pesan.push('Tanggal lahir tidak dikenali (pakai 2012-05-01 atau 01/05/2012)');
     if (tgl && tgl > new Date().toISOString().slice(0, 10)) pesan.push('Tanggal lahir di masa depan');
     if (!hpSah(hp)) pesan.push(`No HP wali "${hp}" tidak valid`);
-    if (pesan.length || !m || !k) return { no: i + 2, status: 'galat', tampil, pesan };
-    const ada = ref.santriAda.find((s) => s.kode && sama(s.kode, kode));
-    return {
-      no: i + 2, status: ada ? 'perbarui' : 'baru', tampil,
-      pesan: ada ? ['NIS sudah terdaftar: data santri diperbarui'] : [],
-      data: { id: ada?.id, nama, kode, marhalah: m, kelas: k, tanggal_lahir: tgl, asal: asal || null, nama_wali: wali || null, no_hp_wali: hp || null },
+    if (pesan.length || !m || !k) { hasil.push({ no: i + 2, status: 'galat', tampil, pesan }); return; }
+
+    const data: DataSantriImpor = {
+      id: ada?.id, nama, kode: kode || (ada?.kode ?? null) || null, marhalah: m, kelas: k,
+      tanggal_lahir: tgl, asal: asal || null, nama_wali: wali || null, no_hp_wali: hp || null,
     };
+    if (ada) {
+      const tetap = sama(ada.nama, nama) && sama(ada.kode, data.kode) && String(ada.kelas_id ?? '') === String(k.id)
+        && String(ada.marhalah_id ?? '') === String(m.id) && (ada.tanggal_lahir || null) === tgl && sama(ada.asal, asal)
+        && sama(ada.nama_wali, wali) && sama(ada.no_hp_wali, hp);
+      if (tetap) { if (hitung) hitung.tidakBerubah++; return; }
+      hasil.push({ no: i + 2, status: 'perbarui', tampil, pesan: [`Diperbarui (lewat ${idTeks ? 'ID' : 'NIS'})`, ...catatan], data });
+      return;
+    }
+    const kembar = ref.santriAda.filter((s) => statusSantriAktif(s.status) && sama(s.nama, nama) && (String(s.kelas_id ?? '') === String(k.id) || sama(s.kelas, k.nama_kelas)));
+    if (kembar.length) catatan.push(`Sudah ada santri bernama ${nama} di kelas ${k.nama_kelas} (ID ${kembar.map((x) => x.id).join(', ')}): kemungkinan data ganda. Isi kolom ID bila maksudnya memperbarui`);
+    hasil.push({ no: i + 2, status: 'baru', tampil, pesan: catatan, data });
   });
-  return tandaiGanda(hasil, (b) => b.tampil.NIS, 'NIS');
+  // Satu santri/NIS hanya boleh muncul sekali di file
+  const perId = tandaiGanda(hasil, (b) => (b.data?.id ? `id:${b.data.id}` : ''), 'Santri yang sama');
+  return tandaiGanda(perId, (b) => (b.tampil.NIS ? `nis:${normNis(b.tampil.NIS)}` : ''), 'NIS');
 }
 
 // ------------------------------------------------------------------ musammi'
-export const KOLOM_MUSAMMI = ['Nama Lengkap', 'Kode', 'NIS Santri', 'Marhalah', 'Kelas', 'No HP'];
+export const KOLOM_MUSAMMI = ['Nama Lengkap', 'Kode', 'ID Santri', 'NIS Santri', 'Marhalah', 'Kelas', 'No HP'];
 
 export interface DataMusammiImpor {
   id?: number; nama: string; kode: string | null; santri_id: number | null;
@@ -101,18 +153,19 @@ export function periksaMusammi(
 ): BarisImpor<DataMusammiImpor>[] {
   const hasil = rows.map((row, i): BarisImpor<DataMusammiImpor> => {
     const nisSantri = ambilKolom(row, 'nis santri');
-    const idSantriLama = ambilKolom(row, 'id santri', 'id_santri');
-    const s = nisSantri ? ref.santri.find((x) => x.kode && sama(x.kode, nisSantri))
-      : idSantriLama ? ref.santri.find((x) => String(x.id) === idSantriLama) : undefined;
+    const idSantri = ambilKolom(row, 'id santri', 'id_santri');
+    // Paket 26: musammi' yang juga santri dikenali lewat ID atau NIS santri
+    const cs = cocokSantri(ref.santri, { id: idSantri, nis: nisSantri });
+    const s = cs.santri;
     const nama = ambilKolom(row, 'nama lengkap', 'nama') || s?.nama || '';
     const kode = ambilKolom(row, 'kode');
     const mTeks = ambilKolom(row, 'marhalah');
     const kTeks = ambilKolom(row, 'kelas');
     const hp = hpSel(row['no hp'] ?? row.no_hp);
-    const tampil = { 'Nama Lengkap': nama, Kode: kode, 'NIS Santri': nisSantri || idSantriLama, Marhalah: mTeks, Kelas: kTeks, 'No HP': hp };
+    const tampil = { 'Nama Lengkap': nama, Kode: kode, 'ID Santri': idSantri, 'NIS Santri': nisSantri, Marhalah: mTeks, Kelas: kTeks, 'No HP': hp };
     const pesan: string[] = [];
     if (!nama) pesan.push('Nama kosong');
-    if ((nisSantri || idSantriLama) && !s) pesan.push(`Santri dengan NIS "${nisSantri || idSantriLama}" tidak ditemukan`);
+    if (cs.galat) pesan.push(cs.galat);
     const m = mTeks ? cariMarhalah(ref.marhalah, mTeks) : null;
     if (mTeks && !m) pesan.push(`Marhalah "${mTeks}" tidak ada. Pilihan: ${daftarNama(ref.marhalah.map((x) => x.nama))}`);
     const k = kTeks ? cariKelas(ref.kelas, kTeks, m?.id) : null;

@@ -23,12 +23,14 @@ export interface PratinjauImporProps {
   satuan?: string;
   keterangan?: React.ReactNode;
   namaBerkasGalat?: string;
+  /** Paket 26: ringkasan baris yang sengaja dilewati (kosong / tidak berubah), mis. "12 baris kosong dilewati". */
+  dilewati?: string;
 }
 
 const TAMPIL_MAKS = 500;
 
 const PratinjauImpor: React.FC<PratinjauImporProps> = ({
-  buka, judul, kolom, baris, onImpor, onTutup, labelAksi = 'Impor', satuan = 'baris', keterangan, namaBerkasGalat = 'Galat_impor',
+  buka, judul, kolom, baris, onImpor, onTutup, labelAksi = 'Impor', satuan = 'baris', keterangan, namaBerkasGalat = 'Galat_impor', dilewati,
 }) => {
   const [hanyaGalat, setHanyaGalat] = useState(false);
   const [perbarui, setPerbarui] = useState(true);
@@ -105,6 +107,7 @@ const PratinjauImpor: React.FC<PratinjauImporProps> = ({
               {r.baru > 0 && <span className="badge badge-hijau">{r.baru} baru</span>}
               {r.perbarui > 0 && <span className="badge badge-biru">{r.perbarui} diperbarui</span>}
               {r.galat > 0 && <span className="badge badge-merah">{r.galat} galat</span>}
+              {dilewati && <span className="text-slate-500">· {dilewati}</span>}
             </div>
             {r.perbarui > 0 && (
               <Checkbox checked={perbarui} onChange={setPerbarui} disabled={tahap !== 'pratinjau'}
@@ -124,7 +127,7 @@ const PratinjauImpor: React.FC<PratinjauImporProps> = ({
         )}
 
         {baris.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500">Tidak ada baris data di file ini. Pastikan baris pertama berisi judul kolom seperti di template.</div>
+          <div className="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500">{dilewati ? `Tidak ada data baru untuk diimpor (${dilewati}).` : 'Tidak ada baris data di file ini. Pastikan baris pertama berisi judul kolom seperti di template.'}</div>
         ) : (
           <div className="wadah-tabel max-h-[55vh] overflow-auto">
             <table className="tabel">

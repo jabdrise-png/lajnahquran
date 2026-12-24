@@ -2,6 +2,7 @@
  * PDF Profil Capaian Santri (tegak, A4): kop lembaga, identitas, angka utama, grafik total hafalan,
  * riwayat per periode, ujian, riwayat halaqah & kelas, tanda tangan (bila diatur di kop laporan).
  */
+import { denganMerek } from './merek';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { fmtA, LABEL_PROYEKSI } from './analisisMudir';
@@ -105,7 +106,7 @@ export function buatPdfProfil(d: DataPdfProfil): jsPDF {
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i += 1) {
     doc.setPage(i); doc.setFontSize(7); doc.setTextColor(...hexKeRgb(WARNA.teksLemah));
-    doc.text(aman(`${d.nama} - dicetak ${dicetak}`), M, tinggi - 6);
+    doc.text(aman(denganMerek(`${d.nama} - dicetak ${dicetak}`)), M, tinggi - 6);
     doc.text(`Hal ${i}/${n}`, lebar - M, tinggi - 6, { align: 'right' });
   }
   return doc;

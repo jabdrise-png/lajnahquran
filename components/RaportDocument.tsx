@@ -4,6 +4,7 @@
  * Tanda tangan digital Ketua Lajnah + ruang tanda tangan wali santri. Raport yang sudah terbit
  * dicetak dari snapshot (kode verifikasi tercetak); yang belum terbit diberi tanda DRAF.
  */
+import { teksKakiMerek } from '../lib/merek';
 import { MarhalahLabel, KelasLabel } from './Labels';
 
 export interface DataRaport {
@@ -274,6 +275,7 @@ const RaportDocument = ({ d, semester, tahunAjaran, orgName, ttd, verifyUrl }: {
                             {d.terbit
                                 ? `Raport resmi v${d.terbit.versi} · Kode verifikasi: ${d.terbit.kode}${verifyUrl ? ` · cek keaslian di ${verifyUrl}` : ''}`
                                 : 'DRAF — belum diterbitkan, tidak berlaku sebagai raport resmi'}
+                            {teksKakiMerek() && <div style={{ marginTop: '2px', color: '#94a3b8' }}>{teksKakiMerek()}</div>}
                         </td>
                     </tr>
                 </tbody>

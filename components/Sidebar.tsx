@@ -9,6 +9,8 @@ import {
 import { useAcademicYear } from '../lib/AcademicYearContext';
 import { hasUnreadUpdates } from '../lib/appUpdates';
 import { normalizeRole, formatCanonicalRoleLabel, SupportSessionStore, ActiveSupportSession } from '../lib/permissions';
+import { LOGO_PRODUK, NAMA_PRODUK, judulTab } from '../lib/merek';
+import { useTampilkanMerek } from '../lib/merekMuat';
 
 interface SidebarProps {
   currentPage: Page;
@@ -213,6 +215,24 @@ const Sidebar: React.FC<SidebarProps> = ({
     navStructure = [...navStructure, ...tenantNav];
   }
 
+  // Paket 26: merek kecil Lajnah Quran (bisa dimatikan per lembaga) & judul tab "Halaman · Lembaga — Lajnah Quran"
+  const orgIdMerek = supportSession?.organizationId || selectedAcademicYear?.organization_id || null;
+  const tampilkanMerek = useTampilkanMerek(isPlatformSuperadmin && !supportSession ? null : orgIdMerek);
+  const labelHalaman = (() => {
+    const cari = (xs: NavItemConfig[]): string | undefined => {
+      for (const x of xs) {
+        if (x.page === currentPage && !x.isGroup) return x.label;
+        const c = x.children ? cari(x.children) : undefined;
+        if (c) return c;
+      }
+      return undefined;
+    };
+    return cari(navStructure);
+  })();
+  useEffect(() => {
+    document.title = judulTab(labelHalaman, isPlatformSuperadmin && !supportSession ? 'Konsol platform' : orgName, tampilkanMerek);
+  }, [labelHalaman, orgName, tampilkanMerek, isPlatformSuperadmin, supportSession]);
+
   useEffect(() => {
     const parentWithActiveChild = tenantNav.find(
       (item) => item.children?.some((child) => child.page === currentPage)
@@ -337,7 +357,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     );
   };
 
-  const displayLogo = orgLogo || "https://i.ibb.co.com/KcYyzZRz/Tanpa-judul-1080-x-1080-piksel-20260116-084021-0000.png";
+  const displayLogo = orgLogo || LOGO_PRODUK;
   const displayOrgName = isPlatformSuperadmin && !supportSession ? 'Lajnah Quran' : orgName || 'Lajnah Quran';
   const userInitial = (userName || (isPlatformSuperadmin ? 'S' : 'A')).trim().charAt(0).toUpperCase() || 'A';
   const roleWithAcademicYear = `${formatCanonicalRoleLabel(canonicalRole)}${
@@ -379,7 +399,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 <img
                   src={
                     isPlatformSuperadmin && !supportSession
-                      ? 'https://i.ibb.co.com/KcYyzZRz/Tanpa-judul-1080-x-1080-piksel-20260116-084021-0000.png'
+                      ? LOGO_PRODUK
                       : displayLogo
                   }
                   alt={displayOrgName}
@@ -573,6 +593,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </div>
             )}
+            {/* Paket 26: merek kecil Lajnah Quran (dimatikan untuk paket white-label) */}
+            {tampilkanMerek && (isCollapsed ? (
+              <a href="/" target="_blank" rel="noreferrer" title={NAMA_PRODUK} className="mt-2 flex justify-center opacity-80 hover:opacity-100">
+                <img src={LOGO_PRODUK} alt={NAMA_PRODUK} className="h-[18px] w-[18px]" />
+              </a>
+            ) : (
+              <div className="mt-1 flex items-center justify-between px-2 pt-1 text-xs text-slate-400">
+                <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-slate-700">
+                  <img src={LOGO_PRODUK} alt="" className="h-4 w-4" />{NAMA_PRODUK}
+                </a>
+                <a href="/#faq" target="_blank" rel="noreferrer" className="hover:text-slate-600">Bantuan</a>
+              </div>
+            ))}
           </div>
         </div>
       </aside>

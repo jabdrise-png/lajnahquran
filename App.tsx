@@ -79,10 +79,10 @@ import { LayarMuatAwal } from './components/ui/IndikatorMuat';
 const App: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  // Judul tab: halaman depan memakai judul SEO dari editor website; di dalam aplikasi cukup nama aplikasi.
+  // Judul tab: halaman depan memakai judul SEO dari editor website. Di dalam aplikasi judul diatur
+  // Sidebar / shell wali kelas: "Halaman · Lembaga — Lajnah Quran" (Paket 26).
   useEffect(() => {
-    if (/^\/(app|platform)(\/|$)/.test(location.pathname)) document.title = 'Lajnah Quran';
-    else if (location.pathname === '/login') document.title = 'Masuk · Lajnah Quran';
+    if (location.pathname === '/login') document.title = 'Masuk · Lajnah Quran';
   }, [location.pathname]);
 
   const [session, setSession] = useState<any | null>(null);

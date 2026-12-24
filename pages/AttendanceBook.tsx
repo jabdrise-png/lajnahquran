@@ -1,4 +1,5 @@
 
+import { denganMerek } from '../lib/merek';
 import React, { useState, useMemo, useEffect } from 'react'; 
 import { MarhalahLabel, KelasLabel } from '../components/Labels';
 import Card from '../components/Card';
@@ -377,6 +378,14 @@ const AttendanceBook: React.FC<AttendanceBookProps> = ({ onNavigate }) => {
             });
         } // End Week Loop
 
+        // Paket 26: kaki halaman (merek Lajnah Quran bila tidak dimatikan) + nomor halaman
+        const nHal = doc.getNumberOfPages();
+        for (let i = 1; i <= nHal; i += 1) {
+            doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120);
+            doc.text(denganMerek(''), 10, doc.internal.pageSize.getHeight() - 5);
+            doc.text(`Halaman ${i} dari ${nHal}`, doc.internal.pageSize.getWidth() - 10, doc.internal.pageSize.getHeight() - 5, { align: 'right' });
+            doc.setTextColor(0);
+        }
         return doc;
     };
 

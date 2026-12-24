@@ -81,6 +81,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_23_02_analitik_sesi.sql` | Paket 21 (Analitik: filter jenis halaqah, riwayat absensi per sesi tiga tingkat) | belum |
 | `2026_12_23_03_materi_ujian_bulanan.sql` | Paket 24 (materi Ujian Bulanan tersimpan tanpa nilai; pemulihan materi tanpa nilai dari v1) | belum |
 | `2026_12_23_04_materi_ujian_semester.sql` | Paket 25 (materi Ujian Semester tersimpan tanpa nilai; khoto kosong tidak lagi dianggap 0; pemulihan dari v1) | belum |
+| `2026_12_24_01_nis_opsional_dan_merek.sql` | Paket 26 (NIS opsional kecuali lembaga mewajibkan; organizations.tampilkan_merek; penjaga kolom paket/status/langganan/merek) | belum |
 
 ## Pemeriksaan sebelum migrasi
 

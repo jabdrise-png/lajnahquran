@@ -25,7 +25,8 @@ import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/Tabe
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { teksSel } from '../../lib/excel';
-import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
+import { tandaiGanda, type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
+import { cocokSantri, unikSantri } from '../../lib/cocokSantri';
 import { useBilahAksi } from '../../lib/penjagaPerubahan';
 import PilihJenisUjian from '../../components/musammi/PilihJenisUjian';
 
@@ -229,35 +230,56 @@ const UjianBulananPage: React.FC = () => {
   // ---------- Ekspor / impor ----------
   const ekspor = () => exportToExcel(baris.map(({ s, h }, i) => {
     const t = nilaiRaport(s.id);
-    return { No: i + 1, ID: s.id, NIS: s.kode || '', Nama: s.nama, Kelas: s.kelas, Halaqah: h.nama, 'Materi (Juz)': t?.materi_juz || '',
+    return { No: i + 1, ID: s.id, NIS: s.kode || '', Nama: s.nama, Kelas: s.kelas, Halaqah: h.nama, 'Materi (Juz)': t?.materi_juz || materiTersimpan.get(Number(s.id)) || '',
       Nilai: t?.final_score ?? '', Predikat: t?.predikat || '', Percobaan: t?.attempt_no ?? '' };
   }), `Ujian_Bulanan_${(periode?.label || 'periode').replace(/\s+/g, '_')}`);
   const fileRef = useRef<HTMLInputElement>(null);
   // Paket 10 · pratinjau impor: baris valid dimuat ke draf, lalu disimpan dengan tombol Simpan seperti biasa.
   const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<{ id: number; nilai: string; materi: string; remedial: boolean }>[] | null>(null);
+  const [imporDilewati, setImporDilewati] = useState('');
   const impor = async (file: File) => {
     try {
       const data: any[] = await parseSpreadsheet(file);
       const kunciAda = (row: any, k: string) => teksSel(row[Object.keys(row).find((x) => x.toLowerCase().trim() === k) || '']);
-      setPratinjauImpor(data.map((row, i) => {
+      // Paket 26: santri dikenali lewat ID atau NIS; baris kosong / tidak berubah dilewati; materi saja boleh
+      const daftar = unikSantri<any>(baris.map(({ s }) => s));
+      let kosong = 0; let sama = 0;
+      const hasil: BarisImpor<{ id: number; nilai: string; materi: string; remedial: boolean }>[] = [];
+      data.forEach((row, i) => {
         const nis = kunciAda(row, 'nis');
         const idTeks = kunciAda(row, 'id');
         const nilai = kunciAda(row, 'nilai').replace(',', '.');
         const materiFile = kunciAda(row, 'materi (juz)') || kunciAda(row, 'materi');
-        const cocok = baris.find(({ s }) => (idTeks && String(s.id) === idTeks) || (nis && s.kode && String(s.kode) === nis));
-        const tampil = { NIS: nis || idTeks, Nama: cocok?.s.nama || kunciAda(row, 'nama'), 'Materi (Juz)': materiFile, Nilai: nilai };
+        if (!nilai && !materiFile) { kosong++; return; }
+        const c = cocokSantri(daftar, { id: idTeks, nis }, { konteks: 'di daftar ujian ini (periksa halaqah atau filter)' });
+        const cocok = c.santri;
+        const tampil = { ID: idTeks, NIS: nis, Nama: cocok?.nama || kunciAda(row, 'nama'), 'Materi (Juz)': materiFile, Nilai: nilai };
         const pesan: string[] = [];
-        if (!cocok) pesan.push('Santri tidak ada di daftar ujian ini (periksa NIS, halaqah, atau filter)');
-        if (!nilai) pesan.push('Nilai kosong');
-        else if (!Number.isFinite(Number(nilai)) || Number(nilai) < 0 || Number(nilai) > 100) pesan.push(`Nilai "${nilai}" harus angka 0–100`);
-        if (pesan.length || !cocok) return { no: i + 2, status: 'galat' as const, tampil, pesan };
-        const t = nilaiRaport(cocok.s.id);
-        return {
-          no: i + 2, status: t ? 'perbarui' as const : 'baru' as const, tampil,
+        if (!cocok) pesan.push(c.galat || 'Isi ID atau NIS santri');
+        if (nilai && (!Number.isFinite(Number(nilai)) || Number(nilai) < 0 || Number(nilai) > 100)) pesan.push(`Nilai "${nilai}" harus angka 0–100`);
+        if (pesan.length || !cocok) { hasil.push({ no: i + 2, status: 'galat', tampil, pesan }); return; }
+        const sid = Number(cocok.id);
+        const t = nilaiRaport(sid);
+        if (!nilai) {
+          // Materi saja (nilai menyusul)
+          if (t) {
+            if ((t.materi_juz || '').trim() === materiFile.trim()) { sama++; return; }
+            hasil.push({ no: i + 2, status: 'galat', tampil, pesan: [`Sudah bernilai ${t.final_score ?? '-'}: materi mengikuti nilai. Isi kolom Nilai bila ini remedial`] });
+            return;
+          }
+          if ((materiTersimpan.get(sid) || '').trim() === materiFile.trim()) { sama++; return; }
+          hasil.push({ no: i + 2, status: 'baru', tampil, pesan: ['Materi saja, nilai menyusul'], data: { id: sid, nilai: '', materi: materiFile, remedial: false } });
+          return;
+        }
+        if (t && Number(t.final_score) === Number(nilai) && (!materiFile || (t.materi_juz || '').trim() === materiFile.trim())) { sama++; return; }
+        hasil.push({
+          no: i + 2, status: t ? 'perbarui' : 'baru', tampil,
           pesan: t ? [`Sudah bernilai ${t.final_score ?? '-'}: dimuat sebagai remedial`] : [],
-          data: { id: cocok.s.id, nilai, materi: materiFile || String(t?.materi_juz ?? ''), remedial: Boolean(t) },
-        };
-      }));
+          data: { id: sid, nilai, materi: materiFile || String(t?.materi_juz ?? materiTersimpan.get(sid) ?? ''), remedial: Boolean(t) },
+        });
+      });
+      setImporDilewati([kosong ? `${kosong} baris kosong` : '', sama ? `${sama} baris tidak berubah` : ''].filter(Boolean).join(' dan ') + (kosong || sama ? ' dilewati' : ''));
+      setPratinjauImpor(tandaiGanda(hasil, (b) => (b.data ? String(b.data.id) : ''), 'Santri yang sama'));
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileRef.current) fileRef.current.value = ''; }
   };
@@ -268,7 +290,7 @@ const UjianBulananPage: React.FC = () => {
       next[d.id] = { nilai: d.nilai, materi: d.materi, mode: d.remedial ? 'remedial' : 'baru' };
     });
     setDraf(next);
-    NotificationStore.addNotification(`${dipilih.length} nilai dimuat. Periksa lalu klik Simpan.`, 'info');
+    NotificationStore.addNotification(`${dipilih.length} baris dimuat ke tabel. Periksa lalu klik Simpan.`, 'info');
     return dipilih.map((b) => ({ no: b.no, ok: true }));
   };
 
@@ -311,9 +333,9 @@ const UjianBulananPage: React.FC = () => {
             <button type="button" onClick={() => fileRef.current?.click()} disabled={!periodId} className={`btn btn-secondary ${khususLayarLebar}`}><Upload size={15} /> Impor</button>
             <button type="button" onClick={() => { setTemplateDraf(template); setKirimBuka(true); }} disabled={!periodId} className={`btn btn-secondary ${khususLayarLebar}`}><Send size={15} /> Kirim ke wali</button>
             <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && impor(e.target.files[0])} />
-            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian bulanan" kolom={['NIS', 'Nama', 'Materi (Juz)', 'Nilai']}
-              baris={pratinjauImpor || []} labelAksi="Muat" satuan="nilai" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_bulanan"
-              keterangan="Gunakan file hasil Ekspor sebagai template (kolom ID/NIS, Materi (Juz), Nilai). Nilai dimuat ke tabel; klik Simpan untuk menyimpan." />
+            <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor nilai ujian bulanan" kolom={['ID', 'NIS', 'Nama', 'Materi (Juz)', 'Nilai']}
+              baris={pratinjauImpor || []} labelAksi="Muat" satuan="nilai" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_ujian_bulanan" dilewati={imporDilewati}
+              keterangan="Gunakan file hasil Ekspor sebagai template. Santri dikenali lewat ID atau NIS (cukup salah satu). Kolom Nilai boleh kosong untuk menyimpan materi saja. Data dimuat ke tabel; klik Simpan untuk menyimpan." />
           </div>
         }
       />

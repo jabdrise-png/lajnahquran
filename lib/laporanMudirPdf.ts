@@ -3,6 +3,7 @@
  * perbandingan halaqah, capaian target per kelas, sebaran hafalan, ujian, daftar perhatian, tabel, catatan).
  * Data dari lib/analisisMudir.ts. Dibuat di browser (jsPDF) — grafik digambar langsung, bukan gambar.
  */
+import { denganMerek } from './merek';
 import { jsPDF } from 'jspdf';
 import { autoTable, type CellHookData } from 'jspdf-autotable';
 import { fmtA, kartuAngka, METRIK_HALAQAH, type AnalisisMudir, type BarisHalaqahMudir } from './analisisMudir';
@@ -512,7 +513,7 @@ export function buatPdfMudir(d: DataPdfMudir): jsPDF {
   for (let i = 1; i <= n; i += 1) {
     doc.setPage(i);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120);
-    doc.text(`${d.lembaga} · ${d.judul} · halaman ${i}/${n}`, lebar / 2, tinggi - 7, { align: 'center' });
+    doc.text(denganMerek(`${d.lembaga} · ${d.judul} · halaman ${i}/${n}`), lebar / 2, tinggi - 7, { align: 'center' });
     doc.setTextColor(0);
   }
   return doc;

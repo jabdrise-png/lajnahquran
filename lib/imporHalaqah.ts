@@ -4,8 +4,9 @@
  */
 import { ambilKolom, teksSel } from './excel';
 import type { BarisImpor } from './pratinjauImpor';
+import { cocokSantri } from './cocokSantri';
 
-export const KOLOM_HALAQAH = ['Nama Halaqah', 'No Urut', 'Jenis', 'Marhalah', 'Waktu', "Musammi'", 'NIS Santri', 'Nama Santri'];
+export const KOLOM_HALAQAH = ['Nama Halaqah', 'No Urut', 'Jenis', 'Marhalah', 'Waktu', "Musammi'", 'ID Santri', 'NIS Santri', 'Nama Santri'];
 
 export interface DataHalaqahImpor {
   /** Kunci kelompok (nama halaqah, huruf kecil). */
@@ -54,10 +55,11 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
     const musammi = ambilKolom(row, "musammi'", 'musammi', 'nama musammi', 'nama_musammi') || (peran === 'musammi' ? anggota || idAnggota : '');
     const nis = ambilKolom(row, 'nis santri', 'nis');
     const namaSantri = ambilKolom(row, 'nama santri', 'nama_santri') || (peran === 'santri' ? anggota : '');
+    const idSantri = ambilKolom(row, 'id santri', 'id_santri');
     const idSantriLama = peran === 'santri' ? idAnggota : '';
     const waktuLama = [row.waktu1, row.waktu2, row.waktu3].map(teksSel).filter(Boolean).join(', ');
     const r = {
-      nama, musammi, nis, namaSantri, idSantriLama,
+      nama, musammi, nis, namaSantri, idSantri, idSantriLama,
       noUrut: ambilKolom(row, 'no urut', 'no_urut'), jenis: ambilKolom(row, 'jenis', 'jenis_halaqah'),
       marhalah: ambilKolom(row, 'marhalah'), waktu: ambilKolom(row, 'waktu') || waktuLama,
     };
@@ -74,7 +76,7 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
     const a = atribut.get(kecil(r.nama)) || {};
     const tampil: Record<string, string> = {
       'Nama Halaqah': r.nama, 'No Urut': a.noUrut || '', Jenis: a.jenis || '', Marhalah: a.marhalah || '', Waktu: a.waktu || '',
-      "Musammi'": a.musammi || '', 'NIS Santri': r.nis || r.idSantriLama, 'Nama Santri': r.namaSantri,
+      "Musammi'": a.musammi || '', 'ID Santri': r.idSantri || r.idSantriLama, 'NIS Santri': r.nis, 'Nama Santri': r.namaSantri,
     };
     const pesan: string[] = [];
     const catatan: string[] = [];
@@ -101,16 +103,17 @@ export function periksaHalaqah(rows: Record<string, unknown>[], ref: RefHalaqah)
     let pindahDari: string | null = null;
     let santriId: number | null = null;
     let sudahAnggota = false;
-    const cariSantri = r.nis || r.idSantriLama || r.namaSantri;
+    const cariSantri = r.nis || r.idSantri || r.idSantriLama || r.namaSantri;
     if (cariSantri) {
-      let s = r.nis ? ref.santri.find((x) => x.kode && kecil(x.kode) === kecil(r.nis)) : undefined;
-      if (!s && r.idSantriLama) s = ref.santri.find((x) => String(x.id) === r.idSantriLama || (x.kode && kecil(x.kode) === kecil(r.idSantriLama)));
-      if (!s && r.namaSantri) {
-        const cocok = ref.santri.filter((x) => kecil(x.nama) === kecil(r.namaSantri));
-        if (cocok.length > 1) pesan.push(`Ada ${cocok.length} santri bernama "${r.namaSantri}"; isi NIS-nya`);
-        else s = cocok[0];
+      // Paket 26: ID atau NIS santri (cukup salah satu); nama hanya cadangan bila tidak kembar.
+      let cs = cocokSantri(ref.santri, { id: r.idSantri || r.idSantriLama, nis: r.nis, nama: r.namaSantri }, { pakaiNama: true, konteks: 'di santri aktif' });
+      // File lama (kolom "ID Anggota") kadang berisi NIS, bukan ID
+      if (cs.galat && !r.idSantri && r.idSantriLama && !r.nis) {
+        const coba = cocokSantri(ref.santri, { nis: r.idSantriLama }, {});
+        if (coba.santri) cs = coba;
       }
-      if (!s && !pesan.some((x) => x.startsWith('Ada '))) pesan.push(`Santri ${r.nis ? `NIS "${r.nis}"` : `"${r.namaSantri || r.idSantriLama}"`} tidak ditemukan di santri aktif`);
+      if (cs.galat) pesan.push(cs.galat);
+      const s = cs.santri;
       if (s) {
         santriId = s.id;
         sudahAnggota = Boolean(adaHalaqah?.santri?.some((x) => x.id === s!.id));

@@ -558,8 +558,8 @@ export function useHalaqahPageLogika() {
         const m = musammi[0];
         const sx = santri.slice(0, 2);
         const data = [
-            { 'Nama Halaqah': 'Halaqah 1', 'No Urut': '1', Jenis: contohJenis, Marhalah: contohMarhalah, Waktu: contohWaktu, "Musammi'": m?.kode || m?.nama || 'Ustadz Fulan', 'NIS Santri': sx[0]?.kode || '2024001', 'Nama Santri': sx[0]?.nama || 'Santri A' },
-            { 'Nama Halaqah': 'Halaqah 1', 'No Urut': '', Jenis: '', Marhalah: '', Waktu: '', "Musammi'": '', 'NIS Santri': sx[1]?.kode || '2024002', 'Nama Santri': sx[1]?.nama || 'Santri B' },
+            { 'Nama Halaqah': 'Halaqah 1', 'No Urut': '1', Jenis: contohJenis, Marhalah: contohMarhalah, Waktu: contohWaktu, "Musammi'": m?.kode || m?.nama || 'Ustadz Fulan', 'ID Santri': sx[0]?.id || '', 'NIS Santri': sx[0]?.kode || '', 'Nama Santri': sx[0]?.nama || 'Santri A' },
+            { 'Nama Halaqah': 'Halaqah 1', 'No Urut': '', Jenis: '', Marhalah: '', Waktu: '', "Musammi'": '', 'ID Santri': sx[1]?.id || '', 'NIS Santri': sx[1]?.kode || '', 'Nama Santri': sx[1]?.nama || 'Santri B' },
         ];
         const panduan = [
             { Kolom: 'Nama Halaqah', Keterangan: 'Wajib di setiap baris. Satu baris = satu santri anggota.' },
@@ -568,21 +568,21 @@ export function useHalaqahPageLogika() {
             { Kolom: 'Marhalah', Keterangan: `Pilihan: ${globalMarhalahs.join(', ') || '-'}` },
             { Kolom: 'Waktu', Keterangan: `Pisahkan dengan koma. Pilihan: ${globalWaktuHalaqah.map((w) => sessionSlots.find((x: any) => x.code === w)?.name || w).join(', ') || '-'}` },
             { Kolom: "Musammi'", Keterangan: "Kode atau nama persis seperti di Data Musammi'." },
-            { Kolom: 'NIS Santri', Keterangan: 'Disarankan diisi (lebih pasti daripada nama).' },
+            { Kolom: 'ID Santri / NIS Santri', Keterangan: 'Isi salah satu (lebih pasti daripada nama). Bila keduanya diisi, harus santri yang sama.' },
         ];
         panduan.push(
             { Kolom: 'Satu santri, beberapa halaqah', Keterangan: 'Boleh, asal jenis halaqahnya berbeda. Bila santri sudah di halaqah lain berjenis SAMA, ia dipindahkan ke halaqah di file ini.' },
             { Kolom: 'Halaqah yang sudah ada', Keterangan: 'Dikenali dari namanya. Kolom yang dikosongkan tidak mengubah data lama. Santri yang tidak ada di file TIDAK dikeluarkan.' },
-            { Kolom: 'Daftar Santri / Daftar Musammi\'', Keterangan: 'Lembar bantuan: salin NIS dan nama dari sana agar tidak salah ketik.' },
+            { Kolom: 'Daftar Santri / Daftar Musammi\'', Keterangan: 'Lembar bantuan: salin ID/NIS dan nama dari sana agar tidak salah ketik.' },
         );
         // Lembar bantuan: data yang sudah ada di aplikasi (santri aktif & musammi')
         const daftarSantri = [...santri].sort((a, b) => String(a.kelas || '').localeCompare(String(b.kelas || '')) || a.nama.localeCompare(b.nama))
-            .map((x) => ({ 'NIS Santri': x.kode || '', 'Nama Santri': x.nama, Marhalah: x.marhalah || '', Kelas: x.kelas || '' }));
+            .map((x) => ({ 'ID Santri': x.id, 'NIS Santri': x.kode || '', 'Nama Santri': x.nama, Marhalah: x.marhalah || '', Kelas: x.kelas || '' }));
         const daftarMusammi = [...musammi].sort((a, b) => a.nama.localeCompare(b.nama)).map((x) => ({ "Musammi'": x.kode || x.nama, 'Nama lengkap': x.nama }));
         import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
-            { nama: 'Data Halaqah', data, lebar: [18, 9, 14, 14, 18, 20, 12, 22] },
+            { nama: 'Data Halaqah', data, lebar: [18, 9, 14, 14, 18, 20, 10, 12, 22] },
             { nama: 'Panduan', data: panduan, lebar: [32, 70] },
-            { nama: 'Daftar Santri', data: daftarSantri.length ? daftarSantri : [{ 'NIS Santri': '', 'Nama Santri': '', Marhalah: '', Kelas: '' }], lebar: [14, 28, 14, 12] },
+            { nama: 'Daftar Santri', data: daftarSantri.length ? daftarSantri : [{ 'ID Santri': '', 'NIS Santri': '', 'Nama Santri': '', Marhalah: '', Kelas: '' }], lebar: [10, 14, 28, 14, 12] },
             { nama: "Daftar Musammi'", data: daftarMusammi.length ? daftarMusammi : [{ "Musammi'": '', 'Nama lengkap': '' }], lebar: [18, 28] },
         ], 'template_import_halaqah.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
@@ -670,10 +670,10 @@ export function useHalaqahPageLogika() {
                 'Nama Halaqah': h.nama, 'No Urut': String((h as any).no_urut ?? ''), Jenis: h.jenis || '', Marhalah: h.marhalah || '',
                 Waktu: (h.waktu || []).map(namaWaktu).join(', '), "Musammi'": h.musammi?.kode || h.musammi?.nama || '',
             };
-            if (!h.santri?.length) rows.push({ ...dasar, 'NIS Santri': '', 'Nama Santri': '', Kelas: '' });
+            if (!h.santri?.length) rows.push({ ...dasar, 'ID Santri': '', 'NIS Santri': '', 'Nama Santri': '', Kelas: '' });
             h.santri.forEach((x, i) => rows.push({
                 ...(i === 0 ? dasar : { 'Nama Halaqah': h.nama, 'No Urut': '', Jenis: '', Marhalah: '', Waktu: '', "Musammi'": '' }),
-                'NIS Santri': x.kode || '', 'Nama Santri': x.nama, Kelas: x.kelas || '',
+                'ID Santri': String(x.id), 'NIS Santri': x.kode || '', 'Nama Santri': x.nama, Kelas: x.kelas || '',
             }));
         });
         return rows;
@@ -682,8 +682,8 @@ export function useHalaqahPageLogika() {
     const handleExportExcel = () => exportToExcel(getDetailedExportData(), 'Data_Halaqah_Lengkap');
     const handleExportPDF = () => {
         const data = getDetailedExportData();
-        const columns = ['Nama Halaqah', 'Waktu', "Musammi'", 'NIS', 'Nama Santri', 'Kelas'];
-        const rows = data.map(d => [d['Nama Halaqah'], d['Waktu'], d["Musammi'"], d['NIS Santri'], d['Nama Santri'], d['Kelas']]);
+        const columns = ['Nama Halaqah', 'Waktu', "Musammi'", 'NIS / ID', 'Nama Santri', 'Kelas'];
+        const rows = data.map(d => [d['Nama Halaqah'], d['Waktu'], d["Musammi'"], d['NIS Santri'] || d['ID Santri'], d['Nama Santri'], d['Kelas']]);
         exportToPDF("Data Halaqah Lengkap", columns, rows, "Data_Halaqah_Lengkap");
     };
 

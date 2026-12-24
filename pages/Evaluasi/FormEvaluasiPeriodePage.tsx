@@ -315,12 +315,16 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   };
   // Paket 10 · pratinjau per baris; baris valid dimuat ke draf (belum tersimpan sampai klik Simpan).
   const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<{ santriId: number; draf: DrafImpor }>[] | null>(null);
+  const [imporDilewati, setImporDilewati] = useState('');
   const imporFile = async (file: File) => {
     if (!data) return;
     try {
       const baris: Record<string, unknown>[] = await parseSpreadsheet(file);
-      setPratinjauImpor(pratinjauEvaluasi(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
-        isianBebas, predikat.map((p) => p.label)));
+      const hitung = { kosong: 0 };
+      const hasil = pratinjauEvaluasi(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
+        isianBebas, predikat.map((p) => p.label), hitung);
+      setImporDilewati(hitung.kosong ? `${hitung.kosong} baris kosong dilewati` : '');
+      setPratinjauImpor(hasil);
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
     finally { if (fileImporRef.current) fileImporRef.current.value = ''; }
   };
@@ -443,7 +447,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
               <>
                 <input ref={fileImporRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && imporFile(e.target.files[0])} />
                 <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor evaluasi" kolom={KOLOM_PRATINJAU_EVALUASI} baris={pratinjauImpor || []}
-                  labelAksi="Muat ke draf" satuan="santri" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_evaluasi"
+                  labelAksi="Muat ke draf" satuan="santri" onImpor={muatImporKeDraf} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_evaluasi" dilewati={imporDilewati}
                   keterangan="Baris yang valid dimuat ke formulir sebagai draf. Data baru tersimpan setelah Anda klik Simpan." />
                 <button type="button" onClick={() => fileImporRef.current?.click()} className={`btn btn-soft btn-sm ${isMusammi ? 'hidden sm:inline-flex' : ''}`}><Upload size={13} /> Impor Excel/CSV</button>
               </>

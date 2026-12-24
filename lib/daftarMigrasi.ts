@@ -56,4 +56,5 @@ export const DAFTAR_MIGRASI: string[] = [
   '2026_12_23_02_analitik_sesi.sql',
   '2026_12_23_03_materi_ujian_bulanan.sql',
   '2026_12_23_04_materi_ujian_semester.sql',
+  '2026_12_24_01_nis_opsional_dan_merek.sql',
 ];

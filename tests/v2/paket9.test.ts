@@ -29,7 +29,9 @@ test('Sesi bantuan tidak dicatat dua kali saat dimulai', () => {
 
 test('Laporan wali kelas dibuka di bulan ini; judul tab aplikasi; halaman depan tanpa nomor WhatsApp contoh', () => {
   assert.match(read('pages/Laporan/waliKelas/TabPeriode.tsx'), /useState<Cepat>\('bulan_ini'\)/);
-  assert.match(read('App.tsx'), /document\.title = 'Lajnah Quran'/);
+  // Paket 26: judul tab dibentuk Sidebar: "Halaman · Lembaga — Lajnah Quran"
+  assert.match(read('components/Sidebar.tsx'), /document\.title = judulTab\(/);
+  assert.match(read('lib/merek.ts'), /NAMA_PRODUK = 'Lajnah Quran'/);
   const lp = read('types/landingPage.ts');
   assert.doesNotMatch(lp, /wa\.me|0812-0000-0000'/);
   assert.match(read('pages/Login.tsx'), /q\.get\('daftar'\) \? 'register'/);

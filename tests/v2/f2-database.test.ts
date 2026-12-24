@@ -279,8 +279,14 @@ test('BUG-10: ganti nama marhalah di master -> semua tabel & roster sesi baru ik
 });
 
 // ================================================================ butir 9: santri
-test('santri: NIS wajib & unik, tanggal lahir dan asal tersedia', async () => {
-  await expectError(db.query(`insert into public.santri(organization_id, nama, marhalah, kelas, kode) values ($1, 'Tanpa NIS', 'X', '1', '  ')`, [ID.org]), /NIS santri wajib/);
+test('santri: NIS opsional (wajib bila lembaga mewajibkan) & unik, tanggal lahir dan asal tersedia', async () => {
+  // Paket 26: tanpa pengaturan WAJIB_NIS santri baru boleh tanpa NIS
+  const tanpa = await one(db, `insert into public.santri(organization_id, nama, marhalah, kelas, kode) values ($1, 'Tanpa NIS', 'X', '1', '  ') returning kode`, [ID.org]);
+  assert.equal(tanpa, null);
+  await db.query(`insert into public.app_settings(organization_id, key, value) values ($1, 'WAJIB_NIS', 'true') on conflict (organization_id, key) do update set value = excluded.value`, [ID.org]);
+  await expectError(db.query(`insert into public.santri(organization_id, nama, marhalah, kelas, kode) values ($1, 'Tanpa NIS 2', 'X', '1', '  ')`, [ID.org]), /NIS santri wajib/);
+  await db.query(`delete from public.app_settings where organization_id = $1 and key = 'WAJIB_NIS'`, [ID.org]);
+  await db.query(`delete from public.santri where organization_id = $1 and nama = 'Tanpa NIS'`, [ID.org]);
   await expectError(db.query(`insert into public.santri(organization_id, nama, marhalah, kelas, kode) values ($1, 'NIS Ganda', 'X', '1', 's-001')`, [ID.org]), /duplicate key|uq_santri_org_nis/);
   await expectError(db.query(`update public.santri set kode = '' where id = $1`, [ID.santri1]), /tidak boleh dikosongkan/);
   await expectError(db.query(`update public.santri set tanggal_lahir = current_date + 10 where id = $1`, [ID.santri1]), /tidak masuk akal/);

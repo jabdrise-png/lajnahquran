@@ -2,6 +2,7 @@
  * Paket 20 · PDF ringkasan kelas untuk wali kelas (tegak, A4): kop, angka utama, status target,
  * tren 4 ukuran per periode (grafik terpisah, tanpa sumbu ganda), daftar santri, santri belum masuk halaqah.
  */
+import { denganMerek } from './merek';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { fmtA, LABEL_PROYEKSI, type AnalisisMudir } from './analisisMudir';
@@ -112,7 +113,7 @@ export function buatPdfKelas(d: DataPdfKelas): jsPDF {
   const hal = doc.getNumberOfPages();
   for (let i = 1; i <= hal; i += 1) {
     doc.setPage(i); doc.setFontSize(7); doc.setTextColor(...hexKeRgb(WARNA.teksLemah));
-    doc.text(aman(`Kelas ${d.kelas} - dicetak ${dicetak}`), M, tinggi - 6);
+    doc.text(aman(denganMerek(`Kelas ${d.kelas} - dicetak ${dicetak}`)), M, tinggi - 6);
     doc.text(`Hal ${i}/${hal}`, lebar - M, tinggi - 6, { align: 'right' });
   }
   return doc;

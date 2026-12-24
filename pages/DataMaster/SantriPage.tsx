@@ -26,7 +26,7 @@ export * from './SantriPage.logika';
 
 const SantriPage: React.FC = () => {
   const s = useSantriPageLogika();
-  const { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI } = s;
+  const { wajibNis, imporDilewati, studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI } = s;
 
 
   const tampilStatus = filterStatus !== 'active';
@@ -56,8 +56,8 @@ const SantriPage: React.FC = () => {
                     pilihanKelas={pilihanKelas.filter((k) => k.id !== String(pindah.kelas_id))} onBatal={() => setPindah(null)} onPindah={pindahkan} />
             )}
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor santri" kolom={KOLOM_SANTRI} baris={pratinjauImpor || []}
-                satuan="santri" onImpor={simpanImporSantri} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_santri"
-                keterangan="Periksa dulu sebelum disimpan. Santri dengan NIS yang sudah terdaftar akan diperbarui; baris bergalat tidak diimpor." />
+                satuan="santri" onImpor={simpanImporSantri} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_santri" dilewati={imporDilewati}
+                keterangan="Periksa dulu sebelum disimpan. Santri dikenali lewat ID atau NIS (cukup salah satu) lalu diperbarui; baris tanpa ID & NIS menjadi santri baru. Baris bergalat tidak diimpor." />
             <PageHeader
                 title="Santri"
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
@@ -259,8 +259,8 @@ const SantriPage: React.FC = () => {
                 <div className="space-y-5">
                     <div className="space-y-4">
                         <div>
-                            <label className="field-label">NIS <span className="text-red-500">*</span></label>
-                            <input type="text" placeholder="Masukkan NIS" className="field w-full" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
+                            <label className="field-label">NIS {wajibNis ? <span className="text-red-500">*</span> : <span className="font-normal text-slate-400">(opsional)</span>}</label>
+                            <input type="text" placeholder={wajibNis ? 'Masukkan NIS' : 'Kosongkan bila lembaga belum memakai NIS'} className="field w-full" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
                         </div>
                         <div>
                             <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>

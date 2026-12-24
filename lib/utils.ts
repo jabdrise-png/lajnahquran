@@ -91,6 +91,15 @@ export const exportToPDF = async (
     theme: 'grid'
   });
 
+  // Paket 26: kaki halaman (merek Lajnah Quran bila tidak dimatikan) + nomor halaman
+  const { denganMerek } = await import('./merek');
+  const n = doc.getNumberOfPages();
+  const lebar = doc.internal.pageSize.getWidth(); const tinggi = doc.internal.pageSize.getHeight();
+  for (let i = 1; i <= n; i += 1) {
+    doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120);
+    doc.text(denganMerek(''), 14, tinggi - 6);
+    doc.text(`Halaman ${i} dari ${n}`, lebar - 14, tinggi - 6, { align: 'right' });
+  }
   doc.save(`${fileName}.pdf`);
 };
 

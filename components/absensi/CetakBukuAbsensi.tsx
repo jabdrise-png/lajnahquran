@@ -2,6 +2,7 @@
  * Tampilan cetak Buku Absensi (Paket 22): matriks per halaqah, A4 mendatar, hanya tampil saat dicetak.
  * Gaya di index.css (.cetak-buku). Data disusun oleh lib/cetakBukuAbsensi.
  */
+import { teksKakiMerek } from '../../lib/merek';
 import React from 'react';
 import { singkatWaktu, type KodeBuku, type LembarBuku, type OrangLembar } from '../../lib/cetakBukuAbsensi';
 
@@ -118,7 +119,7 @@ const CetakBukuAbsensi: React.FC<CetakBukuAbsensiProps> = ({ lembar, orgName, or
             </div>
 
             <footer className="kaki">
-              <span>Lajnah Quran · Buku Absensi · {l.halaqah}</span>
+              <span>{teksKakiMerek() ? `${teksKakiMerek()} · ` : ''}Buku Absensi · {l.halaqah}</span>
               <span>Lembar {idx + 1} dari {lembar.length}</span>
             </footer>
           </section>

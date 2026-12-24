@@ -14,6 +14,7 @@ import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { Marhalah, Santri } from '../../types';
 import { Plus, Trash, Upload, Download, Search, Edit, FileText, FileSpreadsheet, ChevronRight, Send, Link as LinkIcon, ListFilter, ArrowUpDown } from 'lucide-react';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
+import { nisWajib } from '../../lib/pengaturanNis';
 import { supabase } from '../../lib/supabaseClient';
 import { StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
@@ -47,7 +48,9 @@ export function useSantriPageLogika() {
         window.open(`https://wa.me/${final}`, '_blank');
     };
 
-    const { allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi } = useSupabaseData();
+    const { allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, appSettings } = useSupabaseData();
+    // Paket 26: NIS wajib hanya bila lembaga menyalakannya di Pengaturan
+    const wajibNis = nisWajib(appSettings);
     const { selectedAcademicYear, academicYears } = useAcademicYear();
     
     // State
@@ -286,9 +289,13 @@ export function useSantriPageLogika() {
             NotificationStore.addNotification("Nama wajib diisi", "error");
             return;
         }
-        // Fase 2: NIS wajib (juga dijaga database)
-        if (!formData.kode.trim()) {
-            NotificationStore.addNotification("NIS wajib diisi", "error");
+        // Paket 26: NIS wajib hanya bila lembaga mewajibkan (juga dijaga database); NIS yang sudah ada tidak boleh dikosongkan
+        if (!formData.kode.trim() && !editingPerson && wajibNis) {
+            NotificationStore.addNotification("NIS wajib diisi (diatur di Pengaturan › Data Lembaga)", "error");
+            return;
+        }
+        if (!formData.kode.trim() && editingPerson?.kode) {
+            NotificationStore.addNotification("NIS yang sudah terisi tidak boleh dikosongkan", "error");
             return;
         }
         if (formData.tanggal_lahir && formData.tanggal_lahir > new Date().toISOString().slice(0, 10)) {
@@ -411,6 +418,7 @@ export function useSantriPageLogika() {
     // Import/Export Logic
     // Paket 10 · template, pratinjau impor, dan ekspor dengan kolom yang sama (file ekspor bisa diimpor ulang).
     const [pratinjauImpor, setPratinjauImpor] = useState<BarisImpor<DataSantriImpor>[] | null>(null);
+    const [imporDilewati, setImporDilewati] = useState('');
 
     const panduanReferensi = () => [
         ...(masterMarhalahs || []).map((m) => ({ Jenis: 'Marhalah', Nama: m.nama, Keterangan: 'Tulis persis di kolom Marhalah' })),
@@ -424,11 +432,16 @@ export function useSantriPageLogika() {
         const m = masterMarhalahs?.[0];
         const k = masterKelasRelasi?.find((x) => !m || x.marhalah_id === m.id);
         const contoh = [
-            { 'Nama Santri': 'Abdullah Pratama', NIS: '2024001', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '2012-05-01', Asal: 'Bogor', 'Nama Wali': 'Fulan Ahmad', 'No HP Wali': '081234567890' },
-            { 'Nama Santri': 'Zaid bin Tsabit', NIS: '2024002', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '20/11/2011', Asal: 'Bandung', 'Nama Wali': 'Tsabit', 'No HP Wali': '081298765432' },
+            { ID: '', 'Nama Santri': 'Abdullah Pratama', NIS: wajibNis ? '2024001' : '', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '2012-05-01', Asal: 'Bogor', 'Nama Wali': 'Fulan Ahmad', 'No HP Wali': '081234567890' },
+            { ID: '', 'Nama Santri': 'Zaid bin Tsabit', NIS: wajibNis ? '2024002' : '', Marhalah: m?.nama || 'Ulya', Kelas: k?.nama_kelas || '10-A', 'Tanggal Lahir': '20/11/2011', Asal: 'Bandung', 'Nama Wali': 'Tsabit', 'No HP Wali': '081298765432' },
         ];
         import('../../lib/excel').then(({ unduhExcel }) => unduhExcel([
-            { nama: 'Data Santri', data: contoh, lebar: [24, 12, 16, 12, 14, 16, 20, 16] },
+            { nama: 'Data Santri', data: contoh, lebar: [8, 24, 12, 16, 12, 14, 16, 20, 16] },
+            { nama: 'Cara isi ID & NIS', data: [
+                { Kolom: 'ID', Keterangan: 'Kosongkan untuk santri baru. Isi ID (lihat Ekspor) untuk memperbarui santri yang sudah ada, termasuk mengisi/mengubah NIS-nya.' },
+                { Kolom: 'NIS', Keterangan: wajibNis ? 'Wajib untuk santri baru. Unik per lembaga.' : 'Opsional. Bila diisi harus unik. Santri yang sudah ada juga bisa dikenali lewat NIS saja.' },
+                { Kolom: 'Tips', Keterangan: 'Ekspor Data Santri → isi kolom NIS di Excel → impor lagi: NIS seluruh santri terisi sekaligus.' },
+            ], lebar: [12, 90] },
             { nama: 'Panduan', data: panduanReferensi().length ? panduanReferensi() : [{ Jenis: 'Info', Nama: '-', Keterangan: 'Belum ada marhalah/kelas. Atur di Pengaturan.' }], lebar: [12, 22, 45] },
         ], 'template_import_santri.xlsx')).catch(() => NotificationStore.addNotification('Gagal membuat template Excel.', 'error'));
     };
@@ -438,11 +451,19 @@ export function useSantriPageLogika() {
         if (!file) return;
         try {
             const rows = await parseSpreadsheet(file);
-            setPratinjauImpor(periksaSantri(rows, {
+            const hitung = { tidakBerubah: 0 };
+            const hasil = periksaSantri(rows, {
                 marhalah: (masterMarhalahs || []).map((m) => ({ id: String(m.id), nama: m.nama })),
                 kelas: (masterKelasRelasi || []).map((k) => ({ id: String(k.id), nama_kelas: k.nama_kelas, marhalah_id: k.marhalah_id ? String(k.marhalah_id) : null })),
-                santriAda: (allSantri || []).map((x) => ({ id: x.id, kode: x.kode })),
-            }));
+                santriAda: (allSantri || []).map((x) => ({
+                    id: x.id, kode: x.kode, nama: x.nama, status: x.status, marhalah_id: x.marhalah_id ? String(x.marhalah_id) : null,
+                    kelas_id: x.kelas_id ? String(x.kelas_id) : null, kelas: x.kelas, tanggal_lahir: x.tanggal_lahir ?? null, asal: x.asal ?? null,
+                    nama_wali: x.nama_wali ?? null, no_hp_wali: x.no_hp_wali ?? null,
+                })),
+                wajibNis,
+            }, hitung);
+            setImporDilewati(hitung.tidakBerubah ? `${hitung.tidakBerubah} santri tidak berubah, dilewati` : '');
+            setPratinjauImpor(hasil);
         } catch (e: any) {
             NotificationStore.addNotification(`File tidak bisa dibaca: ${e?.message || e}`, 'error');
         } finally {
@@ -456,10 +477,12 @@ export function useSantriPageLogika() {
         const hasil = await simpanBertahap(baris as BarisImpor<DataSantriImpor>[], (b) => cobaSimpan(b.no, async () => {
             const d = b.data!;
             const isi: Record<string, unknown> = {
-                nama: d.nama, kode: d.kode, marhalah: d.marhalah.nama, kelas: d.kelas.nama_kelas,
+                nama: d.nama, marhalah: d.marhalah.nama, kelas: d.kelas.nama_kelas,
                 marhalah_id: d.marhalah.id, kelas_id: d.kelas.id, tanggal_lahir: d.tanggal_lahir, asal: d.asal,
                 nama_wali: d.nama_wali, no_hp_wali: d.no_hp_wali,
             };
+            // Paket 26: NIS hanya dikirim bila ada (NIS lama tidak pernah dikosongkan lewat impor)
+            if (d.kode) isi.kode = d.kode;
             let santriId = d.id;
             if (santriId) {
                 const { error } = await supabase.from('santri').update(isi).eq('id', santriId).eq('organization_id', orgId);
@@ -483,7 +506,7 @@ export function useSantriPageLogika() {
     };
 
     const handleExportExcel = () => exportToExcel(filteredData.map((x) => ({
-        'Nama Santri': x.nama, NIS: x.kode || '', Marhalah: x.marhalah || '', Kelas: x.kelas || '',
+        ID: x.id, 'Nama Santri': x.nama, NIS: x.kode || '', Marhalah: x.marhalah || '', Kelas: x.kelas || '',
         'Tanggal Lahir': (x as any).tanggal_lahir || '', Asal: (x as any).asal || '', 'Nama Wali': x.nama_wali || '', 'No HP Wali': x.no_hp_wali || '',
         Status: statusSantriAktif(x.status) ? 'Aktif' : 'Nonaktif',
     })), 'Data_Santri');
@@ -496,7 +519,7 @@ export function useSantriPageLogika() {
         ]);
         exportToPDF('Data Santri', columns, rows, 'Data_Santri');
     };
-  return { studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI };
+  return { wajibNis, imporDilewati, studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI };
 }
 
 export type SantriPageLogika = ReturnType<typeof useSantriPageLogika>;

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { EmptyState, StatusBadge, type BadgeTone } from '../../components/ui/SaaSPrimitives';
 import Modal from '../../components/Modal';
+import MerekLembaga from '../../components/platform/MerekLembaga';
 import type { PlatformConsolePageLogika } from './PlatformConsolePage.logika';
 import {
   belumDisiapkan, jumlahSiap, labelAksiAudit, labelPeranAkun, labelStatusLembaga, labelStatusMentah, lembagaKosong,
@@ -452,6 +453,8 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
             </button>
           </div>
         </section>
+
+        <MerekLembaga orgId={t.id} catatAudit={s.recordPlatformAuditLog as never} />
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

@@ -1,11 +1,12 @@
 /**
  * Tahap 4 · impor Form Evaluasi Periode dari Excel/CSV.
  * File dibaca menjadi draf per santri (tidak langsung tersimpan): musammi' memeriksa lalu menekan Simpan/Kirim.
- * Santri dicocokkan lewat ID, NIS, atau nama. Isian sistem hanya diterapkan bila santri boleh diisi
+ * Santri dicocokkan lewat ID atau NIS (Paket 26: aturan bersama lib/cocokSantri); nama hanya cadangan bila tidak kembar. Isian sistem hanya diterapkan bila santri boleh diisi
  * (Mode Rekap atau koreksi Admin); catatan & isian bebas selalu boleh.
  */
 import type { PeriodFormField } from './rekapAdapter';
-import type { BarisImpor } from './pratinjauImpor';
+import { tandaiGanda, type BarisImpor } from './pratinjauImpor';
+import { cocokSantri } from './cocokSantri';
 
 export interface DrafImpor {
   ziyadah?: string; murojaah?: string; surah?: string; ayah?: string; surah2?: string; ayah2?: string;
@@ -45,6 +46,12 @@ export function nilaiIsianBebas(f: PeriodFormField, v: unknown): { ok: true; nil
   return { ok: true, nilai: t };
 }
 
+/** Paket 26: cocokkan baris ke santri tujuan lewat ID/NIS (nama hanya cadangan bila tidak kembar). */
+function cariTujuan(tujuan: BarisTujuan[], id: unknown, nis: unknown, nama: unknown): { t?: BarisTujuan; galat?: string } {
+  const r = cocokSantri(tujuan.map((x) => ({ id: x.santri_id, kode: x.kode, nama: x.nama, x })), { id, nis, nama }, { pakaiNama: true, konteks: 'di halaqah dan periode ini' });
+  return { t: r.santri?.x, galat: r.galat };
+}
+
 export function petakanImpor(data: Record<string, unknown>[], tujuan: BarisTujuan[], isianBebas: PeriodFormField[], kelancaranValid: string[]) {
   const hasil: Record<number, DrafImpor> = {};
   const peringatan: string[] = [];
@@ -54,11 +61,8 @@ export function petakanImpor(data: Record<string, unknown>[], tujuan: BarisTujua
     return k === undefined ? undefined : row[k];
   };
   data.forEach((row, i) => {
-    const id = Number(kolom(row, KOLOM.id));
-    const nis = String(kolom(row, KOLOM.nis) ?? '').trim();
-    const nama = norm(kolom(row, KOLOM.nama));
-    const t = tujuan.find((x) => (id && x.santri_id === id) || (nis && x.kode && String(x.kode) === nis) || (!id && !nis && nama && norm(x.nama) === nama));
-    if (!t) { if (id || nis || nama) tidakCocok++; return; }
+    const t = cariTujuan(tujuan, kolom(row, KOLOM.id), kolom(row, KOLOM.nis), kolom(row, KOLOM.nama)).t;
+    if (!t) { if (ada(kolom(row, KOLOM.id)) || ada(kolom(row, KOLOM.nis)) || ada(kolom(row, KOLOM.nama))) tidakCocok++; return; }
     const d: DrafImpor = {};
     if (t.bolehSistem) {
       const baca = (kunci: keyof typeof KOLOM, tujuanKey: keyof DrafImpor) => {
@@ -96,19 +100,26 @@ export const KOLOM_PRATINJAU_EVALUASI = [KOLOM.nama, KOLOM.nis, KOLOM.ziyadah, K
 
 export function pratinjauEvaluasi(
   data: Record<string, unknown>[], tujuan: BarisTujuan[], isianBebas: PeriodFormField[], kelancaranValid: string[],
+  hitung?: { kosong: number },
 ): BarisImpor<{ santriId: number; draf: DrafImpor }>[] {
+  // Paket 26: baris template tanpa isian apa pun (hanya ID/NIS/Nama) dilewati, bukan galat
+  const kunciSaja = new Set(['id', 'nis', 'nama', 'no', 'kelas', 'halaqah']);
   const kolom = (row: Record<string, unknown>, nama: string) => {
     const k = Object.keys(row).find((x) => norm(x) === norm(nama));
     return k === undefined ? '' : String(row[k] ?? '').trim();
   };
-  return data.map((row, i) => {
+  const hasil: BarisImpor<{ santriId: number; draf: DrafImpor }>[] = [];
+  data.forEach((row, i) => {
+    if (Object.entries(row).every(([k, v]) => kunciSaja.has(norm(k)) || !ada(v))) { if (hitung) hitung.kosong++; return; }
+    hasil.push(periksaSatu(row, i));
+  });
+  return tandaiGanda(hasil, (b) => (b.data ? String(b.data.santriId) : ''), 'Santri yang sama');
+
+  function periksaSatu(row: Record<string, unknown>, i: number): BarisImpor<{ santriId: number; draf: DrafImpor }> {
     const no = i + 2;
     const tampil: Record<string, string> = Object.fromEntries(KOLOM_PRATINJAU_EVALUASI.map((k) => [k, kolom(row, k)]));
-    const id = Number(kolom(row, KOLOM.id));
-    const nis = kolom(row, KOLOM.nis);
-    const nama = norm(kolom(row, KOLOM.nama));
-    const t = tujuan.find((x) => (id && x.santri_id === id) || (nis && x.kode && String(x.kode) === nis) || (!id && !nis && nama && norm(x.nama) === nama));
-    if (!t) return { no, status: 'galat' as const, tampil, pesan: ['Santri tidak ada di halaqah dan periode ini'] };
+    const { t, galat } = cariTujuan(tujuan, kolom(row, KOLOM.id), kolom(row, KOLOM.nis), kolom(row, KOLOM.nama));
+    if (!t) return { no, status: 'galat' as const, tampil, pesan: [galat || 'Santri tidak ada di halaqah dan periode ini'] };
     tampil[KOLOM.nama] = t.nama;
     const pesan: string[] = [];
     const angka: [keyof typeof KOLOM, number, number][] = [['ziyadah', 0, 604], ['murojaah', 0, 604], ['totalJuz', 0, 30], ['surah', 1, 114], ['surah2', 1, 114], ['ayah', 1, 286], ['ayah2', 1, 286]];
@@ -128,5 +139,5 @@ export function pratinjauEvaluasi(
     const draf = r.hasil[t.santri_id];
     if (!draf) return { no, status: 'galat' as const, tampil, pesan: ['Tidak ada isian yang bisa dimuat', ...catatan] };
     return { no, status: 'baru' as const, tampil, pesan: catatan, data: { santriId: t.santri_id, draf } };
-  });
+  }
 }
