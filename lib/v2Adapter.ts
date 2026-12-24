@@ -161,6 +161,9 @@ export interface SetoranRow {
   kesalahan_kabir: number;
   kesalahan_shoghir: number;
   nilai: string | null;
+  /** Paket 29: predikat dipilih manual; predikat_sistem = hitungan Tabel Kelancaran */
+  predikat_manual?: boolean;
+  predikat_sistem?: string | null;
   keterangan: string | null;
   status_verifikasi: string;
   created_by: string | null;
@@ -207,6 +210,8 @@ export function recitationToSetoranRow(e: any, kinds: RecitationKind[]): Setoran
     kesalahan_kabir: Number(e.major_mistakes ?? 0),
     kesalahan_shoghir: Number(e.minor_mistakes ?? 0),
     nilai: e.predicate ?? null,
+    predikat_manual: Boolean(e.predikat_manual),
+    predikat_sistem: e.predikat_sistem ?? null,
     keterangan: e.notes ?? null,
     status_verifikasi: e.status,
     created_by: e.created_by ?? null,
@@ -251,6 +256,8 @@ export function setoranInputToRpcArgs(
     p_minor_mistakes: Number(input.kesalahan_shoghir ?? input.minor_mistakes ?? 0) || 0,
     p_major_mistakes: Number(input.kesalahan_kabir ?? input.major_mistakes ?? 0) || 0,
     p_predicate: input.nilai || input.predicate || null,
+    // Paket 29: koreksi lewat adaptor tetap mempertahankan predikat manual yang sudah ada
+    ...(input.predikat_manual && (input.nilai || input.predicate) ? { p_predikat_manual: input.nilai || input.predicate } : {}),
     p_notes: input.keterangan || input.catatan || input.notes || null,
     p_status: null, // Fase 3: setoran langsung sah (server)
     p_idempotency_key: opts.idempotencyKey ?? null,

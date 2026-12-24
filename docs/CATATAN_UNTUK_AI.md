@@ -25,7 +25,7 @@ Baca file ini **sebelum** mengubah kode. Isinya: apa yang sudah diubah, aturan y
 9. **Jangan menghidupkan lagi Kunci Sesi atau Validasi Setoran** (Fase 3). Koreksi setoran: Admin & musammi' halaqah itu (alasan opsional); pembatalan hanya Admin + alasan. Setoran langsung sah; halaman & predikat dihitung server — jangan mengirim angka/predikat dari layar sebagai kebenaran.
 10. **Capaian per periode hanya dari Rekap Periode** (`period_recaps`, Fase 4). Jangan membaca/menulis `student_progress`, `student_evaluation`, `halaqah_evaluations`, `halaqah_evaluation_questions`, `evaluation_settings`, atau JSON `EVALUATION_PERIODS`. Menulis rekap hanya lewat `rpc_simpan_form_periode`.
 11. **Nilai ujian hanya di `exam_attempts`, ditulis lewat `rpc_simpan_ujian`** (Fase 5); raport hanya lewat `rpc_publish_report_card` (komponen & nilai dihitung server). Jangan membaca/menulis `ujian_bulanan`, `ujian_semester`, `silabus_scores`, atau pengaturan `PCT_*`, `UB_PERIODS_*`, `NILAI_AWAL_JUZ`, `PENGURANG_KHOTO_*`, `GLOBAL_PREDIKAT_NILAI`; jangan menghitung nilai raport di layar sebagai kebenaran.
-12. **Pesan Telegram ke wali hanya lewat antrian server** (`notification_queue`, Fase 6). Jangan mengirim pesan setoran/kehadiran/progres dari layar, jangan membaca token bot di browser, jangan menulis `notification_queue` atau `santri.kode_telegram` langsung. Pesan dibuat fungsi database (pemicu/RPC) dan dikirim `api/notify/antrian.ts`. WhatsApp Fonnte tidak dipakai di tampilan.
+12. **Pesan Telegram ke wali hanya lewat antrian server** (`notification_queue`, Fase 6). Jangan mengirim pesan setoran/kehadiran/progres dari layar, jangan membaca token bot di browser, jangan menulis `notification_queue` atau `santri.kode_telegram` langsung. Pesan dibuat fungsi database (pemicu/RPC) dan dikirim `api/_antrianTelegram.ts`. WhatsApp Fonnte tidak dipakai di tampilan.
 
 ---
 
@@ -300,7 +300,7 @@ Hook memuat `examAttempts`, `periodeUjianBulanan`, `rubrikAktif`, `pengaturanRap
 ### 9.3 Server (Netlify)
 
 - `api/telegram-webhook.ts` (rute `/api/telegram-webhook`, diverifikasi secret per lembaga): `uraiPesanWali()` → kode / `/anak` / `/berhenti` / sambutan; balasan teks biasa dari `lib/telegramPesan.ts`. ID/NIS santri tidak pernah menautkan.
-- `api/notify/antrian.ts` `prosesAntrian()` dipakai `netlify/functions/telegram-antrian.ts` (terjadwal tiap menit, `netlify.toml`) dan `POST /api/notify/proses` (`api/notify/proses.ts`, dipicu layar lewat `kirimAntrianSekarang()` di `lib/antrianPesan.ts`).
+- `api/_antrianTelegram.ts` `prosesAntrian()` dipakai `netlify/functions/telegram-antrian.ts` (terjadwal tiap menit, `netlify.toml`) dan `POST /api/notify/proses` (`api/notify/proses.ts`, dipicu layar lewat `kirimAntrianSekarang()` di `lib/antrianPesan.ts`).
 - Wajib env Netlify: `SUPABASE_SERVICE_ROLE_KEY`. `/api/health` → `telegramOtomatis: siap | belum_diatur`.
 
 ### 9.4 Layar
@@ -407,3 +407,21 @@ Baca docs/CATATAN_UNTUK_AI.md dan docs/SPESIFIKASI_V2.md bagian 4.
 Kerjakan F8 butir 1. Perubahan database lewat file migrasi baru.
 Tambahkan test di tests/v2/. Jalankan npm run test sampai lulus.
 ```
+
+## Paket 27 (audit 24 Des 2026)
+- Santri dimuat dengan daftar kolom `KOLOM_SANTRI_HEMAT` (hooks/useSupabaseData.muat.tsx). **Kolom baru di tabel santri harus ditambahkan ke daftar itu** agar ikut termuat.
+- Absensi santri (jendela 14 hari & riwayat semester) diambil lewat `rpc_absensi_ringkas` (lib/absensiRingkas.ts); cara lama per 1.000 baris hanya cadangan.
+- Setelah simpan data master, pakai `fetchData({ tanpaAbsensi: true })` (absensi/setoran tidak diunduh ulang).
+- Pesan Telegram per santri dari layar → `rpc_kirim_pesan_santri` (antrian). `/api/notify/telegram` tidak lagi dipakai layar.
+- CSP ketat (`script-src 'self'`): jangan menambah `<script>` sebaris di index.html; taruh di `public/awal.js`.
+
+## Paket 29 (24 Des 2026)
+- **Kelas santri = kelas tahun ajaran aktif.** `santri.marhalah/kelas/...` diselaraskan dari `student_enrollments` aktif tahun aktif
+  (`fn_selaraskan_kelas_santri`, trigger `trg_selaras_kelas_santri` & `trg_selaras_kelas_tahun`). Nilai lama: `cadangan_kelas_santri_20261224`.
+  Jangan menulis kelas hanya ke tabel `santri`; tulis ke enrollment, santri ikut.
+- **Analitik:** `fn_absensi_basis` = satu baris per santri × tanggal × waktu (catatan terbaru). Kelengkapan sesi lewat
+  `fn_kelengkapan_sesi` (hanya jenis halaqah yang mencatat sesi itu).
+- **Predikat manual:** `rpc_submit_recitation_entry(..., p_predikat_manual)`; kolom `predikat_sistem`, `predikat_manual`.
+  Klien hanya mengirim `p_predikat_manual` bila diisi (tanpa kunci = otomatis).
+- UI: `components/setoran/PilihSurat.tsx` (ketik/pilih surat), `BilahPredikat.tsx`; `.wadah-tabel` kini `overflow-x-auto`;
+  `lib/sidebarRingkas.ts` (menu samping ringkas 768–1023 px). `.tabel thead th` mewarisi latar baris (kolom sticky tidak tembus).

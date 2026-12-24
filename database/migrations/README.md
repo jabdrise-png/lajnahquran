@@ -84,6 +84,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_24_01_nis_opsional_dan_merek.sql` | Paket 26 (NIS opsional kecuali lembaga mewajibkan; organizations.tampilkan_merek; penjaga kolom paket/status/langganan/merek) | belum |
 | `2026_12_24_02_paket27_audit.sql` | Paket 27 (audit: antrian pesan per santri, analitik absensi lebih cepat, absensi ringkas, draf website tertutup, rubrik per lembaga, kode verifikasi raport lebih panjang, hapus fungsi rusak) | belum |
 | `2026_12_24_03_paket28_nama_singkat.sql` | Paket 28 (UI: kolom `organizations.nama_singkat` untuk judul tab, diisi di Pengaturan › Data Lembaga). Jalankan setelah Paket 27. |
+| `2026_12_24_04_paket29_kelas_analitik_predikat.sql` | Paket 29 (kelas santri ikut tahun ajaran aktif + cadangan, analitik: satu santri sekali per sesi & kelengkapan per jenis halaqah, predikat setoran manual). Jalankan setelah Paket 28. |
 
 ## Pemeriksaan sebelum migrasi
 

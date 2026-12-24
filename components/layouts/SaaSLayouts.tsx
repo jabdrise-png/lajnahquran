@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { useSidebarRingkas } from '../../lib/sidebarRingkas';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { MemuatHalaman } from '../../lib/muatHalaman';
 import Sidebar from '../Sidebar';
 import Header from '../Header';
@@ -9,8 +10,9 @@ import TopUpdateBar from '../TopUpdateBar';
 import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { TenantContextBar } from '../ui/SaaSPrimitives';
 import TarikSegarkan from '../ui/TarikSegarkan';
-import MusammiShell from '../musammi/MusammiShell';
-import WaliKelasShell from '../WaliKelasShell';
+// Paket 27 (D5): kerangka khusus peran dimuat terpisah, hanya untuk peran itu (tidak membebani paket utama)
+const MusammiShell = lazy(() => import('../musammi/MusammiShell'));
+const WaliKelasShell = lazy(() => import('../WaliKelasShell'));
 import { AcademicYearProvider } from '../../lib/AcademicYearContext';
 import { SupabaseDataProvider, IndikatorRiwayat } from '../../hooks/useSupabaseData';
 import {
@@ -78,7 +80,7 @@ export const PlatformLayout: React.FC<ShellCommonProps> = ({
 }) => {
   const location = useLocation();
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setSidebarCollapsed] = useSidebarRingkas();
 
   if (!session) {
     return <Navigate to="/login" replace />;
@@ -173,7 +175,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
 }) => {
   const location = useLocation();
   const [isSidebarOpen, setSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isSidebarCollapsed, setSidebarCollapsed] = useSidebarRingkas();
 
   if (!session) {
     return <Navigate to="/login" replace />;
@@ -210,10 +212,12 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
   if (isWaliKelasShell) {
     return (
       <AcademicYearProvider>
+<Suspense fallback={<MemuatHalaman />}>
         <WaliKelasShell userName={userName} orgName={supportSession?.organizationName || orgName} orgLogo={orgLogo}
           onLogout={onLogout} availableRoles={availableRoles} onSwitchRole={onSwitchRole}>
           {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/kelas-saya" replace />}
         </WaliKelasShell>
+        </Suspense>
       </AcademicYearProvider>
     );
   }
@@ -222,6 +226,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
     <AcademicYearProvider>
       <SupabaseDataProvider>
         {isMusammiShell ? (
+          <Suspense fallback={<MemuatHalaman />}>
           <MusammiShell
             userName={userName}
             userRole={userRole}
@@ -237,6 +242,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
               <ChatWidget tampilHpDi={['/app/dashboard']} />
             </div>
           </MusammiShell>
+          </Suspense>
         ) : (
         <div className="flex h-screen bg-neutral text-base-100 print:h-auto print:bg-white">
           <Sidebar

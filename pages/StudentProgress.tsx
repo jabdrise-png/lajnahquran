@@ -202,7 +202,7 @@ const StudentProgress: React.FC<StudentProgressProps> = ({
 
         return (
             <div className="space-y-5">
-            <div className="wadah-tabel overflow-y-auto w-full max-h-[600px] relative hide-scrollbar overflow-x-auto">
+            <div className="wadah-tabel overflow-y-auto w-full max-h-[600px] relative overflow-x-auto">
                     <table className="tabel">
                         <thead className="sticky top-0 z-40">
                             <tr>

@@ -141,7 +141,8 @@ test('belakang lintas surat urutan baca: An-Nas 1 -> Al-Kafirun 3, lalu lanjut A
 });
 
 test('migrasi: sisi setoran lama dihitung dari posisi rekap hasil migrasi v1', async () => {
-  const db2 = await buildTestDb({ migrationFilter: (f) => !f.startsWith('2026_12_06_01') });
+  // Paket 29 mendefinisikan ulang rpc_submit_recitation_entry (butuh fn_halaman_setoran dari 2026_12_06_01)
+  const db2 = await buildTestDb({ migrationFilter: (f) => !f.startsWith('2026_12_06_01') && !f.startsWith('2026_12_24_04') });
   const per = (await db2.query<any>(`insert into public.evaluation_periods(organization_id, academic_year_id, name, start_date, end_date)
      values ($1, $2, 'Agustus', '2026-08-01', '2026-08-31') returning id`, [ID.org, ID.academicYear])).rows[0].id;
   await db2.query(`insert into public.period_recaps(organization_id, period_id, santri_id, sumber, posisi_mundur_surah, posisi_mundur_ayah)

@@ -32,7 +32,8 @@ before(async () => {
 test('analitik & tren: filter jenis halaqah mempersempit catatan; tanpa filter tetap berjalan seperti dulu', async () => {
   const semua = await as(db, ID.admin, () => one<any>(db, `select public.rpc_analitik_absensi($1::date, $2::date)`, [KEMARIN, HARI]));
   const total = (a: any) => a.status.reduce((s: number, x: any) => s + x.n, 0);
-  assert.equal(total(semua), 4);
+  // Paket 29: santri yang tercatat di dua halaqah pada sesi yang sama dihitung sekali
+  assert.equal(total(semua), 3);
   const utama = await as(db, ID.admin, () => one<any>(db, `select public.rpc_analitik_absensi($1::date, $2::date, null, null, null, ' halaqah  utama ')`, [KEMARIN, HARI]));
   assert.equal(total(utama), 3);
   const ujian = await as(db, ID.admin, () => one<any>(db, `select public.rpc_analitik_absensi($1::date, $2::date, p_jenis => 'Halaqah Ujian')`, [KEMARIN, HARI]));
@@ -47,8 +48,9 @@ test('tingkat 1: daftar sesi terbaru dulu, per catatan, dengan halaqah tercatat 
   assert.deepEqual(d.baris.map((b: any) => b.tgl), [HARI, KEMARIN]);
   const hari = d.baris[0];
   assert.equal(hari.slot, 'Shubuh');
-  assert.equal(hari.total, 3, 'santri di dua halaqah tercatat dua kali');
-  assert.deepEqual(hari.status, { hadir: 1, alpa: 1, izin: 1 });
+  assert.equal(hari.total, 2, 'Paket 29: santri di dua halaqah pada sesi yang sama dihitung sekali');
+  assert.equal(hari.status.alpa, 1);
+  assert.equal(Object.values(hari.status as Record<string, number>).reduce((a, b) => a + b, 0), 2);
   assert.deepEqual(hari.halaqah, { diharapkan: 2, tercatat: 2 });
   const hal2 = await as(db, ID.admin, () => one<any>(db, `select public.rpc_analitik_sesi_daftar($1::date, $2::date, p_batas => 1, p_lewati => 1)`, [KEMARIN, HARI]));
   assert.equal(hal2.total, 2);
@@ -62,7 +64,7 @@ test('tingkat 1: daftar sesi terbaru dulu, per catatan, dengan halaqah tercatat 
 test('tingkat 2 & 3: per kelas lalu daftar santri; jumlahnya cocok dengan tingkat 1', async () => {
   const k = await as(db, ID.admin, () => one<any>(db, `select public.rpc_analitik_sesi_kelas($1::date, 'Shubuh')`, [HARI]));
   const jumlah = k.kelas.reduce((s: number, x: any) => s + x.total, 0);
-  assert.equal(jumlah, 3);
+  assert.equal(jumlah, 2);
   assert.deepEqual(k.halaqah.belum, []);
   const kelas = k.kelas[0];
   const s = await as(db, ID.admin, () => rows<any>(`select * from public.rpc_analitik_sesi_santri($1::date, 'Shubuh', $2, $3)`, [HARI, kelas.marhalah, kelas.kelas]));

@@ -17,7 +17,9 @@ import { SpinnerRing } from '../ui/IndikatorMuat';
 import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
-import { hitungPredikat } from '../../lib/kelancaran';
+import PilihSurat from './PilihSurat';
+import { DEFAULT_FLUENCY_RULES, hitungPredikat } from '../../lib/kelancaran';
+import BilahPredikat from './BilahPredikat';
 import { titikAwalBerikutnya, saranAkhir, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
 import RentangZiyadah, { type Rentang } from './RentangZiyadah';
 import { rosterPadaTanggal, hariIni } from '../../lib/sesiHalaqah';
@@ -118,6 +120,9 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const [shoghir, setShoghir] = useState<number>(editEntry?.kesalahan_shoghir || 0);
   const [catatan, setCatatan] = useState<string>(editEntry?.keterangan || '');
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(editEntry?.keterangan));
+  // Paket 29: predikat manual (null = otomatis dari Tabel Kelancaran)
+  const [predManual, setPredManual] = useState<string | null>(editEntry?.predikat_manual ? editEntry?.nilai || null : null);
+  const [bukaPred, setBukaPred] = useState(false);
   const [alasan, setAlasan] = useState('');
   const [saving, setSaving] = useState(false);
   const [tersimpan, setTersimpan] = useState(false);
@@ -162,7 +167,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     );
     const akhir = saranAkhir(awal, 5);
     setS1(awal.surah); setA1(awal.ayah); setS2(akhir.surah); setA2(akhir.ayah);
-    setKabir(0); setShoghir(0); setCatatan('');
+    setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false);
   }, [santriId, kind, sisiKunci]); // eslint-disable-line
 
   // Setoran ziyadah (tambah hafalan) yang baru dicatat memakai RentangZiyadah: titik awal otomatis
@@ -182,7 +187,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   [setoranHarian, santriId]);
   useEffect(() => {
     if (!sederhana || !santriId) return;
-    setKabir(0); setShoghir(0); setCatatan(''); idemKey.current = null;
+    setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false); idemKey.current = null;
   }, [santriId, sederhana]);
   const ubahRentang = (r: Rentang | null) => {
     setRentangSiap(Boolean(r));
@@ -191,6 +196,9 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
   const halaman = useMemo(() => halamanSetoran(s1, a1, s2, a2), [s1, a1, s2, a2]);
   const pred = hitungPredikat(fluencyRules, kabir, shoghir, halaman);
+  const daftarPredikat = useMemo(() => ((fluencyRules && fluencyRules.length ? fluencyRules : DEFAULT_FLUENCY_RULES) as any[])
+    .filter((r) => r.is_active).sort((a, b) => a.sort_order - b.sort_order)
+    .map((r) => ({ predikat: String(r.predicate), ulang: Boolean(r.is_repeat) })), [fluencyRules]);
   const maxA = (s: number) => SURAHS_DATA[s - 1]?.totalAyah || 1;
   const lastAtt = santriId ? statusOf(santriId) : undefined;
   const santriBolehSetor = !lastAtt || bolehSetor(lastAtt, attendanceStatuses);
@@ -227,6 +235,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
         p_predicate: null, p_notes: catatan.trim() || null, p_status: null,
         p_idempotency_key: isEdit ? null : (idemKey.current ||= `setoran_${santriId}_${date}_${slot}_${Date.now()}`),
         p_existing_entry_id: editEntry?.v2_id || null, p_session_id: null, p_reason: reason || null,
+        ...(predManual ? { p_predikat_manual: predManual } : {}),
       });
       NotificationStore.addNotification(
         `${santri?.nama}: ${result?.predicate || pred.predicate}${result?.is_repeat ? ' — diulang' : ''} · ${result?.calculated_pages ?? halaman} hal.`,
@@ -388,15 +397,13 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
                 <div key={label}>
                   <div className="field-label">{label}</div>
                   <div className="grid grid-cols-[1fr_6rem] gap-2">
-                    <select value={sv} aria-label={`Surat ${pos}`} className="field h-12"
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
+                    <PilihSurat value={sv} ariaLabel={`Surat ${pos}`}
+                      onPilih={() => requestAnimationFrame(() => document.getElementById(`ayat-${pos}`)?.focus())}
+                      onChange={(v) => {
                         if (pos === 'mulai') { setS1(v); setA1(1); if (v > s2 || arah === 'mundur') { setS2(v); setA2(Math.min(maxA(v), 5)); } }
                         else { setS2(v); setA2(Math.min(maxA(v), v === s1 ? Math.max(a1, a2) : a2)); }
-                      }}>
-                      {SURAHS_DATA.map((x) => <option key={x.id} value={x.id}>{x.id}. {x.name}</option>)}
-                    </select>
-                    <input type="number" inputMode="numeric" min={1} max={maxA(sv)} value={av} aria-label={`Ayat ${pos}`} className="field h-12 text-center"
+                      }} />
+                    <input id={`ayat-${pos}`} type="number" inputMode="numeric" min={1} max={maxA(sv)} value={av} aria-label={`Ayat ${pos}`} className="field h-12 text-center"
                       onChange={(e) => { const n = Math.min(maxA(sv), Math.max(1, Number(e.target.value) || 1)); if (pos === 'mulai') setA1(n); else setA2(n); }} />
                   </div>
                 </div>
@@ -410,10 +417,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
             <Stepper label="Khoto kabir" value={kabir} onChange={setKabir} />
             <Stepper label="Khoto shoghir" value={shoghir} onChange={setShoghir} />
           </div>
-          <div className={`flex items-center justify-between rounded-lg border px-3 py-3 text-sm ${pred.isRepeat ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
-            <span>Predikat</span>
-            <span className="font-medium">{pred.predicate}{pred.isRepeat ? ' · Ulang' : ''}</span>
-          </div>
+          <BilahPredikat otomatis={pred} manual={predManual} pilihan={daftarPredikat} buka={bukaPred}
+            onBuka={setBukaPred} onPilih={setPredManual} />
 
           {bukaCatatan ? (
             <div>
