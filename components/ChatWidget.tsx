@@ -346,10 +346,10 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
             {/* Toggle Floating Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`relative p-3.5 sm:p-4 rounded-full shadow-lg transition-all duration-300 transform ${isOpen ? 'bg-slate-700 rotate-90' : 'bg-secondary'} text-white`}
+                className={`relative p-2.5 sm:p-4 rounded-full shadow-lg transition-all duration-300 transform ${isOpen ? 'bg-slate-700 rotate-90' : 'bg-secondary'} text-white`}
                 title="Buka Asisten Lajnah Quran"
             >
-                {isOpen ? <X size={22} /> : <MessageCircle size={22} />}
+                {isOpen ? <X size={20} /> : <MessageCircle size={20} />}
             </button>
         </div>
     );

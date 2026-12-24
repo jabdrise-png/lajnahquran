@@ -16,7 +16,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { supabase } from '../../lib/supabaseClient';
 import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel, parseSpreadsheet } from '../../lib/utils';
-import { sendCustomTelegramMessage } from '../../lib/telegram';
+import { kirimAntrianSekarang } from '../../lib/antrianPesan';
 import {
   halaqahPenguji, percobaanRaport, percobaanTerakhir, predikatNilai, riwayatPercobaan, tampilNilai, type PercobaanUjian,
 } from '../../lib/ujian';
@@ -306,13 +306,20 @@ const UjianBulananPage: React.FC = () => {
     let ok = 0;
     try {
       if (templateDraf !== template) await saveAppSetting(templateKey, templateDraf);
-      for (const { s } of siapKirim) {
+      // Paket 27 (S1): pesan masuk antrian Telegram (dikirim bertahap oleh pengirim antrian, ada riwayat & kirim ulang)
+      const items = siapKirim.map(({ s }) => {
         const t = nilaiRaport(s.id)!;
         const pesan = templateDraf.replace(/{{nama}}/g, s.nama).replace(/{{kelas}}/g, s.kelas || '-').replace(/{{periode}}/g, periode?.label || '-')
           .replace(/{{materi}}/g, t.materi_juz || '-').replace(/{{nilai}}/g, tampilNilai(t.final_score)).replace(/{{predikat}}/g, t.predikat || '-');
-        if (await sendCustomTelegramMessage('', s.telegram_chat_id, pesan, s.id)) ok++;
+        return { santri_id: Number(s.id), pesan };
+      });
+      for (let i = 0; i < items.length; i += 500) {
+        const { data, error } = await (supabase as any).rpc('rpc_kirim_pesan_santri', { p_items: items.slice(i, i + 500), p_sumber: 'ujian_bulanan' });
+        if (error) throw error;
+        ok += Number(data?.antri || 0);
       }
-      NotificationStore.addNotification(`${ok} dari ${siapKirim.length} pesan terkirim.`, ok ? 'success' : 'error');
+      kirimAntrianSekarang();
+      NotificationStore.addNotification(`${ok} dari ${siapKirim.length} pesan masuk antrian Telegram dan terkirim dalam beberapa detik. Pantau di Notifikasi Telegram › Riwayat.`, ok ? 'success' : 'error');
       setKirimBuka(false);
     } catch (e) { tampilkanError(e, 'Gagal mengirim pesan'); } finally { setMengirim(false); }
   };
@@ -418,12 +425,12 @@ const UjianBulananPage: React.FC = () => {
                     <td data-label="Aksi" className="text-right whitespace-nowrap">
                       {t && !d && (
                         <>
-                          <button type="button" className="text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'remedial')}><RotateCcw size={12} /> Remedial</button>
-                          {isAdmin && <button type="button" className="text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
+                          <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'remedial')}><RotateCcw size={12} /> Remedial</button>
+                          {isAdmin && <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
                         </>
                       )}
-                      {d && t && <button type="button" className="text-xs font-semibold text-slate-500 mr-3" onClick={() => setDraf((x) => { const y = { ...x }; delete y[s.id]; return y; })}>Batal</button>}
-                      {t && <button type="button" title="Riwayat" className="text-slate-400 hover:text-slate-700" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
+                      {d && t && <button type="button" className="btn-tautan text-xs font-semibold text-slate-500 mr-3" onClick={() => setDraf((x) => { const y = { ...x }; delete y[s.id]; return y; })}>Batal</button>}
+                      {t && <button type="button" title="Riwayat" className="btn-icon" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
                     </td>
                   </tr>
                 );
@@ -467,7 +474,7 @@ const UjianBulananPage: React.FC = () => {
               <span className="text-xs font-semibold text-slate-500 w-12">Ke-{p.ke}</span>
               <input className={inputCls} defaultValue={p.label}
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== p.label && simpanPeriodeUjian({ id: p.id, ke: p.ke, label: e.target.value }).catch((er) => tampilkanError(er, 'Gagal menyimpan'))} />
-              <button type="button" title="Hapus" className="text-slate-400 hover:text-red-600" onClick={async () => {
+              <button type="button" title="Hapus" className="btn-icon btn-icon-bahaya" onClick={async () => {
                 if (await konfirmasiHapus(p.label, 'Nilai ujian bulanan pada periode ini ikut terhapus.')) hapusPeriodeUjian(p.id).catch((er) => tampilkanError(er, 'Gagal menghapus'));
               }}><Trash2 size={14} /></button>
             </div>

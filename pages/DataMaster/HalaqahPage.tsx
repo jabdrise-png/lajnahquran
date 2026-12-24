@@ -585,7 +585,7 @@ const HalaqahPage: React.FC = () => {
                                 <thead>
                                     <tr>
                                         <th className="w-12 text-center">
-                                            <button onClick={toggleSelectAll} className="text-slate-400 hover:text-blue-600 transition-colors">
+                                            <button onClick={toggleSelectAll} className="btn-icon">
                                                 {selectedHalaqahIds.length === filteredHalaqah.length && filteredHalaqah.length > 0 
                                                     ? <CheckSquare size={16} className="text-blue-600"/> 
                                                     : <Square size={16}/>

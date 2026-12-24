@@ -423,7 +423,7 @@ export const Bagian8: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               >
                 {selectedAccountDetail.status === 'suspended' ||
                 selectedAccountDetail.status === 'revoked'
-                  ? 'Pulihkan Akses (Restore)'
+                  ? 'Pulihkan akses'
                   : 'Tangguhkan akses'}
               </button>
               {selectedAccountDetail.status !== 'revoked' && (

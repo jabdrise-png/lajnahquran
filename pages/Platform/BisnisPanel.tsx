@@ -203,7 +203,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
                                   <span>{namaPaket(b.plan_id)}</span>
                                   {b.catatan && <span className="text-slate-500">{b.catatan}</span>}
                                   {b.status === 'batal' ? <span className="no-underline text-red-700">dibatalkan: {b.alasan_batal}</span>
-                                    : <button type="button" className="text-xs font-semibold text-red-700 underline" onClick={() => setBatalId(b.id)}>Batalkan</button>}
+                                    : <button type="button" className="btn-tautan text-xs font-semibold text-red-700 underline" onClick={() => setBatalId(b.id)}>Batalkan</button>}
                                 </li>
                               ))}
                             </ul>

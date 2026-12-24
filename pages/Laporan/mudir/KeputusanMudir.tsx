@@ -33,7 +33,7 @@ const Sasaran: React.FC<{ xs: string[] }> = ({ xs }) => {
   return (
     <div className="mt-2.5 flex flex-wrap gap-1.5">
       {tampil.map((t) => <span key={t} className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{t}</span>)}
-      {xs.length > 4 && <button type="button" className="rounded-lg px-1.5 text-xs font-semibold text-blue-700" onClick={() => setBuka(!buka)}>{buka ? 'ringkas' : `+${xs.length - 4} lainnya`}</button>}
+      {xs.length > 4 && <button type="button" className="btn-tautan rounded-lg px-1.5 text-xs font-semibold text-blue-700" onClick={() => setBuka(!buka)}>{buka ? 'ringkas' : `+${xs.length - 4} lainnya`}</button>}
     </div>
   );
 };

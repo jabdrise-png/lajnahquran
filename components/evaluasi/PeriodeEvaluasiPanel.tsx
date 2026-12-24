@@ -292,11 +292,11 @@ const PeriodeEvaluasiPanel: React.FC = () => {
                   <td className="text-right whitespace-nowrap">
                     {isAdmin && (
                       <>
-                        <button type="button" title="Ubah" className="text-slate-500 hover:text-blue-600 mr-3"
+                        <button type="button" title="Ubah" className="btn-icon"
                           onClick={() => { setPembuat(null); setRapikan(null); setDraf({ id: p.id, name: judulHanyaTanggal(p.name) ? namaOtomatis(p.start_date, p.end_date) : p.name, start_date: p.start_date, end_date: p.end_date, academic_year_id: p.academic_year_id, namaManual: !judulHanyaTanggal(p.name) }); }}>
                           <Pencil size={14} />
                         </button>
-                        <button type="button" title="Hapus" className="text-slate-500 hover:text-red-600" onClick={() => hapus(p)}><Trash2 size={14} /></button>
+                        <button type="button" title="Hapus" className="btn-icon btn-icon-bahaya" onClick={() => hapus(p)}><Trash2 size={14} /></button>
                       </>
                     )}
                   </td>

@@ -330,11 +330,11 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     <span className={`truncate ${x.isVisible ? '' : 'text-slate-400 line-through'}`}>{namaBlok(x, sections)}</span>
                   </button>
                   {berubah.has(x.id) && <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" title="Berubah sejak terbit terakhir" />}
-                  <button type="button" title={x.isVisible ? 'Sembunyikan' : 'Tampilkan'} className="rounded p-0.5 text-slate-400 hover:text-slate-700"
+                  <button type="button" title={x.isVisible ? 'Sembunyikan' : 'Tampilkan'} className="btn-icon-kecil"
                     onClick={() => setSections(sections.map((y) => (y.id === x.id ? { ...y, isVisible: !y.isVisible } : y)))}>
                     {x.isVisible ? <Eye size={14} /> : <EyeOff size={14} />}
                   </button>
-                  <button type="button" title="Lainnya" className="rounded p-0.5 text-slate-400 hover:text-slate-700" onClick={() => setMenuBuka(menuBuka === x.id ? null : x.id)}><MoreHorizontal size={14} /></button>
+                  <button type="button" title="Lainnya" className="btn-icon-kecil" onClick={() => setMenuBuka(menuBuka === x.id ? null : x.id)}><MoreHorizontal size={14} /></button>
                   {menuBuka === x.id && (
                     <div className="absolute right-1 top-9 z-20 w-44 rounded-lg border border-slate-200 bg-white p-1 shadow-lg" onMouseLeave={() => setMenuBuka(null)}>
                       <button type="button" className="menu-item" onClick={() => { pindah(i, i - 1); setMenuBuka(null); }} disabled={i === 0}><ArrowUp size={14} className="mr-2" /> Naikkan</button>

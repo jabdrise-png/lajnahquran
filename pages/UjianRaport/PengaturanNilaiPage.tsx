@@ -126,7 +126,7 @@ const PengaturanNilaiPage: React.FC = () => {
             {[...rubrik.predicates].sort((a, b) => b.minScore - a.minScore).map((p) => (
               <span key={p.label} className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
                 {p.label} ≥ {p.minScore}
-                <button type="button" title="Hapus" className="text-slate-400 hover:text-red-600" onClick={() => setRubrik({ ...rubrik, predicates: rubrik.predicates.filter((x) => x.label !== p.label) })}>×</button>
+                <button type="button" title="Hapus" className="btn-icon btn-icon-bahaya" onClick={() => setRubrik({ ...rubrik, predicates: rubrik.predicates.filter((x) => x.label !== p.label) })}>×</button>
               </span>
             ))}
           </div>
@@ -185,7 +185,7 @@ const PengaturanNilaiPage: React.FC = () => {
               <Upload size={15} /> Unggah tanda tangan
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && unggahTtd(e.target.files[0])} />
             </label>
-            {raport.ttd_image && <button type="button" className="block text-xs font-semibold text-red-600" onClick={() => setRaport({ ...raport, ttd_image: null })}>Hapus tanda tangan</button>}
+            {raport.ttd_image && <button type="button" className="btn-tautan block text-xs font-semibold text-red-600" onClick={() => setRaport({ ...raport, ttd_image: null })}>Hapus tanda tangan</button>}
             <p className="text-xs text-slate-400 max-w-xs">PNG latar transparan, maks. 280 KB. Tanda tangan tersimpan di server lembaga (bukan di perangkat ini) dan hanya tercetak pada raport yang sudah terbit.</p>
           </div>
         </div>

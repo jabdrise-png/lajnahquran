@@ -6,7 +6,7 @@ import type { WebsiteEditorPageLogika } from './WebsiteEditorPage.logika';
 import { konfirmasi } from '../components/ui/Konfirmasi';
 
 const KELAS_INPUT =
-  'w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-2 text-sm text-[#101828] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15';
+  'w-full rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15';
 
 /** Bagian yang diedit lewat penyunting umum ini (bagian inti punya tab sendiri). */
 export const BAGIAN_UMUM = ['stats', 'comparison', 'steps', 'audience', 'security', 'guarantee', 'onboarding', 'faq', 'testimonials'];
@@ -46,13 +46,13 @@ const kosongkan = (v: any): any => {
 const Bidang: React.FC<{ nama: string; nilai: any; ubah: (v: any) => void; id: string }> = ({ nama, nilai, ubah, id }) => {
   if (nama === 'id') return null;
   const label = (
-    <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-[#101828]">
+    <label htmlFor={id} className="mb-1.5 block text-xs font-semibold text-slate-900">
       {labelDari(nama)}
     </label>
   );
   if (typeof nilai === 'boolean') {
     return (
-      <label className="flex items-center gap-2 text-sm text-[#101828]">
+      <label className="flex items-center gap-2 text-sm text-slate-900">
         <input type="checkbox" checked={nilai} onChange={(e) => ubah(e.target.checked)} />
         {labelDari(nama)}
       </label>
@@ -70,14 +70,14 @@ const Bidang: React.FC<{ nama: string; nilai: any; ubah: (v: any) => void; id: s
     const contoh = nilai[0] || {};
     return (
       <div className="grid gap-3">
-        <p className="text-xs font-semibold text-[#101828]">{labelDari(nama)}</p>
+        <p className="text-xs font-semibold text-slate-900">{labelDari(nama)}</p>
         {nilai.map((item, i) => (
-          <div key={item?.id || i} className="rounded-[12px] border border-[#E1E7EF] bg-[#F8FAFC]/60 p-3.5 grid gap-2.5">
+          <div key={item?.id || i} className="rounded-[12px] border border-slate-200 bg-slate-50/60 p-3.5 grid gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#667085]">#{i + 1}</span>
+              <span className="text-xs font-semibold text-slate-500">#{i + 1}</span>
               <div className="flex items-center gap-1">
-                <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => { const n = [...nilai]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; ubah(n); }} className="rounded-md p-1 text-[#667085] hover:bg-white disabled:opacity-30"><ArrowUp size={14} /></button>
-                <button type="button" aria-label="Turunkan" disabled={i === nilai.length - 1} onClick={() => { const n = [...nilai]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; ubah(n); }} className="rounded-md p-1 text-[#667085] hover:bg-white disabled:opacity-30"><ArrowDown size={14} /></button>
+                <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => { const n = [...nilai]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; ubah(n); }} className="rounded-md p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowUp size={14} /></button>
+                <button type="button" aria-label="Turunkan" disabled={i === nilai.length - 1} onClick={() => { const n = [...nilai]; [n[i + 1], n[i]] = [n[i], n[i + 1]]; ubah(n); }} className="rounded-md p-1 text-slate-500 hover:bg-white disabled:opacity-30"><ArrowDown size={14} /></button>
                 <button type="button" aria-label="Hapus" onClick={() => ubah(nilai.filter((_, j) => j !== i))} className="rounded-md p-1 text-rose-600 hover:bg-white"><Trash2 size={14} /></button>
               </div>
             </div>
@@ -86,7 +86,7 @@ const Bidang: React.FC<{ nama: string; nilai: any; ubah: (v: any) => void; id: s
             ))}
           </div>
         ))}
-        <button type="button" onClick={() => ubah([...nilai, kosongkan(contoh)])} className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-[#BFDBFE] px-3 py-2 text-xs font-semibold text-[#1557D5] hover:bg-[#E7F0FF]">
+        <button type="button" onClick={() => ubah([...nilai, kosongkan(contoh)])} className="inline-flex items-center justify-center gap-1.5 rounded-[10px] border border-dashed border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
           <Plus size={14} /> Tambah
         </button>
       </div>
@@ -119,13 +119,13 @@ export const PanelUrutan: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => 
   };
   return (
     <div className="grid gap-2">
-      <p className="text-xs text-[#667085] mb-1">
+      <p className="text-xs text-slate-500 mb-1">
         Atur bagian mana yang tampil dan urutannya. Bagian berisi data contoh (angka pengguna, testimoni, garansi) sengaja disembunyikan sampai diisi data asli.
       </p>
       {cfg.sections.map((sec, i) => (
-        <div key={sec.id} className="flex items-center gap-2 rounded-[12px] border border-[#E1E7EF] bg-white px-3 py-2.5">
+        <div key={sec.id} className="flex items-center gap-2 rounded-[12px] border border-slate-200 bg-white px-3 py-2.5">
           <input type="checkbox" aria-label={`Tampilkan ${NAMA_BAGIAN[sec.id] || sec.id}`} checked={sec.isVisible} onChange={(e) => set(cfg.sections.map((x) => (x.id === sec.id ? { ...x, isVisible: e.target.checked } : x)))} />
-          <span className={`flex-1 text-sm font-medium ${sec.isVisible ? 'text-[#101828]' : 'text-[#98A2B3]'}`}>{NAMA_BAGIAN[sec.id] || sec.id}</span>
+          <span className={`flex-1 text-sm font-medium ${sec.isVisible ? 'text-slate-900' : 'text-slate-400'}`}>{NAMA_BAGIAN[sec.id] || sec.id}</span>
           <button type="button" title="Pakai isi contoh" onClick={async () => {
             const c = isiContohBagian(sec.id);
             if (!c) return;
@@ -137,9 +137,9 @@ export const PanelUrutan: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => 
             if (ok) {
               set(cfg.sections.map((x) => (x.id === sec.id ? { ...c, isVisible: x.isVisible } : x)));
             }
-          }} className="rounded-md p-1.5 text-[#667085] hover:bg-[#F3F6FB]"><RotateCcw size={14} /></button>
-          <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => geser(i, -1)} className="rounded-md p-1.5 text-[#667085] hover:bg-[#F3F6FB] disabled:opacity-30"><ArrowUp size={14} /></button>
-          <button type="button" aria-label="Turunkan" disabled={i === cfg.sections.length - 1} onClick={() => geser(i, 1)} className="rounded-md p-1.5 text-[#667085] hover:bg-[#F3F6FB] disabled:opacity-30"><ArrowDown size={14} /></button>
+          }} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100"><RotateCcw size={14} /></button>
+          <button type="button" aria-label="Naikkan" disabled={i === 0} onClick={() => geser(i, -1)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowUp size={14} /></button>
+          <button type="button" aria-label="Turunkan" disabled={i === cfg.sections.length - 1} onClick={() => geser(i, 1)} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"><ArrowDown size={14} /></button>
         </div>
       ))}
     </div>
@@ -156,7 +156,7 @@ export const PanelKontenLain: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s })
   return (
     <div className="grid gap-4">
       <div>
-        <label htmlFor="cms-bagian-lain" className="mb-1.5 block text-xs font-semibold text-[#101828]">Bagian</label>
+        <label htmlFor="cms-bagian-lain" className="mb-1.5 block text-xs font-semibold text-slate-900">Bagian</label>
         <select id="cms-bagian-lain" value={pilih} onChange={(e) => setPilih(e.target.value)} className={KELAS_INPUT}>
           {daftar.map((x) => (
             <option key={x.id} value={x.id}>{NAMA_BAGIAN[x.id] || x.id}{x.isVisible ? '' : ' (disembunyikan)'}</option>

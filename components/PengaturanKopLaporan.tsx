@@ -232,7 +232,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-slate-500">Penanda tangan {i + 1}</span>
                         {data.ttd.penanda.length > 1 && (
-                          <button type="button" className="text-red-600" aria-label="Hapus penanda tangan" onClick={() => ubahTtd({ penanda: data.ttd.penanda.filter((_, j) => j !== i) })}><Trash2 size={15} /></button>
+                          <button type="button" className="btn-icon btn-icon-bahaya" aria-label="Hapus penanda tangan" onClick={() => ubahTtd({ penanda: data.ttd.penanda.filter((_, j) => j !== i) })}><Trash2 size={15} /></button>
                         )}
                       </div>
                       <label className="block"><span className="field-label">Jabatan</span>

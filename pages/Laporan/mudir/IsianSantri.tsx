@@ -121,7 +121,7 @@ const KartuPertanyaan: React.FC<{ q: RekapPertanyaan; labelLalu: string | null; 
         </div>
       )}
       {!!q.terendah.length && (
-        <button type="button" className="mt-2.5 text-xs font-semibold text-blue-700" onClick={() => setBuka(buka === 'terendah' ? '' : 'terendah')}>
+        <button type="button" className="btn-tautan mt-2.5 text-xs font-semibold text-blue-700" onClick={() => setBuka(buka === 'terendah' ? '' : 'terendah')}>
           {buka === 'terendah' ? 'Sembunyikan' : 'Lihat'} {q.terendah.length} santri yang menjawab &quot;{q.terendah[0].jawaban}&quot;
         </button>
       )}

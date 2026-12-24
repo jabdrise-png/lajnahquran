@@ -10,7 +10,8 @@ import { useAcademicYear } from '../lib/AcademicYearContext';
 import { hasUnreadUpdates } from '../lib/appUpdates';
 import { normalizeRole, formatCanonicalRoleLabel, SupportSessionStore, ActiveSupportSession } from '../lib/permissions';
 import { LOGO_PRODUK, NAMA_PRODUK, judulTab } from '../lib/merek';
-import { useTampilkanMerek } from '../lib/merekMuat';
+import { useNamaSingkatLembaga, useTampilkanMerek } from '../lib/merekMuat';
+import { SAAS_ROUTE_MAP } from '../lib/rute';
 
 interface SidebarProps {
   currentPage: Page;
@@ -218,6 +219,7 @@ const Sidebar: React.FC<SidebarProps> = ({
   // Paket 26: merek kecil Lajnah Quran (bisa dimatikan per lembaga) & judul tab "Halaman · Lembaga — Lajnah Quran"
   const orgIdMerek = supportSession?.organizationId || selectedAcademicYear?.organization_id || null;
   const tampilkanMerek = useTampilkanMerek(isPlatformSuperadmin && !supportSession ? null : orgIdMerek);
+  const namaSingkat = useNamaSingkatLembaga(isPlatformSuperadmin && !supportSession ? null : orgIdMerek);
   const labelHalaman = (() => {
     const cari = (xs: NavItemConfig[]): string | undefined => {
       for (const x of xs) {
@@ -227,11 +229,12 @@ const Sidebar: React.FC<SidebarProps> = ({
       }
       return undefined;
     };
-    return cari(navStructure);
+    // Paket 28 (U9): halaman di luar menu (mis. Profil) memakai label rutenya
+    return cari(navStructure) || SAAS_ROUTE_MAP.find((r) => r.pageKey === currentPage)?.label;
   })();
   useEffect(() => {
-    document.title = judulTab(labelHalaman, isPlatformSuperadmin && !supportSession ? 'Konsol platform' : orgName, tampilkanMerek);
-  }, [labelHalaman, orgName, tampilkanMerek, isPlatformSuperadmin, supportSession]);
+    document.title = judulTab(labelHalaman, isPlatformSuperadmin && !supportSession ? 'Konsol platform' : (namaSingkat || orgName), tampilkanMerek);
+  }, [labelHalaman, orgName, namaSingkat, tampilkanMerek, isPlatformSuperadmin, supportSession]);
 
   useEffect(() => {
     const parentWithActiveChild = tenantNav.find(
@@ -587,7 +590,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                       className="menu-item text-red-600 hover:bg-red-50"
                     >
                       <LogOut size={16} className="mr-2" />
-                      Keluar (Logout)
+                      Keluar
                     </button>
                   </div>
                 )}

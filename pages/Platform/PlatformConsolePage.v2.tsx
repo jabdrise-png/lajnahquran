@@ -377,7 +377,7 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
 
   return (
     <div className="space-y-5">
-      <button type="button" onClick={s.closeTenantDetail} className="inline-flex items-center gap-1.5 text-sm text-slate-600 hover:text-slate-900">
+      <button type="button" onClick={s.closeTenantDetail} className="btn-tautan gap-1.5 text-sm text-slate-600 hover:text-slate-900">
         <ArrowLeft size={15} /> Daftar lembaga
       </button>
 

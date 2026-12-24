@@ -292,8 +292,8 @@ export function useWebsiteEditorPageLogika() {
   if (loading && !localConfig) {
     return { __berhenti: true, __kembali: (
       <div className="p-12 text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#2563EB] border-t-transparent" />
-        <p className="mt-3 text-xs font-medium text-[#667085]">
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <p className="mt-3 text-xs font-medium text-slate-500">
           Memuat konfigurasi Website Editor dari server...
         </p>
       </div>

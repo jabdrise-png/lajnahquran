@@ -115,10 +115,10 @@ const IsianFormPanel: React.FC = () => {
             <div className="flex items-center gap-2 text-slate-500">
               <label className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={f.is_active} disabled={busy}
                 onChange={(e) => jalankan(() => simpanIsianForm({ ...f, is_active: e.target.checked }), 'Isian diperbarui.')} /> Aktif</label>
-              <button type="button" title="Naik" disabled={busy || i === 0} onClick={() => pindah(list, i, -1)} className="disabled:opacity-30"><ArrowUp size={14} /></button>
-              <button type="button" title="Turun" disabled={busy || i === list.length - 1} onClick={() => pindah(list, i, 1)} className="disabled:opacity-30"><ArrowDown size={14} /></button>
-              <button type="button" title="Ubah" onClick={() => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order })}><Pencil size={14} /></button>
-              <button type="button" title="Hapus" className="hover:text-red-600" onClick={async () => {
+              <button type="button" title="Naik" disabled={busy || i === 0} onClick={() => pindah(list, i, -1)} className="btn-icon-kecil"><ArrowUp size={14} /></button>
+              <button type="button" title="Turun" disabled={busy || i === list.length - 1} onClick={() => pindah(list, i, 1)} className="btn-icon-kecil"><ArrowDown size={14} /></button>
+              <button type="button" title="Ubah" className="btn-icon-kecil" onClick={() => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order })}><Pencil size={14} /></button>
+              <button type="button" title="Hapus" className="btn-icon-kecil btn-icon-bahaya" onClick={async () => {
                 if (await konfirmasiHapus(`isian "${f.label}"`, 'Jawaban yang sudah tersimpan tidak tampil lagi.')) jalankan(() => hapusIsianForm(f.id), 'Isian dihapus.');
               }}><Trash2 size={14} /></button>
             </div>

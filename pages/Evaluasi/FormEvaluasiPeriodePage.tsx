@@ -567,10 +567,10 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                     {isAdmin && r.sumber === 'harian' && bolehUbah && (
                       <div className="ml-auto flex gap-2">
                         {!koreksi.has(r.santri_id) && (
-                          <button type="button" className="text-sm sm:text-xs font-semibold text-blue-700" onClick={() => setKoreksi((k) => new Set(k).add(r.santri_id))}>Koreksi</button>
+                          <button type="button" className="btn-tautan text-sm sm:text-xs font-semibold text-blue-700" onClick={() => setKoreksi((k) => new Set(k).add(r.santri_id))}>Koreksi</button>
                         )}
                         {dikoreksi.length > 0 && (
-                          <button type="button" className="text-sm sm:text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
+                          <button type="button" className="btn-tautan text-sm sm:text-xs font-semibold text-slate-600 inline-flex items-center gap-1"
                             onClick={() => { setReset((s) => new Set(s).add(r.santri_id)); setKotor((k) => new Set(k).add(r.santri_id)); }}>
                             <RotateCcw size={12} /> Kembali ke otomatis{reset.has(r.santri_id) ? ' ✓' : ''}
                           </button>

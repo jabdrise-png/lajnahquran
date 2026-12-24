@@ -6,6 +6,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { supabase } from '../lib/supabaseClient';
 import { NotificationStore } from '../lib/NotificationStore';
+import { segarkanMerek } from '../lib/merekMuat';
+import { namaPendekLembaga } from '../lib/merek';
 import { LoadingState, PageHeader, StatusBadge } from '../components/ui/SaaSPrimitives';
 import { 
     Save, Trash2, Plus, Edit
@@ -50,6 +52,9 @@ const SettingsPage: React.FC = () => {
     };
     
     const [orgName, setOrgName] = useState('');
+    // Paket 28 (U10): nama singkat untuk judul tab browser (kolom organizations.nama_singkat)
+    const [namaSingkat, setNamaSingkat] = useState('');
+    const [adaKolomSingkat, setAdaKolomSingkat] = useState(true);
     const [isAddingMarhalah, setIsAddingMarhalah] = useState(false);
     const [newMarhalahName, setNewMarhalahName] = useState('');
     const [editingMarhalahId, setEditingMarhalahId] = useState<string | null>(null);
@@ -229,12 +234,31 @@ const SettingsPage: React.FC = () => {
     }, [appSettings, loading, initialOrgName, initialOrgLogo]);
 
     
+    useEffect(() => {
+        let batal = false;
+        (async () => {
+            const orgId = await getOrgId();
+            if (!orgId || batal) return;
+            const { data, error } = await (supabase as any).from('organizations').select('nama_singkat').eq('id', orgId).maybeSingle();
+            if (batal) return;
+            if (error) { setAdaKolomSingkat(false); return; }
+            setNamaSingkat(String(data?.nama_singkat || ''));
+        })();
+        return () => { batal = true; };
+    }, [getOrgId]);
+
     const handleSaveLembaga = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSaving(true);
         try {
             await updateOrganization(orgName, orgLogo);
             const orgId = await getOrgId();
+            if (orgId && adaKolomSingkat) {
+                const { error: galatSingkat } = await (supabase as any).from('organizations')
+                    .update({ nama_singkat: namaSingkat.trim() || null }).eq('id', orgId);
+                if (galatSingkat) throw galatSingkat;
+                segarkanMerek(orgId);
+            }
             if (orgId) {
                 try {
                     await (supabase as any).from('audit_logs').insert({
@@ -480,6 +504,13 @@ const SettingsPage: React.FC = () => {
                                 <label className="field-label">URL logo</label>
                                 <input type="text" value={orgLogo} onChange={e => setOrgLogo(e.target.value)} className="field" placeholder="https://example.com/logo.png" />
                             </div>
+                            {adaKolomSingkat && (
+                            <div className="md:col-span-2">
+                                <label className="field-label">Nama singkat lembaga</label>
+                                <input type="text" value={namaSingkat} maxLength={40} onChange={e => setNamaSingkat(e.target.value)} className="field md:max-w-sm" placeholder={namaPendekLembaga(orgName) || 'Contoh: PP Al Faruq Kalibagor'} />
+                                <p className="mt-1 text-xs text-slate-500">Dipakai di judul tab browser. Kosongkan untuk memakai nama lembaga.</p>
+                            </div>
+                            )}
                             <p className="text-xs text-slate-500 md:col-span-2">Logo tampil di menu samping, raport, dan dokumen cetak. Gunakan gambar persegi.</p>
                         </div>
                     </div>

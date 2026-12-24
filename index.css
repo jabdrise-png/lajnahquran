@@ -42,6 +42,10 @@
   .btn-icon { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50; }
   .btn-icon svg { @apply h-4 w-4; }
   .btn-icon-bahaya { @apply hover:bg-red-50 hover:text-red-600; }
+  /* Paket 27 (U2/U7): ikon rapat (editor/daftar) tetap ≥ 40 px di HP; tautan aksi teks punya area sentuh 40 px di HP */
+  .btn-icon-kecil { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-30 sm:h-7 sm:w-7; }
+  .btn-icon-kecil svg { @apply h-3.5 w-3.5; }
+  .btn-tautan { @apply inline-flex min-h-[40px] items-center gap-1 hover:underline disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0; }
   /* Item menu tarik-turun (Aksi, Ekspor, dll.) */
   .menu-item { @apply flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50; }
   .menu-item svg { @apply h-4 w-4 shrink-0; }
@@ -94,6 +98,12 @@
   .kontrol-label > span:first-child { @apply shrink-0 text-xs text-slate-500; }
   .kontrol-label > span:first-child::after { content: ":"; }
   .kontrol-dalam { @apply h-full min-w-0 flex-1 truncate bg-transparent pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400; }
+  /* Paket 27 (U5): di panel filter, label berada DI ATAS kotak (bukan "Marhalah: Semua" di dalam kotak) */
+  .panel-filter .kontrol-label:has(> span:first-child) { @apply h-auto flex-col items-stretch gap-1 rounded-none border-0 bg-transparent p-0 focus-within:ring-0; }
+  .panel-filter .kontrol-label:has(> span:first-child) > span:first-child { @apply text-xs font-medium text-slate-600; }
+  .panel-filter .kontrol-label:has(> span:first-child) > span:first-child::after { content: none; }
+  .panel-filter .kontrol-label:has(> span:first-child) > .kontrol-dalam { @apply h-10 w-full flex-none rounded-lg border border-slate-300 bg-white pl-3 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20; }
+  .panel-filter .grid-filter:has(.kontrol-label > span:first-child) { @apply items-end; }
   select.kontrol-dalam { @apply cursor-pointer appearance-none pr-9;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px; }

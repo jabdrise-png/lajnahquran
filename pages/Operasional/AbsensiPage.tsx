@@ -20,6 +20,7 @@ import { hariIni, halaqahSaya, halaqahPadaWaktu, opsiWaktu, statusHadir } from '
 import FilterSesi, { saringHalaqah, unik } from '../../components/absensi/FilterSesi';
 import { findStatus } from '../../lib/v2Adapter';
 import MusammiAbsensi from '../../components/musammi/MusammiAbsensi';
+import { useBilahAksi } from '../../lib/penjagaPerubahan';
 
 interface Bentrok { jenis: string; nama: string; waktu: string; halaqah_nama: string[] }
 
@@ -157,6 +158,9 @@ const AbsensiPage: React.FC = () => {
     return { terisi: rec.length, total, hadir };
   }, [attendance, date, slot, visible, attendanceStatuses]);
 
+  // Paket 27 (U1): tombol chat naik di atas bilah "Simpan semua"
+  useBilahAksi(role !== 'musammi' && !loading && visible.length > 0, 72);
+
   if (role === 'musammi') return <MusammiAbsensi />;
   if (loading) return <LoadingState label="Memuat absensi…" />;
 
@@ -169,11 +173,13 @@ const AbsensiPage: React.FC = () => {
           : 'Absensi halaqah yang Anda pegang.'}
       />
 
-      <div className="grid grid-cols-3 gap-3">
+      {/* Paket 27 (U3): 2 kolom di HP, keterangan satu baris; jadwal bentrok ikut jadi kartu */}
+      <div className={`grid grid-cols-2 gap-3 ${isAdmin && bentrok.length > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
         <StatCard label="Halaqah" value={visible.length}
-          meta={mine.length > visible.length ? `Terjadwal pada ${sessionSlots.find((x) => x.code === slot)?.name || slot || 'waktu ini'} · dari ${mine.length} halaqah` : undefined} />
-        <StatCard label="Terisi" value={`${ringkasan.terisi}/${ringkasan.total}`} tone={ringkasan.total && ringkasan.terisi >= ringkasan.total ? 'success' : 'neutral'} />
-        <StatCard label="Hadir" value={`${ringkasan.hadir}/${ringkasan.terisi}`} tone={ringkasan.terisi ? 'success' : 'neutral'} />
+          meta={mine.length > visible.length ? `dari ${mine.length} · ${sessionSlots.find((x) => x.code === slot)?.name || slot || 'waktu ini'}` : undefined} />
+        <StatCard label="Terisi" value={`${ringkasan.terisi}/${ringkasan.total}`} meta="santri" tone={ringkasan.total && ringkasan.terisi >= ringkasan.total ? 'success' : 'neutral'} />
+        <StatCard label="Hadir" value={ringkasan.hadir} meta={`dari ${ringkasan.terisi} terisi`} tone={ringkasan.terisi ? 'success' : 'neutral'} />
+        {isAdmin && bentrok.length > 0 && <StatCard label="Bentrok" value={bentrok.length} meta="jadwal · rincian di bawah" tone="warning" />}
       </div>
 
       <FilterSesi

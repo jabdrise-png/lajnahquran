@@ -310,9 +310,9 @@ const ProgresEvaluasiPage: React.FC = () => {
                       <td data-label="Terisi" className="text-right tabular-nums">{s.terisi}/{s.jumlah_santri}</td>
                       <td data-label="Dikirim" className="text-xs text-slate-500">{s.submitted_at ? new Date(s.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</td>
                       <td data-label="Aksi" className="text-right whitespace-nowrap">
-                        <button type="button" className="text-xs font-semibold text-blue-700 mr-3" onClick={() => navigate(`/app/evaluations?period=${periodId}&halaqah=${s.halaqah_id}`)}>Buka form</button>
+                        <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3" onClick={() => navigate(`/app/evaluations?period=${periodId}&halaqah=${s.halaqah_id}`)}>Buka form</button>
                         {isAdmin && s.status === 'submitted' && (
-                          <button type="button" className="text-xs font-semibold text-amber-700 inline-flex items-center gap-1" onClick={() => bukaKembali(s)}><Unlock size={12} /> Buka kembali</button>
+                          <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 inline-flex items-center gap-1" onClick={() => bukaKembali(s)}><Unlock size={12} /> Buka kembali</button>
                         )}
                       </td>
                     </tr>

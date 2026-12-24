@@ -343,10 +343,10 @@ const UjianSemesterPage: React.FC = () => {
                     <td data-label="Nilai" className="text-right font-semibold tabular-nums">{tampilNilai(t?.final_score)}</td>
                     <td data-label="Predikat">{t ? <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${t.passed === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{t.predikat}{t.passed === false ? ' · perlu remedial' : ''}</span> : <span className="text-slate-300">-</span>}</td>
                     <td data-label="Aksi" className="text-right whitespace-nowrap">
-                      {!t && <button type="button" className="text-xs font-semibold text-blue-700" onClick={() => buka(s, 'baru')}>Input nilai</button>}
-                      {t && <button type="button" className="text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'remedial')}><RotateCcw size={12} /> Remedial</button>}
-                      {t && isAdmin && <button type="button" className="text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
-                      {t && <button type="button" title="Riwayat" className="text-slate-400 hover:text-slate-700" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
+                      {!t && <button type="button" className="btn-tautan text-xs font-semibold text-blue-700" onClick={() => buka(s, 'baru')}>Input nilai</button>}
+                      {t && <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'remedial')}><RotateCcw size={12} /> Remedial</button>}
+                      {t && isAdmin && <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
+                      {t && <button type="button" title="Riwayat" className="btn-icon" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
                     </td>
                   </tr>
                 );

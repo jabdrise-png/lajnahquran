@@ -15,6 +15,7 @@ import { useSupabaseData, useRiwayat, useDataBerat } from '../../hooks/useSupaba
 import { supabase } from '../../lib/supabaseClient';
 import { normalizeRole } from '../../lib/permissions';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { MenuLainnya } from '../../components/ActionDropdown';
 import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel } from '../../lib/utils';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
@@ -373,7 +374,20 @@ const RekapNilaiPage: React.FC = () => {
           title="Nilai & Raport"
           description={`Semester ${semester} ${selectedAcademicYear?.name || ''} · Bobot: ujian semester ${bobot.bobot_semester}% · ujian bulanan ${bobot.bobot_bulanan}% · kehadiran ${bobot.bobot_kehadiran}%`}
           actions={
-            <div className="flex flex-wrap gap-2">
+            <>
+            {/* Paket 27 (U4): di HP satu tombol utama + menu ⋮; di layar lebar semua tombol tetap tampil */}
+            <div className="flex w-full items-center gap-2 sm:hidden">
+              {isAdmin
+                ? <button type="button" onClick={terbitkanPilihan} disabled={!pilih.size || Boolean(proses)} className="btn btn-primary flex-1 justify-center"><FileCheck2 size={15} /> Terbitkan ({pilih.size})</button>
+                : <button type="button" onClick={cetak} disabled={!pilih.size} className="btn btn-primary flex-1 justify-center"><Printer size={15} /> Cetak ({pilih.size})</button>}
+              <MenuLainnya label="Tindakan lain" items={[
+                { label: memuat ? 'Menyinkronkan…' : 'Muat ulang', ikon: <RefreshCw size={15} />, onClick: () => { if (!memuat) muat(true); } },
+                { label: 'Ekspor Excel', ikon: <Download size={15} />, onClick: ekspor },
+                { label: `Pratinjau raport (${pilih.size})`, ikon: <Eye size={15} />, onClick: () => (pilih.size ? setPratinjau(true) : NotificationStore.addNotification('Pilih santri dulu di tabel.', 'info')) },
+                ...(isAdmin ? [{ label: `Cetak (${pilih.size})`, ikon: <Printer size={15} />, onClick: () => (pilih.size ? cetak() : NotificationStore.addNotification('Pilih santri dulu di tabel.', 'info')) }] : []),
+              ]} />
+            </div>
+            <div className="hidden flex-wrap gap-2 sm:flex">
               <button type="button" onClick={() => muat(true)} disabled={memuat} className="btn btn-secondary">
                 {memuat ? <SpinnerRing ukuran="xs" warna="netral" /> : <RefreshCw size={15} />}
                 {memuat ? 'Menyinkronkan…' : 'Muat ulang'}
@@ -383,6 +397,7 @@ const RekapNilaiPage: React.FC = () => {
               <button type="button" onClick={cetak} disabled={!pilih.size} className="btn btn-secondary"><Printer size={15} /> Cetak ({pilih.size})</button>
               {isAdmin && <button type="button" onClick={terbitkanPilihan} disabled={!pilih.size || Boolean(proses)} className="btn btn-primary"><FileCheck2 size={15} /> Terbitkan ({pilih.size})</button>}
             </div>
+            </>
           }
         />
 

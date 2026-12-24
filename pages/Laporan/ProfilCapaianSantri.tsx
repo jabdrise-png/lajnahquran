@@ -14,7 +14,7 @@ import { useRentangSemester } from '../../hooks/useRentangSemester';
 import { supabase } from '../../lib/supabaseClient';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
-import { sendCustomTelegramMessage } from '../../lib/telegram';
+import { kirimAntrianSekarang } from '../../lib/antrianPesan';
 import { StatCard, EmptyState, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { Kartu } from './analitik/bersama';
 import { WARNA } from '../../lib/warnaMudir';
@@ -95,15 +95,22 @@ export const ProfilCapaianSantri: React.FC<{
     if (!prof || !s.telegram_chat_id) return;
     setSibuk('kirim');
     try {
-      const ok = await sendCustomTelegramMessage('', s.telegram_chat_id, pesanCapaian(s.nama, data.tahunNama, prof, prof.proyeksi ? LABEL_PROYEKSI[prof.proyeksi.status] : null), Number(s.id));
-      NotificationStore.addNotification(ok ? 'Ringkasan capaian terkirim ke wali santri.' : 'Pesan gagal terkirim.', ok ? 'success' : 'error');
+      // Paket 27 (S1): lewat antrian Telegram (riwayat & kirim ulang di Notifikasi Telegram)
+      const { data: hasil, error } = await (supabase as any).rpc('rpc_kirim_pesan_santri', {
+        p_items: [{ santri_id: Number(s.id), pesan: pesanCapaian(s.nama, data.tahunNama, prof, prof.proyeksi ? LABEL_PROYEKSI[prof.proyeksi.status] : null) }],
+        p_sumber: 'profil_capaian',
+      });
+      if (error) throw error;
+      const ok = Number(hasil?.antri || 0) > 0;
+      if (ok) kirimAntrianSekarang();
+      NotificationStore.addNotification(ok ? 'Ringkasan capaian masuk antrian dan terkirim ke wali dalam beberapa detik.' : 'Pesan tidak masuk antrian: wali belum menautkan Telegram atau bot belum aktif.', ok ? 'success' : 'error');
     } catch (e) { tampilkanError(e, 'Gagal mengirim pesan'); } finally { setSibuk(null); }
   };
 
   return (
     <div className="space-y-4 pb-12">
       <div className="card p-4 sm:p-5">
-        {onKembali && <button type="button" onClick={onKembali} className="mb-3 inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft size={15} /> Kembali</button>}
+        {onKembali && <button type="button" onClick={onKembali} className="btn-tautan mb-3 gap-1 text-sm text-slate-600 hover:text-slate-900"><ArrowLeft size={15} /> Kembali</button>}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-xl font-semibold text-slate-900">{s.nama}</h1>

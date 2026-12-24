@@ -98,21 +98,21 @@ const WebsiteEditorPage: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           {/* Ringkasan Perubahan */}
-          <div className="rounded-[12px] border border-[#E1E7EF] bg-[#F8FAFC] p-3.5">
-            <div className="font-bold text-[#101828] mb-2">
+          <div className="rounded-[12px] border border-slate-200 bg-slate-50 p-3.5">
+            <div className="font-bold text-slate-900 mb-2">
               Ringkasan Perubahan ({publishDiffSummary.length} bagian)
             </div>
             {publishDiffSummary.length > 0 ? (
-              <ul className="space-y-1.5 text-[#475467]">
+              <ul className="space-y-1.5 text-slate-600">
                 {publishDiffSummary.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <Check size={14} className="mt-0.5 shrink-0 text-[#2563EB]" />
+                    <Check size={14} className="mt-0.5 shrink-0 text-blue-600" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[#667085]">
+              <p className="text-slate-500">
                 Konfigurasi saat ini sudah identik dengan versi publik terakhir, namun Anda tetap
                 dapat memperbarui timestamp publikasi.
               </p>
@@ -134,7 +134,7 @@ const WebsiteEditorPage: React.FC = () => {
           <div>
             <label
               htmlFor="cms-publish-reason"
-              className="mb-1.5 block text-xs font-semibold text-[#101828]"
+              className="mb-1.5 block text-xs font-semibold text-slate-900"
             >
               Catatan Publikasi (Tercatat di Audit Log)
             </label>
@@ -144,7 +144,7 @@ const WebsiteEditorPage: React.FC = () => {
               value={publishReason}
               onChange={(e) => setPublishReason(e.target.value)}
               placeholder="Contoh: Pembaruan informasi kuota paket tahun ajaran baru"
-              className="w-full rounded-[10px] border border-[#E1E7EF] px-3 py-2 text-xs text-[#101828] outline-none focus:border-[#2563EB]"
+              className="w-full rounded-[10px] border border-slate-200 px-3 py-2 text-xs text-slate-900 outline-none focus:border-blue-600"
             />
           </div>
         </div>

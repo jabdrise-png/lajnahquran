@@ -82,6 +82,8 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_23_03_materi_ujian_bulanan.sql` | Paket 24 (materi Ujian Bulanan tersimpan tanpa nilai; pemulihan materi tanpa nilai dari v1) | belum |
 | `2026_12_23_04_materi_ujian_semester.sql` | Paket 25 (materi Ujian Semester tersimpan tanpa nilai; khoto kosong tidak lagi dianggap 0; pemulihan dari v1) | belum |
 | `2026_12_24_01_nis_opsional_dan_merek.sql` | Paket 26 (NIS opsional kecuali lembaga mewajibkan; organizations.tampilkan_merek; penjaga kolom paket/status/langganan/merek) | belum |
+| `2026_12_24_02_paket27_audit.sql` | Paket 27 (audit: antrian pesan per santri, analitik absensi lebih cepat, absensi ringkas, draf website tertutup, rubrik per lembaga, kode verifikasi raport lebih panjang, hapus fungsi rusak) | belum |
+| `2026_12_24_03_paket28_nama_singkat.sql` | Paket 28 (UI: kolom `organizations.nama_singkat` untuk judul tab, diisi di Pengaturan › Data Lembaga). Jalankan setelah Paket 27. |
 
 ## Pemeriksaan sebelum migrasi
 

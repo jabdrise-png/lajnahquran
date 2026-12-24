@@ -9,7 +9,7 @@ import { labelPeran } from '../lib/activeRole';
 import { logoAplikasi } from '../types/landingPage';
 import { useAcademicYear } from '../lib/AcademicYearContext';
 import { LOGO_PRODUK, NAMA_PRODUK, judulTab } from '../lib/merek';
-import { useTampilkanMerek } from '../lib/merekMuat';
+import { useNamaSingkatLembaga, useTampilkanMerek } from '../lib/merekMuat';
 
 const WaliKelasShell: React.FC<{
   userName?: string; orgName?: string; orgLogo?: string; onLogout: () => void;
@@ -18,7 +18,8 @@ const WaliKelasShell: React.FC<{
   // Paket 26: judul tab & merek kecil (bisa dimatikan per lembaga)
   const { selectedAcademicYear } = useAcademicYear();
   const tampilkanMerek = useTampilkanMerek(selectedAcademicYear?.organization_id || null);
-  useEffect(() => { document.title = judulTab('Kelas Saya', orgName, tampilkanMerek); }, [orgName, tampilkanMerek]);
+  const namaSingkat = useNamaSingkatLembaga(selectedAcademicYear?.organization_id || null);
+  useEffect(() => { document.title = judulTab('Kelas Saya', namaSingkat || orgName, tampilkanMerek); }, [orgName, namaSingkat, tampilkanMerek]);
   return (
   <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">

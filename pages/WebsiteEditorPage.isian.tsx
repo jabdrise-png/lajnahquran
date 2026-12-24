@@ -113,10 +113,10 @@ const IsianDaftar: React.FC<{ isian: Isian[]; judulButir: string; namaButir: str
                 {terbuka ? <ChevronDown size={14} className="text-slate-500" /> : <ChevronRight size={14} className="text-slate-500" />}
                 <span className="truncate text-sm font-medium text-slate-800">{String(item?.[judulButir] || '').trim() || `${namaButir} ${i + 1}`}</span>
               </button>
-              <button type="button" className="rounded p-1 text-slate-400 hover:bg-white disabled:opacity-30" title="Naikkan" disabled={i === 0} onClick={() => pindah(i, i - 1)}><ArrowUp size={13} /></button>
-              <button type="button" className="rounded p-1 text-slate-400 hover:bg-white disabled:opacity-30" title="Turunkan" disabled={i === daftar.length - 1} onClick={() => pindah(i, i + 1)}><ArrowDown size={13} /></button>
-              <button type="button" className="rounded p-1 text-slate-400 hover:bg-white" title="Duplikat" onClick={() => { const n = [...daftar]; n.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...item, id: String(Date.now()) }))); ubah(n); setBuka(i + 1); }}><Copy size={13} /></button>
-              <button type="button" className="rounded p-1 text-red-500 hover:bg-white" title="Hapus" onClick={() => { ubah(daftar.filter((_, j) => j !== i)); setBuka(null); }}><Trash2 size={13} /></button>
+              <button type="button" className="btn-icon-kecil" title="Naikkan" disabled={i === 0} onClick={() => pindah(i, i - 1)}><ArrowUp size={13} /></button>
+              <button type="button" className="btn-icon-kecil" title="Turunkan" disabled={i === daftar.length - 1} onClick={() => pindah(i, i + 1)}><ArrowDown size={13} /></button>
+              <button type="button" className="btn-icon-kecil" title="Duplikat" onClick={() => { const n = [...daftar]; n.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...item, id: String(Date.now()) }))); ubah(n); setBuka(i + 1); }}><Copy size={13} /></button>
+              <button type="button" className="btn-icon-kecil btn-icon-bahaya" title="Hapus" onClick={() => { ubah(daftar.filter((_, j) => j !== i)); setBuka(null); }}><Trash2 size={13} /></button>
             </div>
             {terbuka && (
               <div className="space-y-3 border-t border-blue-100 p-3">
@@ -156,7 +156,7 @@ export const BidangIsian: React.FC<{ isian: Isian; id: string; nilai: Nilai; uba
         {d.map((t, i) => (
           <div key={i} className="flex items-center gap-1.5">
             <input className="field" value={t} onChange={(e) => ubah(d.map((x, k) => (k === i ? e.target.value : x)))} aria-label={`${isian.l} ${i + 1}`} />
-            <button type="button" className="rounded p-1.5 text-slate-400 hover:text-red-600" title="Hapus" onClick={() => ubah(d.filter((_, k) => k !== i))}><Trash2 size={14} /></button>
+            <button type="button" className="btn-icon-kecil btn-icon-bahaya" title="Hapus" onClick={() => ubah(d.filter((_, k) => k !== i))}><Trash2 size={14} /></button>
           </div>
         ))}
         <button type="button" className="btn btn-ghost btn-sm px-0" onClick={() => ubah([...d, ''])}><Plus size={14} /> Tambah poin</button>

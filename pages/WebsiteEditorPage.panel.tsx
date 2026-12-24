@@ -38,7 +38,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-announcement"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Announcement Badge
                     <DirtyBadge show={announcementBadge !== draftAnnouncementBadge} />
@@ -48,14 +48,14 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={announcementBadge}
                     onChange={(e) => updateSectionData('hero', { badgeText: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="cms-app-name"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Nama Aplikasi / Brand <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge show={localConfig.theme.appName !== draftConfig.theme.appName} />
@@ -65,10 +65,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={localConfig.theme.appName}
                     onChange={(e) => updateTheme('appName', e.target.value)}
-                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:ring-2 ${
+                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 ${
                       validationErrors.appName
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB] focus:ring-[#2563EB]/15'
+                        : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/15'
                     }`}
                   />
                   {validationErrors.appName && (
@@ -79,7 +79,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-primary-color"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Warna Aksen Utama (Hex)
                     <DirtyBadge
@@ -92,14 +92,14 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                       type="color"
                       value={localConfig.theme.primaryColor || '#2563eb'}
                       onChange={(e) => updateTheme('primaryColor', e.target.value)}
-                      className="h-10 w-12 cursor-pointer rounded-[10px] border border-[#E1E7EF] bg-white p-1"
+                      className="h-10 w-12 cursor-pointer rounded-[10px] border border-slate-200 bg-white p-1"
                     />
                     <input
                       type="text"
                       aria-label="Kode hex warna aksen"
                       value={localConfig.theme.primaryColor || '#2563eb'}
                       onChange={(e) => updateTheme('primaryColor', e.target.value)}
-                      className="flex-1 rounded-[12px] border border-[#E1E7EF] px-3.5 py-2 text-sm font-mono text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="flex-1 rounded-[12px] border border-slate-200 px-3.5 py-2 text-sm font-mono text-slate-900 outline-none focus:border-blue-600"
                     />
                   </div>
                 </div>
@@ -107,7 +107,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-seo-title"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Meta Title (SEO) <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge show={localConfig.seo.title !== draftConfig.seo.title} />
@@ -117,10 +117,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={localConfig.seo.title}
                     onChange={(e) => updateSEO('title', e.target.value)}
-                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:ring-2 ${
+                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 ${
                       validationErrors.seoTitle
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB] focus:ring-[#2563EB]/15'
+                        : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/15'
                     }`}
                   />
                   {validationErrors.seoTitle && (
@@ -131,7 +131,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-seo-description"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Meta Description (SEO)
                     <DirtyBadge
@@ -143,13 +143,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     rows={3}
                     value={localConfig.seo.description}
                     onChange={(e) => updateSEO('description', e.target.value)}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] p-3.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 p-3.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
 
-                <div className="rounded-[14px] border border-[#BFDBFE] bg-[#F3F7FF] p-4">
-                  <div className="text-xs font-bold text-[#101828]">Standar Desain Platform</div>
-                  <p className="mt-1 text-xs text-[#475467]">
+                <div className="rounded-[14px] border border-blue-200 bg-blue-50 p-4">
+                  <div className="text-xs font-bold text-slate-900">Standar Desain Platform</div>
+                  <p className="mt-1 text-xs text-slate-600">
                     Royal Blue & Slate · Plus Jakarta Sans · Enterprise Multi-Tenant SaaS
                   </p>
                 </div>
@@ -162,7 +162,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-hero-badge"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Label Pengumuman Atas (Badge)
                     <DirtyBadge show={announcementBadge !== draftAnnouncementBadge} />
@@ -172,14 +172,14 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={announcementBadge}
                     onChange={(e) => updateSectionData('hero', { badgeText: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="cms-hero-headline"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Headline <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge
@@ -191,10 +191,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     rows={3}
                     value={heroSec.data.headline}
                     onChange={(e) => updateSectionData('hero', { headline: e.target.value })}
-                    className={`w-full rounded-[12px] border p-3.5 text-sm text-[#101828] outline-none focus:ring-2 ${
+                    className={`w-full rounded-[12px] border p-3.5 text-sm text-slate-900 outline-none focus:ring-2 ${
                       validationErrors.heroHeadline
                         ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB] focus:ring-[#2563EB]/15'
+                        : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/15'
                     }`}
                   />
                   {validationErrors.heroHeadline && (
@@ -205,7 +205,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-hero-subheadline"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Deskripsi
                     <DirtyBadge
@@ -217,7 +217,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     rows={3}
                     value={heroSec.data.subheadline}
                     onChange={(e) => updateSectionData('hero', { subheadline: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] p-3.5 text-sm text-[#101828] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                    className="w-full rounded-[12px] border border-slate-200 p-3.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                   />
                 </div>
 
@@ -225,7 +225,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                   <div>
                     <label
                       htmlFor="cms-hero-cta-primary"
-                      className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                      className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                     >
                       CTA utama <span className="ml-1 text-rose-600">*</span>
                       <DirtyBadge
@@ -237,10 +237,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                       type="text"
                       value={heroSec.data.buttonText}
                       onChange={(e) => updateSectionData('hero', { buttonText: e.target.value })}
-                      className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:ring-2 ${
+                      className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:ring-2 ${
                         validationErrors.heroButtonText
                           ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/15'
-                          : 'border-[#E1E7EF] focus:border-[#2563EB] focus:ring-[#2563EB]/15'
+                          : 'border-slate-200 focus:border-blue-600 focus:ring-blue-600/15'
                       }`}
                     />
                     {validationErrors.heroButtonText && (
@@ -253,7 +253,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                   <div>
                     <label
                       htmlFor="cms-hero-cta-secondary"
-                      className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                      className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                     >
                       CTA kedua
                       <DirtyBadge show={secondaryCtaText !== draftSecondaryCtaText} />
@@ -265,7 +265,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                       onChange={(e) =>
                         updateSectionData('hero', { secondaryButtonText: e.target.value })
                       }
-                      className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15"
+                      className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
                     />
                   </div>
                 </div>
@@ -273,7 +273,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-hero-cta-link"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Tautan CTA Utama (URL / Rute)
                     <DirtyBadge
@@ -286,7 +286,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     value={heroSec.data.buttonLink || '/login'}
                     onChange={(e) => updateSectionData('hero', { buttonLink: e.target.value })}
                     placeholder="/login?daftar=1 atau https://…"
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
               </>
@@ -298,7 +298,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-features-title"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Judul Section Fitur <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge show={featSec.data.title !== draftFeatSec?.data?.title} />
@@ -308,10 +308,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={featSec.data.title}
                     onChange={(e) => updateSectionData('features', { title: e.target.value })}
-                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none ${
+                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none ${
                       validationErrors.featuresTitle
                         ? 'border-rose-400'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB]'
+                        : 'border-slate-200 focus:border-blue-600'
                     }`}
                   />
                   {validationErrors.featuresTitle && (
@@ -322,7 +322,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-features-desc"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Subjudul Section Fitur
                     <DirtyBadge
@@ -336,12 +336,12 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     onChange={(e) =>
                       updateSectionData('features', { description: e.target.value })
                     }
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-xs font-bold text-[#101828]">
+                  <span className="text-xs font-bold text-slate-900">
                     Daftar fitur ({(featSec.data.features || []).length})
                   </span>
                   <button
@@ -359,7 +359,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         ],
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F0FF] px-2.5 py-1.5 text-xs font-semibold text-[#1557D5] hover:bg-blue-100"
+                    className="inline-flex items-center gap-1 rounded-[8px] bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
                     <Plus size={14} /> Tambah Fitur
                   </button>
@@ -368,12 +368,12 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 {(featSec.data.features || []).map((f, idx: number) => (
                   <div
                     key={f.id || idx}
-                    className="rounded-[12px] border border-[#E1E7EF] p-3.5 space-y-2.5 bg-[#F8FAFC]/60"
+                    className="rounded-[12px] border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor={`cms-feature-title-${idx}`}
-                        className="text-[11px] font-bold uppercase tracking-wider text-[#667085]"
+                        className="text-[11px] font-bold uppercase tracking-wider text-slate-500"
                       >
                         Fitur #{idx + 1}
                       </label>
@@ -387,7 +387,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             ),
                           })
                         }
-                        className="rounded-lg p-1.5 text-[#667085] hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -404,7 +404,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="Judul fitur"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-2 text-sm font-medium text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-600"
                     />
                     <textarea
                       rows={2}
@@ -418,7 +418,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="Deskripsi singkat fitur"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white p-2.5 text-xs text-[#475467] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white p-2.5 text-xs text-slate-600 outline-none focus:border-blue-600"
                     />
                   </div>
                 ))}
@@ -431,7 +431,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-details-title"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Judul Cara Kerja <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge
@@ -443,10 +443,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={detailsSec.data.title}
                     onChange={(e) => updateSectionData('details', { title: e.target.value })}
-                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none ${
+                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none ${
                       validationErrors.detailsTitle
                         ? 'border-rose-400'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB]'
+                        : 'border-slate-200 focus:border-blue-600'
                     }`}
                   />
                   {validationErrors.detailsTitle && (
@@ -457,7 +457,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-details-desc"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Deskripsi Cara Kerja
                     <DirtyBadge
@@ -471,12 +471,12 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     onChange={(e) =>
                       updateSectionData('details', { description: e.target.value })
                     }
-                    className="w-full rounded-[12px] border border-[#E1E7EF] p-3 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
 
                 <div className="flex items-center justify-between pt-2">
-                  <span className="text-xs font-bold text-[#101828]">
+                  <span className="text-xs font-bold text-slate-900">
                     Tahapan implementasi ({(detailsSec.data.items || []).length})
                   </span>
                   <button
@@ -497,7 +497,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         ],
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F0FF] px-2.5 py-1.5 text-xs font-semibold text-[#1557D5] hover:bg-blue-100"
+                    className="inline-flex items-center gap-1 rounded-[8px] bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
                     <Plus size={14} /> Tambah Tahap
                   </button>
@@ -506,12 +506,12 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 {(detailsSec.data.items || []).map((item, idx: number) => (
                   <div
                     key={item.id || idx}
-                    className="rounded-[12px] border border-[#E1E7EF] p-3.5 space-y-2.5 bg-[#F8FAFC]/60"
+                    className="rounded-[12px] border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor={`cms-step-title-${idx}`}
-                        className="text-[11px] font-bold uppercase tracking-wider text-[#667085]"
+                        className="text-[11px] font-bold uppercase tracking-wider text-slate-500"
                       >
                         Langkah #{idx + 1}
                       </label>
@@ -523,7 +523,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             items: detailsSec.data.items.filter((_, i: number) => i !== idx),
                           })
                         }
-                        className="rounded-lg p-1.5 text-[#667085] hover:bg-rose-50 hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -540,7 +540,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="Judul langkah"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-2 text-sm font-medium text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-600"
                     />
                     <textarea
                       rows={2}
@@ -554,7 +554,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="Penjelasan langkah"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white p-2.5 text-xs text-[#475467] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white p-2.5 text-xs text-slate-600 outline-none focus:border-blue-600"
                     />
                   </div>
                 ))}
@@ -567,7 +567,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-pricing-title"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Judul Section Paket <span className="ml-1 text-rose-600">*</span>
                     <DirtyBadge
@@ -579,10 +579,10 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={pricingSec.data.title || ''}
                     onChange={(e) => updateSectionData('pricing', { title: e.target.value })}
-                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-[#101828] outline-none ${
+                    className={`w-full rounded-[12px] border px-3.5 py-2.5 text-sm text-slate-900 outline-none ${
                       validationErrors.pricingTitle
                         ? 'border-rose-400'
-                        : 'border-[#E1E7EF] focus:border-[#2563EB]'
+                        : 'border-slate-200 focus:border-blue-600'
                     }`}
                   />
                   {validationErrors.pricingTitle && (
@@ -593,7 +593,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-pricing-desc"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Subjudul Section Paket
                     <DirtyBadge
@@ -607,24 +607,24 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     onChange={(e) =>
                       updateSectionData('pricing', { description: e.target.value })
                     }
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
 
                 {(pricingSec.data.plans || []).map((plan, idx: number) => (
                   <div
                     key={plan.id || idx}
-                    className="rounded-[12px] border border-[#E1E7EF] p-3.5 space-y-2.5 bg-[#F8FAFC]/60"
+                    className="rounded-[12px] border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60"
                   >
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor={`cms-plan-name-${idx}`}
-                        className="text-xs font-bold uppercase text-[#1557D5]"
+                        className="text-xs font-bold uppercase text-blue-700"
                       >
                         Paket {idx + 1}
                       </label>
                       {plan.isRecommended && (
-                        <span className="rounded bg-[#E7F0FF] px-2 py-0.5 text-[10px] font-bold text-[#1557D5]">
+                        <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700">
                           Rekomendasi
                         </span>
                       )}
@@ -641,13 +641,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="Nama paket"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-2 text-sm font-semibold text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-600"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label
                           htmlFor={`cms-plan-price-${idx}`}
-                          className="mb-1 block text-[11px] font-medium text-[#667085]"
+                          className="mb-1 block text-[11px] font-medium text-slate-500"
                         >
                           Harga
                         </label>
@@ -663,13 +663,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             })
                           }
                           placeholder="Harga"
-                          className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-xs text-[#101828] outline-none focus:border-[#2563EB]"
+                          className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-600"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`cms-plan-cap-${idx}`}
-                          className="mb-1 block text-[11px] font-medium text-[#667085]"
+                          className="mb-1 block text-[11px] font-medium text-slate-500"
                         >
                           Label Kapasitas
                         </label>
@@ -685,7 +685,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             })
                           }
                           placeholder="Kapasitas"
-                          className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-xs text-[#101828] outline-none focus:border-[#2563EB]"
+                          className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-blue-600"
                         />
                       </div>
                     </div>
@@ -700,11 +700,11 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 {(testSec.data.testimonials || []).map((t, idx: number) => (
                   <div
                     key={t.id || idx}
-                    className="rounded-[12px] border border-[#E1E7EF] p-3.5 space-y-2.5 bg-[#F8FAFC]/60"
+                    className="rounded-[12px] border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60"
                   >
                     <label
                       htmlFor={`cms-testi-quote-${idx}`}
-                      className="block text-xs font-semibold text-[#101828]"
+                      className="block text-xs font-semibold text-slate-900"
                     >
                       Testimoni #{idx + 1}
                     </label>
@@ -719,7 +719,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                           ),
                         })
                       }
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white p-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white p-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                     />
                     <div className="grid grid-cols-2 gap-2">
                       <input
@@ -734,7 +734,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                           })
                         }
                         placeholder="Nama tokoh"
-                        className="rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-xs text-[#101828]"
+                        className="rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
                       />
                       <input
                         type="text"
@@ -748,7 +748,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                           })
                         }
                         placeholder="Jabatan / Lembaga"
-                        className="rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-xs text-[#101828]"
+                        className="rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-900"
                       />
                     </div>
                   </div>
@@ -762,7 +762,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-footer-desc"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Deskripsi Footer
                     <DirtyBadge
@@ -774,13 +774,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     rows={3}
                     value={localConfig.footer.description}
                     onChange={(e) => updateFooter('description', e.target.value)}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] p-3 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="cms-footer-wa"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Kontak WhatsApp / Email Publik
                     <DirtyBadge
@@ -792,13 +792,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={localConfig.footer.whatsapp}
                     onChange={(e) => updateFooter('whatsapp', e.target.value)}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="cms-footer-ig"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Link Instagram
                     <DirtyBadge
@@ -810,14 +810,14 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                     type="text"
                     value={localConfig.footer.instagram}
                     onChange={(e) => updateFooter('instagram', e.target.value)}
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
                 {ctaSec && (
                   <div>
                     <label
                       htmlFor="cms-cta-bottom"
-                      className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                      className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                     >
                       Judul Penutup (CTA Bawah)
                       <DirtyBadge show={ctaSec.data.title !== draftCtaSec?.data?.title} />
@@ -827,7 +827,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                       type="text"
                       value={ctaSec.data.title}
                       onChange={(e) => updateSectionData('cta', { title: e.target.value })}
-                      className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                      className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                     />
                   </div>
                 )}
@@ -838,7 +838,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
             {activeTab === 'custom_pages' && (
               <div className="grid gap-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#101828]">
+                  <span className="text-xs font-bold text-slate-900">
                     Halaman artikel / panduan ({(localConfig.customPages || []).length})
                   </span>
                   <button
@@ -858,7 +858,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         ],
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F0FF] px-2.5 py-1.5 text-xs font-semibold text-[#1557D5] hover:bg-blue-100"
+                    className="inline-flex items-center gap-1 rounded-[8px] bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                   >
                     <Plus size={14} /> Tambah Halaman
                   </button>
@@ -866,7 +866,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 {(localConfig.customPages || []).map((page, pIdx) => (
                   <div
                     key={page.id}
-                    className="rounded-[12px] border border-[#E1E7EF] p-3.5 space-y-2.5 bg-[#F8FAFC]/60"
+                    className="rounded-[12px] border border-slate-200 p-3.5 space-y-2.5 bg-slate-50/60"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <input
@@ -883,7 +883,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             ),
                           })
                         }
-                        className="flex-1 rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-sm font-semibold text-[#101828]"
+                        className="flex-1 rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900"
                       />
                       <button
                         type="button"
@@ -894,7 +894,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                             customPages: localConfig.customPages!.filter((p) => p.id !== page.id),
                           })
                         }
-                        className="rounded-lg p-1.5 text-[#667085] hover:text-rose-600"
+                        className="rounded-lg p-1.5 text-slate-500 hover:text-rose-600"
                       >
                         <Trash2 size={15} />
                       </button>
@@ -914,7 +914,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         })
                       }
                       placeholder="slug-halaman"
-                      className="w-full rounded-[10px] border border-[#E1E7EF] bg-white px-3 py-1.5 text-xs font-mono text-[#475467]"
+                      className="w-full rounded-[10px] border border-slate-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-600"
                     />
                   </div>
                 ))}
@@ -927,7 +927,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <div>
                   <label
                     htmlFor="cms-login-status"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Status Sistem di Halaman Login
                   </label>
@@ -944,13 +944,13 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         },
                       })
                     }
-                    className="w-full rounded-[12px] border border-[#E1E7EF] px-3.5 py-2.5 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="cms-login-quote"
-                    className="mb-1.5 flex items-center text-xs font-semibold text-[#101828]"
+                    className="mb-1.5 flex items-center text-xs font-semibold text-slate-900"
                   >
                     Teks Kutipan Login
                   </label>
@@ -967,7 +967,7 @@ export const Panel1: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                         },
                       })
                     }
-                    className="w-full rounded-[12px] border border-[#E1E7EF] p-3 text-sm text-[#101828] outline-none focus:border-[#2563EB]"
+                    className="w-full rounded-[12px] border border-slate-200 p-3 text-sm text-slate-900 outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
