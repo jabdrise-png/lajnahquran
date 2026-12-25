@@ -7,7 +7,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 
-export const TANGGAL_BERLAKU = '3 Desember 2026';
+export const TANGGAL_BERLAKU = '25 Desember 2026';
+/** Paket 30: kontak pengelola & masa simpan — ubah di sini bila berubah (dipakai juga di Syarat Layanan). */
+export const KONTAK_WA = '0821-3434-2089';
+export const TAUTAN_WA = 'https://wa.me/6282134342089';
+export const MASA_SIMPAN_HARI = 90;
 
 const Bagian: React.FC<{ judul: string; children: React.ReactNode }> = ({ judul, children }) => (
   <section className="space-y-2">
@@ -34,7 +38,7 @@ const KebijakanPrivasiPage: React.FC = () => (
       </Bagian>
 
       <Bagian judul="3. Siapa yang bisa melihat">
-        <p>Data setiap lembaga terpisah: pengguna satu lembaga tidak bisa melihat data lembaga lain. Di dalam lembaga, akses mengikuti peran (Admin, Musammi'). Pengelola aplikasi hanya membuka data lembaga lewat sesi bantuan beralasan yang tercatat di log audit.</p>
+        <p>Data setiap lembaga terpisah: pengguna satu lembaga tidak bisa melihat data lembaga lain. Di dalam lembaga, akses mengikuti peran (Admin, Musammi', Wali Kelas). Pengelola aplikasi hanya membuka data lembaga lewat sesi bantuan beralasan yang tercatat di log audit.</p>
       </Bagian>
 
       <Bagian judul="4. Tanggung jawab lembaga">
@@ -49,12 +53,29 @@ const KebijakanPrivasiPage: React.FC = () => (
         <p>Wali menerima pesan hanya setelah mengirim kode santri ke bot lembaga, dan bisa berhenti kapan saja dengan mengirim <b>/berhenti</b>.</p>
       </Bagian>
 
-      <Bagian judul="7. Penghapusan data">
-        <p>Lembaga dapat meminta ekspor atau penghapusan seluruh datanya saat berhenti berlangganan dengan menghubungi pengelola aplikasi.</p>
+      <Bagian judul="7. Penghapusan data & masa simpan">
+        <p>Lembaga dapat meminta ekspor atau penghapusan seluruh datanya kapan saja dengan menghubungi pengelola aplikasi.</p>
+        <p>Selama berlangganan, data disimpan selama lembaga memakainya. Setelah berhenti berlangganan, data disimpan paling lama {MASA_SIMPAN_HARI} hari agar bisa diaktifkan kembali, lalu dihapus permanen. Salinan cadangan harian ikut terhapus dalam 7 hari berikutnya.</p>
+      </Bagian>
+
+      <Bagian judul="8. Lokasi server">
+        <p>Basis data disimpan di server Supabase wilayah Singapura. Fungsi server aplikasi (pengiriman pesan, asisten) dijalankan di Vercel wilayah Singapura; berkas tampilan aplikasi dikirim lewat jaringan Vercel terdekat dengan pengguna. Semua lalu lintas data terenkripsi.</p>
+      </Bagian>
+
+      <Bagian judul="9. Asisten AI">
+        <p>Fitur bantuan (chat) mengirim pertanyaan yang Anda ketik ke layanan AI Google Gemini untuk dijawab. Data santri, absensi, dan nilai tidak ikut dikirim. Jangan menulis data pribadi santri di kotak chat.</p>
+      </Bagian>
+
+      <Bagian judul="10. Bila terjadi kebocoran data">
+        <p>Bila terjadi kebocoran data, pengelola memberi tahu Admin lembaga yang terdampak paling lambat 3 × 24 jam sejak diketahui, beserta data apa yang terdampak dan langkah yang diambil, sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.</p>
+      </Bagian>
+
+      <Bagian judul="11. Kontak pengelola">
+        <p>WhatsApp: <a href={TAUTAN_WA} target="_blank" rel="noopener" className="font-semibold text-blue-700 underline">{KONTAK_WA}</a>. Ketentuan pemakaian layanan untuk lembaga ada di <Link to="/syarat" className="font-semibold text-blue-700 underline">Syarat Layanan</Link>.</p>
       </Bagian>
 
       <footer className="pt-2 border-t border-slate-200 flex flex-wrap gap-3 justify-between text-sm">
-        <span className="text-slate-500">Pertanyaan? Hubungi pengelola aplikasi melalui Admin lembaga Anda.</span>
+        <span className="text-slate-500">Pertanyaan? WhatsApp pengelola: <a href={TAUTAN_WA} target="_blank" rel="noopener" className="font-medium text-blue-700">{KONTAK_WA}</a></span>
         <Link to="/login" className="font-semibold text-blue-700">Kembali ke halaman masuk</Link>
       </footer>
     </article>

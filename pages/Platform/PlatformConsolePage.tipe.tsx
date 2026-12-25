@@ -201,7 +201,7 @@ export const SAAS_PLANS: SaaSPlanDefinition[] = [
     maxHalaqah: 500,
     auditRetentionDays: 1825,
     features: [
-      'Kapasitas hingga 5.000 Santri & 500 Musammi per Tenant',
+      'Kapasitas hingga 5.000 Santri & 500 Musammi\' per Tenant',
       'Semua fitur Standard Ma\'had',
       'Support Access Session (Break-Glass) Teraudit Penuh',
       'Retensi Audit Log & Arsip Snapshot Raport 5 Tahun',

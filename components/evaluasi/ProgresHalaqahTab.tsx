@@ -96,7 +96,7 @@ export const ProgresHalaqahTab: React.FC<{
             ) : !form || form.status === 'belum_diisi' ? (
               <p className="text-sm text-slate-500">Musammi' belum mengisi form periode ini.</p>
             ) : (
-              <dl className="grid gap-2 sm:grid-cols-2">
+              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {kuesioner.map((k) => (
                   <div key={k.id} className="rounded-lg bg-slate-50 p-2.5">
                     <dt className="text-xs text-slate-500">{k.pertanyaan}</dt>

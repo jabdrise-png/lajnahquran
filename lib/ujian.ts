@@ -243,8 +243,9 @@ export function cekBobot(b: { bobot_semester: number; bobot_bulanan: number; bob
 }
 
 /** Nilai untuk tampilan: 87 / 87.5 / 87.25 */
+/** Paket 30: tampilan nilai berformat Indonesia (koma desimal): 87,5 · 90. Hanya untuk tampilan, bukan isian. */
 export const tampilNilai = (v: number | null | undefined) =>
-  v === null || v === undefined || !Number.isFinite(Number(v)) ? '-' : String(bulat2(Number(v)));
+  v === null || v === undefined || !Number.isFinite(Number(v)) ? '-' : String(bulat2(Number(v))).replace('.', ',');
 
 /**
  * Halaqah yang santrinya boleh diuji pengguna (cermin fn_bisa_menguji di server):

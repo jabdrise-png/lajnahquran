@@ -19,6 +19,8 @@ import { MenuLainnya } from '../../components/ActionDropdown';
 import { tampilkanError, pesanErrorRamah } from '../../lib/pesanError';
 import { exportToExcel } from '../../lib/utils';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
+import AnalitikNilai from '../../components/ujian/AnalitikNilai';
+import { hitungAnalitikNilai } from '../../lib/analitikNilai';
 import { SpinnerRing } from '../../components/ui/IndikatorMuat';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { tampilNilai, hitungKomponenRaportLokal, halaqahPenguji, type KomponenRaport } from '../../lib/ujian';
@@ -61,6 +63,7 @@ const RekapNilaiPage: React.FC = () => {
   const [proses, setProses] = useState<string | null>(null);
   const [pratinjau, setPratinjau] = useState(false);
   const [dialogAlasan, mintaAlasan] = useMintaAlasan();
+  const [tab, setTab] = useState<'buku' | 'analitik'>('buku');
 
   // Daftar ID santri yang berhak diuji pengguna pada semester ini (cermin fn_bisa_menguji)
   const santriPengujiIds = useMemo(() => {
@@ -361,6 +364,27 @@ const RekapNilaiPage: React.FC = () => {
     'Status Raport': rc ? `Terbit v${rc.version_no}` : 'Belum terbit', 'Kode Verifikasi': rc?.verification_code || '',
   })), `Buku_Nilai_${semester}_${selectedAcademicYear?.name || ''}`.replace(/[\s/]+/g, '_'));
 
+  // Paket 30: analitik nilai (santri sesuai hak penguji + filter akademik)
+  const analitik = useMemo(() => {
+    if (tab !== 'analitik') return null;
+    const daftar = santri.filter((s) => santriPengujiIds.includes(Number(s.id)) && fa.cocokSantri(s));
+    const nilaiAkhir = new Map<number, { nilai: number | null; predikat: string | null }>();
+    let jumlahTerbit = 0;
+    for (const s of daftar) {
+      const rc = terbit[s.id]; const k = komponen[s.id];
+      if (rc) jumlahTerbit++;
+      if (rc) nilaiAkhir.set(s.id, { nilai: rc.final_score, predikat: rc.predikat });
+      else if (k && k.nilai_akhir !== null && k.nilai_akhir !== undefined) nilaiAkhir.set(s.id, { nilai: Number(k.nilai_akhir), predikat: k.predikat || null });
+    }
+    return hitungAnalitikNilai({
+      santri: daftar.map((s) => ({ id: Number(s.id), nama: s.nama, kelas: s.kelas, marhalah: s.marhalah as string })),
+      halaqahSantri,
+      periode: periodeUjianBulanan.filter((p) => Number(p.academic_year_id) === Number(selectedAcademicYear?.id) && p.semester === semester),
+      percobaan: examAttempts.filter((a) => Number(a.academic_year_id) === Number(selectedAcademicYear?.id) && a.semester_name === semester),
+      kkm: Number(rubrikAktif.passing_score), nilaiAkhir, jumlahTerbit,
+    });
+  }, [tab, santri, santriPengujiIds, fa.filter, terbit, komponen, halaqahSantri, periodeUjianBulanan, examAttempts, selectedAcademicYear?.id, semester, rubrikAktif.passing_score]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) return <LoadingState label="Memuat buku nilai…" />;
 
   const semuaTerpilih = baris.length > 0 && baris.every(({ s }) => pilih.has(s.id));
@@ -376,7 +400,7 @@ const RekapNilaiPage: React.FC = () => {
           actions={
             <>
             {/* Paket 27 (U4): di HP satu tombol utama + menu ⋮; di layar lebar semua tombol tetap tampil */}
-            <div className="flex w-full items-center gap-2 sm:hidden">
+            <div className="flex w-full items-center gap-2 lg:hidden">
               {isAdmin
                 ? <button type="button" onClick={terbitkanPilihan} disabled={!pilih.size || Boolean(proses)} className="btn btn-primary flex-1 justify-center"><FileCheck2 size={15} /> Terbitkan ({pilih.size})</button>
                 : <button type="button" onClick={cetak} disabled={!pilih.size} className="btn btn-primary flex-1 justify-center"><Printer size={15} /> Cetak ({pilih.size})</button>}
@@ -387,7 +411,7 @@ const RekapNilaiPage: React.FC = () => {
                 ...(isAdmin ? [{ label: `Cetak (${pilih.size})`, ikon: <Printer size={15} />, onClick: () => (pilih.size ? cetak() : NotificationStore.addNotification('Pilih santri dulu di tabel.', 'info')) }] : []),
               ]} />
             </div>
-            <div className="hidden flex-wrap gap-2 sm:flex">
+            <div className="hidden flex-wrap gap-2 lg:flex">
               <button type="button" onClick={() => muat(true)} disabled={memuat} className="btn btn-secondary">
                 {memuat ? <SpinnerRing ukuran="xs" warna="netral" /> : <RefreshCw size={15} />}
                 {memuat ? 'Menyinkronkan…' : 'Muat ulang'}
@@ -401,6 +425,17 @@ const RekapNilaiPage: React.FC = () => {
           }
         />
 
+        <div className="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'buku'} className={`tab ${tab === 'buku' ? 'tab-aktif' : ''}`} onClick={() => setTab('buku')}>Buku nilai</button>
+          <button type="button" role="tab" aria-selected={tab === 'analitik'} className={`tab ${tab === 'analitik' ? 'tab-aktif' : ''}`} onClick={() => setTab('analitik')}>Analitik nilai</button>
+        </div>
+
+        {tab === 'analitik' ? (
+          <>
+            <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-4">{fa.kontrol}</div></div>
+            {analitik && <AnalitikNilai h={analitik} kkm={Number(rubrikAktif.passing_score)} />}
+          </>
+        ) : (<>
         {!pengaturanRaport.ketua_lajnah_nama && isAdmin && (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex gap-2">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" /> Nama & tanda tangan Ketua Lajnah belum diatur. Atur di Ujian &amp; Raport &gt; Pengaturan Nilai agar tercetak di raport.
@@ -488,6 +523,7 @@ const RekapNilaiPage: React.FC = () => {
             <BilahHalaman t={tabel} />
           </div>
         )}
+        </>)}
       </div>
 
       {/* Tampilan cetak */}

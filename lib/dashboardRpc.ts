@@ -45,6 +45,7 @@ export interface DashboardKpiRpcResult {
   totalSantriAktif: number;
   totalMusammi: number;
   totalHalaqahAktif: number;
+  santriDiHalaqah: number | null;
   attendanceKpi: AttendanceKpiData;
   sessionKpi: SessionKpiData;
   actions: DashboardActionPayload;
@@ -240,6 +241,8 @@ export function normalisasiHasilKpiRpc(raw: unknown): DashboardKpiRpcResult {
     totalSantriAktif: Number(r.total_santri_aktif ?? 0),
     totalMusammi: Number(r.total_musammi ?? 0),
     totalHalaqahAktif: Number(r.total_halaqah_aktif ?? 0),
+    /** Paket 30: null bila server belum diperbarui */
+    santriDiHalaqah: r.santri_di_halaqah === undefined || r.santri_di_halaqah === null ? null : Number(r.santri_di_halaqah),
     attendanceKpi: {
       currentPct: Number(att.current_pct ?? 0),
       prevPct: Number(att.prev_pct ?? 0),

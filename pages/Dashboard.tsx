@@ -10,14 +10,28 @@ import {
   Line,
   BarChart,
   Bar,
+  Cell,
   LabelList
 } from 'recharts';
+
+/** Paket 29 (B1): label sumbu periode yang pendek — '30-11-2026' → 'Nov 26'; nama lain dipotong. */
+const BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const labelPeriodePendek = (v: unknown) => {
+  const t = String(v ?? '');
+  const m = t.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/) || t.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?$/);
+  if (m) {
+    const [bln, thn] = m[3] && m[1].length <= 2 ? [Number(m[2]), m[3]] : [Number(m[2]), m[1]];
+    if (bln >= 1 && bln <= 12) return `${BULAN_PENDEK[bln - 1]} ${String(thn).slice(2)}`;
+  }
+  return t.length > 9 ? `${t.slice(0, 8)}…` : t;
+};
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
 import { namaRapi } from '../lib/tampilan';
 import { normalizeRole } from '../lib/permissions';
 import { ActiveRoleStore } from '../lib/activeRole';
 import MusammiBeranda from '../components/musammi/MusammiBeranda';
+import LangkahAwal from '../components/LangkahAwal';
 import { SkeletonDasbor } from '../components/ui/IndikatorMuat';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { useDashboardLogika, type DashboardProps } from './Dashboard.logika';
@@ -53,6 +67,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
     totalSantriAktif,
     totalMusammi,
     totalHalaqahAktif,
+    santriDiHalaqah,
     attendanceKpi,
     sessionKpi,
     lineTrendData,
@@ -119,6 +134,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
       </div>
 
+      <LangkahAwal />
+
       {/* =====================================================================
           BARIS 1: EMPAT KARTU ANGKA DENGAN KETERANGAN BERGUNA
       ===================================================================== */}
@@ -130,7 +147,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
             {kpiTersedia ? totalSantriAktif : '—'}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            di {totalHalaqahAktif} halaqah
+            {santriDiHalaqah !== null ? `${santriDiHalaqah} di ${totalHalaqahAktif} halaqah` : `di ${totalHalaqahAktif} halaqah`}
           </div>
         </div>
 
@@ -222,7 +239,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <LineChart
                   data={lineTrendData}
-                  margin={{ top: 20, right: 16, left: -16, bottom: 4 }}
+                  margin={{ top: 20, right: 24, left: -16, bottom: 4 }}
                 >
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
                   <XAxis
@@ -230,6 +247,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     axisLine={false}
                     tickLine={false}
                     minTickGap={24}
+                    padding={{ right: 8 }}
+                    interval="preserveStartEnd"
                     tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <YAxis
@@ -337,7 +356,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     <button
                       type="button"
                       onClick={item.onAction}
-                      className="text-sm font-medium text-blue-600 hover:text-blue-700 shrink-0"
+                      className="btn-tautan -my-2 shrink-0 px-1 text-sm font-medium text-blue-600 hover:text-blue-700"
                     >
                       {item.actionLabel}
                     </button>
@@ -372,7 +391,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
                   {todaySummary.total > 0
-                    ? `${todaySummary.hadir} dari ${todaySummary.total} santri hadir`
+                    ? `${todaySummary.hadir} dari ${todaySummary.total} catatan hadir`
                     : 'Belum ada absensi hari ini'}
                 </div>
               </div>
@@ -411,7 +430,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
             <button
               type="button"
               onClick={() => navigate('/app/attendance-book')}
-              className="font-medium text-blue-600 hover:text-blue-700"
+              className="btn-tautan -my-2 px-1 font-medium text-blue-600 hover:text-blue-700"
             >
               Buku absensi
             </button>
@@ -422,7 +441,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         <div className="card p-5 flex flex-col justify-between">
           <div className="pb-3">
             <h2 className="judul-bagian">7 hari terakhir</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Persentase hadir per hari</p>
+            <p className="text-xs text-slate-500 mt-0.5">Persentase hadir per hari · – = tidak ada absensi</p>
           </div>
 
           <div className="h-56 w-full">
@@ -467,6 +486,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   maxBarSize={28}
                   isAnimationActive={false}
                 >
+                  {weeklyBarData.map((row, i) => <Cell key={`hari-${i}`} fill={row.hasData ? '#1557D5' : 'transparent'} />)}
                   <LabelList
                     dataKey="percentage"
                     position="top"
@@ -529,13 +549,18 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                 <LineChart
                   data={hafalanTrendData}
-                  margin={{ top: 20, right: 18, left: -18, bottom: 0 }}
+                  margin={{ top: 20, right: 24, left: -18, bottom: 4 }}
                 >
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
+                    tickMargin={6}
+                    minTickGap={12}
+                    interval="preserveStartEnd"
+                    padding={{ left: 8, right: 8 }}
+                    tickFormatter={labelPeriodePendek}
                     tick={{ fontSize: 11, fill: '#64748b' }}
                   />
                   <YAxis

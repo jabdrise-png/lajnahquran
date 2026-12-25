@@ -112,8 +112,9 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
       </div>
 
       <div className="panel-filter">
-        <div className={`grid-filter ${daftarJenis.length > 1 ? 'xl:grid-cols-5' : ''}`}>
-          <label className="kontrol-label"><span>Periode</span>
+        {/* Paket 29 (C4): di HP 2 kolom (Periode satu baris penuh), seperti Sesi Halaqah */}
+        <div className={`grid-filter max-sm:grid-cols-2 ${daftarJenis.length > 1 ? 'xl:grid-cols-5' : ''}`}>
+          <label className="kontrol-label max-sm:col-span-2"><span>Periode</span>
             <select className="kontrol-dalam" value={periode} onChange={(e) => setPeriode(e.target.value as Periode)}>
               <option value="bulan_ini">Bulan ini</option>
               <option value="bulan_lalu">Bulan lalu</option>

@@ -58,6 +58,14 @@ const Baris: React.FC<{ kolom: string; tambah?: boolean; children: React.ReactNo
   </div>
 );
 
+/** Paket 29: penanda data bawaan sistem (tidak bisa dihapus) di tempat tombol hapus */
+const Bawaan: React.FC = () => (
+  <span className="inline-flex h-10 items-center rounded-full px-2 text-xs font-medium text-slate-500"
+    title="Bawaan sistem: tidak bisa dihapus, bisa dinonaktifkan atau diganti namanya.">
+    <span className="rounded-full bg-slate-100 px-2 py-0.5">Bawaan</span>
+  </span>
+);
+
 const Hapus: React.FC<{ onClick: () => void; label: string }> = ({ onClick, label }) => (
   <button type="button" className="btn-icon btn-icon-bahaya" aria-label={`Hapus ${label}`} title="Hapus" onClick={onClick}><Trash2 size={16} /></button>
 );
@@ -107,6 +115,15 @@ const ReferensiLembagaPanel: React.FC = () => {
     run(() => (supabase as any).from(table).update(patch).eq('id', id), 'Perubahan referensi disimpan.');
 
   const remove = async (table: TableName, id: string | undefined, name: string) => {
+    // Paket 29: jenis setoran yang masih jadi "jenis bawaan" suatu waktu halaqah → pesan jelas, tanpa galat teknis
+    if (table === 'recitation_kinds') {
+      const kode = recitationKinds.find((k) => k.id === id)?.code;
+      const pakai = sessionSlots.filter((sl) => kode && sl.default_kind_code === kode).map((sl) => sl.name);
+      if (pakai.length) {
+        NotificationStore.addNotification(`"${name}" masih dipakai sebagai jenis setoran bawaan waktu ${pakai.join(', ')}. Ganti dulu jenis bawaannya di Waktu Halaqah.`, 'error');
+        return;
+      }
+    }
     if (!(await konfirmasiHapus(`"${name}"`, 'Referensi yang masih dipakai tidak bisa dihapus; nonaktifkan saja bila tidak dipakai lagi.'))) return;
     return run(() => (supabase as any).from(table).delete().eq('id', id), `"${name}" dihapus.`);
   };
@@ -129,7 +146,7 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Jenis setoran */}
       <Section
         title="Jenis Setoran"
-        hint="Hanya jenis bertanda “Menambah hafalan” yang menambah total hafalan santri. Jenis yang sudah dipakai tidak bisa dihapus, cukup dinonaktifkan."
+        hint="Hanya jenis bertanda “Menambah hafalan” yang menambah total hafalan santri. Jenis bawaan tidak bisa dihapus; jenis tambahan bisa dihapus selama belum dipakai. Matikan “Aktif” bila tidak digunakan."
         kolom={K_JENIS}
         kepala={['Nama', <Tengah key="a">Menambah hafalan</Tengah>, <Tengah key="b">Dihitung murojaah</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
       >
@@ -143,7 +160,7 @@ const ReferensiLembagaPanel: React.FC = () => {
               onChange={(v) => update('recitation_kinds', k.id, { counts_as_murojaah: v })} />
             <Toggle label="Aktif" checked={k.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('recitation_kinds', k.id, { is_active: v })} />
-            <span>{isAdmin && !k.is_system && <Hapus label={k.name} onClick={() => remove('recitation_kinds', k.id, k.name)} />}</span>
+            <span>{k.is_system ? <Bawaan /> : isAdmin && <Hapus label={k.name} onClick={() => remove('recitation_kinds', k.id, k.name)} />}</span>
           </Baris>
         ))}
         {isAdmin && (
@@ -212,7 +229,7 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Status kehadiran */}
       <Section
         title="Status Kehadiran"
-        hint="“Dihitung hadir” dipakai persentase kehadiran. “Boleh setor” menentukan santri yang bisa dicatat setorannya pada sesi."
+        hint="“Dihitung hadir” dipakai persentase kehadiran. “Boleh setor” menentukan santri yang bisa dicatat setorannya pada sesi. Status bawaan tidak bisa dihapus; status tambahan bisa dihapus selama belum dipakai."
         kolom={K_STATUS}
         kepala={['Nama', <Tengah key="a">Dihitung hadir</Tengah>, <Tengah key="b">Boleh setor</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
       >
@@ -226,7 +243,7 @@ const ReferensiLembagaPanel: React.FC = () => {
               onChange={(v) => update('attendance_statuses', st.id, { allows_recitation: v })} />
             <Toggle label="Aktif" checked={st.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('attendance_statuses', st.id, { is_active: v })} />
-            <span>{isAdmin && !st.is_system && <Hapus label={st.name} onClick={() => remove('attendance_statuses', st.id, st.name)} />}</span>
+            <span>{st.is_system ? <Bawaan /> : isAdmin && <Hapus label={st.name} onClick={() => remove('attendance_statuses', st.id, st.name)} />}</span>
           </Baris>
         ))}
         {isAdmin && (

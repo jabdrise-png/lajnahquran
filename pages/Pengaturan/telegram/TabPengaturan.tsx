@@ -65,7 +65,7 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
   };
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="card">
         <div className="card-header">
           <h3 className="judul-bagian">Bot Telegram</h3>
@@ -106,13 +106,13 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
           <h3 className="judul-bagian">Templat pesan</h3>
           <p className="keterangan">Klik variabel untuk menyisipkannya. Variabel diganti dengan data santri saat dikirim.</p>
         </div>
-        <div className="card-body grid gap-4 lg:grid-cols-2">
+        <div className="card-body grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="space-y-3">
             <select className="field" value={jenis} onChange={(e) => setJenis(e.target.value as JenisPesan)} aria-label="Jenis templat">
               {JENIS.map((j) => <option key={j.k} value={j.k}>{j.t}</option>)}
             </select>
             <div className="flex flex-wrap gap-1.5">
-              {VARIABEL[jenis].map((v) => <button key={v.nama} type="button" title={v.ket} className="badge badge-netral" onClick={() => sisipkan(v.nama)}>{`{${v.nama}}`}</button>)}
+              {VARIABEL[jenis].map((v) => <button key={v.nama} type="button" title={v.ket} className="badge badge-netral min-h-9 px-2.5 sm:min-h-0" onClick={() => sisipkan(v.nama)}>{`{${v.nama}}`}</button>)}
             </div>
             <textarea ref={ref} className="field leading-relaxed" rows={14} maxLength={2000} value={teks} onChange={(e) => setTeks(e.target.value)} />
             {asing.length > 0 && <p className="field-bantuan text-amber-700">Variabel tidak dikenal (tampil apa adanya): {asing.map((a) => `{${a}}`).join(', ')}</p>}

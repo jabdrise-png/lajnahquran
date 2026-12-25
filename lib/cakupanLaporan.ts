@@ -64,12 +64,14 @@ export function periodeDalam(list: EvaluationPeriod[], r: Rentang): EvaluationPe
 export const hari = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 864e5) + 1;
 
 /**
- * "Bulan setara" satu rekap: jumlah hari halaqah santri itu ÷ 26.
- * Bila jumlah sesi tidak tercatat (Mode Rekap tanpa kehadiran): panjang periode ÷ 30 hari kalender.
+ * "Bulan setara" satu rekap: jumlah HARI halaqah santri itu ÷ 26.
+ * Paket 30: dulu memakai jumlah sesi absensi; lembaga dengan 2–3 waktu halaqah sehari jadi tercatat
+ * 2–3× lebih lambat. Kini memakai period_recaps.hari_halaqah. Rekap lama tanpa hari_halaqah, atau tanpa
+ * absensi (Mode Rekap): panjang periode ÷ 30 hari kalender. Jumlah sesi TIDAK lagi dipakai.
  */
-export function bulanSetara(r: Pick<PeriodRecap, 'kehadiran_total'>, p: Pick<EvaluationPeriod, 'start_date' | 'end_date'> | undefined): { b: number; dariSesi: boolean } {
-  const sesi = Number(r.kehadiran_total);
-  if (Number.isFinite(sesi) && sesi > 0) return { b: sesi / HARI_HALAQAH_SEBULAN, dariSesi: true };
+export function bulanSetara(r: Pick<PeriodRecap, 'kehadiran_total'> & { hari_halaqah?: number | null }, p: Pick<EvaluationPeriod, 'start_date' | 'end_date'> | undefined): { b: number; dariSesi: boolean } {
+  const hariH = Number(r.hari_halaqah);
+  if (Number.isFinite(hariH) && hariH > 0) return { b: hariH / HARI_HALAQAH_SEBULAN, dariSesi: true };
   if (!p) return { b: 1, dariSesi: false };
   return { b: Math.max(1, hari(p.start_date, p.end_date)) / 30, dariSesi: false };
 }

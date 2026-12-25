@@ -147,7 +147,7 @@ const PanelSeo: React.FC<{ cfg: LandingPageConfig; ubah: (seo: LandingPageConfig
   const gambar = seo.ogImage || '/og-image.png';
   const set = (p: Partial<LandingPageConfig['seo']>) => ubah({ ...seo, ...p });
   return (
-    <div className="mx-auto grid max-w-5xl gap-5 py-6 lg:grid-cols-5">
+    <div className="mx-auto grid grid-cols-1 max-w-5xl gap-5 py-6 lg:grid-cols-5">
       <section className="card lg:col-span-3">
         <div className="card-header"><div><h2 className="judul-bagian">Tampil di Google</h2><p className="keterangan mt-0.5">Ditulis ke HTML saat build, jadi langsung terbaca Google & WhatsApp. Setelah terbit, klik Redeploy di Vercel.</p></div></div>
         <div className="space-y-4 p-5">

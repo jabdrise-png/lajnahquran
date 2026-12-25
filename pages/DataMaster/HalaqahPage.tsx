@@ -55,7 +55,7 @@ const HalaqahPage: React.FC = () => {
                 </div>} />
             <PageHeader
                 title="Halaqah"
-                description="Kelola kelompok halaqah, penugasan Musammi, riwayat mutasi anggota, dan deteksi bentrok waktu sesi otomatis."
+                description="Kelola kelompok halaqah, penugasan Musammi', riwayat mutasi anggota, dan deteksi bentrok waktu sesi otomatis."
                 actions={!selectedHalaqah && activeViewTab === 'groups' ? (
                     <>
                         {selectedHalaqahIds.length > 0 && (
@@ -206,7 +206,7 @@ const HalaqahPage: React.FC = () => {
                         {(selectedHalaqah.musammi_assignments || []).length > 0 && (
                             <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                                    <span className="font-semibold text-slate-600">Penugasan Musammi V2:</span>
+                                    <span className="font-semibold text-slate-600">Penugasan Musammi' V2:</span>
                                     {(selectedHalaqah.musammi_assignments || [])
                                         .filter((a) => a.is_active)
                                         .map((a, idx) => (
@@ -378,8 +378,8 @@ const HalaqahPage: React.FC = () => {
                                     onChange={(e) => setMusammiAssignType(e.target.value as 'primary' | 'substitute')}
                                     className="field w-full"
                                 >
-                                    <option value="primary">Musammi Utama (Primary — Menggantikan Musammi Utama Sebelumnya)</option>
-                                    <option value="substitute">Musammi Pengganti / Badal (Substitute — Sementara)</option>
+                                    <option value="primary">Musammi' Utama (Primary — Menggantikan Musammi' Utama Sebelumnya)</option>
+                                    <option value="substitute">Musammi' Pengganti / Badal (Substitute — Sementara)</option>
                                 </select>
                             </div>
 
@@ -421,7 +421,7 @@ const HalaqahPage: React.FC = () => {
                                 </label>
                                 <input
                                     type="text"
-                                    placeholder="Contoh: Badal selama Musammi utama bertugas keluar kota..."
+                                    placeholder="Contoh: Badal selama Musammi' utama bertugas keluar kota..."
                                     value={musammiAssignNotes}
                                     onChange={(e) => setMusammiAssignNotes(e.target.value)}
                                     className="field w-full"
@@ -549,7 +549,7 @@ const HalaqahPage: React.FC = () => {
                       <div className="grid-filter">
                         <input 
                                                                 type="text" 
-                                                                placeholder="Cari halaqah atau musammi..."
+                                                                placeholder="Cari halaqah atau musammi'..."
                                                                 value={filterSearch} 
                                                                 onChange={e => setFilterSearch(e.target.value)} 
                                                                 className="kontrol kontrol-cari"

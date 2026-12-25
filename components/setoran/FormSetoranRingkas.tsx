@@ -18,6 +18,7 @@ import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
 import PilihSurat from './PilihSurat';
+import { tulisDraf, useDrafHp } from '../../lib/drafHp';
 import { DEFAULT_FLUENCY_RULES, hitungPredikat } from '../../lib/kelancaran';
 import BilahPredikat from './BilahPredikat';
 import { titikAwalBerikutnya, saranAkhir, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
@@ -189,6 +190,22 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     if (!sederhana || !santriId) return;
     setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false); idemKey.current = null;
   }, [santriId, sederhana]);
+  // Paket 30 (A1): draf setoran (khoto, catatan, predikat; rentang bila bukan ziyadah) disimpan di HP
+  const disentuh = useRef(false);
+  const kunciDraf = !isEdit && santriId ? `setoran:${santriId}:${date}:${slot}:${kind}` : null;
+  useEffect(() => { disentuh.current = false; }, [kunciDraf]);
+  const drafSetoran = useMemo<Record<string, unknown>>(() => (!disentuh.current ? {} : {
+    kabir, shoghir, catatan, predManual, ...(sederhana ? {} : { s1, a1, s2, a2 }),
+  }), [kabir, shoghir, catatan, predManual, sederhana, s1, a1, s2, a2]); // eslint-disable-line
+  useDrafHp(kunciDraf, drafSetoran, (d: any) => {
+    disentuh.current = true;
+    if (typeof d.kabir === 'number') setKabir(d.kabir);
+    if (typeof d.shoghir === 'number') setShoghir(d.shoghir);
+    if (typeof d.catatan === 'string') { setCatatan(d.catatan); if (d.catatan) setBukaCatatan(true); }
+    if (typeof d.predManual === 'string') setPredManual(d.predManual);
+    if (!sederhana && typeof d.s1 === 'number') { setS1(d.s1); setA1(d.a1); setS2(d.s2); setA2(d.a2); }
+  }, { pesan: 'Isian setoran yang belum tersimpan dipulihkan.' });
+
   const ubahRentang = (r: Rentang | null) => {
     setRentangSiap(Boolean(r));
     if (r) { setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2); }
@@ -242,6 +259,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
         'success'
       );
       idemKey.current = null;
+      if (kunciDraf) { disentuh.current = false; tulisDraf(kunciDraf, null); }
       // Tombol berubah "Tersimpan" sesaat sebelum lembar ditutup / pindah santri
       setSaving(false);
       setTersimpan(true);
@@ -285,7 +303,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       : active ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" onInputCapture={() => { disentuh.current = true; }} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) disentuh.current = true; }}>
       {/* Konteks */}
       {!lockContext && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

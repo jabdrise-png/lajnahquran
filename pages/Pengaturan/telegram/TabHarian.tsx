@@ -104,7 +104,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <div className="card lg:col-span-3">
           <div className="card-header">
             <h3 className="judul-bagian">Grup penerima</h3>

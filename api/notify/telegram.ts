@@ -58,7 +58,7 @@ function validateNotificationTemplateAndContent(message: string, role: string, r
       return {
         ok: false,
         error:
-          "Akses ditolak: Musammi hanya diizinkan mengirim template resmi Laporan Kehadiran Halaqah ke grup global.",
+          "Akses ditolak: Musammi' hanya diizinkan mengirim template resmi Laporan Kehadiran Halaqah ke grup global.",
       };
     }
   }
@@ -246,7 +246,7 @@ export async function processTelegramNotification(
   if (santriId != null && String(santriId).trim() !== "") {
     const { data: santriMatch } = await dbReader
       .from("santri")
-      .select("id, nama, telegram_chat_id, halaqah_id, organization_id")
+      .select("id, nama, telegram_chat_id, organization_id")
       .eq("organization_id", orgId)
       .eq("id", santriId)
       .maybeSingle();
@@ -287,7 +287,7 @@ export async function processTelegramNotification(
           status: 403,
           data: {
             error:
-              "Akses ditolak: Musammi hanya berwenang mengirim notifikasi kepada santri dalam halaqah penugasannya.",
+              "Akses ditolak: Musammi' hanya berwenang mengirim notifikasi kepada santri dalam halaqah penugasannya.",
           },
         };
       }
@@ -300,7 +300,7 @@ export async function processTelegramNotification(
     // Jika santriId tidak dikirim, periksa apakah chatId milik santri di lembaga ini ATAU TELEGRAM_GLOBAL_CHAT_ID lembaga
     const { data: santriByChat } = await dbReader
       .from("santri")
-      .select("id, nama, telegram_chat_id, halaqah_id, organization_id")
+      .select("id, nama, telegram_chat_id, organization_id")
       .eq("organization_id", orgId)
       .eq("telegram_chat_id", cleanRequestedChatId)
       .maybeSingle();
@@ -319,7 +319,7 @@ export async function processTelegramNotification(
             status: 403,
             data: {
               error:
-                "Akses ditolak: Musammi hanya berwenang mengirim notifikasi kepada santri dalam halaqah penugasannya.",
+                "Akses ditolak: Musammi' hanya berwenang mengirim notifikasi kepada santri dalam halaqah penugasannya.",
             },
           };
         }

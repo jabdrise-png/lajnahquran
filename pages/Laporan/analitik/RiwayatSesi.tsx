@@ -3,7 +3,7 @@
  *   1. daftar sesi (tanggal × waktu) — rpc_analitik_sesi_daftar, berhalaman
  *   2. klik sesi → ringkasan per kelas — rpc_analitik_sesi_kelas
  *   3. klik kelas → daftar santri — rpc_analitik_sesi_santri
- * Dihitung per catatan absensi; pakai filter Jenis halaqah untuk memisahkan halaqah yang waktunya sama.
+ * Paket 29: satu santri dihitung sekali per tanggal × waktu (lihat fn_absensi_basis).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Copy } from 'lucide-react';

@@ -271,7 +271,7 @@ const Login: React.FC<LoginProps> = ({ onBack, configOverrides }) => {
                     className={`tab flex-1 justify-center ${regType === 'join' ? 'tab-aktif' : ''}`}>Bergabung ke ma'had</button>
                 </div>
                 {kotakPesan}
-                <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={handleRegister}>
+                <form className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" onSubmit={handleRegister}>
                   <div className="sm:col-span-2"><Kolom id="nama" label="Nama lengkap" ikon={<User size={18} />} autoComplete="name" required value={fullName} onChange={setFullName} placeholder="Nama Anda" /></div>
                   {regType === 'create' ? (
                     <>
@@ -294,7 +294,7 @@ const Login: React.FC<LoginProps> = ({ onBack, configOverrides }) => {
                   </div>
                   <label className="flex items-start gap-2.5 text-sm text-slate-600 sm:col-span-2">
                     <input type="checkbox" className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600" checked={setujuPrivasi} onChange={(e) => setSetujuPrivasi(e.target.checked)} />
-                    <span>Saya menyetujui <a href="/privasi" target="_blank" rel="noopener" className="font-medium text-blue-700 underline">Kebijakan Privasi</a> dan bertanggung jawab memperoleh persetujuan wali sebelum mengunggah data santri.</span>
+                    <span>Saya menyetujui <a href="/syarat" target="_blank" rel="noopener" className="font-medium text-blue-700 underline">Syarat Layanan</a>, <a href="/privasi" target="_blank" rel="noopener" className="font-medium text-blue-700 underline">Kebijakan Privasi</a> dan bertanggung jawab memperoleh persetujuan wali sebelum mengunggah data santri.</span>
                   </label>
                   <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full justify-center sm:col-span-2">
                     {loading ? <><Putar /> Mendaftarkan…</> : 'Kirim pendaftaran'}
@@ -310,6 +310,7 @@ const Login: React.FC<LoginProps> = ({ onBack, configOverrides }) => {
           <span>© {new Date().getFullYear()} {appName}</span>
           <span className="flex gap-4">
             <a href="/privasi" target="_blank" rel="noopener" className="hover:text-slate-600">Kebijakan privasi</a>
+            <a href="/syarat" target="_blank" rel="noopener" className="hover:text-slate-600">Syarat layanan</a>
             <a href="/#faq" className="inline-flex items-center gap-1 hover:text-slate-600"><MessageCircle size={13} /> Bantuan</a>
           </span>
         </footer>

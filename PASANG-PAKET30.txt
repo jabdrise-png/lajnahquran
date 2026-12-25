@@ -1,0 +1,5 @@
+PAKET 30 — cara memasang
+1. Pastikan Paket 29 sudah terpasang (kode + SQL 2026_12_24_04).
+2. Salin semua berkas di zip ini ke repo (timpa), commit, push.
+3. Supabase › SQL Editor: jalankan database/migrations/2026_12_25_01_paket30_audit_lanjutan.sql (aman diulang).
+4. vercel.json kini memakai regions ["sin1"] (fungsi server di Singapura, dekat database).

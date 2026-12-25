@@ -538,7 +538,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                         tidak perlu lagi "Tarik Data" atau sinkronisasi.
                     </p>
                     <Link to="/app/telegram"
-                        className="btn btn-secondary btn-sm">
+                        className="btn btn-secondary btn-sm h-auto min-h-10 whitespace-normal py-2 text-left leading-snug sm:min-h-8">
                         Notifikasi Telegram ke wali (setoran, kehadiran mingguan, capaian periode) →
                     </Link>
                 </div>

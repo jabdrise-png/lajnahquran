@@ -48,7 +48,7 @@ const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: s
         })}
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Kartu judul="Tren kehadiran per sesi" ket="Persentase hadir (termasuk terlambat) per pekan"
           aksi={<Legenda item={sesi.map((s) => ({ k: s.nama, c: warna(s.slot) }))} />}>
           <div className="h-[240px]">

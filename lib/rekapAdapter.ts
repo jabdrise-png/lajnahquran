@@ -82,6 +82,8 @@ export interface PeriodRecap {
   kelancaran: string | null;
   hadir_count: number | null;
   kehadiran_total: number | null;
+  /** Paket 30: jumlah hari tercatat absensi (dasar bulan setara) */
+  hari_halaqah?: number | null;
   kehadiran_persen: number | null;
   sumber: 'harian' | 'rekap' | 'migrasi';
   overrides: Record<string, boolean>;
@@ -123,6 +125,7 @@ export function normalisasiRekap(r: any): PeriodRecap {
     kehadiran_persen: angka(r.kehadiran_persen),
     hadir_count: angka(r.hadir_count),
     kehadiran_total: angka(r.kehadiran_total),
+    hari_halaqah: angka(r.hari_halaqah),
     posisi_maju_surah: angka(r.posisi_maju_surah),
     posisi_maju_ayah: angka(r.posisi_maju_ayah),
     posisi_mundur_surah: angka(r.posisi_mundur_surah),

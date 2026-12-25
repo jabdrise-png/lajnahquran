@@ -18,12 +18,12 @@ const Kolom: React.FC<{ label: string; ikon: typeof User; nilai: string; ubah?: 
   return (
     <label className="block space-y-1.5">
       <span className="block text-sm font-medium text-slate-700">{label}</span>
-      <div className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 focus-within:border-blue-500 ${kunci ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-slate-300 bg-white'}`}>
+      <div className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-1 focus-within:border-blue-500 ${kunci ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-slate-300 bg-white'}`}>
         <Ikon size={16} className="shrink-0 text-slate-400" />
-        <input className="w-full bg-transparent text-sm outline-none" value={nilai} readOnly={kunci} autoComplete={auto}
+        <input className="h-9 w-full bg-transparent text-sm outline-none" value={nilai} readOnly={kunci} autoComplete={auto}
           type={sandi && !lihat ? 'password' : 'text'} onChange={(e) => ubah?.(e.target.value)} />
         {sandi && (
-          <button type="button" className="text-slate-400 hover:text-slate-600" onClick={() => setLihat((v) => !v)} aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>
+          <button type="button" className="btn-icon -mr-2" onClick={() => setLihat((v) => !v)} aria-label={lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}>
             {lihat ? <Eye size={16} /> : <EyeOff size={16} />}
           </button>
         )}
@@ -135,7 +135,7 @@ const ProfilPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Kartu judul="Data diri" ket="Nama dipakai di sapaan, absensi, dan dokumen."
           aksi={<button type="button" className="btn btn-primary btn-sm" disabled={!dataBerubah || simpanData || nama.trim().length < 2} onClick={simpanProfil}>{simpanData ? <SpinnerRing size="xs" className="text-white" /> : null} Simpan</button>}>
           <Kolom label="Nama lengkap" ikon={User} nilai={nama} ubah={setNama} auto="name" />

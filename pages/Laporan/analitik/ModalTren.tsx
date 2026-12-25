@@ -106,7 +106,7 @@ const ModalTren: React.FC<{ buka: boolean; onTutup: () => void; f: FilterAnaliti
         </div>
       )}
       {baris === null ? <LoadingState label="Menghitung tren…" rows={4} /> : (
-        <div className="grid lg:grid-cols-[1fr_240px] gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-5">
           <div className="min-w-0">
             {data.length === 0 ? <p className="keterangan py-16 text-center">Belum ada absensi pada rentang ini.</p> : (
               <div className="h-[400px]">

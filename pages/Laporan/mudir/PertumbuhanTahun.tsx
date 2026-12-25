@@ -31,7 +31,7 @@ export const PertumbuhanTahun: React.FC<{ p: Pertumbuhan; ganjil: Kpi | null; ge
         <StatCard label="Santri yang dihitung" value={`${p.lengkap}`} meta={p.tidakLengkap ? `${p.tidakLengkap} santri datanya belum lengkap` : 'semua lengkap'} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Kartu judul="Pertambahan hafalan per kelas" ket="Rata-rata juz bertambah dari awal ke akhir tahun">
           <div style={{ height: Math.max(160, p.perKelas.length * 30 + 30) }}>
             <ResponsiveContainer>

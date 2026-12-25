@@ -344,7 +344,7 @@ const LaporanMudirPage: React.FC = () => {
             </>)}
             {tab === 'halaqah' && (<>
               <PerbandinganHalaqah a={analisis} />
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <PetaHalaqah a={analisis} />
                 <KelancaranHalaqah a={analisis} />
               </div>
@@ -353,7 +353,7 @@ const LaporanMudirPage: React.FC = () => {
             {tab === 'musammi' && <PanelMusammi a={analisis} />}
             {tab === 'santri' && (<>
               <DaftarPerhatian a={analisis} />
-              <div className="grid gap-4 xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                 <KehadiranTerendah a={analisis} />
                 <div className="space-y-4">
                   <SebaranHafalan a={analisis} />

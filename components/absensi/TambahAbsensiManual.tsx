@@ -74,7 +74,7 @@ const TambahAbsensiManual: React.FC<{ buka: boolean; onTutup: () => void; halaqa
     <>
       <Modal isOpen={buka} onClose={onTutup} title="Tambah absensi manual" maxWidth="lg">
         <div className="space-y-4">
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="field-label" htmlFor="tam-tgl">Tanggal</label>
               <input id="tam-tgl" type="date" className="field" value={tanggal} max={hariIni()} onChange={(e) => setTanggal(e.target.value)} />

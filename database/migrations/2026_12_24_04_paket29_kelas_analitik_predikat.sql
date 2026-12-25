@@ -16,6 +16,7 @@
 --  C. Predikat setoran manual
 --     rpc_submit_recitation_entry(+ p_predikat_manual): predikat pilihan musammi'/admin dari Tabel
 --     Kelancaran; predikat hitungan sistem tetap disimpan (predikat_sistem, predikat_manual).
+--  D. Sabqi & Manzil bisa dihapus (bukan bawaan terkunci lagi).
 --
 -- Rollback A: update santri s set marhalah=c.marhalah, kelas=c.kelas, marhalah_id=c.marhalah_id,
 --   kelas_id=c.kelas_id, wali_kelas_nama=c.wali_kelas_nama, musyrif_nama=c.musyrif_nama
@@ -542,6 +543,114 @@ create or replace function public.rpc_submit_recitation_entry(p_santri_id bigint
  $function$;
 revoke all on function public.rpc_submit_recitation_entry(bigint, bigint, date, text, text, integer, integer, integer, integer, numeric, integer, integer, text, text, text, text, uuid, uuid, text, text) from public, anon;
 grant execute on function public.rpc_submit_recitation_entry(bigint, bigint, date, text, text, integer, integer, integer, integer, numeric, integer, integer, text, text, text, text, uuid, uuid, text, text) to authenticated, service_role;
+
+-- ---------------------------------------------------------------------
+-- D. Sabqi & Manzil bukan lagi bawaan terkunci (tidak dipakai fitur mana pun)
+--    Bisa dihapus selama belum dipakai setoran (trg_protect_used_kind) dan bukan jenis bawaan
+--    suatu waktu halaqah (FK session_slots_default_kind_fkey). Ziyadah & Murojaah tetap terkunci.
+-- ---------------------------------------------------------------------
+update public.recitation_kinds set is_system = false where code in ('sabqi', 'manzil') and is_system;
+
+create or replace function public.fn_seed_reference_data(p_org uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+  v_i int := 0;
+  v_map jsonb;
+  v_slot record;
+  v_kind text;
+begin
+  if p_org is null then
+    return;
+  end if;
+
+  -- Jenis setoran bawaan (spesifikasi bagian 5)
+  insert into public.recitation_kinds (organization_id, code, name, adds_memorization, counts_as_murojaah, sort_order, is_system)
+  values
+    (p_org, 'ziyadah',  'Ziyadah',  true,  false, 1, true),
+    (p_org, 'talqin',   'Talqin',   false, false, 2, false),
+    (p_org, 'murojaah', 'Murojaah', false, true,  3, true),
+    (p_org, 'tamkin',   'Tamkin',   false, true,  4, false),
+    (p_org, 'sabqi',    'Sabqi',    false, true,  5, false),
+    (p_org, 'manzil',   'Manzil',   false, true,  6, false)
+  on conflict (organization_id, code) do nothing;
+
+  v_i := 10;
+  foreach v_name in array public.fn_setting_list(p_org, 'SETORAN_SKEMA_OPTIONS') loop
+    v_i := v_i + 1;
+    insert into public.recitation_kinds (organization_id, code, name, adds_memorization, counts_as_murojaah, sort_order)
+    values (p_org, public.fn_slug(v_name), v_name, false, true, v_i)
+    on conflict (organization_id, code) do nothing;
+  end loop;
+
+  -- Status kehadiran bawaan
+  insert into public.attendance_statuses (organization_id, code, name, counts_as_present, allows_recitation, sort_order, is_system)
+  values
+    (p_org, 'hadir',     'Hadir',     true,  true,  1, true),
+    (p_org, 'terlambat', 'Terlambat', true,  true,  2, true),
+    (p_org, 'izin',      'Izin',      false, false, 3, true),
+    (p_org, 'sakit',     'Sakit',     false, false, 4, true),
+    (p_org, 'alpa',      'Alpa',      false, false, 5, true)
+  on conflict (organization_id, code) do nothing;
+
+  v_i := 10;
+  foreach v_name in array public.fn_setting_list(p_org, 'GLOBAL_ATTENDANCE_STATUS') loop
+    v_i := v_i + 1;
+    insert into public.attendance_statuses (organization_id, code, name, counts_as_present, allows_recitation, sort_order)
+    values (p_org, public.fn_slug(v_name), v_name, false, false, v_i)
+    on conflict (organization_id, code) do nothing;
+  end loop;
+
+  -- Waktu halaqah: dari pengaturan, dari halaqah & data yang sudah ada, lalu bawaan
+  begin
+    select value::jsonb into v_map from public.app_settings
+    where organization_id = p_org and key = 'SETORAN_WAKTU_SKEMA_MAP' order by id desc limit 1;
+  exception when others then
+    v_map := null;
+  end;
+
+  v_i := 0;
+  for v_slot in
+    select name, min(ord) as ord from (
+      select x as name, 10 + o as ord from unnest(public.fn_setting_list(p_org, 'GLOBAL_WAKTU_HALAQAH')) with ordinality t(x, o)
+      union all select unnest(h.waktu), 50 from public.halaqah h where h.organization_id = p_org
+      union all select distinct s.session_slot, 60 from public.halaqah_sessions s where s.organization_id = p_org
+      union all select distinct e.session_slot, 70 from public.recitation_entries e where e.organization_id = p_org
+      union all select v, o from (values ('Shubuh', 1), ('Ashar', 3), ('Isya', 5)) d(v, o)
+    ) src
+    where name is not null and btrim(name) <> ''
+    group by name
+    order by min(ord), name
+  loop
+    v_i := v_i + 1;
+    v_kind := public.fn_slug(coalesce(v_map ->> v_slot.name, ''));
+    if v_kind is null or not exists (select 1 from public.recitation_kinds k where k.organization_id = p_org and k.code = v_kind) then
+      v_kind := case when lower(v_slot.name) like 'sh%' or lower(v_slot.name) like 'sub%' then 'ziyadah' else 'murojaah' end;
+    end if;
+    insert into public.session_slots (organization_id, code, name, default_kind_code, sort_order)
+    values (p_org, v_slot.name, v_slot.name, v_kind, v_i)
+    on conflict (organization_id, code) do nothing;
+  end loop;
+
+  -- Jenis halaqah (Tahap 1): per tahun ajaran, hanya dari halaqah yang sudah ada
+  perform public.fn_jenis_halaqah_id(h.organization_id, h.academic_year_id, h.jenis)
+  from public.halaqah h where h.organization_id = p_org and public.fn_rapikan_nama(h.jenis) is not null;
+
+  -- Fase 3: Tabel Kelancaran bawaan (spesifikasi bagian 5; bisa diubah Admin)
+  insert into public.fluency_rules (organization_id, predicate, sort_order, max_major, max_minor, is_repeat)
+  values
+    (p_org, 'Mumtaz',        1, 0,    1,    false),
+    (p_org, 'Jayyid Jiddan', 2, 1,    3,    false),
+    (p_org, 'Jayyid',        3, 1,    4,    false),
+    (p_org, 'Maqbul',        4, 2,    5,    false),
+    (p_org, 'Rasib',         5, null, null, true)
+  on conflict (organization_id, predicate) do nothing;
+end;
+$$;
 
 select public.catat_migrasi('2026_12_24_04_paket29_kelas_analitik_predikat.sql');
 

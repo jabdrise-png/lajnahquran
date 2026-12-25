@@ -611,24 +611,24 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                             key={m.id}
                             type="button"
                             onClick={() => toggleMetric(m.id)}
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none ${
-                                isActive ? 'hover:opacity-80' : 'line-through opacity-40 hover:opacity-60'
+                            className={`inline-flex min-h-8 items-center gap-1.5 text-xs font-medium transition-all cursor-pointer select-none ${
+                                isActive ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 line-through hover:text-slate-500'
                             }`}
-                            style={{ color: isActive ? m.color : '#94a3b8' }}
                             title={`Klik untuk ${isActive ? 'sembunyikan' : 'tampilkan'} ${m.label}`}
                         >
                             <span 
                                 className="w-2.5 h-2.5 rounded-sm transition-transform flex-shrink-0" 
                                 style={{ backgroundColor: isActive ? m.color : '#cbd5e1' }}
                             />
-                            <span>{m.label}</span>
+                            {/* Paket 29 (C2): teks abu-abu, warna hanya di kotak penanda; huruf awal seragam */}
+                            <span>{m.label ? m.label.charAt(0).toUpperCase() + m.label.slice(1) : m.label}</span>
                         </button>
                     );
                 })}
                 {/* Target line indicator */}
-                <div className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium select-none ml-1">
+                <div className="inline-flex min-h-8 items-center gap-1.5 text-xs text-slate-500 font-medium select-none ml-1">
                     <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-300" />
-                    <span>Target (100%)</span>
+                    <span>Target 100%</span>
                 </div>
             </div>
         </div>

@@ -19,6 +19,8 @@ const R = (period: string, santri: number, halaqah: number | null, x: Record<str
   ziyadah_pages: null, murojaah_pages: null, total_pages: null, total_juz: null, kelancaran: null,
   hadir_count: null, kehadiran_total: null, kehadiran_persen: null, posisi_maju_surah: null, posisi_maju_ayah: null,
   posisi_mundur_surah: null, posisi_mundur_ayah: null, sumber: 'harian', overrides: {}, free_answers: {}, notes: null, ...x,
+  // Paket 30: setara bulan memakai hari halaqah; fixture lama = satu sesi per hari
+  hari_halaqah: (x.hari_halaqah ?? x.kehadiran_total ?? null) as number | null,
 });
 
 test('tanggal semester: tabel semesters dicocokkan per nama; cadangan pengaturan lama; kosong → tanpa rentang', () => {
@@ -57,8 +59,8 @@ test('periode: disaring per tahun ajaran; periode perbatasan masuk semester temp
 
 test('per bulan = 26 hari halaqah; tanpa jumlah sesi → panjang periode ÷ 30', () => {
   assert.equal(HARI_HALAQAH_SEBULAN, 26);
-  assert.equal(bulanSetara({ kehadiran_total: 13 }, undefined).b, 0.5);
-  assert.equal(bulanSetara({ kehadiran_total: 26 }, undefined).dariSesi, true);
+  assert.equal(bulanSetara({ kehadiran_total: 39, hari_halaqah: 13 }, undefined).b, 0.5);
+  assert.equal(bulanSetara({ kehadiran_total: 78, hari_halaqah: 26 }, undefined).dariSesi, true);
   assert.equal(bulanSetara({ kehadiran_total: null }, { start_date: '2026-11-01', end_date: '2026-11-15' }).b, 0.5);
   // contoh di penjelasan: Desember 12 hari halaqah, 6 halaman → 13 halaman per bulan
   const ps = [P('des', 'Desember 2026', '2026-12-01', '2026-12-31')];

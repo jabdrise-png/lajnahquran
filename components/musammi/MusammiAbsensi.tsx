@@ -22,6 +22,7 @@ import {
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { mintaPindah, useBilahAksi, useDaftarPerubahan } from '../../lib/penjagaPerubahan';
+import { useDrafHp } from '../../lib/drafHp';
 
 const kelasStatus = (st?: AttendanceStatusRef) =>
   !st ? '' : st.counts_as_present ? 'st-hadir' : st.code === 'alpa' ? 'st-alpa' : 'st-lain';
@@ -203,6 +204,9 @@ const MusammiAbsensi: React.FC = () => {
       id: musammiRecord?.badalMusammiId ?? null,
     });
   }, [date, slot, activeHalaqah?.id, musammiRecord?.id, musammiRecord?.isBadal, musammiRecord?.badalMusammiId]);
+  // Paket 30 (A1): draf absensi disimpan di HP dan dipulihkan bila tab tertutup sebelum Simpan
+  useDrafHp(activeHalaqah?.id && slot ? `absen:${activeHalaqah.id}:${date}:${slot}` : null, draft, setDraft,
+    { pesan: 'Isian absensi yang belum tersimpan dipulihkan. Periksa lalu tekan Simpan.' });
 
   const nilai = (k: string) => draft[k] ?? existing[k];
   const badalBerubah =

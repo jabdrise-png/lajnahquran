@@ -137,7 +137,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
             >
               <option value="all">Semua Peran</option>
               <option value="Santri">Santri</option>
-              <option value="Musammi">Musammi</option>
+              <option value="Musammi">Musammi'</option>
             </select>
           </div>
 

@@ -94,7 +94,7 @@ const TabHarian: React.FC<{
 
           <div>
             <p className="field-label">Kapan dikirim</p>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {([['sesi', 'Setiap sesi selesai diabsen', 'Satu pesan per sesi, setelah semua santri kelas itu pada sesi tersebut diabsen'],
                 ['harian', 'Sekali sehari', 'Satu ringkasan setelah sesi penutup hari itu lengkap diabsen']] as const).map(([k, judul, ket]) => (
                 <label key={k} className={`cursor-pointer rounded-lg border p-3 ${set.wk_harian_mode === k ? 'border-blue-600 ring-2 ring-blue-600/15' : 'border-slate-200'}`}>
@@ -138,7 +138,7 @@ const TabHarian: React.FC<{
 
           <div>
             <p className="field-label">Isi pesan</p>
-            <div className="grid sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {OPSI.map((o) => (
                 <Checkbox key={o.k} checked={opsi(o.k, o.bawaan)} label={o.t}
                   onChange={(v) => simpan({ wk_harian_opsi: { ...set.wk_harian_opsi, [o.k]: v } }, 'Pengaturan disimpan.')} />

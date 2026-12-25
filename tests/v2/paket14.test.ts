@@ -19,6 +19,8 @@ const R = (period: string, santri: number, halaqah: number, x: Record<string, un
   id: `${period}-${santri}`, period_id: period, santri_id: santri, halaqah_id: halaqah, form_id: null, ziyadah_pages: null, murojaah_pages: null,
   total_pages: null, total_juz: null, kelancaran: null, hadir_count: null, kehadiran_total: null, kehadiran_persen: null,
   posisi_maju_surah: null, posisi_maju_ayah: null, posisi_mundur_surah: null, posisi_mundur_ayah: null, sumber: 'harian', overrides: {}, free_answers: {}, notes: null, ...x,
+  // Paket 30: setara bulan memakai hari halaqah; fixture lama = satu sesi per hari
+  hari_halaqah: (x.hari_halaqah ?? x.kehadiran_total ?? null) as number | null,
 });
 
 test('proyeksi target: tercapai, diperkirakan tercapai/belum, belum bisa; kebutuhan halaman per bulan', () => {

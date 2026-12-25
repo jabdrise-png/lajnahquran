@@ -134,7 +134,7 @@ const MusammiPage: React.FC = () => {
                 .eq('organization_id', orgId)
                 .eq('role', 'musammi');
             if (data) setAuthProfiles(data);
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
         } catch (e: any) {
             console.error(e);
             NotificationStore.addNotification('Gagal membuat akun: ' + e.message, 'error');
@@ -302,9 +302,9 @@ const MusammiPage: React.FC = () => {
                 } catch {}
             }
 
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
             setIsModalOpen(false);
-            NotificationStore.addNotification('Data Musammi berhasil disimpan.', 'success');
+            NotificationStore.addNotification('Data Musammi\' berhasil disimpan.', 'success');
         } catch (e: any) { NotificationStore.addNotification(e.message, 'error'); } 
         finally { setIsSubmitting(false); }
     };
@@ -314,9 +314,9 @@ const MusammiPage: React.FC = () => {
         const orgId = await getOrgId();
         if (!orgId) return;
         await supabase.from('musammi').delete().eq('id', id).eq('organization_id', orgId);
-        await fetchData();
+        await fetchData({ tanpaAbsensi: true });
         setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
-        NotificationStore.addNotification('Data Musammi berhasil dihapus.', 'success');
+        NotificationStore.addNotification('Data Musammi\' berhasil dihapus.', 'success');
     };
 
     const handleBulkDelete = async () => {
@@ -325,9 +325,9 @@ const MusammiPage: React.FC = () => {
         const orgId = await getOrgId();
         if (!orgId) return;
         await supabase.from('musammi').delete().in('id', selectedIds).eq('organization_id', orgId);
-        await fetchData();
+        await fetchData({ tanpaAbsensi: true });
         setSelectedIds([]);
-        NotificationStore.addNotification('Data Musammi terpilih berhasil dihapus.', 'success');
+        NotificationStore.addNotification('Data Musammi\' terpilih berhasil dihapus.', 'success');
     };
 
     const toggleSelection = (id: number) => {
@@ -392,7 +392,7 @@ const MusammiPage: React.FC = () => {
                 : await supabase.from('musammi').insert({ ...isi, organization_id: orgId, academic_year_id: selectedAcademicYear!.id } as any);
             if (error) throw error;
         }, pesanErrorRamah), lapor);
-        await fetchData();
+        await fetchData({ tanpaAbsensi: true });
         return hasil;
     };
 
@@ -404,7 +404,7 @@ const MusammiPage: React.FC = () => {
     const handleExportPDF = () => {
         const columns = ['Kode', 'Nama', 'Marhalah', 'Kelas', 'No HP'];
         const rows = filteredData.map(m => [m.kode||'-', m.nama, m.marhalah, m.kelas, (m as any).no_hp||'-']);
-        exportToPDF("Data Musammi", columns, rows, "Data_Musammi");
+        exportToPDF("Data Musammi'", columns, rows, "Data_Musammi");
     };
 
     if (loading) return <LoadingState label="Memuat data…" />;
@@ -467,7 +467,7 @@ const MusammiPage: React.FC = () => {
               <div className="grid-filter sm:grid-cols-3 lg:grid-cols-3">
                 <input
                   type="text"
-                  placeholder="Cari nama musammi..."
+                  placeholder="Cari nama musammi'..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   className="kontrol kontrol-cari"
@@ -584,7 +584,7 @@ const MusammiPage: React.FC = () => {
 
                 <BilahHalaman t={tabel} />
             </div>
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingPerson ? "Edit Data Musammi" : "Tambah Musammi Baru"}>
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingPerson ? "Edit Data Musammi'" : "Tambah Musammi' Baru"}>
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div>
@@ -609,7 +609,7 @@ const MusammiPage: React.FC = () => {
                             <option value="" disabled>-- Pilih Santri --</option>
                             {filteredSantri.map(s => <option key={s.id} value={s.id}>{s.nama} ({s.kelas})</option>)}
                         </select>
-                        {editingPerson && <p className="text-xs text-amber-600 mt-1">Jika Musammi ini adalah Santri, pastikan data Santrinya dipilih di atas agar rekap absen terintegrasi.</p>}
+                        {editingPerson && <p className="text-xs text-amber-600 mt-1">Jika Musammi' ini adalah Santri, pastikan data Santrinya dipilih di atas agar rekap absen terintegrasi.</p>}
                     </div>
                     <div>
                         <label className="field-label">Nama Lengkap</label>
@@ -675,7 +675,7 @@ const MusammiPage: React.FC = () => {
                             <option value="">-- Tidak dikaitkan --</option>
                             {authProfiles.map(p => <option key={p.id} value={p.id}>{p.full_name} ({p.email})</option>)}
                         </select>
-                        <p className="text-xs text-slate-400 mt-1">Mengaitkan profil musammi dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
+                        <p className="text-xs text-slate-400 mt-1">Mengaitkan profil musammi' dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
                     </div>
                     <div className="flex justify-end pt-5 gap-3 border-t">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
@@ -684,7 +684,7 @@ const MusammiPage: React.FC = () => {
                 </div>
             </Modal>
             
-            <Modal isOpen={isAccountModalOpen} onClose={() => setIsAccountModalOpen(false)} title="Buat Akun Akses Musammi">
+            <Modal isOpen={isAccountModalOpen} onClose={() => setIsAccountModalOpen(false)} title="Buat Akun Akses Musammi'">
                 <div className="space-y-4">
                     <p className="text-sm text-slate-500 mb-2">
                         Akun ini digunakan oleh musammi untuk masuk ke aplikasi, melihat daftar halaqah mereka, dan memberikan evaluasi hafalan ke santri.
@@ -719,7 +719,7 @@ const MusammiPage: React.FC = () => {
                         />
                     </div>
                     <div className="pt-2">
-                        <label className="field-label">Kaitkan dengan Profil Musammi</label>
+                        <label className="field-label">Kaitkan dengan Profil Musammi'</label>
                         <select
                             className="w-full border-slate-300 rounded-lg"
                             value={accountData.musammi_id}

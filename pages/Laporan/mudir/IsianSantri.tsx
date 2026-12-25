@@ -114,8 +114,8 @@ const KartuPertanyaan: React.FC<{ q: RekapPertanyaan; labelLalu: string | null; 
         <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5">
           <div className="text-xs text-slate-500">Perubahan jawaban {p.dibandingkan} santri yang menjawab di kedua periode</div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <button type="button" disabled={!p.naik} onClick={() => setBuka(buka === 'naik' ? '' : 'naik')} className="font-semibold text-emerald-700 disabled:opacity-60">▲ {p.naik} membaik</button>
-            <button type="button" disabled={!p.turun} onClick={() => setBuka(buka === 'turun' ? '' : 'turun')} className="font-semibold text-red-700 disabled:opacity-60">▼ {p.turun} menurun</button>
+            <button type="button" disabled={!p.naik} onClick={() => setBuka(buka === 'naik' ? '' : 'naik')} className="btn-tautan font-semibold text-emerald-700 disabled:opacity-60">▲ {p.naik} membaik</button>
+            <button type="button" disabled={!p.turun} onClick={() => setBuka(buka === 'turun' ? '' : 'turun')} className="btn-tautan font-semibold text-red-700 disabled:opacity-60">▼ {p.turun} menurun</button>
             <span className="text-slate-600">{p.tetap} tetap</span>
           </div>
         </div>
@@ -225,9 +225,9 @@ export const IsianSantri: React.FC<{ qs: RekapPertanyaan[]; labelLalu: string | 
           {menurun.length ? <>; <span className="font-semibold text-red-700">menurun</span> pada {menurun.map((q) => q.label).join(', ')}</> : ''}.
         </p>
       ) : <p className="text-sm text-slate-500">Tidak ada periode pembanding.</p>}
-      {!!ringkas.length && <div className="grid gap-3 lg:grid-cols-2">{ringkas.map((q) => <KartuPertanyaan key={q.id} q={q} labelLalu={labelLalu} labelIni={labelIni} />)}</div>}
+      {!!ringkas.length && <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">{ringkas.map((q) => <KartuPertanyaan key={q.id} q={q} labelLalu={labelLalu} labelIni={labelIni} />)}</div>}
       <MatriksHalaqah qs={ringkas} labelLalu={labelLalu} />
-      {!!teks.length && <div className="grid gap-4 xl:grid-cols-2">{teks.map((q) => <JawabanTeks key={q.id} q={q} labelLalu={labelLalu} />)}</div>}
+      {!!teks.length && <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">{teks.map((q) => <JawabanTeks key={q.id} q={q} labelLalu={labelLalu} />)}</div>}
       {!!teksKosong.length && <p className="text-xs text-slate-500">Belum ada jawaban pada periode ini: {teksKosong.map((q) => q.label).join(', ')}.</p>}
     </div>
   );

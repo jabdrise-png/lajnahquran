@@ -7,6 +7,7 @@
  *  - tercatat siapa yang terakhir mengubah
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useDrafHp } from '../../lib/drafHp';
 import { Save, UserCheck, RefreshCw } from 'lucide-react';
 import type { AttendanceRecord, Halaqah, Musammi, Santri } from '../../types';
 import type { AttendanceStatusRef } from '../../lib/v2Adapter';
@@ -103,6 +104,9 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
     setDraft({});
     setBadal({ on: Boolean(musammiRecord?.isBadal), id: musammiRecord?.badalMusammiId ?? null });
   }, [date, slot, halaqah.id, musammiRecord?.id, musammiRecord?.isBadal, musammiRecord?.badalMusammiId]);
+  // Paket 30 (A1): draf absensi disimpan di HP dan dipulihkan bila tab tertutup sebelum Simpan
+  useDrafHp(slot ? `absen:${halaqah.id}:${date}:${slot}` : null, draft, setDraft,
+    { pesan: `Isian absensi ${halaqah.nama} yang belum tersimpan dipulihkan.` });
 
   const nilai = (k: string) => draft[k] ?? existing[k];
   const badalBerubah = Boolean(musammiRecord) && (badal.on !== Boolean(musammiRecord?.isBadal) || (badal.id ?? null) !== (musammiRecord?.badalMusammiId ?? null));

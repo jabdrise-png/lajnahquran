@@ -97,3 +97,34 @@ test('E: tabel bisa digeser; menu samping ringkas di tablet', () => {
   assert.match(read('index.css'), /\.tabel thead th \{ background-color: inherit; \}/);
   assert.doesNotMatch(read('pages/StudentProgress.tsx'), /hide-scrollbar/);
 });
+
+test('F: Sabqi & Manzil bukan bawaan terkunci; Ziyadah & Murojaah tetap; jenis bawaan waktu tidak bisa dihapus', async () => {
+  const k = (await db.query<any>(`select code, is_system from public.recitation_kinds where organization_id = $1`, [ID.org])).rows;
+  const sys = Object.fromEntries(k.map((r) => [r.code, r.is_system]));
+  if ('sabqi' in sys) assert.equal(sys.sabqi, false);
+  if ('manzil' in sys) assert.equal(sys.manzil, false);
+  assert.equal(sys.ziyadah, true);
+  assert.equal(sys.murojaah, true);
+  assert.match(read('database/migrations/2026_12_24_04_paket29_kelas_analitik_predikat.sql'), /\(p_org, 'manzil',\s+'Manzil',\s+false, true,\s+6, false\)/);
+  const panel = read('components/ReferensiLembagaPanel.tsx');
+  assert.match(panel, /<Bawaan \/>/);
+  assert.match(panel, /masih dipakai sebagai jenis setoran bawaan waktu/);
+});
+
+test('G: perapian HP/tablet (grid 1 kolom, kartu min-w-0, kotak isian 16 px, tab tanpa batang gulir)', () => {
+  const css = read('index.css');
+  assert.match(css, /\.card \{ @apply min-w-0/);
+  assert.match(css, /select, textarea \{ font-size: 16px; \}/);
+  assert.match(css, /\.tabs::-webkit-scrollbar \{ display: none; \}/);
+  // tidak ada grid responsif tanpa kolom dasar (penyebab kartu melebar di HP)
+  const glob = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? glob(`${d}/${e.name}`) : e.name.endsWith('.tsx') ? [`${d}/${e.name}`] : []);
+  const salah: string[] = [];
+  for (const f of [...glob('pages'), ...glob('components')]) {
+    for (const m of read(f).matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)) {
+      const t = (m[1] || m[2] || '').split(/\s+/);
+      if (t.includes('grid') && t.some((x) => /^(sm|md|lg|xl|2xl):grid-cols-/.test(x)) && !t.some((x) => /^grid-cols-/.test(x))) salah.push(f);
+    }
+  }
+  assert.deepEqual(salah, []);
+  assert.match(read('lib/rute.ts'), /breadcrumb: \['', 'Beranda'\]/);
+});

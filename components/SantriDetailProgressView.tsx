@@ -1,3 +1,4 @@
+import { angkaId } from '../lib/tampilanMusammi';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRiwayat } from '../hooks/useSupabaseData';
 import { 
@@ -297,7 +298,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 />
                             </div>
                             <div className="text-right text-xs font-semibold text-slate-700 mt-1.5">
-                                {pctHafalan.toFixed(1)}%
+                                {angkaId(pctHafalan, 1)}%
                             </div>
                         </div>
                     </div>
@@ -329,7 +330,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 />
                             </div>
                             <div className="text-right text-xs font-semibold text-slate-700 mt-1.5">
-                                {pctMurojaah.toFixed(1)}%
+                                {angkaId(pctMurojaah, 1)}%
                             </div>
                         </div>
                     </div>
@@ -416,7 +417,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {currentEval?.catatan_musammi && (
                                 <div className="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 text-xs">
-                                    <span className="font-semibold text-blue-700 block mb-1.5">Catatan Musammi:</span>
+                                    <span className="font-semibold text-blue-700 block mb-1.5">Catatan Musammi':</span>
                                     <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">{currentEval.catatan_musammi}</p>
                                 </div>
                             )}
@@ -486,7 +487,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     <div key={s.skema} className="flex items-center justify-between py-1.5 border-b border-slate-200/40 last:border-0 text-xs">
                                         <span className="font-semibold text-slate-700">{s.skema}:</span>
                                         <span className="font-semibold text-slate-900">
-                                            {s.avgScore > 0 ? `${s.avgScore.toFixed(1)}%` : '-'},{' '}
+                                            {s.avgScore > 0 ? `${angkaId(s.avgScore, 1)}%` : '-'},{' '}
                                             <span className="font-semibold text-emerald-700">{s.finalNilaiLabel}</span>
                                         </span>
                                     </div>
@@ -518,7 +519,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 <div className="flex items-center justify-between py-1.5 border-b border-slate-200/40">
                                     <span className="font-medium text-slate-600">Persentase Kehadiran:</span>
                                     <span className="font-semibold text-slate-900">
-                                        {kedisiplinanStats.persentaseKehadiran.toFixed(1)}%{' '}
+                                        {angkaId(kedisiplinanStats.persentaseKehadiran, 1)}%{' '}
                                         <span className="text-xs text-slate-400 font-normal">
                                             ({kedisiplinanStats.hadirAtt} hadir/terlambat{kedisiplinanStats.totalSesi > 0 ? ` dari ${kedisiplinanStats.totalSesi} sesi` : ''})
                                         </span>
@@ -666,7 +667,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 <tr>
                                     <th>Nama Halaqah</th>
                                     <th>Jenis Halaqah</th>
-                                    <th>Pengampu / Musammi</th>
+                                    <th>Pengampu / Musammi'</th>
                                     <th>Periode Keanggotaan</th>
                                     <th className="text-right">Status</th>
                                 </tr>

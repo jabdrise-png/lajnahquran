@@ -85,6 +85,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_24_02_paket27_audit.sql` | Paket 27 (audit: antrian pesan per santri, analitik absensi lebih cepat, absensi ringkas, draf website tertutup, rubrik per lembaga, kode verifikasi raport lebih panjang, hapus fungsi rusak) | belum |
 | `2026_12_24_03_paket28_nama_singkat.sql` | Paket 28 (UI: kolom `organizations.nama_singkat` untuk judul tab, diisi di Pengaturan › Data Lembaga). Jalankan setelah Paket 27. |
 | `2026_12_24_04_paket29_kelas_analitik_predikat.sql` | Paket 29 (kelas santri ikut tahun ajaran aktif + cadangan, analitik: satu santri sekali per sesi & kelengkapan per jenis halaqah, predikat setoran manual). Jalankan setelah Paket 28. |
+| `2026_12_25_01_paket30_audit_lanjutan.sql` | Paket 30 (hari halaqah per rekap periode → setara bulan memakai hari, bukan sesi; Beranda: santri di halaqah aktif). Jalankan setelah Paket 29. |
 
 ## Pemeriksaan sebelum migrasi
 

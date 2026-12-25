@@ -122,11 +122,11 @@ export const SearchableMusammiSelect = ({
 
     return (
         <div className="relative" ref={containerRef}>
-            <label className="field-label">Pilih Musammi</label>
+            <label className="field-label">Pilih Musammi'</label>
             <div className="relative">
                 <input
                     type="text"
-                    placeholder="Cari nama musammi..."
+                    placeholder="Cari nama musammi'..."
                     className="kontrol kontrol-cari"
                     value={search}
                     onChange={(e) => { setSearch(e.target.value); setIsOpen(true); }}

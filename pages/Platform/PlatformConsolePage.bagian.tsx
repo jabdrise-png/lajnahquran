@@ -297,7 +297,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
               >
                 <option value="admin">Admin</option>
-                <option value="musammi">Musammi</option>
+                <option value="musammi">Musammi'</option>
                 <option value="superadmin">Superadmin</option>
               </select>
             </div>

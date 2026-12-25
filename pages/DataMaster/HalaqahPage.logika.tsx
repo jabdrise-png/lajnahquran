@@ -326,7 +326,7 @@ export function useHalaqahPageLogika() {
         setIsSubmitting(true);
         try {
             if (!newHalaqahName) throw new Error("Nama wajib diisi");
-            if (!selectedMusammiId) throw new Error("Pilih Musammi");
+            if (!selectedMusammiId) throw new Error("Pilih Musammi'");
             if (selectedWaktu.length === 0) throw new Error("Pilih setidaknya satu waktu halaqah.");
             
             const finalJenis = isCustomJenis ? customJenisName : selectedJenis;
@@ -402,7 +402,7 @@ export function useHalaqahPageLogika() {
                 }
             }
 
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
             setModalType(null);
             NotificationStore.addNotification("Berhasil menyimpan perubahan dan memperbarui data anggota santri.", "success");
         } catch (e: any) {
@@ -415,7 +415,7 @@ export function useHalaqahPageLogika() {
     const handleAssignMusammiSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!selectedHalaqah || !musammiAssignId || !musammiValidFrom) {
-            NotificationStore.addNotification("Pilih Musammi dan tanggal mulai berlaku.", "error");
+            NotificationStore.addNotification("Pilih Musammi' dan tanggal mulai berlaku.", "error");
             return;
         }
         if (musammiValidTo && musammiValidTo < musammiValidFrom) {
@@ -446,7 +446,7 @@ export function useHalaqahPageLogika() {
                 );
             }
         } catch (err: any) {
-            NotificationStore.addNotification(err.message || "Gagal menyimpan penugasan Musammi.", "error");
+            NotificationStore.addNotification(err.message || "Gagal menyimpan penugasan Musammi'.", "error");
         } finally {
             setIsSubmitting(false);
         }
@@ -523,7 +523,7 @@ export function useHalaqahPageLogika() {
                 await keluarkanSantri(selectedHalaqah.id, manageSantriId, manageDate);
                 NotificationStore.addNotification("Santri berhasil dikeluarkan dari halaqah.", "success");
             }
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
             setManageStatusModalOpen(false);
             setManageSantriId(null);
         } catch (err: any) {
@@ -658,7 +658,7 @@ export function useHalaqahPageLogika() {
             daftar.forEach((b) => hasil.push(galatAnggota.has(b.no) ? { no: b.no, ok: false, pesan: galatAnggota.get(b.no) } : { no: b.no, ok: true }));
             lapor(hasil.length);
         }
-        await fetchData();
+        await fetchData({ tanpaAbsensi: true });
         return hasil;
     };
 

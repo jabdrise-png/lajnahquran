@@ -214,7 +214,7 @@ const TabAi: React.FC = () => {
                 </div>
               )}
             </div>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="wadah-tabel"><table className="tabel">
                 <thead><tr><th className="text-left">Lembaga</th><th className="text-right">Pertanyaan</th><th className="text-right">Token</th><th className="text-right">Pengguna</th></tr></thead>
                 <tbody>{ringkas.lembaga.length ? ringkas.lembaga.map((l) => <tr key={l.nama}><td>{l.nama}</td><td className="text-right tabular-nums">{angka(l.permintaan)}</td><td className="text-right tabular-nums">{angka(l.token)}</td><td className="text-right tabular-nums">{angka(l.pengguna)}</td></tr>)
@@ -239,7 +239,7 @@ const TabAi: React.FC = () => {
         </div>
         <div className="space-y-4 p-5">
           <Checkbox checked={kuota.aktif} onChange={(v) => setKuota({ ...kuota, aktif: v })} label="Asisten AI aktif" description="Matikan untuk menghentikan sementara di semua lembaga." />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="kontrol-label"><span>Batas per pengguna / hari</span><input type="number" min={1} max={500} className="kontrol-dalam" value={kuota.perPenggunaHarian} onChange={(e) => setKuota({ ...kuota, perPenggunaHarian: Math.max(1, Number(e.target.value) || 1) })} /></label>
             <label className="kontrol-label"><span>Batas per lembaga / hari</span><input type="number" min={1} max={5000} className="kontrol-dalam" value={kuota.perLembagaHarian} onChange={(e) => setKuota({ ...kuota, perLembagaHarian: Math.max(1, Number(e.target.value) || 1) })} /></label>
           </div>

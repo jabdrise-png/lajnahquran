@@ -13,6 +13,7 @@ const BukuAbsensiPage = lazyHalaman(() => import('./pages/BukuAbsensiPage'));
 const Login = lazyHalaman(() => import('./pages/Login'));
 const ResetSandiPage = lazyHalaman(() => import('./pages/ResetSandiPage'));
 const KebijakanPrivasiPage = lazyHalaman(() => import('./pages/KebijakanPrivasiPage'));
+const SyaratLayananPage = lazyHalaman(() => import('./pages/SyaratLayananPage'));
 const Informasi = lazyHalaman(() => import('./pages/Informasi'));
 const ProfilPage = lazyHalaman(() => import('./pages/ProfilPage'));
 const Users = lazyHalaman(() => import('./pages/Users'));
@@ -260,7 +261,7 @@ const App: React.FC = () => {
     return <LayarMuatAwal label="Memuat aplikasi…" />;
   }
 
-  if (session && isPending && !location.pathname.startsWith('/invite') && !location.pathname.startsWith('/reset-password') && !location.pathname.startsWith('/privasi')) {
+  if (session && isPending && !location.pathname.startsWith('/invite') && !location.pathname.startsWith('/reset-password') && !location.pathname.startsWith('/privasi') && !location.pathname.startsWith('/syarat')) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-neutral p-4">
         <div className="bg-white p-8 rounded-xl shadow-lg border border-slate-200 max-w-md text-center">
@@ -299,7 +300,7 @@ const App: React.FC = () => {
     onSwitchRole: handleSwitchRole,
   };
 
-  if (session && needsRolePick && !location.pathname.startsWith('/invite') && !location.pathname.startsWith('/reset-password') && !location.pathname.startsWith('/privasi')) {
+  if (session && needsRolePick && !location.pathname.startsWith('/invite') && !location.pathname.startsWith('/reset-password') && !location.pathname.startsWith('/privasi') && !location.pathname.startsWith('/syarat')) {
     return (
       <div className="flex h-screen w-full items-center justify-center bg-neutral p-4">
         <div className="bg-white p-8 rounded-xl shadow-lg border border-slate-200 max-w-md w-full text-center">
@@ -342,6 +343,7 @@ const App: React.FC = () => {
         <Route path="/invite" element={<AcceptInvitePage />} />
         <Route path="/reset-password" element={<ResetSandiPage />} />
         <Route path="/privasi" element={<KebijakanPrivasiPage />} />
+        <Route path="/syarat" element={<SyaratLayananPage />} />
         <Route path="/verify" element={<VerifyReportPage />} />
         <Route path="/verify/:code" element={<VerifyReportPage />} />
       </Route>

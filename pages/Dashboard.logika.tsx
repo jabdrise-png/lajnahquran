@@ -29,6 +29,7 @@ const KPI_AWAL: DashboardKpiRpcResult = {
   totalSantriAktif: 0,
   totalMusammi: 0,
   totalHalaqahAktif: 0,
+  santriDiHalaqah: null,
   attendanceKpi: {
     currentPct: 0,
     prevPct: 0,
@@ -237,6 +238,7 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   const totalSantriAktif = kpiAktif.totalSantriAktif;
   const totalMusammi = kpiAktif.totalMusammi;
   const totalHalaqahAktif = kpiAktif.totalHalaqahAktif;
+  const santriDiHalaqah = kpiAktif.santriDiHalaqah;
   const attendanceKpi = kpiAktif.attendanceKpi;
   const sessionKpi = kpiAktif.sessionKpi;
 
@@ -433,6 +435,7 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     totalSantriAktif,
     totalMusammi,
     totalHalaqahAktif,
+    santriDiHalaqah,
     attendanceKpi,
     sessionKpi,
     lineTrendData,

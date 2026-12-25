@@ -164,7 +164,7 @@ export const ProfilCapaianSantri: React.FC<{
           </div>
         </Kartu>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Kartu judul="Murojaah per periode" ket={`juz per bulan (26 hari halaqah)${targetMj ? ` · garis putus: target ${fmtA(targetMj)} juz` : ''}`}>
             <div className={hp ? 'h-[170px]' : 'h-[200px]'}>
               {!prof.grafik.some((g) => g.murojaah_juz_bln !== null) ? <div className="flex h-full items-center justify-center text-sm text-slate-500">Belum ada data murojaah</div> : (
@@ -243,7 +243,7 @@ export const ProfilCapaianSantri: React.FC<{
         </Kartu>
       </>)}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Kartu judul="Ujian" tanpaPadding>
           {!ujian.length ? <p className="p-4 text-sm text-slate-500">Belum ada nilai ujian tahun ini.</p> : hp ? (
             <ul className="divide-y divide-slate-100">

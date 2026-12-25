@@ -182,7 +182,7 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
         [`Jumlah Setoran (${murojaahMode ? 'Juz' : 'Halaman'})`]: murojaahMode ? Number((d.halaman / 20).toFixed(2)) : d.halaman,
         'Ziyadah (Halaman)': d.ziyadah,
         'Nilai Rata-rata': d.nilai,
-        '% Kehadiran': d.hadir === null ? '-' : `${d.hadir.toFixed(1)}%`,
+        '% Kehadiran': d.hadir === null ? '-' : `${angkaId(d.hadir, 1)}%`,
         'Setoran Terakhir': d.terakhir || '-',
       })), `Rekap_Setoran_${startDate}_sd_${endDate}`);
     },

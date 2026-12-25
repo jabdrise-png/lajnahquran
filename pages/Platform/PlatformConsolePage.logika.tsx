@@ -51,7 +51,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       isOpen: true,
       title: `Hapus lembaga ${tenant.name}?`,
       description:
-        'Lembaga ini kosong (tanpa santri, halaqah, musammi, dan akun aktif). Lembaga dan pengaturan bawaannya dihapus permanen dan tidak bisa dikembalikan.',
+        'Lembaga ini kosong (tanpa santri, halaqah, musammi\', dan akun aktif). Lembaga dan pengaturan bawaannya dihapus permanen dan tidak bisa dikembalikan.',
       tone: 'danger',
       confirmLabel: 'Hapus permanen',
       onExecute: async (reason: string) => {
@@ -245,7 +245,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     }
 
     if (!['superadmin', 'admin', 'musammi'].includes(inviteAccountForm.role)) {
-      const msg = 'Role tidak sah. Sistem hanya mengizinkan Superadmin, Admin, atau Musammi.';
+      const msg = 'Role tidak sah. Sistem hanya mengizinkan Superadmin, Admin, atau Musammi\'.';
       setInviteError(msg);
       NotificationStore.addNotification(msg, 'error');
       return;
@@ -255,7 +255,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       inviteAccountForm.role !== 'superadmin' &&
       !inviteAccountForm.targetOrganizationId
     ) {
-      const msg = 'Pilih organisasi/lembaga target untuk akun Admin atau Musammi.';
+      const msg = 'Pilih organisasi/lembaga target untuk akun Admin atau Musammi\'.';
       setInviteError(msg);
       NotificationStore.addNotification(msg, 'error');
       return;

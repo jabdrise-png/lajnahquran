@@ -230,7 +230,7 @@ export const RingkasanPlatform: React.FC<S> = ({ s }) => {
                 <th className="pl-5">Lembaga</th>
                 <th>Status</th>
                 <th className="text-right">Admin</th>
-                <th className="text-right">Musammi</th>
+                <th className="text-right">Musammi'</th>
                 <th className="text-right">Santri</th>
                 <th className="w-56">Kesiapan</th>
                 <th className="pr-5" />
@@ -429,7 +429,7 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
                 <p className="mt-1.5 text-xs text-red-700">Melebihi {t.santriCount - k.batas} santri. Sesuaikan paket atau hubungi lembaga.</p>
               )}
             </div>
-            <div className="flex justify-between text-sm"><span>Musammi</span><span className="tabular-nums text-slate-600">{t.musammiCount} · tanpa batas</span></div>
+            <div className="flex justify-between text-sm"><span>Musammi'</span><span className="tabular-nums text-slate-600">{t.musammiCount} · tanpa batas</span></div>
             <div className="flex justify-between text-sm"><span>Halaqah</span><span className="tabular-nums text-slate-600">{t.halaqahCount} · tanpa batas</span></div>
           </div>
         </section>

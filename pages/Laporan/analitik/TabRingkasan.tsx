@@ -59,14 +59,14 @@ const TabRingkasan: React.FC<{
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Kehadiran" value={fPersen(pHadir)} tone="success"
-          meta={`${fAngka(hadir)} dari ${fAngka(total)} sesi${totalLalu ? ` · ${fSelisih(Math.round(10 * (pHadir - persen(hadirLalu, totalLalu))) / 10)} dari periode lalu` : ''}`} />
+          meta={`${fAngka(hadir)} dari ${fAngka(total)} catatan${totalLalu ? ` · ${fSelisih(Math.round(10 * (pHadir - persen(hadirLalu, totalLalu))) / 10)} dari periode lalu` : ''}`} />
         {absen.map((s) => (
           <StatCard key={s.kode} label={s.nama} value={fPersen(persen(s.n, total))} tone={s.kode === 'alpa' ? 'danger' : 'neutral'}
-            meta={`${fAngka(s.n)} sesi${totalLalu ? ` · ${fSelisih(selisih(s.n, s.n_lalu))}` : ''}`} />
+            meta={`${fAngka(s.n)} catatan${totalLalu ? ` · ${fSelisih(selisih(s.n, s.n_lalu))}` : ''}`} />
         ))}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Kartu className="lg:col-span-2" judul="Tren kehadiran harian" ket="Persentase hadir (termasuk terlambat) per hari, dibanding periode lalu"
           aksi={<div className="flex items-center gap-3">
             <Legenda item={[{ k: 'Periode ini', c: '#1557D5' }, { k: 'Periode lalu', c: '#94a3b8', dash: true }]} />
@@ -100,7 +100,7 @@ const TabRingkasan: React.FC<{
         </Kartu>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Kartu className="lg:col-span-2" judul="Peta kehadiran: hari × sesi" ket="Semakin pucat, semakin rendah kehadirannya. Tanda – berarti tidak ada absensi.">
           <div className="overflow-x-auto">
             <div className="grid min-w-[420px] gap-[3px] text-xs" style={{ gridTemplateColumns: 'auto repeat(7, minmax(44px, 1fr))' }}>

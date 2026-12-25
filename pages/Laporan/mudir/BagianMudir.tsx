@@ -44,7 +44,7 @@ export const Kelengkapan: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
   const masalah = k.santri_tanpa_rekap || k.form_belum.length || k.periode_perlu_dicek || k.ziyadah_kosong;
   return (
     <Kartu judul="Kelengkapan data" ket="Seberapa jauh angka laporan ini mewakili seluruh santri">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         {[
           ['Santri-periode terisi', `${k.santri_periode_terisi}/${k.santri_periode}`],
           ['Santri belum direkap', String(k.santri_tanpa_rekap)],
@@ -98,7 +98,7 @@ export const DaftarPerhatian: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
   const santri = a.perhatian.santri.filter((s) => !saring || s.alasan.some((x) => jenisAlasan(x) === saring));
   const tampil = semua ? santri : santri.slice(0, batas);
   return (
-    <div className="grid gap-4 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
       <Kartu className="xl:col-span-2" judul={`Halaqah perlu perhatian (${a.perhatian.halaqah.length})`} ket="Fakta periode ini: form, santri belum direkap/ziyadah 0/belum lulus, dan angka yang turun">
         {!a.perhatian.halaqah.length ? <p className="text-sm text-emerald-700">Tidak ada halaqah yang perlu perhatian khusus.</p> : (
           <ul className="divide-y divide-slate-100">
@@ -131,7 +131,7 @@ export const DaftarPerhatian: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
                 <tbody>
                   {tampil.map((s) => (
                     <tr key={s.santri_id}>
-                      <td data-label="Santri"><Link to={`/app/capaian/${s.santri_id}`} className="font-semibold text-slate-800 hover:text-blue-700">{s.nama}</Link><div className="text-xs text-slate-500">{`${s.marhalah} ${s.kelas}`.trim()}</div></td>
+                      <td data-label="Santri"><Link to={`/app/capaian/${s.santri_id}`} className="btn-tautan font-semibold text-slate-800 hover:text-blue-700 hover:no-underline">{s.nama}</Link><div className="text-xs text-slate-500">{`${s.marhalah} ${s.kelas}`.trim()}</div></td>
                       <td data-label="Halaqah" className="text-slate-600">{s.halaqah}</td>
                       <td data-label="Kehadiran" className="text-right tabular-nums">{fmtA(s.kehadiran, '%')}</td>
                       <td data-label="Ziyadah/bln" className="text-right tabular-nums">{fmtA(s.ziyadah_per_bulan)}</td>
@@ -216,7 +216,7 @@ export const TabelSantri: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
           <tbody>
             {baris.map((s) => (
               <tr key={s.santri_id}>
-                <td data-label="Santri"><Link to={`/app/capaian/${s.santri_id}`} className="font-semibold text-slate-800 hover:text-blue-700">{s.nama}</Link><div className="text-xs text-slate-500">{[s.nis, `${s.marhalah} ${s.kelas}`.trim()].filter(Boolean).join(' · ')}</div></td>
+                <td data-label="Santri"><Link to={`/app/capaian/${s.santri_id}`} className="btn-tautan font-semibold text-slate-800 hover:text-blue-700 hover:no-underline">{s.nama}</Link><div className="text-xs text-slate-500">{[s.nis, `${s.marhalah} ${s.kelas}`.trim()].filter(Boolean).join(' · ')}</div></td>
                 <td data-label="Halaqah" className="text-slate-600">{s.halaqah}</td>
                 <td data-label="Ziyadah (hal)" className="text-right tabular-nums">{s.terekap ? fmtA(s.ziyadah) : <span className="text-amber-700">belum direkap</span>}</td>
                 <td data-label="Murojaah juz/bln" className="text-right tabular-nums">{fmtA(s.murojaah_juz_per_bulan)}{s.target_murojaah ? <span className="ml-1 text-xs text-slate-500">/ {fmtA(s.target_murojaah)}</span> : null}</td>

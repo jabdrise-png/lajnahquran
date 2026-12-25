@@ -69,7 +69,7 @@ export const APP_UPDATES: AppUpdateRelease[] = [
             {
                 category: 'Fitur Baru',
                 title: 'Auto-Load / Prefill Absensi Harian',
-                description: 'Saat memilih kombinasi tanggal dan sesi waktu yang telah diisi sebelumnya, status kehadiran seluruh santri dan musammi di setiap halaqah langsung terisi otomatis sesuai riwayat di database.'
+                description: 'Saat memilih kombinasi tanggal dan sesi waktu yang telah diisi sebelumnya, status kehadiran seluruh santri dan musammi\' di setiap halaqah langsung terisi otomatis sesuai riwayat di database.'
             },
             {
                 category: 'Fitur Baru',
@@ -123,7 +123,7 @@ export const APP_UPDATES: AppUpdateRelease[] = [
         version: 'v2.2.0',
         releaseDate: '15 Agustus 2026',
         title: 'Integrasi Manajemen Data Master & Kehadiran Sholat',
-        summary: 'Peningkatan integrasi data santri, wali kelas, musammi, dan modul pencatatan presensi sholat berjamaah lima waktu.',
+        summary: 'Peningkatan integrasi data santri, wali kelas, musammi\', dan modul pencatatan presensi sholat berjamaah lima waktu.',
         isLatest: false,
         items: [
             {

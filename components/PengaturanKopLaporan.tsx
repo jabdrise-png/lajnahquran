@@ -154,7 +154,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
       ) : memuat ? <p className="p-5 text-sm text-slate-500">Memuat…</p> : (
         <div className="space-y-6 p-5">
           {/* Kop */}
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <div className="space-y-4">
               <div className="tabs inline-flex">
                 <button type="button" className={`tab ${data.kop.mode === 'susun' ? 'tab-aktif' : ''}`} onClick={() => ubahKop({ mode: 'susun' })}>Susun kop</button>
@@ -226,7 +226,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
                   <span className="field-label">Kota</span>
                   <input className="field" value={data.ttd.kota} placeholder="Contoh: Banyumas" onChange={(e) => ubahTtd({ kota: e.target.value })} />
                 </label>
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {data.ttd.penanda.map((p, i) => (
                     <div key={i} className="space-y-2.5 rounded-xl border border-slate-200 p-3">
                       <div className="flex items-center justify-between">

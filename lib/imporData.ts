@@ -19,9 +19,16 @@ export const normalTanggal = (v: unknown): string | null => {
     return isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
   }
   const t = String(v).trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
-  const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
-  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+  let y: number, mo: number, d: number;
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const dmy = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (iso) { y = +iso[1]; mo = +iso[2]; d = +iso[3]; }
+  else if (dmy) { y = +dmy[3]; mo = +dmy[2]; d = +dmy[1]; }
+  else return null;
+  // Paket 30: tolak tanggal mustahil (bulan 13, 31 Februari) — dulu lolos lalu gagal di server.
+  const cek = new Date(Date.UTC(y, mo - 1, d));
+  if (cek.getUTCFullYear() !== y || cek.getUTCMonth() !== mo - 1 || cek.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 };
 
 const sama = (a?: string | null, b?: string | null) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();

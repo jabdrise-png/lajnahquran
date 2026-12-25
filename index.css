@@ -60,7 +60,8 @@
   .field-bantuan { @apply mt-1 text-xs text-slate-500; }
 
   /* ---- Permukaan ---- */
-  .card { @apply rounded-xl border border-slate-200 bg-white; }
+  /* Paket 29 (A1–A3): min-w-0 — kartu di dalam grid/flex tidak melebar mengikuti isi yang lebar */
+  .card { @apply min-w-0 rounded-xl border border-slate-200 bg-white; }
   .card-body { @apply p-4 sm:p-5; }
   .card-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5; }
   .judul-halaman { @apply text-xl font-semibold leading-tight text-slate-900; }
@@ -81,6 +82,12 @@
   .tab { @apply inline-flex h-9 sm:h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900; }
   .tab svg { @apply h-4 w-4 shrink-0; }
   .tab-aktif { @apply bg-white text-slate-900 ring-1 ring-slate-200; }
+  /* Paket 29 (C3): batang gulir baris tab disembunyikan; bayangan kanan menandakan masih bisa digeser */
+  .tabs { scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  @supports (animation-timeline: scroll()) {
+    .tabs { animation: tabs-pudar linear both; animation-timeline: scroll(self inline); }
+  }
 
   /* ---- Filter: satu kartu putih di atas tabel ---- */
   .panel-filter { @apply relative z-20 rounded-xl border border-slate-200 bg-white p-3 sm:p-4 print:hidden; }
@@ -440,4 +447,21 @@ body {
 .cetak-buku .kaki { margin-top: 10px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 7pt; color: #94a3b8; border-top: 0.5pt solid #e2e8f0; }
 @media print {
   .halaman-buku > :not(.cetak-buku) { display: none !important; }
+}
+
+/* Paket 29 (C3): hanya aktif bila baris tab memang bisa digeser */
+@keyframes tabs-pudar {
+  from { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  99% { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+  to { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Paket 29 (D2, D4): di HP kotak centang 20 px dan huruf kotak isian 16 px
+   (iPhone tidak lagi memperbesar layar saat kotak diketuk); layar lebar: kotak centang 16 px. */
+@media (max-width: 639px) {
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea { font-size: 16px; }
+}
+@media (min-width: 640px) {
+  input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; }
 }

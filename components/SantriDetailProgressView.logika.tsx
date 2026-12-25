@@ -1,5 +1,6 @@
 // Dipecah otomatis dari SantriDetailProgressView.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen SantriDetailProgressView.
 // Ubah perilaku di sini; tampilan ada di SantriDetailProgressView.tsx.
+import { angkaId } from '../lib/tampilanMusammi';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRiwayat, useDataBerat } from '../hooks/useSupabaseData';
 import { 
@@ -394,7 +395,7 @@ export function useSantriDetailProgressViewLogika({
 
         const totalSetoran = periodSetoran.length;
         const persentaseKehadiran = totalSesi > 0 ? (hadirAtt / totalSesi) * 100 : 0;
-        const rasioSetoranSesi = totalSesi > 0 ? (totalSetoran / totalSesi).toFixed(2) : (totalSetoran > 0 ? `${totalSetoran}` : '0');
+        const rasioSetoranSesi = totalSesi > 0 ? angkaId(totalSetoran / totalSesi, 2) : (totalSetoran > 0 ? `${totalSetoran}` : '0');
 
         return {
             totalSesi,

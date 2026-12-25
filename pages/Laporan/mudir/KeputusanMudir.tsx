@@ -44,7 +44,7 @@ export const DaftarRekomendasi: React.FC<{ r: Rekomendasi[]; batas?: number; onL
     <Kartu judul="Rekomendasi tindakan" ket="Saran dari temuan laporan, urut prioritas. Keputusan tetap di tangan pimpinan."
       aksi={batas && r.length > batas && onLihatSemua ? <button type="button" className="btn btn-secondary btn-sm" onClick={onLihatSemua}>Semua ({r.length}) <ArrowRight size={14} /></button> : undefined}>
       {!r.length ? <p className="flex items-center gap-2 text-sm text-emerald-700"><CheckCircle2 size={15} /> Tidak ada temuan yang perlu ditindaklanjuti.</p> : (
-        <ol className="grid gap-3 lg:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {tampil.map((x) => (
             <li key={x.urut} className="flex flex-col rounded-xl border border-slate-200 p-4">
               <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export const PanelTarget: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
         {URUT_P.map((k) => <StatCard key={k} label={LABEL_PROYEKSI[k]} value={String(p.hitung[k])} meta={`dari ${p.dinilai} santri bertarget`} tone="neutral" />)}
       </div>
       <p className="text-xs text-slate-500">Perkiraan = total hafalan sekarang + laju ziyadah (rata-rata 3 periode terakhir) x {p.sisa_bulan !== null ? `sisa ${fmtA(p.sisa_bulan)} bulan` : 'sisa bulan (tanggal akhir semester belum diatur)'} sampai akhir semester.</p>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <BatangProyeksi judul="Proyeksi per kelas" ket="Jumlah santri per status" data={p.perKelas.map((x) => ({ nama: x.kelas, hitung: x.hitung }))} />
         <BatangProyeksi judul="Proyeksi per halaqah" ket="Jumlah santri per status" data={p.perHalaqah.map((x) => ({ nama: x.halaqah, hitung: x.hitung }))} />
       </div>

@@ -1,7 +1,41 @@
+/**
+ * Cek keaslian raport (publik, /verify/:kode) — Paket 30: tampilan baru berbahasa sehari-hari.
+ * Tiga keadaan: raport asli (published), versi lama (amended/archived), tidak ditemukan.
+ * Sidik digital (SHA-256) tetap ada di "Detail teknis". Nama santri disensor server untuk publik.
+ */
 import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { Check, Clock, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
-import { StatusBadge } from '../components/ui/SaaSPrimitives';
+import { angkaId } from '../lib/tampilanMusammi';
+
+export interface HasilCek {
+  valid?: boolean; is_superseded?: boolean; status?: string; version_no?: number;
+  organization_name?: string; santri_nama?: string; marhalah?: string; kelas?: string;
+  academic_year_name?: string; academic_year?: string; semester_name?: string;
+  final_score?: number | string | null; predikat?: string | null; snapshot_hash?: string | null;
+  verification_code?: string | null; published_at?: string | null; amendment_reason?: string | null;
+  error?: string; message?: string;
+}
+
+export type KeadaanCek = 'asli' | 'lama' | 'tidak';
+export const keadaanCek = (h: HasilCek): KeadaanCek => (h.valid ? 'asli' : h.is_superseded ? 'lama' : 'tidak');
+
+const tglPendek = (v?: string | null) =>
+  v ? new Date(v).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+
+const GAYA: Record<KeadaanCek, { warna: string; latar: string; judul: string; sub: string; Ikon: typeof Check }> = {
+  asli: { warna: '#15803d', latar: '#f0fdf4', judul: 'Raport asli', sub: 'Terbit resmi dari lembaga dan isinya belum diubah.', Ikon: Check },
+  lama: { warna: '#b45309', latar: '#fffbeb', judul: 'Versi lama', sub: 'Raport ini asli, tetapi sudah diganti versi yang lebih baru.', Ikon: Clock },
+  tidak: { warna: '#b91c1c', latar: '#fef2f2', judul: 'Tidak ditemukan', sub: 'Kode ini tidak terdaftar sebagai raport resmi.', Ikon: X },
+};
+
+const Baris: React.FC<{ l: string; children: React.ReactNode }> = ({ l, children }) => (
+  <div className="flex justify-between gap-3 py-2.5 border-t border-slate-100 text-sm">
+    <span className="text-slate-500">{l}</span>
+    <span className="font-semibold text-slate-900 text-right">{children}</span>
+  </div>
+);
 
 const VerifyReportPage: React.FC = () => {
   const { code: routeCode } = useParams<{ code?: string }>();
@@ -11,183 +45,108 @@ const VerifyReportPage: React.FC = () => {
   const initialCode = routeCode || searchParams.get('code') || '';
   const [inputCode, setInputCode] = useState(initialCode);
   const [loading, setLoading] = useState(false);
-  const [verificationResult, setVerificationResult] = useState<any | null>(null);
+  const [hasil, setHasil] = useState<HasilCek | null>(null);
 
   const runVerification = async (codeToVerify: string) => {
     const clean = codeToVerify.trim();
     if (!clean) return;
     setLoading(true);
     try {
-      const { data, error } = await (supabase as any).rpc('rpc_verify_report_card', {
-        p_code: clean,
-      });
-      if (error) {
-        setVerificationResult({
-          valid: false,
-          message: error.message || 'Gagal memverifikasi kode raport.',
-        });
-      } else {
-        setVerificationResult(data || { valid: false, message: 'Kode verifikasi tidak ditemukan.' });
-      }
-    } catch (err: any) {
-      setVerificationResult({
-        valid: false,
-        message: err?.message || 'Layanan verifikasi sedang tidak dapat diakses.',
-      });
+      const { data, error } = await (supabase as any).rpc('rpc_verify_report_card', { p_code: clean });
+      setHasil(error ? { valid: false } : (data || { valid: false }));
+    } catch {
+      setHasil({ valid: false, message: 'Layanan cek sedang tidak dapat diakses. Coba lagi beberapa saat.' });
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (initialCode) {
-      setInputCode(initialCode);
-      runVerification(initialCode);
-    }
-  }, [initialCode]);
+    if (initialCode) { setInputCode(initialCode); runVerification(initialCode); }
+  }, [initialCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputCode.trim()) return;
-    navigate(`/verify/${encodeURIComponent(inputCode.trim())}`, { replace: true });
-    runVerification(inputCode.trim());
+    const k = inputCode.trim();
+    if (!k) return;
+    navigate(`/verify/${encodeURIComponent(k)}`, { replace: true });
+    runVerification(k);
   };
 
-  return (
-    <div className="min-h-[calc(100vh-4rem)] bg-slate-50 py-10 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="card p-6 sm:p-8 space-y-5">
-          <div className="space-y-1.5">
-            <div className="text-xs font-semibold text-blue-700">
-              Verifikasi Keaslian Dokumen Akademik
-            </div>
-            <h1 className="text-xl font-semibold text-slate-900">
-              Verifikasi Raport Resmi
-            </h1>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Masukkan Kode Verifikasi Raport (contoh: <span className="font-mono">LQ-1A2B3C4D5E6F</span>) atau
-              Hash SHA-256 yang tertera pada dokumen Raport Tahfidz untuk memeriksa keaslian dan integritas data.
-            </p>
-          </div>
+  const keadaan = hasil ? keadaanCek(hasil) : null;
+  const g = keadaan ? GAYA[keadaan] : null;
+  const tahun = hasil?.academic_year_name || hasil?.academic_year;
+  const nilai = hasil?.final_score === null || hasil?.final_score === undefined || hasil?.final_score === '' ? null : angkaId(hasil.final_score, 2);
 
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
+  return (
+    <div className="min-h-[calc(100vh-4rem)] bg-slate-100 py-6 sm:py-10 px-4">
+      <div className="max-w-md mx-auto space-y-3">
+        <div className="card p-4 sm:p-5 space-y-2.5">
+          <h1 className="text-base font-semibold text-slate-900">Cek keaslian raport</h1>
+          <p className="text-sm text-slate-500 leading-relaxed">Pindai QR di raport, atau ketik kode yang tertulis di bawah QR.</p>
+          <form onSubmit={handleSubmit} className="flex gap-2">
             <input
-              type="text"
-              value={inputCode}
-              onChange={(e) => setInputCode(e.target.value)}
-              placeholder="Masukkan Kode Verifikasi (LQ-...) atau Hash SHA-256"
-              className="field flex-1 font-mono"
+              type="text" value={inputCode} onChange={(e) => setInputCode(e.target.value)}
+              placeholder="LQ-…" aria-label="Kode raport" autoCapitalize="characters"
+              className="field flex-1 min-w-0 font-mono"
             />
-            <button
-              type="submit"
-              disabled={loading || !inputCode.trim()}
-              className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors disabled:opacity-50 whitespace-nowrap"
-            >
-              {loading ? 'Memeriksa...' : 'Verifikasi Dokumen'}
+            <button type="submit" disabled={loading || !inputCode.trim()} className="btn btn-primary shrink-0">
+              {loading ? 'Memeriksa…' : 'Cek'}
             </button>
           </form>
         </div>
 
-        {verificationResult && (
-          <div className="card p-6 sm:p-8 space-y-5">
-            {verificationResult.valid ? (
+        {hasil && g && !loading && (
+          <div className="card p-4 sm:p-5" role="status">
+            <div className="flex flex-col items-center text-center py-5 rounded-xl" style={{ background: g.latar }}>
+              <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: g.warna }}>
+                <g.Ikon size={28} color="#fff" strokeWidth={3} />
+              </div>
+              <div className="mt-3 text-base font-semibold" style={{ color: g.warna }}>{g.judul}</div>
+              <div className="text-sm text-slate-600 mt-0.5 px-4">{hasil.message && keadaan === 'tidak' ? hasil.message : g.sub}</div>
+            </div>
+
+            {keadaan !== 'tidak' && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
-                  <div>
-                    <div className="text-xs font-semibold text-slate-500">Status keaslian raport</div>
-                    <div className="text-base font-semibold text-slate-900 mt-0.5">
-                      Dokumen Raport Terverifikasi & Sah
-                    </div>
-                  </div>
-                  <StatusBadge
-                    label={
-                      verificationResult.status === 'published'
-                        ? `TERBIT RESMI (v${verificationResult.version_no || 1})`
-                        : `VERSI TERDAHULU (${String(verificationResult.status || '').toUpperCase()} v${verificationResult.version_no || 1})`
-                    }
-                    tone={verificationResult.status === 'published' ? 'success' : 'warning'}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <div className="text-xs font-semibold text-slate-500">Nama Santri</div>
-                    <div className="font-semibold text-slate-900 mt-0.5">
-                      {verificationResult.santri_nama || '-'}
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      {verificationResult.marhalah || '-'} · Kelas {verificationResult.kelas || '-'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <div className="text-xs font-semibold text-slate-500">Lembaga / Ma'had</div>
-                    <div className="font-semibold text-slate-900 mt-0.5">
-                      {verificationResult.organization_name || '-'}
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      TA {verificationResult.academic_year || '-'} · Semester {verificationResult.semester_name || '-'}
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <div className="text-xs font-semibold text-slate-500">Nilai Akhir & Predikat</div>
-                    <div className="font-mono font-semibold text-slate-900 text-base mt-0.5 tabular-nums">
-                      {verificationResult.final_score ?? '-'} ({verificationResult.predikat || '-'})
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      Total Hafalan: {verificationResult.total_hafalan || '-'} Juz
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80">
-                    <div className="text-xs font-semibold text-slate-500">Kode & Waktu Penerbitan</div>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
-                      {verificationResult.verification_code || '-'}
-                    </div>
-                    <div className="text-xs text-slate-600 mt-0.5">
-                      {verificationResult.published_at
-                        ? new Date(verificationResult.published_at).toLocaleString('id-ID')
-                        : '-'}
-                    </div>
+                <div className="mt-3 text-center">
+                  <div className="text-base font-semibold text-slate-900">{hasil.santri_nama || '-'}</div>
+                  <div className="text-sm text-slate-500">
+                    {[hasil.organization_name, hasil.kelas ? `Kelas ${hasil.kelas}` : null].filter(Boolean).join(' · ') || '-'}
                   </div>
                 </div>
-
-                <div className="p-3.5 rounded-lg bg-slate-900 text-slate-100 space-y-1">
-                  <div className="text-xs font-semibold text-slate-400">
-                    Sidik digital raport (SHA-256)
-                  </div>
-                  <div className="font-mono text-xs break-all">
-                    {verificationResult.snapshot_hash || '-'}
-                  </div>
+                <div className="mt-3">
+                  {(tahun || hasil.semester_name) && <Baris l="Tahun ajaran">{[tahun, hasil.semester_name].filter(Boolean).join(' · ')}</Baris>}
+                  {keadaan === 'asli' ? (
+                    <>
+                      <Baris l="Nilai akhir">{nilai ?? '-'}{hasil.predikat ? ` · ${hasil.predikat}` : ''}</Baris>
+                      <Baris l="Diterbitkan">{tglPendek(hasil.published_at)}</Baris>
+                      <Baris l="Kode"><span className="font-mono">{hasil.verification_code || '-'}</span></Baris>
+                    </>
+                  ) : (
+                    <>
+                      <Baris l="Versi ini">v{hasil.version_no || 1} · {tglPendek(hasil.published_at)}</Baris>
+                      {hasil.amendment_reason && <Baris l="Alasan perubahan">{hasil.amendment_reason}</Baris>}
+                    </>
+                  )}
                 </div>
-              </>
-            ) : (
-              <div className="space-y-3">
-                <StatusBadge
-                  label={verificationResult.is_superseded ? `DOKUMEN DIAMANDEMEN (v${verificationResult.version_no || 1})` : "TIDAK TERVERIFIKASI"}
-                  tone={verificationResult.is_superseded ? "warning" : "danger"}
-                />
-                <div className="text-base font-semibold text-slate-900">
-                  {verificationResult.is_superseded
-                    ? `Dokumen Raport Versi v${verificationResult.version_no || 1} Telah Digantikan (Amended)`
-                    : 'Dokumen Raport Tidak Terverifikasi'}
-                </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {verificationResult.error || verificationResult.message ||
-                    'Kode verifikasi atau hash yang dimasukkan tidak terdaftar pada buku besar raport resmi.'}
-                </p>
-                {verificationResult.is_superseded && (
-                  <div className="mt-3 p-3.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 space-y-1.5">
-                    <div className="font-semibold text-amber-900">Riwayat Catatan Perubahan (Amendment Reason):</div>
-                    <div className="text-amber-800 bg-white/70 p-2 rounded border border-amber-200/60 font-mono text-xs">
-                      {verificationResult.amendment_reason || 'Pembaruan data nilai/materi raport resmi.'}
-                    </div>
-                    <div className="text-xs text-amber-700 pt-1">
-                      Dokumen versi ini sudah tidak berlaku sebagai dokumen raport aktif. Silakan gunakan QR code atau Kode Verifikasi pada dokumen terbitan terbaru.
-                    </div>
-                  </div>
+                {keadaan === 'lama' && (
+                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">Minta raport terbaru dari lembaga, lalu pindai QR-nya.</p>
                 )}
+                {hasil.snapshot_hash && (
+                  <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer font-semibold text-blue-700">Detail teknis (sidik digital)</summary>
+                    <p className="mt-2 text-xs text-slate-500">Sidik digital SHA-256 dari isi raport saat diterbitkan. Isi yang diubah menghasilkan sidik berbeda.</p>
+                    <div className="mt-1.5 rounded-lg bg-slate-50 border border-slate-200 p-2.5 font-mono text-xs break-all text-slate-700">{hasil.snapshot_hash}</div>
+                  </details>
+                )}
+              </>
+            )}
+
+            {keadaan === 'tidak' && (
+              <div className="mt-3 text-sm text-slate-600 space-y-1.5 leading-relaxed">
+                <div>• Periksa lagi huruf dan angkanya (O dan 0 sering tertukar).</div>
+                <div>• Kode diawali <span className="font-mono">LQ-</span> dan tertulis di bawah QR.</div>
+                <div>• Masih ragu? Tanyakan langsung ke lembaga penerbit raport.</div>
               </div>
             )}
           </div>

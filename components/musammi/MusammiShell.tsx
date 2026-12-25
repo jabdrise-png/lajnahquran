@@ -620,7 +620,7 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
          ===================================================================== */}
       <nav
         ref={navBawahRef}
-        aria-label="Navigasi utama Musammi"
+        aria-label="Navigasi utama Musammi'"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 pt-1.5 print:hidden"
         style={{ paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom))' }}
       >

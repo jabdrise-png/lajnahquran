@@ -249,7 +249,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
       {rapikan && (
         <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
           <p className="text-sm text-slate-700">Nama berikut akan diganti. Tanggal dan rekap tidak berubah.</p>
-          <ul className="grid gap-1 text-sm sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
             {rapikan.map((r) => <li key={r.id}><span className="text-slate-500">{r.lama}</span> → <span className="font-medium text-slate-900">{r.baru}</span></li>)}
           </ul>
           <div className="flex justify-end gap-2">
@@ -284,7 +284,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
                   <td className="font-semibold text-slate-800">
                     {p.name}
                     {p.needs_review && <span className="ml-2 text-xs font-semibold text-amber-700">perlu dicek</span>}
-                    {p.legacy_key && <div className="text-xs font-normal text-slate-400">dari aplikasi lama ({p.legacy_key})</div>}
+                    {p.legacy_key && <span className="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-normal text-slate-600" title="Periode hasil pemindahan dari aplikasi lama">Data lama</span>}
                     {cat.some((c) => c.jenis === 'judul_kembar') && <div className="text-xs font-normal text-amber-700">Nama sama dengan periode lain</div>}
                   </td>
                   <td data-label="Tanggal" className="text-slate-600 whitespace-nowrap">{tg(p.start_date)} – {tg(p.end_date)}</td>

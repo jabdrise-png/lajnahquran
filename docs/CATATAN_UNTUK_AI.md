@@ -425,3 +425,6 @@ Tambahkan test di tests/v2/. Jalankan npm run test sampai lulus.
   Klien hanya mengirim `p_predikat_manual` bila diisi (tanpa kunci = otomatis).
 - UI: `components/setoran/PilihSurat.tsx` (ketik/pilih surat), `BilahPredikat.tsx`; `.wadah-tabel` kini `overflow-x-auto`;
   `lib/sidebarRingkas.ts` (menu samping ringkas 768–1023 px). `.tabel thead th` mewarisi latar baris (kolom sticky tidak tembus).
+- Perapian HP/tablet (Paket 29): grid responsif WAJIB punya kolom dasar (`grid grid-cols-1 lg:grid-cols-3`), dijaga tes paket29 G;
+  `.card` min-w-0; di HP kotak isian 16 px & kotak centang 20 px (index.css paling bawah); `.tabs` tanpa batang gulir.
+- Sabqi & Manzil bukan bawaan terkunci (is_system=false); Ziyadah, Murojaah & status kehadiran bawaan tetap terkunci (label "Bawaan").

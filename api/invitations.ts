@@ -109,7 +109,7 @@ export async function processInvitationPayload(
       status: 403,
       data: {
         error:
-          "Akses ditolak: Admin Lembaga hanya berwenang mengundang Musammi atau Wali Kelas. Pembuatan akun Admin atau Superadmin hanya dapat dilakukan oleh Superadmin Platform.",
+          "Akses ditolak: Admin Lembaga hanya berwenang mengundang Musammi' atau Wali Kelas. Pembuatan akun Admin atau Superadmin hanya dapat dilakukan oleh Superadmin Platform.",
       },
     };
   }
@@ -237,14 +237,14 @@ export async function processInvitationPayload(
 
   if (parsedMusammiId !== null) {
     if (Number.isNaN(parsedMusammiId) || parsedMusammiId <= 0) {
-      await markProvisioningFailedIfApplicable("ID profil Musammi tidak valid.");
-      return { status: 400, data: { error: "ID profil Musammi tidak valid." } };
+      await markProvisioningFailedIfApplicable("ID profil Musammi' tidak valid.");
+      return { status: 400, data: { error: "ID profil Musammi' tidak valid." } };
     }
     if (requestedRole !== "musammi" || !finalOrgId) {
-      await markProvisioningFailedIfApplicable("Penautan Musammi hanya berlaku untuk role musammi di dalam tenant.");
+      await markProvisioningFailedIfApplicable("Penautan Musammi' hanya berlaku untuk role musammi' di dalam tenant.");
       return {
         status: 400,
-        data: { error: "Penautan profil Musammi hanya berlaku untuk undangan role Musammi pada organisasi yang valid." },
+        data: { error: "Penautan profil Musammi' hanya berlaku untuk undangan role Musammi' pada organisasi yang valid." },
       };
     }
 
@@ -260,7 +260,7 @@ export async function processInvitationPayload(
         status: 400,
         data: {
           error:
-            "Profil Master Musammi tidak ditemukan di lembaga ini. Pastikan data Musammi terdaftar pada organisasi yang sama sebelum mengirim undangan.",
+            "Profil Master Musammi' tidak ditemukan di lembaga ini. Pastikan data Musammi' terdaftar pada organisasi yang sama sebelum mengirim undangan.",
         },
       };
     }

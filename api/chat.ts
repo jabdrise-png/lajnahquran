@@ -112,7 +112,7 @@ export async function processChatRequest(
   if (ctx.effectiveRole !== "superadmin" && ctx.effectiveRole !== "admin" && ctx.effectiveRole !== "musammi") {
     return {
       status: 403,
-      data: { error: "Akses ditolak: Hanya pengguna aktif (Superadmin, Admin, atau Musammi) yang dapat mengakses Asisten AI." },
+      data: { error: "Akses ditolak: Hanya pengguna aktif (Superadmin, Admin, atau Musammi') yang dapat mengakses Asisten AI." },
     };
   }
 
@@ -128,7 +128,12 @@ export async function processChatRequest(
   if (!konfig.kuota.aktif) {
     return { status: 503, data: { error: "Asisten AI sedang dinonaktifkan oleh pengelola aplikasi." } };
   }
-  if (!checkWindowCounter(minuteRateMap, userId, MAX_REQUESTS_PER_MINUTE, 60_000)) {
+  // Paket 27 (K5): batas per menit dihitung dari ai_usage (berlaku lintas instans); memori instans hanya cadangan.
+  const semenit = new Date(Date.now() - 60_000).toISOString();
+  const pakaiSemenit = admin ? await hitungPemakaian(admin, "user_id", userId, semenit) : null;
+  const lewatMenit = pakaiSemenit !== null ? pakaiSemenit >= MAX_REQUESTS_PER_MINUTE
+    : !checkWindowCounter(minuteRateMap, userId, MAX_REQUESTS_PER_MINUTE, 60_000);
+  if (lewatMenit) {
     return { status: 429, data: { error: "Terlalu banyak pertanyaan dalam satu menit. Silakan tunggu sebentar." } };
   }
   const sejak = awalHariWib();
