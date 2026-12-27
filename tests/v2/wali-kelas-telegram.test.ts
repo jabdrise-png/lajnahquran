@@ -1,6 +1,6 @@
 /**
  * Paket 3 (2026_12_07_02): wali kelas tersambung ke Telegram, laporan harian otomatis per kelas
- * (mode sesi & sekali sehari), laporan periode rentang bebas, dan tren absensi di server.
+ * (mode sesi & rekap pagi — Paket 31), laporan periode rentang bebas, dan tren absensi di server.
  */
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,16 +62,19 @@ test('harian mode sesi: dikirim setelah semua santri kelas diabsen, sekali saja,
   assert.equal(q[0].meta.slot, 'Shubuh');
 });
 
-test('harian: semua hadir tidak dikirim (bawaan); mode sekali sehari memakai sesi penutup', async () => {
+test('harian: semua hadir tidak dikirim (bawaan); mode rekap pagi dikirim oleh tugas harian, bukan saat absen', async () => {
   await absen(KEMARIN, 'hadir', ID.santri1);
   await absen(KEMARIN, 'hadir', ID.santri2);
   assert.equal((await antrian('wali_kelas_harian')).length, 1, 'semua hadir → tidak ada pesan baru');
-  await as(db, ID.admin, () => db.query(`update public.telegram_settings set wk_harian_mode = 'harian' where organization_id = $1`, [ID.org]));
+  await as(db, ID.admin, () => db.query(`update public.telegram_settings set wk_harian_mode = 'pagi' where organization_id = $1`, [ID.org]));
   await absen(KEMARIN, 'sakit', ID.santri2);
+  assert.equal((await antrian('wali_kelas_harian')).length, 1, 'mode pagi: tidak dikirim saat absen disimpan');
+  assert.equal(Number(await one<number>(db, `select public.fn_wk_rekap_pagi($1, $2::date)`, [ID.org, KEMARIN])), 1);
   const q = await antrian('wali_kelas_harian');
   assert.equal(q.length, 2);
   assert.equal(q[1].meta.slot, null, 'ringkasan harian, bukan per sesi');
-  assert.match(q[1].dedup_key, /:hari:/);
+  assert.match(q[1].dedup_key, /:pagi:/);
+  assert.equal(Number(await one<number>(db, `select public.fn_wk_rekap_pagi($1, $2::date)`, [ID.org, KEMARIN])), 0, 'sekali saja');
   assert.match(q[1].pesan, /Santri Dua — Sakit/);
   const st = await as(db, ID.admin, () => one<any>(db, `select public.rpc_wk_harian_status($1::date)`, [HARI]));
   const baris = st.find((x: any) => Number(x.id) === WK);

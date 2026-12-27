@@ -61,5 +61,8 @@ jobs:
       - name: 10. Production Production Readiness Checklist Audit
         run: npx tsx scripts/verify-fase8-production-readiness.ts
 
+      - name: 10b. Tes v2 (PGlite: migrasi, RPC, logika halaman)
+        run: npm run test:v2
+
       - name: 11. Production Bundle Build (Vite SPA + Node.js Serverless Server)
         run: npm run build

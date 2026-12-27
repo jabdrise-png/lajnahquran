@@ -284,7 +284,7 @@ const KenaikanKelasPage: React.FC = () => {
 
             await fetchSourceStudents(sourceYearId);
             await fetchTargetEnrollments(targetYearId);
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
         } catch (e: any) {
             setNotification({ type: 'error', message: `Gagal memproses santri: ${e.message}` });
         } finally {

@@ -41,6 +41,9 @@ export async function denganCadangan(utama: () => any, lama: () => any) {
     return r;
 }
 
+
+/** Paket 27 (D6): kolom santri yang dimuat aplikasi (tanpa organization_id & created_at). */
+const KOLOM_SANTRI_HEMAT = 'id,nama,marhalah,kelas,kode,nama_wali,no_hp_wali,telegram_chat_id,status,marhalah_id,kelas_id,musyrif_nama,wali_kelas_nama,status_aktif,tanggal_lahir,asal,arah_hafalan,kode_telegram,telegram_linked_at';
 export function useSupabaseDataInternalMuat() {
     const { selectedAcademicYear, loading: ayLoading } = useAcademicYear();
     const [santri, setSantri] = useState<Santri[]>([]);
@@ -102,6 +105,8 @@ export function useSupabaseDataInternalMuat() {
     const konteksAbsensiRef = useRef<KonteksAbsensi | null>(null);
     const [riwayatTermuat, setRiwayatTermuat] = useState(false);
     const [memuatRiwayat, setMemuatRiwayat] = useState(false);
+    // Paket 27 (D3): data absensi/setoran mentah terakhir (dipakai ulang oleh fetchData({ tanpaAbsensi: true }))
+    const absensiMentahRef = useRef<{ santriAtt: any[]; musammiAtt: any[]; setoran: any[] } | null>(null);
     const [memuatDataBerat, setMemuatDataBerat] = useState(false);
     const [sedangMenyegarkan, setSedangMenyegarkan] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -326,7 +331,7 @@ export function useSupabaseDataInternalMuat() {
     };
     muatDataBeratRef.current = muatDataBerat;
 
-    const fetchData = useCallback(async (opsi?: { senyap?: boolean }) => {
+    const fetchData = useCallback(async (opsi?: { senyap?: boolean; tanpaAbsensi?: boolean }) => {
         if (!selectedAcademicYear) {
             setLoading(false);
             return;
@@ -419,7 +424,12 @@ export function useSupabaseDataInternalMuat() {
                 executeTableQuery('halaqah_types', (supabase as any).from('halaqah_types').select('*').eq('organization_id', orgId).order('sort_order', { ascending: true }), []),
                 executeTableQuery('fluency_rules', (supabase as any).from('fluency_rules').select('*').eq('organization_id', orgId).order('sort_order', { ascending: true }), [], { optionalTransitionTable: true })
             ]);
-            const janjiJendela = lingkupRef.current === 'jendela'
+            // Paket 27 (D3): setelah simpan data master (santri, musammi', halaqah, ...) absensi & setoran tidak
+            // berubah → pakai data mentah terakhir di memori, tidak mengunduh ulang.
+            const mentahLama = opsi && typeof opsi === 'object' && opsi.tanpaAbsensi && !muatAwalTahunIni ? absensiMentahRef.current : null;
+            const janjiJendela = mentahLama
+                ? Promise.resolve(mentahLama)
+                : lingkupRef.current === 'jendela'
                 ? ambilAbsensiSetoran({ orgId, yearId: selectedAcademicYear.id, semMulai: null, semSelesai: null }, false, catatGalatAbsensi)
                 : null;
 
@@ -438,7 +448,12 @@ export function useSupabaseDataInternalMuat() {
                 { data: masterKelasRelasiData },
                 { data: masterKelasData }
             ] = await Promise.all([
-                executeTableQuery('santri', (supabase as any).from('santri').select('*').eq('organization_id', orgId).limit(5000).order('nama', { ascending: true }), []),
+                // Paket 27 (D6): kolom santri eksplisit (tanpa organization_id & created_at); cadangan '*' bila skema lebih lama
+                (async () => {
+                    const q = (pilih: string) => (supabase as any).from('santri').select(pilih).eq('organization_id', orgId).limit(5000).order('nama', { ascending: true });
+                    const r = await q(KOLOM_SANTRI_HEMAT);
+                    return executeTableQuery('santri', r?.error && /42703|PGRST204|column/i.test(`${r.error.code} ${r.error.message}`) ? q('*') : Promise.resolve(r), []);
+                })(),
                 executeTableQuery('student_enrollments', denganCadangan(() => (supabase as any).from('student_enrollments').select(KOLOM_PENDAFTARAN).eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(5000), () => (supabase as any).from('student_enrollments').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(5000)), []),
                 executeTableQuery('musammi', (supabase as any).from('musammi').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('nama', { ascending: true }), []),
                 executeTableQuery('wali_kelas', (supabase as any).from('wali_kelas').select('*').eq('organization_id', orgId).eq('academic_year_id', selectedAcademicYear.id).limit(1000).order('kelas', { ascending: true }), [], { optionalTransitionTable: true }),
@@ -522,7 +537,7 @@ export function useSupabaseDataInternalMuat() {
             setActiveSemesterDates({ startDate: activeSemStartDate, endDate: activeSemEndDate });
 
             // Batch 4: Absensi & setoran (Fase 7: lingkup jendela/lengkap, bertahap per 1.000 baris)
-            const lengkapSaatIni = !janjiJendela;
+            const lengkapSaatIni = mentahLama ? lingkupRef.current === 'lengkap' : !janjiJendela;
             const { santriAtt: santriAttData, musammiAtt: musammiAttData, setoran: recitationData } = janjiJendela
                 ? await janjiJendela
                 : await ambilAbsensiSetoran(
@@ -531,6 +546,7 @@ export function useSupabaseDataInternalMuat() {
                     catatGalatAbsensi
                 );
             setRiwayatTermuat(lengkapSaatIni);
+            absensiMentahRef.current = { santriAtt: santriAttData as any[], musammiAtt: musammiAttData as any[], setoran: recitationData as any[] };
 
             const rawAttendanceData = [
                 ...((santriAttData as any[]) || []).map(r => attendanceToLegacy(r, 'santri', statusesList)),
@@ -924,5 +940,5 @@ export function useSupabaseDataInternalMuat() {
             setLoading(false);
         }
     }, [selectedAcademicYear, getOrgId, terapkanSnapshotCache]);
-  return { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData, muatDataBerat, tandaiPemakaiBerat, dataBeratTermuat };
+  return { absensiMentahRef, selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData, muatDataBerat, tandaiPemakaiBerat, dataBeratTermuat };
 }

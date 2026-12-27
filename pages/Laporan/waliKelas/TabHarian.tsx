@@ -12,7 +12,7 @@ import { geserHari, rpc, tglLokal, tglPanjang } from '../analitik/bersama';
 
 export interface SetelanWK {
   wk_harian_aktif: boolean;
-  wk_harian_mode: 'sesi' | 'harian';
+  wk_harian_mode: 'sesi' | 'pagi';
   wk_harian_sesi: string[] | null;
   wk_harian_penutup: string | null;
   wk_harian_opsi: { statistik?: boolean; tidak_hadir?: boolean; terlambat?: boolean; alpa_beruntun?: boolean; semua_hadir?: boolean };
@@ -96,7 +96,7 @@ const TabHarian: React.FC<{
             <p className="field-label">Kapan dikirim</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {([['sesi', 'Setiap sesi selesai diabsen', 'Satu pesan per sesi, setelah semua santri kelas itu pada sesi tersebut diabsen'],
-                ['harian', 'Sekali sehari', 'Satu ringkasan setelah sesi penutup hari itu lengkap diabsen']] as const).map(([k, judul, ket]) => (
+                ['pagi', 'Rekap pagi, pukul 06.00', 'Satu ringkasan kehadiran kemarin. Sesi yang belum lengkap diabsen tetap ditandai di pesan.']] as const).map(([k, judul, ket]) => (
                 <label key={k} className={`cursor-pointer rounded-lg border p-3 ${set.wk_harian_mode === k ? 'border-blue-600 ring-2 ring-blue-600/15' : 'border-slate-200'}`}>
                   <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                     <input type="radio" name="wk-mode" checked={set.wk_harian_mode === k} onChange={() => simpan({ wk_harian_mode: k }, 'Pengaturan disimpan.')} />{judul}
@@ -107,7 +107,7 @@ const TabHarian: React.FC<{
             </div>
           </div>
 
-          {set.wk_harian_mode === 'sesi' ? (
+          {set.wk_harian_mode === 'sesi' && (
             <div>
               <p className="field-label">Sesi yang dikirim</p>
               <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -124,15 +124,6 @@ const TabHarian: React.FC<{
                   );
                 })}
               </div>
-            </div>
-          ) : (
-            <div className="max-w-sm">
-              <label className="field-label" htmlFor="wk-penutup">Sesi penutup</label>
-              <select id="wk-penutup" className="field" value={set.wk_harian_penutup || ''} onChange={(e) => simpan({ wk_harian_penutup: e.target.value || null }, 'Pengaturan disimpan.')}>
-                <option value="">Otomatis: sesi terakhir kelas itu</option>
-                {sesi.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-              </select>
-              <p className="field-bantuan">Hari tanpa sesi penutup (mis. libur sore) bisa dikirim manual dari tabel di bawah.</p>
             </div>
           )}
 

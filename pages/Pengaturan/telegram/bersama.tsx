@@ -11,7 +11,7 @@ import { terjemahGalat } from '../../../lib/telegramPesan';
 
 export interface PengaturanTelegram {
   setoran_aktif: boolean; setoran_template: string;
-  mingguan_aktif: boolean; mingguan_hari: number; mingguan_jam: number; mingguan_template: string;
+  mingguan_aktif: boolean; mingguan_otomatis?: boolean; mingguan_hari: number; mingguan_jam: number; mingguan_template: string;
   periode_aktif: boolean; periode_otomatis: boolean; periode_template: string;
   harian_aktif: boolean; harian_chat_id: string | null; harian_per: 'marhalah' | 'gabung';
   harian_opsi: { statistik?: boolean; tidak_hadir?: boolean; terlambat?: boolean; musammi?: boolean; kelas?: boolean };

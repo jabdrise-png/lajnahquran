@@ -117,24 +117,28 @@ test('RLS: Admin membaca antrian & mengubah pengaturan; musammi\' tidak; tulis l
   assert.equal(await one(db, `select setoran_aktif from public.telegram_settings where organization_id = $1`, [ID.org]), true);
 });
 
-test('kehadiran mingguan: terjadwal pada hari & jam lembaga (WIB), sekali per hari; rincian status; Admin bisa kirim sekarang', async () => {
-  // Jumat 27 Nov 2026 — minggu 21–27 Nov
+test('kehadiran mingguan: otomatis oleh tugas harian 06.00 WIB sehari sesudah akhir minggu, sekali saja; rincian status; Admin bisa kirim sekarang', async () => {
+  // Akhir minggu Jumat 27 Nov 2026 (minggu 21–27 Nov) → dikirim Sabtu 28 Nov pukul 06.00 WIB (Paket 31)
   await as(db, ID.admin, async () => {
     await absen('2026-11-23', 'hadir'); await absen('2026-11-24', 'hadir'); await absen('2026-11-25', 'izin'); await absen('2026-11-27', 'hadir');
     await absen('2026-11-20', 'alpa'); // di luar minggu
   });
-  const jalan = (iso: string) => one<any>(db, `select public.rpc_proses_jadwal_telegram($1::timestamptz)`, [iso]);
-  await jalan('2026-11-26T13:30:00Z');   // Kamis 20.30 WIB → bukan harinya
-  await jalan('2026-11-27T12:30:00Z');   // Jumat 19.30 WIB → belum jamnya
+  const jalan = (iso: string) => one<any>(db, `select public.fn_tugas_harian($1::timestamptz)`, [iso]);
+  await db.query(`update public.telegram_settings set mingguan_otomatis = false, mingguan_hari = 5 where organization_id = $1`, [ID.org]);
+  await jalan('2026-11-27T23:00:00Z');   // Sabtu 06.00 WIB, tetapi mingguan otomatis mati
+  await db.query(`update public.telegram_settings set mingguan_otomatis = true where organization_id = $1`, [ID.org]);
+  await jalan('2026-11-26T23:00:00Z');   // Jumat 06.00 WIB → bukan harinya
   assert.equal((await antrian('kehadiran_mingguan')).length, 0);
-  await jalan('2026-11-27T13:05:00Z');   // Jumat 20.05 WIB
+  await one<any>(db, `select public.rpc_proses_jadwal_telegram($1::timestamptz)`, ['2026-11-27T13:05:00Z']);
+  assert.equal((await antrian('kehadiran_mingguan')).length, 0, 'jadwal lama (per jam) tidak lagi mengirim');
+  await jalan('2026-11-27T23:00:00Z');   // Sabtu 28 Nov 06.00 WIB
   const q = await antrian('kehadiran_mingguan');
   assert.equal(q.length, 1, 'hanya santri tertaut yang punya absensi');
   assert.match(q[0].pesan, /21 November 2026 s\.d\. 27 November 2026/);
   assert.match(q[0].pesan, /Hadir: 3 dari 4 sesi \(75%\)/);
   assert.match(q[0].pesan, /Rincian: .*Hadir 3.*Izin 1/);
-  assert.equal(await one(db, `select mingguan_terakhir::text from public.telegram_settings where organization_id = $1`, [ID.org]), '2026-11-27');
-  await jalan('2026-11-27T14:00:00Z');   // masih Jumat → tidak dobel
+  assert.equal(await one(db, `select mingguan_terakhir::text from public.telegram_settings where organization_id = $1`, [ID.org]), '2026-11-28');
+  await jalan('2026-11-28T03:00:00Z');   // masih Sabtu → tidak dobel
   assert.equal((await antrian('kehadiran_mingguan')).length, 1);
   // Admin: kirim sekarang (dedup per tanggal akhir)
   await as(db, ID.musammi, () => expectError(db.query(`select public.rpc_kirim_kehadiran_mingguan('2026-11-27')`), /hanya Admin/));

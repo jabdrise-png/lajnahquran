@@ -3,7 +3,8 @@
  * Data lama (sebelum v2) tetap didukung: kolom yang tidak ada memakai bentuk lamanya.
  */
 import React from 'react';
-import * as Icons from 'lucide-react';
+import { X, Shield } from 'lucide-react';
+import { IkonLanding } from '../lib/ikonLanding';
 import type { SectionConfig } from '../types/landingPage';
 import { Centang, MockSetoran, PesanBot, VisualFitur } from './LandingPage.visual';
 
@@ -13,10 +14,7 @@ export type AksiTautan = (link?: string) => void;
 const WADAH = 'mx-auto max-w-[1180px] px-6';
 const SEKSI = 'py-16 md:py-24';
 
-const Ikon: React.FC<{ nama?: string }> = ({ nama }) => {
-  const C = ((nama && (Icons as unknown as Record<string, React.FC<{ size?: number; color?: string; strokeWidth?: number }>>)[nama]) || Icons.FileText);
-  return <C size={22} strokeWidth={2} />;
-};
+const Ikon: React.FC<{ nama?: string }> = ({ nama }) => <IkonLanding nama={nama} size={22} strokeWidth={2} />;
 
 const Kepala: React.FC<{ d: D; tengah?: boolean; gelap?: boolean }> = ({ d, tengah, gelap }) => {
   if (!d.eyebrow && !d.title && !d.description) return null;
@@ -136,7 +134,7 @@ const Perbandingan: React.FC<{ d: D }> = ({ d }) => (
         </div>
         {(d.rows || []).map((r: D, i: number) => (
           <div key={i} className="grid grid-cols-2 border-t border-slate-200">
-            <div className="flex gap-2.5 px-5 py-4 text-slate-600"><Icons.X size={18} color="#dc2626" strokeWidth={2.5} className="mt-[3px] shrink-0" /><span>{r.before}</span></div>
+            <div className="flex gap-2.5 px-5 py-4 text-slate-600"><X size={18} color="#dc2626" strokeWidth={2.5} className="mt-[3px] shrink-0" /><span>{r.before}</span></div>
             <div className="flex gap-2.5 bg-[#f5f8fe] px-5 py-4 text-slate-900"><Centang /><span>{r.after}</span></div>
           </div>
         ))}
@@ -275,7 +273,7 @@ const Garansi: React.FC<{ d: D; setelahHarga: boolean }> = ({ d, setelahHarga })
   <section className={setelahHarga ? 'bg-slate-50' : 'bg-white'}>
     <div className={`${WADAH} ${setelahHarga ? 'pb-16 md:pb-24' : 'py-12'}`}>
       <div className="mx-auto flex max-w-[960px] items-start gap-4 rounded-[18px] border border-[#c9d8f6] bg-[#f5f8fe] px-6 py-5">
-        <span className="bg-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white"><Icons.Shield size={22} /></span>
+        <span className="bg-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white"><Shield size={22} /></span>
         <div>
           <div className="text-[17px] font-semibold text-slate-900">{d.title}</div>
           {d.description && <p className="mt-1 text-[15px] leading-[1.6] text-slate-600">{d.description}</p>}

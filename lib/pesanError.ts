@@ -10,6 +10,7 @@
  */
 import { NotificationStore } from './NotificationStore';
 import { pesanErrorRamah } from './ramahkanError';
+import { laporGalat } from './laporGalat';
 
 export { pesanErrorRamah, ramahkanTeks, teksDariError, cekAlasan } from './ramahkanError';
 
@@ -19,6 +20,8 @@ export function tampilkanError(err: unknown, konteks?: string): string {
   // eslint-disable-next-line no-console
   console.error('[Lajnah]', konteks || 'Error', err);
   NotificationStore.addNotification(pesan, 'error');
+  // Paket 31: galat yang ditangani ikut tercatat di Konsol Superadmin (dibatasi & diabaikan bila jaringan putus)
+  void laporGalat(err, `ditangani: ${konteks || 'tanpa konteks'}`);
   return pesan;
 }
 

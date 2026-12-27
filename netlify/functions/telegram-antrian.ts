@@ -7,7 +7,7 @@
  * Fungsi terjadwal hanya berjalan pada deploy produksi situs (cabang produksi Netlify).
  */
 import { createClient } from "@supabase/supabase-js";
-import { prosesAntrian } from "../../api/notify/antrian";
+import { prosesAntrian } from "../../api/_antrianTelegram";
 
 export const handler = async () => {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "";

@@ -226,7 +226,7 @@ const WaliKelasPage: React.FC = () => {
             } catch {}
 
             await fetchWali();
-            if (fetchData) await fetchData();
+            if (fetchData) await fetchData({ tanpaAbsensi: true });
             setIsModalOpen(false);
             NotificationStore.addNotification("Data wali kelas berhasil disimpan dan disinkronkan ke struktur kelas.", "success");
         } catch (error: any) {

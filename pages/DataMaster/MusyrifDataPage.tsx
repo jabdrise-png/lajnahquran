@@ -138,7 +138,7 @@ const MusyrifDataPage: React.FC = () => {
         NotificationStore.addNotification(`Data musyrif ${formData.nama.trim()} tersimpan.`, "success");
         await fetchMusyrif();
         // Muat ulang data besar di latar belakang agar dialog tidak menunggu.
-        if (fetchData) void fetchData();
+        if (fetchData) void fetchData({ tanpaAbsensi: true });
         } finally {
             setMenyimpan(false);
         }

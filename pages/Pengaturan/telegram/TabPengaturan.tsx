@@ -10,7 +10,9 @@ import { NotificationStore } from '../../../lib/NotificationStore';
 import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { TEMPLATE_BAWAAN, VARIABEL, contohVariabel, renderTemplate, variabelTakDikenal, type JenisPesan } from '../../../lib/telegramPesan';
-import type { KonteksTab, PengaturanTelegram } from './bersama';
+import { rpc, type KonteksTab, type PengaturanTelegram } from './bersama';
+import { HARI, hariKirimDariAkhir, hariAkhirDariKirim, teksTerakhirBerjalan, type StatusTugas } from '../../../lib/jadwalTelegram';
+
 
 const JENIS: { k: JenisPesan; t: string; kolom: 'setoran_template' | 'mingguan_template' | 'periode_template' }[] = [
   { k: 'setoran', t: 'Setoran', kolom: 'setoran_template' },
@@ -29,6 +31,12 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
   const [menyambung, setMenyambung] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
   const kotor = Boolean(set) && teks !== set![kolom];
+  const [statusTugas, setStatusTugas] = useState<StatusTugas | null>(null);
+  useEffect(() => {
+    let aktif = true;
+    rpc<StatusTugas>('rpc_tugas_harian_status').then((d) => { if (aktif) setStatusTugas(d || {}); }).catch(() => { if (aktif) setStatusTugas({}); });
+    return () => { aktif = false; };
+  }, []);
   const asing = variabelTakDikenal(teks, jenis);
 
   const sisipkan = (v: string) => {
@@ -84,6 +92,10 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
             <button type="button" className="btn btn-secondary" disabled={!siap || menyambung} onClick={sambungkan}><Link2 /> {menyambung ? 'Menyambungkan…' : 'Sambungkan penautan wali'}</button>
             <button type="button" className="btn btn-ghost" disabled={!siap} onClick={tesKirim}><Send /> Tes pengiriman</button>
           </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+            <div className="text-sm font-medium text-slate-900">Tugas otomatis harian</div>
+            <div className="keterangan">Setiap hari pukul 06.00 · Terakhir berjalan: {teksTerakhirBerjalan(statusTugas)}</div>
+          </div>
           <p className="field-bantuan">Sambungkan penautan sekali setelah token disimpan atau diganti, agar wali bisa mengirim kode santri ke bot.</p>
         </div>
       </div>
@@ -96,6 +108,20 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
           <Switch checked={Boolean(set?.setoran_aktif)} disabled={!set} onChange={(v) => simpanSet({ setoran_aktif: v })} label="Setoran" description="Otomatis ke wali setiap setoran disimpan." />
           <Switch checked={Boolean(set?.harian_aktif)} disabled={!set} onChange={(v) => simpanSet({ harian_aktif: v })} label="Ringkasan harian" description="Otomatis ke grup setiap absensi satu sesi lengkap disimpan." />
           <Switch checked={Boolean(set?.mingguan_aktif)} disabled={!set} onChange={(v) => simpanSet({ mingguan_aktif: v })} label="Kehadiran mingguan" description="Dikirim manual oleh Admin dari tabnya." />
+          <div className="space-y-2">
+            <Switch checked={Boolean(set?.mingguan_otomatis)} disabled={!set || !set.mingguan_aktif} onChange={(v) => simpanSet({ mingguan_otomatis: v })}
+              label="Kehadiran mingguan otomatis" description="Kirim ke semua wali yang tersambung, 7 hari sampai kemarin." />
+            {set?.mingguan_aktif && set.mingguan_otomatis && (
+              <div className="flex items-center gap-2 text-sm text-slate-600">
+                <span>Setiap</span>
+                <select className="field h-9 w-auto" aria-label="Hari kirim mingguan" value={hariKirimDariAkhir(set.mingguan_hari ?? 5)}
+                  onChange={(e) => simpanSet({ mingguan_hari: hariAkhirDariKirim(Number(e.target.value)) }, 'Hari kirim disimpan.')}>
+                  {HARI.map((h, i) => <option key={h} value={i}>{h}</option>)}
+                </select>
+                <span>pukul 06.00</span>
+              </div>
+            )}
+          </div>
           <Switch checked={Boolean(set?.periode_aktif)} disabled={!set} onChange={(v) => simpanSet({ periode_aktif: v })} label="Progres periode" description="Dikirim manual oleh Admin dari tabnya." />
           <Switch checked={Boolean(set?.periode_otomatis)} disabled={!set || !set.periode_aktif} onChange={(v) => simpanSet({ periode_otomatis: v })}
             label="Progres periode otomatis" description="Kirim langsung ke wali saat musammi' mengirim form periode." />

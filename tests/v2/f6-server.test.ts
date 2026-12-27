@@ -11,7 +11,7 @@ import {
   variabelTakDikenal, contohVariabel, galatPermanen, balasanTautan,
 } from '../../lib/telegramPesan';
 import { processTelegramWebhook, resetWebhookReplayCacheForTesting } from '../../api/telegram-webhook';
-import { prosesAntrian } from '../../api/notify/antrian';
+import { prosesAntrian } from '../../api/_antrianTelegram';
 
 let db: PGlite;
 before(async () => { db = await buildTestDb(); });

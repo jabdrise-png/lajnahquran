@@ -29,7 +29,7 @@ import { SupabaseDataContextType } from './useSupabaseData';
 
 export function useSupabaseDataInternalMutasi() {
   const __muat = useSupabaseDataInternalMuat();
-  const { selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData } = __muat;
+  const { absensiMentahRef, selectedAcademicYear, ayLoading, santri, setSantri, allSantri, setAllSantri, musammi, setMusammi, waliKelas, setWaliKelas, musyrifs, setMusyrifs, halaqah, setHalaqah, attendance, setAttendance, studentProgress, setStudentProgress, classTargets, setClassTargets, studentEvaluations, setStudentEvaluations, evaluationSettings, setEvaluationSettings, halaqahEvalQuestions, setHalaqahEvalQuestions, halaqahEvaluations, setHalaqahEvaluations, appSettings, setAppSettings, masterKelas, setMasterKelas, masterMarhalahs, setMasterMarhalahs, masterKelasRelasi, setMasterKelasRelasi, userProfile, setUserProfile, orgName, setOrgName, orgLogo, setOrgLogo, examAttempts, setExamAttempts, periodeUjianBulanan, setPeriodeUjianBulanan, rubrikAktif, setRubrikAktif, pengaturanRaport, setPengaturanRaport, pengujiUjian, setPengujiUjian, catatanRaport, setCatatanRaport, setoranHarian, setSetoranHarian, recitationKinds, setRecitationKinds, attendanceStatuses, setAttendanceStatuses, sessionSlots, setSessionSlots, halaqahTypes, setHalaqahTypes, fluencyRules, setFluencyRules, evaluationPeriods, setEvaluationPeriods, periodFormFields, setPeriodFormFields, periodRecaps, setPeriodRecaps, periodForms, setPeriodForms, activeSemesterDates, setActiveSemesterDates, studentEnrollments, setStudentEnrollments, halaqahMemberships, setHalaqahMemberships, musammiAssignments, setMusammiAssignments, queryErrors, setQueryErrors, loading, setLoading, lingkupRef, sedangMuatRef, tahunTerakhirMuatRef, segarkanRef, konteksAbsensiRef, riwayatTermuat, setRiwayatTermuat, memuatRiwayat, setMemuatRiwayat, memuatDataBerat, setMemuatDataBerat, sedangMenyegarkan, setSedangMenyegarkan, error, setError, orgIdRef, orgIdPromiseRef, updateOrganization, getOrgId, fetchData } = __muat;
   const perluSegarkanLengkapRef = useRef(false);
 
     useEffect(() => {
@@ -41,12 +41,18 @@ export function useSupabaseDataInternalMutasi() {
      * Jika riwayat penuh sudah termuat di memori dan perubahan terjadi di dalam jendela 14 hari terakhir,
      * cukup unduh jendela 14 hari lalu gabungkan dengan riwayat lama di memori (tanpa mengunduh ulang seluruh semester).
      */
+    // Paket 31: penjaga balapan — hanya jawaban penyegaran terbaru yang boleh menimpa data
+    const urutSegarRef = useRef(0);
+    const urutLengkapRef = useRef(0);
     const segarkanAbsensiSetoran = useCallback(async (paksaLengkap = false) => {
         const k = konteksAbsensiRef.current;
         if (!k) { if (!sedangMuatRef.current) await fetchData(); return; }
         const butuhLengkap = paksaLengkap || perluSegarkanLengkapRef.current;
         perluSegarkanLengkapRef.current = false;
         const unduhLengkap = butuhLengkap && lingkupRef.current === 'lengkap';
+        const ke = ++urutSegarRef.current;
+        if (unduhLengkap) urutLengkapRef.current = ke;
+        absensiMentahRef.current = null; // Paket 27: data mentah lama tidak berlaku lagi setelah absensi/setoran berubah
         const { santriAtt, musammiAtt, setoran } = await ambilAbsensiSetoran(k, unduhLengkap,
             (tabel, e) => console.error(`[useSupabaseData] Query error on ${tabel}: ${e?.message || e}`));
         const baruAtt = beriNamaAbsensi([
@@ -54,6 +60,11 @@ export function useSupabaseDataInternalMutasi() {
             ...(musammiAtt || []).map((r) => attendanceToLegacy(r, 'musammi', k.statusesList)),
         ], k);
         const baruSetoran = (setoran || []).map((e) => recitationToSetoranRow(e, k.kindsList));
+        if (ke !== urutSegarRef.current) {
+            // jawaban usang: buang. Bila unduhan riwayat penuh tersalip penyegaran biasa, ulangi unduh penuh.
+            if (unduhLengkap && urutLengkapRef.current === ke) void segarkanRef.current?.();
+            return;
+        }
 
         if (unduhLengkap || lingkupRef.current !== 'lengkap') {
             setAttendance(baruAtt);

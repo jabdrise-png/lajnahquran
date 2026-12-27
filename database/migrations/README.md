@@ -86,6 +86,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_24_03_paket28_nama_singkat.sql` | Paket 28 (UI: kolom `organizations.nama_singkat` untuk judul tab, diisi di Pengaturan › Data Lembaga). Jalankan setelah Paket 27. |
 | `2026_12_24_04_paket29_kelas_analitik_predikat.sql` | Paket 29 (kelas santri ikut tahun ajaran aktif + cadangan, analitik: satu santri sekali per sesi & kelengkapan per jenis halaqah, predikat setoran manual). Jalankan setelah Paket 28. |
 | `2026_12_25_01_paket30_audit_lanjutan.sql` | Paket 30 (hari halaqah per rekap periode → setara bulan memakai hari, bukan sesi; Beranda: santri di halaqah aktif). Jalankan setelah Paket 29. |
+| `2026_12_27_01_paket31_tugas_harian.sql` | Paket 31 (urutan rantai rekap + hitung ulang, anti-ganda setoran, kode Telegram sekali pakai, tugas otomatis harian 06.00 WIB lewat pg_cron/pg_net: mingguan otomatis, rekap pagi wali kelas, sapu antrian, bersih log). Aktifkan pg_cron & pg_net dulu; isi Vault `lq_url_kirim_telegram` & `lq_rahasia_webhook`. Jalankan setelah Paket 30. |
 
 ## Pemeriksaan sebelum migrasi
 

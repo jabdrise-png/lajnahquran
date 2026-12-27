@@ -12,14 +12,15 @@ export default async function handler(req: Request, res: Response) {
 
   try {
     const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    // Paket 27 (K3): cukup kunci anon (tanpa hak istimewa); kunci service role tidak dipakai endpoint publik.
+    const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
     if (supabaseUrl && supabaseKey) {
       const client = createClient(supabaseUrl, supabaseKey);
       const { error } = await client.from("organizations").select("id").limit(1);
       dbLatencyMs = Date.now() - t0;
       if (error) {
         dbStatus = "degraded";
-        dbError = error.message;
+        dbError = "Database tidak merespons dengan benar.";
       } else {
         dbStatus = "healthy";
       }
@@ -28,12 +29,14 @@ export default async function handler(req: Request, res: Response) {
     }
   } catch (err: any) {
     dbStatus = "unreachable";
-    dbError = err?.message || "DB probe failed";
+    dbError = "Database tidak dapat dihubungi.";
     dbLatencyMs = Date.now() - t0;
   }
 
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Access-Control-Allow-Origin", "*");
+  // Paket 27 (K3): jawaban di-cache 60 detik di CDN agar endpoint publik ini tidak membebani database
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
 
   return res.status(dbStatus === "unreachable" ? 503 : 200).json({
     status: dbStatus === "healthy" ? "healthy" : "degraded",

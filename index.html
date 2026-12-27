@@ -21,18 +21,7 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://lajnahquran.web.id/og-image.png" />
-    <script>
-      // Hanya halaman depan di domain utama yang boleh diindeks Google.
-      (function () {
-        var h = location.hostname, p = location.pathname;
-        if (!/^(www\.)?lajnahquran\.web\.id$/.test(h) || (p !== '/' && p !== '')) {
-          var m = document.createElement('meta');
-          m.name = 'robots';
-          m.content = 'noindex, nofollow';
-          document.head.appendChild(m);
-        }
-      })();
-    </script>
+    <script src="/awal.js"></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -73,21 +62,6 @@
       </div>
       <style>@keyframes lq-muat{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>
     </div>
-    <script>
-      window.addEventListener('vite:preloadError', function () {
-        try {
-          if (sessionStorage.getItem('lq:preload-reload') === '1') return;
-          sessionStorage.setItem('lq:preload-reload', '1');
-        } catch (e) {}
-        if ('caches' in window) {
-          caches.keys().then(function (ks) {
-            return Promise.all(ks.map(function (k) { return caches.delete(k); }));
-          }).finally(function () { window.location.reload(); });
-        } else {
-          window.location.reload();
-        }
-      });
-    </script>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

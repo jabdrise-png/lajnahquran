@@ -1,7 +1,7 @@
 // Dipecah otomatis dari Dashboard.tsx (Fase 8 bagian 2): logika (state, efek, handler) komponen Dashboard.
 // Ubah perilaku di sini; tampilan ada di Dashboard.tsx.
 import { daftarWaktu, opsiWaktuReferensi } from '../lib/referensiHalaqah';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeRole } from '../lib/permissions';
 import { useNavigate } from 'react-router-dom';
 import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
@@ -90,6 +90,8 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
   // mengunduh riwayat penuh attendance_records & recitation_entries ke memori browser.
   const peranDasbor = normalizeRole(userProfile?.role);
   const dasborAdmin = peranDasbor === 'admin' || peranDasbor === 'superadmin';
+  // Paket 31: tunggu peran terbaca agar rentang 7 → 30 hari tidak memicu RPC dua kali saat dibuka
+  const peranSiap = Boolean(userProfile?.role);
   const [trendRange, setTrendRange] = useState<'7' | '30' | '90'>(dasborAdmin ? '30' : '7');
   const { riwayatTermuat } = useRiwayat({ aktif: false });
   useEffect(() => {
@@ -151,37 +153,43 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
     throw galat;
   }, []);
 
+  // Paket 31: hanya jawaban permintaan terbaru yang boleh menimpa angka (cegah balapan rentang hari)
+  const rentangAwalBeres = useRef(false);
+  const urutKpi = useRef(0);
+  const urutKehadiran = useRef(0);
   const muatUlangKpi = useCallback(async () => {
     if (!academicYearId) return;
+    const ke = ++urutKpi.current;
     const dariCache = bacaCacheDashboard<DashboardKpiRpcResult>('kpi', academicYearId, `${daysCount}:${todayStr}`);
     if (dariCache) setKpiData(dariCache);
     setMemuatKpi(true);
     setGalatKpi(null);
     try {
       const hasil = await cobaUlang(() => ambilDashboardKpiRpc(klienRpc, academicYearId, daysCount, todayStr));
-      setKpiData(hasil);
+      if (ke === urutKpi.current) setKpiData(hasil);
     } catch (e) {
       console.warn('[dasbor] ringkasan kpi belum termuat', e);
-      setGalatKpi(pesanErrorRamah(e));
+      if (ke === urutKpi.current) setGalatKpi(pesanErrorRamah(e));
     } finally {
-      setMemuatKpi(false);
+      if (ke === urutKpi.current) setMemuatKpi(false);
     }
   }, [academicYearId, daysCount, todayStr, klienRpc, cobaUlang]);
 
   const muatUlangKehadiran = useCallback(async () => {
     if (!academicYearId) return;
+    const ke = ++urutKehadiran.current;
     const dariCache = bacaCacheDashboard<DashboardKehadiranRpcResult>('kehadiran', academicYearId, `${daysCount}:${todayStr}`);
     if (dariCache) setKehadiranData(dariCache);
     setMemuatKehadiran(true);
     setGalatKehadiran(null);
     try {
       const hasil = await cobaUlang(() => ambilDashboardKehadiranRpc(klienRpc, academicYearId, daysCount, todayStr));
-      setKehadiranData(hasil);
+      if (ke === urutKehadiran.current) setKehadiranData(hasil);
     } catch (e) {
       console.warn('[dasbor] ringkasan kehadiran belum termuat', e);
-      setGalatKehadiran(pesanErrorRamah(e));
+      if (ke === urutKehadiran.current) setGalatKehadiran(pesanErrorRamah(e));
     } finally {
-      setMemuatKehadiran(false);
+      if (ke === urutKehadiran.current) setMemuatKehadiran(false);
     }
   }, [academicYearId, daysCount, todayStr, klienRpc, cobaUlang]);
 
@@ -204,10 +212,15 @@ export function useDashboardLogika({ onNavigate, userRole }: DashboardProps) {
 
   // Efek 1: Muat RPC 1 (KPI & Tindakan) dan RPC 2 (Kehadiran & Perlu Perhatian) secara paralel saat tahun ajaran / rentang hari berubah
   useEffect(() => {
-    if (!academicYearId) return;
+    if (!academicYearId || !peranSiap) return;
+    // muatan pertama Admin menunggu rentang 7 → 30 hari agar tidak memanggil RPC dua kali
+    if (!rentangAwalBeres.current) {
+      if (dasborAdmin && trendRange === '7') return;
+      rentangAwalBeres.current = true;
+    }
     muatUlangKpi();
     muatUlangKehadiran();
-  }, [academicYearId, muatUlangKpi, muatUlangKehadiran]);
+  }, [academicYearId, peranSiap, muatUlangKpi, muatUlangKehadiran]); // eslint-disable-line
 
   // Efek 2: Muat RPC 3 (Marhalah Hari Ini & Tren Hafalan) secara terpisah saat tahun ajaran / skema hafalan berubah
   useEffect(() => {

@@ -36,6 +36,29 @@ const LABEL_MIGRASI: Record<BarisMigrasi['status'], { label: string; kelas: stri
   belum: { label: 'Belum dijalankan', kelas: 'badge-merah' },
 };
 
+// Paket 31: status tugas otomatis harian (pg_cron 06.00 WIB)
+interface StatusTugas { terjadwal?: boolean; terakhir?: string | null; galat?: string | null; pg_net?: boolean }
+export function periksaTugasHarian(st: StatusTugas, sekarang = Date.now()): string | null {
+  if (!st.terjadwal) return 'Tugas otomatis harian belum dijadwalkan. Aktifkan ekstensi pg_cron dan pg_net, lalu jalankan migrasi 2026_12_27_01_paket31_tugas_harian.sql.';
+  if (!st.pg_net) return 'Ekstensi pg_net belum aktif, antrian pesan tidak disapu otomatis.';
+  if (!st.terakhir) return 'Tugas otomatis harian belum pernah berjalan.';
+  if (sekarang - new Date(st.terakhir).getTime() > 26 * 3600 * 1000) return `Tugas otomatis harian tidak berjalan lebih dari 26 jam (terakhir ${waktu(st.terakhir)}).`;
+  if (st.galat) return `Tugas otomatis harian terakhir berjalan dengan galat: ${st.galat}`;
+  return null;
+}
+const StatusTugasHarian: React.FC = () => {
+  const [st, setSt] = useState<StatusTugas | null>(null);
+  useEffect(() => { rpc<StatusTugas>('rpc_tugas_harian_status').then((d) => setSt(d || {})).catch(() => setSt(null)); }, []);
+  if (!st) return null;
+  const masalah = periksaTugasHarian(st);
+  return (
+    <div className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm ${masalah ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+      {masalah ? <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />}
+      <div>{masalah || <>Tugas otomatis harian berjalan normal (terakhir {waktu(st.terakhir)}).</>}</div>
+    </div>
+  );
+};
+
 // ---------------------------------------------------------------- Migrasi
 const TabMigrasi: React.FC = () => {
   const [baris, setBaris] = useState<BarisMigrasi[] | null>(null);
@@ -66,6 +89,7 @@ const TabMigrasi: React.FC = () => {
   const kurang = baris.filter((b) => b.status === 'belum' || b.status === 'tidak_terdeteksi');
   return (
     <div className="space-y-3">
+      <StatusTugasHarian />
       <div className={`flex items-start gap-2.5 rounded-lg border p-3 text-sm ${kurang.length ? 'border-amber-300 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
         {kurang.length ? <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" /> : <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />}
         <div>{kurang.length

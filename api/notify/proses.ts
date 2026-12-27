@@ -5,7 +5,7 @@
  * Hanya memproses pesan yang SUDAH diantrikan database; pemanggil tidak bisa mengirim isi pesan.
  */
 import { resolveServerTenantContext } from "../_tenantContext.js";
-import { prosesAntrian } from "./antrian.js";
+import { prosesAntrian } from "../_antrianTelegram.js";
 
 const BATAS_PER_MENIT = 30;
 const hitungan = new Map<string, { n: number; reset: number }>();

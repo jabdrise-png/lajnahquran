@@ -61,4 +61,5 @@ export const DAFTAR_MIGRASI: string[] = [
   '2026_12_24_03_paket28_nama_singkat.sql',
   '2026_12_24_04_paket29_kelas_analitik_predikat.sql',
   '2026_12_25_01_paket30_audit_lanjutan.sql',
+  '2026_12_27_01_paket31_tugas_harian.sql',
 ];

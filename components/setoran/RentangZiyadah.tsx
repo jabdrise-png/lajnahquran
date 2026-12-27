@@ -1,17 +1,18 @@
 /**
  * Rentang setoran ziyadah yang sederhana (dipakai form Admin & lembar musammi').
  *  - "Mulai" terisi otomatis dari posisi hafalan santri (rpc_posisi_hafalan); ketuk untuk ganti sisi.
- *  - "Sampai": tombol − / + (melewati akhir surat lanjut ke surat berikutnya sesuai arah: belakang ->
- *    surat sebelumnya ayat 1), atau ketuk angkanya untuk memilih surat & ayat langsung.
+ *  - "Sampai" (Paket 31): pilih surat + kotak ayat yang bisa diketik/digulir, mulai KOSONG; ayat dibatasi
+ *    jumlah ayat surat dan tidak boleh sebelum ayat Mulai pada surat yang sama.
  *  - Hafalan belakang lintas surat dikirim sesuai urutan baca (mis. An-Nas 1 -> Al-Kafirun 3).
- * Rentang dikirim ke induk lewat onChange; null selama posisi belum siap (tombol simpan dikunci).
+ * Rentang dikirim ke induk lewat onChange; null selama posisi belum siap atau ayat Sampai belum diisi.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
+import PilihAyat from './PilihAyat';
 import {
-  titikLanjut, sisiBawaan, saranAkhir, geserAkhir, suratSampai, batasAyat,
+  titikLanjut, sisiBawaan, suratSampai, batasAyat,
   type PosisiHafalan, type SisiHafalan, type Posisi,
 } from '../../lib/arahHafalan';
 
@@ -24,18 +25,19 @@ interface Props {
   /** Setoran ziyadah terakhir (dari riwayat harian), dipakai bila posisi hafalan belum ada di rekap. */
   cadangan?: { s1: number; a1: number; s2: number; a2: number } | null;
   onChange: (r: Rentang | null) => void;
+  /** Tandai merah kotak ayat Sampai (simpan ditekan saat masih kosong). */
+  salah?: boolean;
 }
 
 const nama = (n: number) => SURAHS_DATA[n - 1]?.name || String(n);
 
-const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, onChange }) => {
+const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, onChange, salah = false }) => {
   const [posisi, setPosisi] = useState<PosisiHafalan | null>(null);
   const [status, setStatus] = useState<'muat' | 'siap' | 'gagal'>('muat');
   const [sisi, setSisi] = useState<SisiHafalan>('belakang');
   const [pilihSisi, setPilihSisi] = useState(false);
-  const [pilihSampai, setPilihSampai] = useState(false);
   const [awal, setAwal] = useState<Posisi>({ surah: 114, ayah: 1 });
-  const [akhir, setAkhir] = useState<Posisi>({ surah: 114, ayah: 1 });
+  const [akhir, setAkhir] = useState<{ surah: number; ayah: number | null }>({ surah: 114, ayah: null });
   const [coba, setCoba] = useState(0);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -43,7 +45,7 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, on
   // Muat posisi santri
   useEffect(() => {
     let batal = false;
-    setStatus('muat'); setPilihSisi(false); setPilihSampai(false);
+    setStatus('muat'); setPilihSisi(false);
     onChangeRef.current(null);
     (async () => {
       try {
@@ -75,22 +77,19 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, on
     if (status !== 'siap') return;
     const a = titikLanjut(posisi, sisi);
     setAwal(a);
-    setAkhir(saranAkhir(a, 5));
+    setAkhir({ surah: a.surah, ayah: null });
   }, [status, posisi, sisi]);
 
   useEffect(() => {
-    if (status === 'siap') onChangeRef.current({ s1: awal.surah, a1: awal.ayah, s2: akhir.surah, a2: akhir.ayah });
+    if (status !== 'siap') return;
+    onChangeRef.current(akhir.ayah == null ? null : { s1: awal.surah, a1: awal.ayah, s2: akhir.surah, a2: akhir.ayah });
   }, [status, awal, akhir]);
 
-  const geser = useCallback((d: 1 | -1) => setAkhir((k) => geserAkhir(awal, k, d, sisi)), [awal, sisi]);
-  const ubahAyat = (d: 1 | -1) => {
-    const b = batasAyat(awal, akhir.surah);
-    setAkhir({ surah: akhir.surah, ayah: Math.min(b.max, Math.max(b.min, akhir.ayah + d)) });
-  };
   const pilihSurat = (s: number) => {
     const b = batasAyat(awal, s);
-    setAkhir({ surah: s, ayah: Math.min(b.max, Math.max(b.min, s === akhir.surah ? akhir.ayah : b.min)) });
+    setAkhir((k) => ({ surah: s, ayah: k.ayah == null ? null : Math.min(b.max, Math.max(b.min, k.ayah)) }));
   };
+  const batas = batasAyat(awal, akhir.surah);
 
   if (status === 'muat') {
     return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Memuat posisi hafalan…</div>;
@@ -104,14 +103,13 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, on
     );
   }
 
-  const stepBtn = 'w-11 min-h-[44px] flex items-center justify-center text-slate-700 active:bg-slate-100';
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
       <div className="space-y-3">
         <div className="min-w-0">
-          <div className="text-xs font-medium text-slate-600 mb-1.5">Mulai</div>
+          <div className="text-xs font-medium text-slate-600 mb-1.5">Mulai <span className="font-normal text-slate-500">· otomatis dari setoran terakhir</span></div>
           <button type="button" aria-label="Ganti sisi hafalan" aria-expanded={pilihSisi}
-            onClick={() => { setPilihSisi((v) => !v); setPilihSampai(false); }}
+            onClick={() => setPilihSisi((v) => !v)}
             className="w-full h-12 flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 text-base font-medium text-slate-900">
             <span className="truncate">{nama(awal.surah)} · ayat {awal.ayah}<span className="ml-2 text-sm font-normal text-slate-500">{sisi === 'belakang' ? 'Belakang' : 'Depan'}</span></span>
             <ChevronDown size={14} className="shrink-0 text-slate-500" />
@@ -129,46 +127,17 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, on
         </div>
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-600 mb-1.5">Sampai</div>
-          <div className={`flex items-stretch rounded-lg border bg-white overflow-hidden ${pilihSampai ? 'border-blue-600 ring-1 ring-blue-600' : 'border-slate-300'}`}>
-            <button type="button" aria-label="Kurangi ayat" onClick={() => geser(-1)} className={stepBtn}><Minus size={16} /></button>
-            <button type="button" aria-label="Pilih surat dan ayat akhir" aria-expanded={pilihSampai}
-              onClick={() => { setPilihSampai((v) => !v); setPilihSisi(false); }}
-              className="flex-1 min-w-0 h-12 px-1 text-base font-medium text-slate-900 text-center leading-tight">
-              {akhir.surah !== awal.surah ? `${nama(akhir.surah)} · ayat ${akhir.ayah}` : `ayat ${akhir.ayah}`}
-            </button>
-            <button type="button" aria-label="Tambah ayat" onClick={() => geser(1)} className={stepBtn}><Plus size={16} /></button>
+          <div className="grid grid-cols-[1fr_7.5rem] gap-2">
+            <select className="field h-12" aria-label="Surat akhir" value={akhir.surah} onChange={(e) => pilihSurat(Number(e.target.value))}>
+              {suratSampai(awal, sisi).map((n) => <option key={n} value={n}>{n}. {nama(n)}</option>)}
+            </select>
+            <PilihAyat key={`${awal.surah}:${awal.ayah}:${akhir.surah}`} value={akhir.ayah} min={batas.min} max={batas.max}
+              ariaLabel="Ayat akhir" salah={salah && akhir.ayah == null}
+              onChange={(n) => setAkhir((k) => ({ ...k, ayah: n }))} />
           </div>
+          {salah && akhir.ayah == null && <p className="mt-1 text-xs text-red-600">Isi ayat sampai.</p>}
         </div>
       </div>
-
-      {pilihSampai && (
-        <div className="border-t border-slate-200 pt-3 space-y-3">
-          <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto" role="listbox" aria-label="Surat akhir">
-            {suratSampai(awal, sisi).map((s) => (
-              <button key={s} type="button" role="option" aria-selected={s === akhir.surah} onClick={() => pilihSurat(s)}
-                className={`min-h-[40px] px-3 rounded-lg border text-sm font-medium ${s === akhir.surah ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-300 bg-white text-slate-700'}`}>
-                {nama(s)}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-600">Ayat</span>
-            <div className="w-36 flex items-stretch rounded-lg border border-slate-300 bg-white overflow-hidden">
-              <button type="button" aria-label="Kurangi ayat akhir" onClick={() => ubahAyat(-1)} className={stepBtn}><Minus size={16} /></button>
-              <input type="number" inputMode="numeric" aria-label="Ayat akhir" value={akhir.ayah}
-                onChange={(e) => {
-                  const b = batasAyat(awal, akhir.surah);
-                  setAkhir({ surah: akhir.surah, ayah: Math.min(b.max, Math.max(b.min, Number(e.target.value) || b.min)) });
-                }}
-                className="w-full min-w-0 border-0 text-center text-sm font-medium focus:ring-0 p-0" />
-              <button type="button" aria-label="Tambah ayat akhir" onClick={() => ubahAyat(1)} className={stepBtn}><Plus size={16} /></button>
-            </div>
-            <button type="button" onClick={() => setPilihSampai(false)} className="btn btn-primary ml-auto">
-              Selesai <ChevronUp size={14} />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

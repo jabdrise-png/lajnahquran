@@ -38,7 +38,7 @@ const SantriPage: React.FC = () => {
     if (e) { tampilkanError(e, 'Gagal memindahkan kelas'); return; }
     NotificationStore.addNotification(`${namaRapi(pindah.nama)} dipindahkan kelas.`, 'success');
     setPindah(null);
-    await fetchData();
+    await fetchData({ tanpaAbsensi: true });
   };
   const pilihanKelas = (masterKelasRelasi || []).map((k) => ({
     id: String(k.id),

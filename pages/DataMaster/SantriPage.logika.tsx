@@ -382,7 +382,7 @@ export function useSantriPageLogika() {
                 if (enrollErr) throw enrollErr;
             }
 
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
             setIsModalOpen(false);
             NotificationStore.addNotification(`Berhasil ${editingPerson ? 'memperbarui' : 'menambahkan'} data santri & enrollment ${formData.nama}!`, 'success');
         } catch (e: any) {
@@ -409,7 +409,7 @@ export function useSantriPageLogika() {
             } else {
                 NotificationStore.addNotification('Data santri berhasil dihapus.', 'success');
             }
-            await fetchData();
+            await fetchData({ tanpaAbsensi: true });
         } catch (e: any) {
             NotificationStore.addNotification(`Error: ${e.message}`, 'error');
         }
@@ -501,7 +501,7 @@ export function useSantriPageLogika() {
                 if (error) throw new Error(`Santri tersimpan, tetapi kelas tahun ajaran gagal: ${pesanErrorRamah(error)}`);
             }
         }, pesanErrorRamah), lapor);
-        await fetchData();
+        await fetchData({ tanpaAbsensi: true });
         return hasil;
     };
 

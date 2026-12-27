@@ -17,6 +17,7 @@ import {
     type Rubrik, type PercobaanUjian, type PeriodeUjianBulanan, type PengaturanRaport,
 } from '../lib/ujian';
 import { NotificationStore } from '../lib/NotificationStore';
+import { bukaAbsensiRingkas, type AbsensiRingkas } from '../lib/absensiRingkas';
 import { ambilKeyset, kursorBerikut, beriNamaAbsensi, gabungJendelaDenganRiwayatLama, type Kursor, type HasilHalaman } from '../lib/ambilKeyset';
 import {
     recitationToSetoranRow, setoranInputToRpcArgs, attendanceToLegacy, attendanceInputToRpcRecords, isUuid,
@@ -87,11 +88,22 @@ export async function ambilAbsensiSetoran(k: Pick<KonteksAbsensi, 'orgId' | 'yea
         if (r.error) catatGalat(nama, r.error);
         return r.data;
     };
-    const [santriAtt, musammiAtt, setoran, terakhir] = await Promise.all([
-        tabelKeyset('attendance_records', KOLOM_ABSENSI_SANTRI, (pilih, kursor) => {
+    // Paket 27 (D1/D2): absensi santri lewat rpc_absensi_ringkas (satu permintaan, ±80% lebih kecil).
+    // Cadangan: cara lama per 1.000 baris bila fungsi belum ada (migrasi belum dijalankan).
+    const absensiSantri = async () => {
+        const dari = lengkap ? (adaSemester ? k.semMulai : null) : mulai;
+        const sampai = lengkap ? (adaSemester ? k.semSelesai : null) : '2100-12-31';
+        if (dari && sampai) {
+            const { data, error } = await sb.rpc('rpc_absensi_ringkas', { p_org: k.orgId, p_mulai: dari, p_selesai: sampai });
+            if (!error && data) return bukaAbsensiRingkas(data as AbsensiRingkas);
+        }
+        return tabelKeyset('attendance_records', KOLOM_ABSENSI_SANTRI, (pilih, kursor) => {
             const q = saring(sb.from('attendance_records').select(pilih + join).eq('organization_id', k.orgId), 'attendance_date');
             return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);
-        }),
+        });
+    };
+    const [santriAtt, musammiAtt, setoran, terakhir] = await Promise.all([
+        absensiSantri(),
         tabelKeyset('musammi_attendance_records', KOLOM_ABSENSI_MUSAMMI, (pilih, kursor) => {
             const q = saring(sb.from('musammi_attendance_records').select(pilih + join).eq('organization_id', k.orgId), 'attendance_date');
             return (kursor ? q.gte('attendance_date', kursor.tanggal).or(kursor.filtro) : q).order('attendance_date', { ascending: true }).order('id', { ascending: true }).limit(1000);

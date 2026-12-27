@@ -21,8 +21,9 @@ import PilihSurat from './PilihSurat';
 import { tulisDraf, useDrafHp } from '../../lib/drafHp';
 import { DEFAULT_FLUENCY_RULES, hitungPredikat } from '../../lib/kelancaran';
 import BilahPredikat from './BilahPredikat';
-import { titikAwalBerikutnya, saranAkhir, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
+import { titikAwalBerikutnya, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
 import RentangZiyadah, { type Rentang } from './RentangZiyadah';
+import PilihAyat from './PilihAyat';
 import { rosterPadaTanggal, hariIni } from '../../lib/sesiHalaqah';
 import { bolehSetor, findStatus, type SetoranRow } from '../../lib/v2Adapter';
 import { tampilkanError } from '../../lib/pesanError';
@@ -114,9 +115,13 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   useEffect(() => { if (!isEdit) setKind(jenisAwal); }, [jenisAwal, isEdit]);
 
   const [s1, setS1] = useState<number>(editEntry?.surah_start_no || 114);
-  const [a1, setA1] = useState<number>(Number(editEntry?.ayat_mulai) || 1);
+  // Paket 31: ayat boleh kosong (null) — musammi' mengisi sendiri, tanpa menghapus angka bawaan
+  const [a1, setA1] = useState<number | null>(Number(editEntry?.ayat_mulai) || null);
   const [s2, setS2] = useState<number>(editEntry?.surah_end_no || 114);
-  const [a2, setA2] = useState<number>(Number(editEntry?.ayat_selesai) || 1);
+  const [a2, setA2] = useState<number | null>(Number(editEntry?.ayat_selesai) || null);
+  const [salahAyat, setSalahAyat] = useState<'mulai' | 'selesai' | null>(null);
+  // Paket 31: kunci anti-ganda ikut disimpan di draf HP bila simpan gagal / terputus
+  const [idemDraf, setIdemDraf] = useState<string | null>(null);
   const [kabir, setKabir] = useState<number>(editEntry?.kesalahan_kabir || 0);
   const [shoghir, setShoghir] = useState<number>(editEntry?.kesalahan_shoghir || 0);
   const [catatan, setCatatan] = useState<string>(editEntry?.keterangan || '');
@@ -166,8 +171,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       last ? { surah_start_no: last.surah_start_no, ayah_start: Number(last.ayat_mulai) || 1, surah_end_no: last.surah_end_no, ayah_end: Number(last.ayat_selesai) || 1 } : null,
       arahPakai
     );
-    const akhir = saranAkhir(awal, 5);
-    setS1(awal.surah); setA1(awal.ayah); setS2(akhir.surah); setA2(akhir.ayah);
+    // Paket 31: surat terisi otomatis, ayat dibiarkan kosong untuk diisi musammi'
+    setS1(awal.surah); setA1(null); setS2(awal.surah); setA2(null); setSalahAyat(null);
     setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false);
   }, [santriId, kind, sisiKunci]); // eslint-disable-line
 
@@ -195,23 +200,25 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const kunciDraf = !isEdit && santriId ? `setoran:${santriId}:${date}:${slot}:${kind}` : null;
   useEffect(() => { disentuh.current = false; }, [kunciDraf]);
   const drafSetoran = useMemo<Record<string, unknown>>(() => (!disentuh.current ? {} : {
-    kabir, shoghir, catatan, predManual, ...(sederhana ? {} : { s1, a1, s2, a2 }),
-  }), [kabir, shoghir, catatan, predManual, sederhana, s1, a1, s2, a2]); // eslint-disable-line
+    kabir, shoghir, catatan, predManual, ...(sederhana ? {} : { s1, a1, s2, a2 }), ...(idemDraf ? { idem: idemDraf } : {}),
+  }), [kabir, shoghir, catatan, predManual, sederhana, s1, a1, s2, a2, idemDraf]); // eslint-disable-line
   useDrafHp(kunciDraf, drafSetoran, (d: any) => {
     disentuh.current = true;
     if (typeof d.kabir === 'number') setKabir(d.kabir);
     if (typeof d.shoghir === 'number') setShoghir(d.shoghir);
     if (typeof d.catatan === 'string') { setCatatan(d.catatan); if (d.catatan) setBukaCatatan(true); }
     if (typeof d.predManual === 'string') setPredManual(d.predManual);
-    if (!sederhana && typeof d.s1 === 'number') { setS1(d.s1); setA1(d.a1); setS2(d.s2); setA2(d.a2); }
+    if (!sederhana && typeof d.s1 === 'number') { setS1(d.s1); setA1(d.a1 ?? null); setS2(d.s2); setA2(d.a2 ?? null); }
+    if (typeof d.idem === 'string') { idemKey.current = d.idem; setIdemDraf(d.idem); }
   }, { pesan: 'Isian setoran yang belum tersimpan dipulihkan.' });
 
   const ubahRentang = (r: Rentang | null) => {
     setRentangSiap(Boolean(r));
-    if (r) { setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2); }
+    if (r) { setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2); setSalahAyat(null); }
+    else { setA2(null); }
   };
 
-  const halaman = useMemo(() => halamanSetoran(s1, a1, s2, a2), [s1, a1, s2, a2]);
+  const halaman = useMemo(() => (a1 == null || a2 == null ? 0 : halamanSetoran(s1, a1, s2, a2)), [s1, a1, s2, a2]);
   const pred = hitungPredikat(fluencyRules, kabir, shoghir, halaman);
   const daftarPredikat = useMemo(() => ((fluencyRules && fluencyRules.length ? fluencyRules : DEFAULT_FLUENCY_RULES) as any[])
     .filter((r) => r.is_active).sort((a, b) => a.sort_order - b.sort_order)
@@ -239,6 +246,16 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       NotificationStore.addNotification('Pilih halaqah, waktu, dan santri dulu.', 'error');
       return;
     }
+    if (sederhana ? !rentangSiap : a2 == null) {
+      setSalahAyat('selesai');
+      NotificationStore.addNotification('Isi ayat sampai.', 'error');
+      return;
+    }
+    if (a1 == null) {
+      setSalahAyat('mulai');
+      NotificationStore.addNotification('Isi ayat mulai.', 'error');
+      return;
+    }
     if (a1 > maxA(s1) || a2 > maxA(s2)) {
       NotificationStore.addNotification('Nomor ayat melebihi jumlah ayat surat.', 'error');
       return;
@@ -258,7 +275,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
         `${santri?.nama}: ${result?.predicate || pred.predicate}${result?.is_repeat ? ' — diulang' : ''} · ${result?.calculated_pages ?? halaman} hal.`,
         'success'
       );
-      idemKey.current = null;
+      idemKey.current = null; setIdemDraf(null); setSalahAyat(null);
       if (kunciDraf) { disentuh.current = false; tulisDraf(kunciDraf, null); }
       // Tombol berubah "Tersimpan" sesaat sebelum lembar ditutup / pindah santri
       setSaving(false);
@@ -274,6 +291,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       if (santriTetap) { onDone?.(); return; }
       nextSantri();
     } catch (e) {
+      // simpan kunci anti-ganda di draf: bila sebenarnya sudah tersimpan di server, kiriman ulang tidak dobel
+      if (!isEdit && idemKey.current) { disentuh.current = true; setIdemDraf(idemKey.current); }
       tampilkanError(e, 'Gagal menyimpan setoran');
     } finally {
       setSaving(false);
@@ -397,7 +416,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
           {/* Rentang: ziyadah baru = Mulai otomatis + Sampai; lainnya = surat & ayat bebas */}
           {sederhana && santriId ? (
-            <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} cadangan={ziyadahTerakhir} onChange={ubahRentang} />
+            <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} cadangan={ziyadahTerakhir} onChange={ubahRentang}
+              salah={salahAyat === 'selesai'} />
           ) : (
             <div className="space-y-3">
               {arahData === 'dua_arah' && !isEdit && (
@@ -414,16 +434,19 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
               {([['Mulai', s1, a1, 'mulai'], ['Sampai', s2, a2, 'selesai']] as const).map(([label, sv, av, pos]) => (
                 <div key={label}>
                   <div className="field-label">{label}</div>
-                  <div className="grid grid-cols-[1fr_6rem] gap-2">
+                  <div className="grid grid-cols-[1fr_7.5rem] gap-2">
                     <PilihSurat value={sv} ariaLabel={`Surat ${pos}`}
                       onPilih={() => requestAnimationFrame(() => document.getElementById(`ayat-${pos}`)?.focus())}
                       onChange={(v) => {
-                        if (pos === 'mulai') { setS1(v); setA1(1); if (v > s2 || arah === 'mundur') { setS2(v); setA2(Math.min(maxA(v), 5)); } }
-                        else { setS2(v); setA2(Math.min(maxA(v), v === s1 ? Math.max(a1, a2) : a2)); }
+                        if (pos === 'mulai') { setS1(v); setA1(null); if (v > s2 || arah === 'mundur') { setS2(v); setA2(null); } }
+                        else { setS2(v); setA2(a2 == null ? null : Math.min(maxA(v), a2)); }
                       }} />
-                    <input id={`ayat-${pos}`} type="number" inputMode="numeric" min={1} max={maxA(sv)} value={av} aria-label={`Ayat ${pos}`} className="field h-12 text-center"
-                      onChange={(e) => { const n = Math.min(maxA(sv), Math.max(1, Number(e.target.value) || 1)); if (pos === 'mulai') setA1(n); else setA2(n); }} />
+                    <PilihAyat id={`ayat-${pos}`} value={av} ariaLabel={`Ayat ${pos}`} max={maxA(sv)}
+                      min={pos === 'selesai' && s2 === s1 && a1 != null && arah !== 'mundur' ? a1 : 1}
+                      salah={salahAyat === pos && av == null}
+                      onChange={(n) => { if (pos === 'mulai') setA1(n); else setA2(n); if (n != null) setSalahAyat(null); }} />
                   </div>
+                  {salahAyat === pos && av == null && <p className="mt-1 text-xs text-red-600">Isi ayat {label.toLowerCase()}.</p>}
                 </div>
               ))}
               <p className="keterangan">± {halaman} halaman · {labelArah(arahData === 'dua_arah' ? 'dua_arah' : arah)}</p>
@@ -456,7 +479,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           )}
 
           <div className="space-y-2 border-t border-slate-100 pt-4">
-            <button type="button" disabled={saving || tersimpan || !santriBolehSetor || !slot || (sederhana && !rentangSiap)} onClick={() => simpan()}
+            <button type="button" disabled={saving || tersimpan || !santriBolehSetor || !slot} onClick={() => simpan()}
               className={`btn btn-lg w-full justify-center ${tersimpan ? 'border-emerald-600 bg-emerald-600 text-white disabled:opacity-100' : 'btn-primary'}`}>
               {tersimpan ? <><Check size={18} /> Tersimpan</>
                 : saving ? <><SpinnerRing size="sm" className="text-white" /> Menyimpan…</>
