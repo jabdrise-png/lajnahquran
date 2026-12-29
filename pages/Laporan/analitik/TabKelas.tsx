@@ -6,6 +6,7 @@ import React, { useMemo } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EmptyState, ProgressBar, StatusBadge } from '../../../components/ui/SaaSPrimitives';
 import { AXIS, Kartu, Legenda, fAngka, fPersen, fSelisih, persen, warnaStatus, type DataAnalitik } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const TabKelas: React.FC<{ d: DataAnalitik; satuMarhalah: boolean }> = ({ d, satuMarhalah }) => {
   const kodeStatus = d.status.map((s) => s.kode);
@@ -44,7 +45,7 @@ const TabKelas: React.FC<{ d: DataAnalitik; satuMarhalah: boolean }> = ({ d, sat
 
       <Kartu judul="Peringkat kelas" ket="Kehadiran = hadir + terlambat, dibanding periode lalu dengan panjang yang sama" tanpaPadding>
         <div className="wadah-tabel">
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead><tr><th>#</th><th>Kelas</th><th>Wali kelas</th><th className="text-right">Santri</th><th className="w-56">Kehadiran</th><th>Perubahan</th><th className="text-right">Alpa</th></tr></thead>
             <tbody>
               {baris.map((x, i) => (
@@ -65,7 +66,7 @@ const TabKelas: React.FC<{ d: DataAnalitik; satuMarhalah: boolean }> = ({ d, sat
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
       </Kartu>
     </div>

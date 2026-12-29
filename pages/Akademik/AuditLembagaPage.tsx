@@ -4,6 +4,7 @@ import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { PageShell, PageHeader, StatCard, StatusBadge, EmptyState } from '../../components/ui/SaaSPrimitives';
 import Modal from '../../components/Modal';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 export const AuditLembagaPage: React.FC = () => {
   const { getOrgId, orgName, santri, selectedAcademicYear } = useSupabaseData();
@@ -156,7 +157,7 @@ export const AuditLembagaPage: React.FC = () => {
           </div>
         ) : (
           <div className="wadah-tabel overflow-x-auto">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
                   <th>Waktu</th>
@@ -204,7 +205,7 @@ export const AuditLembagaPage: React.FC = () => {
                   );
                 })}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         )
       ) : (
@@ -217,7 +218,7 @@ export const AuditLembagaPage: React.FC = () => {
           </div>
         ) : (
           <div className="wadah-tabel overflow-x-auto">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
                   <th>Santri</th>
@@ -275,7 +276,7 @@ export const AuditLembagaPage: React.FC = () => {
                   );
                 })}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         )
       )}

@@ -41,9 +41,10 @@ const bulat = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 const rata = (xs: number[]) => (xs.length ? bulat(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
 const beda = (a: number | null, b: number | null) => (a !== null && b !== null ? bulat(a - b) : null);
 
-/** Pertanyaan isian bebas santri yang aktif, urut tampil. */
-export const pertanyaanIsian = (fields: PeriodFormField[]) =>
-  fields.filter((f) => f.scope === 'santri' && !f.system_key && f.is_active && ['choice', 'boolean', 'number', 'text'].includes(f.field_type))
+/** Pertanyaan isian bebas santri yang aktif, urut tampil. Paket 32: isian diarsipkan tetap ikut bila punya jawaban di rekap yang dilaporkan. */
+export const pertanyaanIsian = (fields: PeriodFormField[], recaps?: PeriodRecap[]) =>
+  fields.filter((f) => f.scope === 'santri' && !f.system_key && ['choice', 'boolean', 'number', 'text'].includes(f.field_type)
+      && (f.is_active || (recaps || []).some((r) => !kosong(r.free_answers?.[f.id]))))
     .sort((a, b) => a.sort_order - b.sort_order);
 
 /** Jawaban terakhir yang terisi per santri untuk satu pertanyaan dalam kumpulan periode. */
@@ -69,7 +70,7 @@ export function rekapIsianBebas(o: {
   const halaqahUrut = [...new Set(o.santri.map((s) => s.halaqah))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
   const lalu = o.periodeLalu ?? null;
 
-  return pertanyaanIsian(o.fields).map((f) => {
+  return pertanyaanIsian(o.fields, rs).map((f) => {
     const jw = jawabanTerakhir(f.id, rs, o.periode);
     const jl = lalu ? jawabanTerakhir(f.id, rs, [lalu]) : new Map<number, unknown>();
     const jenis = f.field_type as RekapPertanyaan['jenis'];

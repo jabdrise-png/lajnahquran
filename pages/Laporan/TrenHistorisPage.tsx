@@ -13,6 +13,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { useMintaAlasan } from '../../components/ui/AlasanDialog';
 import { hariIni } from '../../lib/sesiHalaqah';
 import { LoadingState } from '../../components/ui/SaaSPrimitives';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 interface TrenHistorisPageProps {
     showAdvancedFilters?: boolean;
@@ -294,7 +295,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
 
                 {/* Table */}
                 <div className="flex-1 custom-scrollbar overflow-x-auto">
-                    <table className="tabel tabel-kartu sm:min-w-[700px]">
+                    <TabelUrut className="tabel tabel-kartu sm:min-w-[700px]">
                         <thead>
                             <tr>
                                 <th className="sticky top-0 z-10">Tanggal</th>
@@ -347,7 +348,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                                 </tr>
                             )}
                         </tbody>
-                    </table>
+                    </TabelUrut>
                 </div>
                 {(totalPages > 1 || itemsPerPage !== 50) && timeRecapData.length > 50 && (
                     <div className="bg-white border-t border-slate-100 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -412,7 +413,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
             <Modal isOpen={!!selectedSession} onClose={() => setSelectedSession(null)} title={`Detail Absensi: ${selectedSession?.date} (${selectedSession?.waktu})`} maxWidth="3xl">
                 <div className="max-h-[60vh] overflow-y-auto custom-scrollbar p-1">
                     <div className="wadah-tabel overflow-x-auto">
-                        <table className="tabel tabel-kartu sm:min-w-[500px]">
+                        <TabelUrut className="tabel tabel-kartu sm:min-w-[500px]">
                             <thead className="sticky top-0 z-10">
                                 <tr>
                                     <th>Kelas</th>
@@ -445,7 +446,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                                     <td className="px-5 py-4 text-center font-semibold border-l border-slate-200/60 bg-slate-200/50 tabular-nums">{sessionDetailData.reduce((a:number, b:any) => a + (b.Total || 0), 0)}</td>
                                 </tr>
                             </tfoot>
-                        </table>
+                        </TabelUrut>
                     </div>
                 </div>
                 <div className="mt-5 flex justify-end">

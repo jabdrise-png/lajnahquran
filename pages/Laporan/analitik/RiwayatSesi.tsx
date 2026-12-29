@@ -13,6 +13,7 @@ import { NotificationStore } from '../../../lib/NotificationStore';
 import { tampilkanError } from '../../../lib/pesanError';
 import { BatangKomposisi, Kartu, Legenda, fAngka, fPersen, persen, rpc, warnaStatus, type FilterAnalitik, type StatusAgr } from './bersama';
 import { teksMusammi, teksRingkasanSesi, tglRingkas, tglSesi, type BarisSantri, type BarisSesi, type DataKelas, type Hitung } from '../../../lib/riwayatSesi';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const PER_HALAMAN = 20;
 
@@ -89,7 +90,7 @@ const RiwayatSesi: React.FC<{ f: FilterAnalitik; status: StatusAgr[]; keBuku?: (
         : (
           <>
             <div className="wadah-tabel">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead>
                   <tr>
                     <th>Tanggal</th><th>Sesi</th><th className="text-right">Catatan</th>
@@ -119,7 +120,7 @@ const RiwayatSesi: React.FC<{ f: FilterAnalitik; status: StatusAgr[]; keBuku?: (
                     );
                   })}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-4 py-3 text-sm text-slate-500 sm:px-5">
               <span>Menampilkan {fAngka(baris.length)} dari {fAngka(total)} sesi</span>
@@ -198,7 +199,7 @@ const ModalSesi: React.FC<{ sesi: BarisSesi | null; f: FilterAnalitik; status: S
               <p className="text-sm text-slate-600 mb-4"><span className="font-semibold text-slate-900">Musammi'</span> · {teksMusammi(data.musammi, status)}</p>
             )}
             <div className="wadah-tabel">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead>
                   <tr>
                     <th>Kelas{satuMarhalah && data.kelas[0]?.marhalah ? ` (${data.kelas[0].marhalah})` : ''}</th>
@@ -227,7 +228,7 @@ const ModalSesi: React.FC<{ sesi: BarisSesi | null; f: FilterAnalitik; status: S
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
           </>
         )
@@ -264,7 +265,7 @@ const ModalSesi: React.FC<{ sesi: BarisSesi | null; f: FilterAnalitik; status: S
               <div key={g.judul} className="mb-4">
                 <h4 className="text-sm font-semibold text-slate-900 mb-2">{g.judul} <span className="badge badge-netral">{g.isi.length}</span></h4>
                 <div className="wadah-tabel">
-                  <table className="tabel tabel-kartu">
+                  <TabelUrut className="tabel tabel-kartu">
                     <thead><tr><th>Santri</th><th>Status</th><th>Halaqah</th><th>Musammi'</th><th>Dicatat oleh</th></tr></thead>
                     <tbody>
                       {g.isi.map((x, i) => (
@@ -279,7 +280,7 @@ const ModalSesi: React.FC<{ sesi: BarisSesi | null; f: FilterAnalitik; status: S
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </TabelUrut>
                 </div>
               </div>
             ))

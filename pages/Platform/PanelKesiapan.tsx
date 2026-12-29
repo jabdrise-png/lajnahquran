@@ -9,6 +9,7 @@ import { KUNCI_KUOTA_AI, KUNCI_PANDUAN_AI, KUOTA_AI_BAWAAN, PANDUAN_BAWAAN, type
 import { Checkbox, StatCard } from '../../components/ui/SaaSPrimitives';
 import { SpinnerRing } from '../../components/ui/IndikatorMuat';
 import { konfirmasi } from '../../components/ui/Konfirmasi';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 type Tab = 'migrasi' | 'galat' | 'ai';
 interface BarisMigrasi { nama: string; status: 'tercatat' | 'terdeteksi' | 'tidak_terdeteksi' | 'belum'; dijalankan_pada: string | null; cara: string | null }
@@ -97,7 +98,7 @@ const TabMigrasi: React.FC = () => {
           : <>Semua {baris.length} migrasi yang dibawa versi aplikasi ini sudah ada di database.</>}</div>
       </div>
       <div className="wadah-tabel max-h-[420px] overflow-auto">
-        <table className="tabel">
+        <TabelUrut className="tabel">
           <thead className="sticky top-0 bg-white"><tr><th className="text-left">File migrasi</th><th className="text-left">Status</th><th className="text-left">Dijalankan</th><th /></tr></thead>
           <tbody>{baris.map((b) => (
             <tr key={b.nama} className={b.status === 'belum' ? 'bg-red-50/40' : b.status === 'tidak_terdeteksi' ? 'bg-amber-50/40' : ''}>
@@ -107,7 +108,7 @@ const TabMigrasi: React.FC = () => {
               <td className="text-right">{(b.status === 'tidak_terdeteksi' || b.status === 'belum') && <button type="button" className="btn btn-ghost btn-sm" onClick={() => tandai(b.nama)}>Tandai sudah</button>}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </TabelUrut>
       </div>
     </div>
   );
@@ -135,7 +136,7 @@ const TabGalat: React.FC = () => {
         : data.length === 0 ? <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900"><CheckCircle2 size={18} /> Tidak ada galat tercatat pada rentang ini.</div>
         : (
           <div className="wadah-tabel max-h-[460px] overflow-auto">
-            <table className="tabel">
+            <TabelUrut className="tabel">
               <thead className="sticky top-0 bg-white"><tr><th className="text-left">Galat</th><th className="text-left">Halaman</th><th className="text-right">Kejadian</th><th className="text-right">Pengguna</th><th className="text-left">Lembaga</th><th className="text-left">Terakhir</th></tr></thead>
               <tbody>{data.map((g, i) => (
                 <React.Fragment key={i}>
@@ -155,7 +156,7 @@ const TabGalat: React.FC = () => {
                   )}
                 </React.Fragment>
               ))}</tbody>
-            </table>
+            </TabelUrut>
           </div>
         )}
     </div>
@@ -239,16 +240,16 @@ const TabAi: React.FC = () => {
               )}
             </div>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="wadah-tabel"><table className="tabel">
+              <div className="wadah-tabel"><TabelUrut className="tabel">
                 <thead><tr><th className="text-left">Lembaga</th><th className="text-right">Pertanyaan</th><th className="text-right">Token</th><th className="text-right">Pengguna</th></tr></thead>
                 <tbody>{ringkas.lembaga.length ? ringkas.lembaga.map((l) => <tr key={l.nama}><td>{l.nama}</td><td className="text-right tabular-nums">{angka(l.permintaan)}</td><td className="text-right tabular-nums">{angka(l.token)}</td><td className="text-right tabular-nums">{angka(l.pengguna)}</td></tr>)
                   : <tr><td colSpan={4} className="text-center text-sm text-slate-500">Belum ada data</td></tr>}</tbody>
-              </table></div>
-              <div className="wadah-tabel"><table className="tabel">
+              </TabelUrut></div>
+              <div className="wadah-tabel"><TabelUrut className="tabel">
                 <thead><tr><th className="text-left">Pengguna</th><th className="text-right">Pertanyaan</th><th className="text-left">Terakhir</th></tr></thead>
                 <tbody>{ringkas.pengguna.length ? ringkas.pengguna.map((p, i) => <tr key={i}><td><div className="text-sm text-slate-800">{p.nama}</div><div className="text-xs text-slate-500">{p.lembaga} · {p.peran}</div></td><td className="text-right tabular-nums">{angka(p.permintaan)}</td><td className="text-xs text-slate-500">{waktu(p.terakhir)}</td></tr>)
                   : <tr><td colSpan={3} className="text-center text-sm text-slate-500">Belum ada data</td></tr>}</tbody>
-              </table></div>
+              </TabelUrut></div>
             </div>
           </>
         )}

@@ -6,7 +6,7 @@ import React, { useState } from 'react';
 import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
 import { History, Pencil, XCircle } from 'lucide-react';
 import type { Halaqah, Santri } from '../../types';
-import type { SetoranRow } from '../../lib/v2Adapter';
+import { isiSetoran, type SetoranRow } from '../../lib/v2Adapter';
 import { supabase } from '../../lib/supabaseClient';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { tampilkanError } from '../../lib/pesanError';
@@ -59,13 +59,13 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
                 {nama(r.santri_id)} <span className="font-normal text-slate-500">· {r.skema}</span>
               </div>
               <div className="text-sm sm:text-xs text-slate-600">
-                {showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{rentang(r)} · {angkaId(r.jumlah_halaman)} hal · K{r.kesalahan_kabir}/S{r.kesalahan_shoghir}
+                {showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{isiSetoran(r, rentang(r), angkaId(r.jumlah_halaman))}{!r.tanpa_rentang && <> · K{r.kesalahan_kabir}/S{r.kesalahan_shoghir}</>}
                 {halaqahNama(r.halaqah_id) && showDate && <> · {halaqahNama(r.halaqah_id)}</>}
               </div>
             </div>
-            <span className={`text-sm sm:text-xs font-semibold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+            {!r.tanpa_rentang && <span className={`text-sm sm:text-xs font-semibold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
               {r.nilai || '-'}{r.is_repeat ? ' · Ulang' : ''}
-            </span>
+            </span>}
             <div className="ml-auto flex items-center gap-1">
               <button type="button" title="Riwayat revisi" onClick={() => bukaRiwayat(r)} className="btn-icon"><History size={18} /></button>
               {/* Koreksi: Admin & musammi' halaqah itu (server memeriksa); pembatalan hanya Admin */}

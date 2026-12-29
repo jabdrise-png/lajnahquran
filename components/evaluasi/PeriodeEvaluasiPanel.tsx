@@ -16,6 +16,7 @@ import { periodeBentrok, type EvaluationPeriod } from '../../lib/rekapAdapter';
 import { hari, judulHanyaTanggal, periodeTahun, type Rentang } from '../../lib/cakupanLaporan';
 import { buatPola, cekNama, namaOtomatis, periksaPeriode, tambahHari, type CalonPeriode, type Jeda, type Pola } from '../../lib/periodeAlat';
 import { konfirmasiHapus } from '../ui/Konfirmasi';
+import TabelUrut from '../ui/TabelUrut';
 
 const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -223,7 +224,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
             <>
               <p className="text-sm text-slate-700">Satu periode per bulan. Hapus centang bulan libur.</p>
               <div className="wadah-tabel overflow-x-auto">
-                <table className="tabel tabel-kartu">
+                <TabelUrut className="tabel tabel-kartu">
                   <thead><tr><th className="w-10" /><th className="text-left">Bulan</th><th className="text-left">Tanggal</th></tr></thead>
                   <tbody>
                     {pembuat.calon.map((c, i) => (
@@ -235,7 +236,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TabelUrut>
               </div>
             </>
           )}
@@ -260,7 +261,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
       )}
 
       <div className="wadah-tabel overflow-x-auto">
-        <table className="tabel tabel-kartu">
+        <TabelUrut className="tabel tabel-kartu">
           <thead>
             <tr>
               <th className="text-left">Periode</th>
@@ -304,7 +305,7 @@ const PeriodeEvaluasiPanel: React.FC = () => {
               );
             })}
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
     </section>
   );

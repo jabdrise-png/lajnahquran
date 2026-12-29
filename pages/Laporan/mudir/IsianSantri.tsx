@@ -11,6 +11,7 @@ import { Kartu } from '../analitik/bersama';
 import { fmtA } from '../../../lib/analisisMudir';
 import type { PerubahanSantri, RekapPertanyaan } from '../../../lib/isianBebas';
 import { RAMP_KELANCARAN } from '../../../lib/warnaMudir';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 export const warnaOpsi = (i: number, n: number) => (n <= 1 ? RAMP_KELANCARAN[0] : RAMP_KELANCARAN[Math.round((i * (RAMP_KELANCARAN.length - 1)) / (n - 1))]);
 const pct = (a: number, b: number) => (b ? (100 * a) / b : null);
@@ -80,7 +81,7 @@ const KartuPertanyaan: React.FC<{ q: RekapPertanyaan; labelLalu: string | null; 
             {ada && <Batang q={q} kunci="nLalu" label={labelLalu!} />}
             <Batang q={q} kunci="n" label={labelIni} />
           </div>
-          <table className="tabel mt-3 w-full text-sm">
+          <TabelUrut className="tabel mt-3 w-full text-sm">
             <thead><tr className="text-xs text-slate-500">
               <th className="py-1 text-left font-medium">Jawaban</th>
               {ada && <th className="py-1 text-right font-medium">{labelLalu}</th>}
@@ -100,7 +101,7 @@ const KartuPertanyaan: React.FC<{ q: RekapPertanyaan; labelLalu: string | null; 
                 );
               })}
             </tbody>
-          </table>
+          </TabelUrut>
         </>
       ) : (
         <div className="grid grid-cols-3 gap-2 text-center text-sm">
@@ -145,7 +146,7 @@ const MatriksHalaqah: React.FC<{ qs: RekapPertanyaan[]; labelLalu: string | null
     <Kartu judul="Nilai per halaqah" tanpaPadding
       ket={`Skor rata-rata (Ya/Tidak = % Ya; angka = rata-rata)${labelLalu ? `, dengan selisih dari ${labelLalu}` : ''}.`}>
       <div className="wadah-tabel overflow-x-auto border-0">
-        <table className="tabel">
+        <TabelUrut className="tabel">
           <thead><tr>
             <th className="sticky left-0 z-10 bg-slate-50 text-left">Halaqah</th>
             {kolom.map((q) => <th key={q.id} className="min-w-[130px] text-right">{q.label}</th>)}
@@ -175,7 +176,7 @@ const MatriksHalaqah: React.FC<{ qs: RekapPertanyaan[]; labelLalu: string | null
               ))}
             </tr>
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
     </Kartu>
   );

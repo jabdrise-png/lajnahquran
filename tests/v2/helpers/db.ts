@@ -89,6 +89,16 @@ export async function buildTestDb(opts: BuildOptions = {}): Promise<PGlite> {
       throw new Error(`Migrasi ${f} gagal: ${e.message}`);
     }
   }
+  // Paket 32: penguji = musammi' halaqah yang jenisnya dicentang ujian. Halaqah Uji (jenis "Reguler") dijadikan
+  // halaqah utama sekaligus halaqah ujian agar skenario lama "musammi' menguji santri halaqahnya" tetap berlaku.
+  if (!opts.skipSeed) {
+    await db.exec(`do $$ begin
+      if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'halaqah_types' and column_name = 'ujian_bulanan') then
+        update public.halaqah_types t set ujian_bulanan = true, ujian_semester = true
+        where t.organization_id = '${ID.org}' and t.id in (select h.halaqah_type_id from public.halaqah h where h.id = ${ID.halaqah});
+      end if;
+    end $$;`);
+  }
   return db;
 }
 

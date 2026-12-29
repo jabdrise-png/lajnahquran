@@ -21,6 +21,7 @@ import { useSantriPageLogika, type SantriPageLogika, normalizeTanggal } from './
 import { statusSantriAktif } from '../../lib/statusAktif';
 import { namaRapi } from '../../lib/tampilan';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 export * from './SantriPage.logika';
 
@@ -153,7 +154,7 @@ const SantriPage: React.FC = () => {
                     {waliBelumLengkap > 0 && <StatusBadge label={`${waliBelumLengkap} data wali belum lengkap`} tone="warning" />}
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="tabel tabel-kartu">
+                    <TabelUrut className="tabel tabel-kartu">
                         <thead>
                             <tr>
                                 <th className="w-12 text-center">No</th>
@@ -238,7 +239,7 @@ const SantriPage: React.FC = () => {
                                 </tr>
                             )}
                         </tbody>
-                    </table>
+                    </TabelUrut>
                 </div>
 
                 {totalPages > 1 && (
@@ -389,7 +390,7 @@ const SantriPage: React.FC = () => {
                                 Riwayat kelas per tahun ajaran
                             </h4>
                             <div className="wadah-tabel">
-                                <table className="tabel">
+                                <TabelUrut className="tabel">
                                     <thead>
                                         <tr>
                                             <th>Tahun Ajaran</th>
@@ -437,7 +438,7 @@ const SantriPage: React.FC = () => {
                                             </tr>
                                         )}
                                     </tbody>
-                                </table>
+                                </TabelUrut>
                             </div>
                         </div>
 

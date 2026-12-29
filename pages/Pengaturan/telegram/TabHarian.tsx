@@ -12,6 +12,7 @@ import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { terjemahGalat } from '../../../lib/telegramPesan';
 import { CekSemua, Toolbar, jamPendek, rpc, tglLokal, unik, usePilihan, type KonteksTab, type PengaturanTelegram } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 interface Baris {
   slot: string; marhalah: string | null; sesi: string; pesan: string; total: number; hadir: number;
@@ -177,7 +178,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
                 <RefreshCw /> {mengirim ? 'Mengirim…' : `Kirim ${p.terpilih.length} yang dipilih`}
               </button>
             </Toolbar>
-            <div><table className="tabel tabel-kartu">
+            <div><TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10"><CekSemua p={p} kosong={!bolehIds.length} /></th><th>Sesi</th><th>Marhalah</th><th>Kehadiran</th><th>Tidak hadir</th><th>Status</th><th className="w-24"></th></tr></thead>
               <tbody>
                 {tampil.map((b) => {
@@ -196,7 +197,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
                   );
                 })}
               </tbody>
-            </table></div>
+            </TabelUrut></div>
           </div>
         )}
 

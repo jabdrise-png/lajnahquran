@@ -339,10 +339,10 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                     {list.map((r) => (
                       <div key={r.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
                         <div className="min-w-0">
-                          <div className="text-sm text-slate-900"><span className="font-semibold">{r.skema}</span> · {rentangAyat(r)}</div>
-                          <div className="mt-0.5 text-xs text-slate-500">{r.waktu} · {angkaId(r.jumlah_halaman)} hal · khoto kabir {r.kesalahan_kabir || 0}, shoghir {r.kesalahan_shoghir || 0}</div>
+                          <div className="text-sm text-slate-900"><span className="font-semibold">{r.skema}</span> · {r.tanpa_rentang || !r.surah_start_no ? (r.keterangan || '-') : rentangAyat(r)}{r.mengulang ? ' · mengulang' : ''}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">{r.waktu}{!r.tanpa_rentang && <> · {angkaId(r.jumlah_halaman)} hal · khoto kabir {r.kesalahan_kabir || 0}, shoghir {r.kesalahan_shoghir || 0}</>}</div>
                         </div>
-                        <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : warnaNilai(r.nilai || '')}`}>{r.nilai || '-'}{r.is_repeat ? ' · ulang' : ''}</span>
+                        {!r.tanpa_rentang && <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : warnaNilai(r.nilai || '')}`}>{r.nilai || '-'}{r.is_repeat ? ' · ulang' : ''}</span>}
                       </div>
                     ))}
                   </div>

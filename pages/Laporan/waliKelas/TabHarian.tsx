@@ -9,6 +9,7 @@ import { NotificationStore } from '../../../lib/NotificationStore';
 import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { geserHari, rpc, tglLokal, tglPanjang } from '../analitik/bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 export interface SetelanWK {
   wk_harian_aktif: boolean;
@@ -156,7 +157,7 @@ const TabHarian: React.FC<{
           <p className="keterangan p-5">Belum ada wali kelas untuk tahun ajaran aktif.</p>
         ) : (
           <div className="wadah-tabel">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
                   <th>Kelas</th><th>Wali kelas</th><th>Telegram</th>
@@ -184,7 +185,7 @@ const TabHarian: React.FC<{
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         )}
       </section>

@@ -76,20 +76,21 @@ const Tambah: React.FC<{ onClick: () => void; disabled?: boolean }> = ({ onClick
 
 const Tengah: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="text-center">{children}</span>;
 
-const K_JENIS = 'minmax(0,1fr) 150px 150px 72px 44px';
+const K_JENIS = 'minmax(0,1fr) 150px 150px 120px 72px 44px';
 const K_WAKTU = '96px minmax(0,1fr) minmax(0,1fr) 140px 72px 44px';
 const K_STATUS = 'minmax(0,1fr) 150px 150px 72px 44px';
 const K_LANCAR = '72px minmax(0,1fr) 130px 130px 72px 44px';
-const K_TIPE = 'minmax(0,1fr) 180px 72px 72px 44px';
+const K_TIPE = 'minmax(0,1fr) 160px 64px 96px 104px 64px 44px';
 
 const ReferensiLembagaPanel: React.FC = () => {
   const { recitationKinds, sessionSlots, attendanceStatuses, halaqahTypes, fluencyRules, getOrgId, fetchData, userProfile, halaqah, selectedAcademicYear } = useSupabaseData();
   const isAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(userProfile?.role || '').toLowerCase());
   const [busy, setBusy] = useState(false);
-  const [newKind, setNewKind] = useState({ name: '', adds: false, murojaah: true });
+  const [newKind, setNewKind] = useState({ name: '', adds: false, murojaah: true, tanpa: false });
   const [newSlot, setNewSlot] = useState({ name: '', kind: 'murojaah' });
   const [newStatus, setNewStatus] = useState({ name: '', present: false, recite: false });
   const [newType, setNewType] = useState('');
+  const [newUjian, setNewUjian] = useState({ bulanan: false, semester: false });
   const pakaiJenis = (id?: string) => (id ? halaqah.filter((h) => h.jenis_id === id).length : 0);
   const [newRule, setNewRule] = useState({ predicate: '', major: '0', minor: '0' });
   const [uji, setUji] = useState({ kabir: 0, shoghir: 0, halaman: 1 });
@@ -146,18 +147,20 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Jenis setoran */}
       <Section
         title="Jenis Setoran"
-        hint="Hanya jenis bertanda “Menambah hafalan” yang menambah total hafalan santri. Jenis bawaan tidak bisa dihapus; jenis tambahan bisa dihapus selama belum dipakai. Matikan “Aktif” bila tidak digunakan."
+        hint="Hanya jenis bertanda “Menambah hafalan” yang menambah total hafalan santri. Jenis bawaan tidak bisa dihapus; jenis tambahan bisa dihapus selama belum dipakai. Matikan “Aktif” bila tidak digunakan. “Tanpa ayat” untuk setoran bukan Al-Qur'an (mis. Iqro'): musammi' cukup mengisi catatan."
         kolom={K_JENIS}
-        kepala={['Nama', <Tengah key="a">Menambah hafalan</Tengah>, <Tengah key="b">Dihitung murojaah</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
+        kepala={['Nama', <Tengah key="a">Menambah hafalan</Tengah>, <Tengah key="b">Dihitung murojaah</Tengah>, <Tengah key="t">Tanpa ayat</Tengah>, <Tengah key="c">Aktif</Tengah>, '']}
       >
         {recitationKinds.map((k) => (
           <Baris key={k.id || k.code} kolom={K_JENIS}>
             <input className={inputCls} defaultValue={k.name} disabled={!isAdmin || busy} aria-label="Nama jenis setoran"
               onBlur={(e) => e.target.value.trim() && e.target.value !== k.name && update('recitation_kinds', k.id, { name: e.target.value.trim() })} />
             <Toggle label="Menambah hafalan" checked={k.adds_memorization} disabled={!isAdmin || busy}
-              onChange={(v) => update('recitation_kinds', k.id, { adds_memorization: v })} />
+              onChange={(v) => update('recitation_kinds', k.id, { adds_memorization: v, ...(v ? { tanpa_rentang: false } : {}) })} />
             <Toggle label="Dihitung murojaah" checked={k.counts_as_murojaah} disabled={!isAdmin || busy}
-              onChange={(v) => update('recitation_kinds', k.id, { counts_as_murojaah: v })} />
+              onChange={(v) => update('recitation_kinds', k.id, { counts_as_murojaah: v, ...(v ? { tanpa_rentang: false } : {}) })} />
+            <Toggle label="Tanpa ayat" checked={Boolean(k.tanpa_rentang)} disabled={!isAdmin || busy || k.is_system}
+              onChange={(v) => update('recitation_kinds', k.id, v ? { tanpa_rentang: true, adds_memorization: false, counts_as_murojaah: false } : { tanpa_rentang: false })} />
             <Toggle label="Aktif" checked={k.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('recitation_kinds', k.id, { is_active: v })} />
             <span>{k.is_system ? <Bawaan /> : isAdmin && <Hapus label={k.name} onClick={() => remove('recitation_kinds', k.id, k.name)} />}</span>
@@ -167,16 +170,17 @@ const ReferensiLembagaPanel: React.FC = () => {
           <Baris kolom={K_JENIS} tambah>
             <input className={inputCls} placeholder="Jenis baru, mis. Tasmi'"
               value={newKind.name} onChange={(e) => setNewKind({ ...newKind, name: e.target.value })} />
-            <Toggle label="Menambah hafalan" checked={newKind.adds} onChange={(v) => setNewKind({ ...newKind, adds: v })} />
-            <Toggle label="Dihitung murojaah" checked={newKind.murojaah} onChange={(v) => setNewKind({ ...newKind, murojaah: v })} />
+            <Toggle label="Menambah hafalan" checked={newKind.adds} onChange={(v) => setNewKind({ ...newKind, adds: v, tanpa: v ? false : newKind.tanpa })} />
+            <Toggle label="Dihitung murojaah" checked={newKind.murojaah} onChange={(v) => setNewKind({ ...newKind, murojaah: v, tanpa: v ? false : newKind.tanpa })} />
+            <Toggle label="Tanpa ayat" checked={newKind.tanpa} onChange={(v) => setNewKind(v ? { ...newKind, tanpa: true, adds: false, murojaah: false } : { ...newKind, tanpa: false })} />
             <span />
             <Tambah disabled={!slug(newKind.name) || busy}
               onClick={async () => {
                 await insert('recitation_kinds', {
                   code: slug(newKind.name), name: newKind.name.trim(),
-                  adds_memorization: newKind.adds, counts_as_murojaah: newKind.murojaah, sort_order: nextSort(recitationKinds),
+                  adds_memorization: newKind.adds, counts_as_murojaah: newKind.murojaah, tanpa_rentang: newKind.tanpa, sort_order: nextSort(recitationKinds),
                 }, `Jenis setoran "${newKind.name.trim()}" ditambahkan.`);
-                setNewKind({ name: '', adds: false, murojaah: true });
+                setNewKind({ name: '', adds: false, murojaah: true, tanpa: false });
               }} />
           </Baris>
         )}
@@ -344,9 +348,9 @@ const ReferensiLembagaPanel: React.FC = () => {
       {/* Jenis halaqah */}
       <Section
         title={`Jenis Halaqah${selectedAcademicYear?.name ? ` · ${selectedAcademicYear.name}` : ''}`}
-        hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus. Utama: bila santri ada di dua halaqah (mis. utama & ujian), halaqah jenis utama yang dipakai untuk rekap periode, raport, dan laporan wali."
+        hint="Berlaku untuk tahun ajaran terpilih saja. Ganti nama berlaku ke semua halaqahnya. Jenis yang masih dipakai tidak bisa dihapus. Utama: bila santri ada di dua halaqah (mis. utama & ujian), halaqah jenis utama yang dipakai untuk rekap periode, raport, dan laporan wali. Ujian bulanan / Ujian semester: musammi' halaqah jenis ini menjadi penguji untuk seluruh anggotanya. Bisa diubah kapan saja."
         kolom={K_TIPE}
-        kepala={['Nama', 'Dipakai', <Tengah key="u">Utama</Tengah>, <Tengah key="a">Aktif</Tengah>, '']}
+        kepala={['Nama', 'Dipakai', <Tengah key="u">Utama</Tengah>, <Tengah key="ub">Ujian bulanan</Tengah>, <Tengah key="us">Ujian semester</Tengah>, <Tengah key="a">Aktif</Tengah>, '']}
       >
         {halaqahTypes.map((t) => (
           <Baris key={t.id || t.name} kolom={K_TIPE}>
@@ -355,6 +359,10 @@ const ReferensiLembagaPanel: React.FC = () => {
             <span className="text-sm text-slate-500 tabular-nums">{pakaiJenis(t.id)} halaqah tahun ini</span>
             <Toggle label="Utama" checked={t.is_utama !== false} disabled={!isAdmin || busy}
               onChange={(v) => update('halaqah_types', t.id, { is_utama: v })} />
+            <Toggle label="Ujian bulanan" checked={t.ujian_bulanan === true} disabled={!isAdmin || busy}
+              onChange={(v) => update('halaqah_types', t.id, { ujian_bulanan: v })} />
+            <Toggle label="Ujian semester" checked={t.ujian_semester === true} disabled={!isAdmin || busy}
+              onChange={(v) => update('halaqah_types', t.id, { ujian_semester: v })} />
             <Toggle label="Aktif" checked={t.is_active} disabled={!isAdmin || busy}
               onChange={(v) => update('halaqah_types', t.id, { is_active: v })} />
             <span>{isAdmin && <Hapus label={t.name} onClick={() => remove('halaqah_types', t.id, t.name)} />}</span>
@@ -379,11 +387,15 @@ const ReferensiLembagaPanel: React.FC = () => {
         {isAdmin && (
           <Baris kolom={K_TIPE} tambah>
             <input className={inputCls} placeholder="Jenis halaqah baru" value={newType} onChange={(e) => setNewType(e.target.value)} />
-            <span /><span /><span />
+            <span /><span />
+            <Toggle label="Ujian bulanan (jenis baru)" checked={newUjian.bulanan} disabled={busy} onChange={(v) => setNewUjian({ ...newUjian, bulanan: v })} />
+            <Toggle label="Ujian semester (jenis baru)" checked={newUjian.semester} disabled={busy} onChange={(v) => setNewUjian({ ...newUjian, semester: v })} />
+            <span />
             <Tambah disabled={!newType.trim() || busy}
               onClick={async () => {
-                await insert('halaqah_types', { name: newType.trim(), sort_order: nextSort(halaqahTypes), academic_year_id: selectedAcademicYear?.id ?? null }, `Jenis halaqah "${newType.trim()}" ditambahkan.`);
-                setNewType('');
+                await insert('halaqah_types', { name: newType.trim(), sort_order: nextSort(halaqahTypes), academic_year_id: selectedAcademicYear?.id ?? null,
+                  is_utama: !(newUjian.bulanan || newUjian.semester), ujian_bulanan: newUjian.bulanan, ujian_semester: newUjian.semester }, `Jenis halaqah "${newType.trim()}" ditambahkan.`);
+                setNewType(''); setNewUjian({ bulanan: false, semester: false });
               }} />
           </Baris>
         )}

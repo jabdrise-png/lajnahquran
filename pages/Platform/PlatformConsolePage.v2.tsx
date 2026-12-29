@@ -16,6 +16,7 @@ import {
   belumDisiapkan, jumlahSiap, labelAksiAudit, labelPeranAkun, labelStatusLembaga, labelStatusMentah, lembagaKosong,
   type PlatformAccountItem, type TenantItem,
 } from './PlatformConsolePage.tipe';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 type S = { s: PlatformConsolePageLogika };
 
@@ -224,7 +225,7 @@ export const RingkasanPlatform: React.FC<S> = ({ s }) => {
         {siapTampil.length === 0 ? (
           <EmptyState title="Belum ada lembaga" description="Buat lembaga pertama dari menu Lembaga." />
         ) : (
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead>
               <tr>
                 <th className="pl-5">Lembaga</th>
@@ -254,7 +255,7 @@ export const RingkasanPlatform: React.FC<S> = ({ s }) => {
                 );
               })}
             </tbody>
-          </table>
+          </TabelUrut>
         )}
       </section>
     </div>
@@ -311,7 +312,7 @@ export const DaftarLembaga: React.FC<S> = ({ s }) => {
         ) : daftar.length === 0 ? (
           <EmptyState title={s.tabLembaga === 'belum' ? 'Tidak ada lembaga yang belum disiapkan' : 'Tidak ada lembaga'} description="Ubah pencarian atau filter." />
         ) : (
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead>
               <tr>
                 <th className="pl-5">Lembaga</th>
@@ -348,7 +349,7 @@ export const DaftarLembaga: React.FC<S> = ({ s }) => {
                 );
               })}
             </tbody>
-          </table>
+          </TabelUrut>
         )}
       </section>
     </div>
@@ -509,7 +510,7 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
 const nadaAkun = (st: string): BadgeTone => (st === 'active' ? 'success' : st === 'invited' ? 'warning' : st === 'suspended' || st === 'revoked' ? 'danger' : 'neutral');
 
 const TabelAkun: React.FC<{ s: PlatformConsolePageLogika; daftar: PlatformAccountItem[]; tanpaLembaga?: boolean }> = ({ s, daftar, tanpaLembaga }) => (
-  <table className="tabel tabel-kartu">
+  <TabelUrut className="tabel tabel-kartu">
     <thead>
       <tr>
         <th className="pl-5">Akun</th>
@@ -556,7 +557,7 @@ const TabelAkun: React.FC<{ s: PlatformConsolePageLogika; daftar: PlatformAccoun
         );
       })}
     </tbody>
-  </table>
+  </TabelUrut>
 );
 
 export const AkunHakAkses: React.FC<S> = ({ s }) => {

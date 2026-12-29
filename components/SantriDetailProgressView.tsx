@@ -16,6 +16,7 @@ import { id as localeId } from 'date-fns/locale';
 import { MarhalahLabel, KelasLabel } from './Labels';
 import { Santri, Halaqah, StudentProgress, StudentEvaluation, AttendanceRecord, SetoranHarian, MasterEvaluationPeriod, ClassTarget } from '../types';
 import { useSantriDetailProgressViewLogika, type SantriDetailProgressViewLogika, type SantriDetailProgressViewProps } from './SantriDetailProgressView.logika';
+import TabelUrut from './ui/TabelUrut';
 
 export * from './SantriDetailProgressView.logika';
 
@@ -582,7 +583,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
                 ) : (
                     <div className="wadah-tabel overflow-x-auto">
-                        <table className="tabel">
+                        <TabelUrut className="tabel">
                             <thead>
                                 <tr>
                                     <th className="w-12 text-center">No</th>
@@ -638,7 +639,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </TabelUrut>
                     </div>
                 )}
 
@@ -662,7 +663,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
                 ) : (
                     <div className="wadah-tabel overflow-y-auto max-h-[185px] relative overflow-x-auto">
-                        <table className="tabel">
+                        <TabelUrut className="tabel">
                             <thead className="sticky top-0 z-10">
                                 <tr>
                                     <th>Nama Halaqah</th>
@@ -706,7 +707,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </TabelUrut>
                     </div>
                 )}
             </div>

@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import type { Halaqah, Santri } from '../../types';
-import { bolehSetor, findStatus, type AttendanceStatusRef, type SetoranRow } from '../../lib/v2Adapter';
+import { bolehSetor, findStatus, isiSetoran, type AttendanceStatusRef, type SetoranRow } from '../../lib/v2Adapter';
 import Modal from '../Modal';
 import FormSetoranRingkas from './FormSetoranRingkas';
 import DaftarSetoran from './DaftarSetoran';
@@ -57,10 +57,9 @@ const DaftarSantriSetoran: React.FC<Props> = ({ roster, rows, statusOf, statuses
                   <div className="mt-0.5 space-y-0.5">
                     {punya.map((r) => (
                       <div key={r.id} className="text-xs text-slate-600 truncate">
-                        <span className="font-medium text-slate-700">{r.skema}</span> · {rentang(r)} · {r.jumlah_halaman} hal ·{' '}
-                        <span className={r.is_repeat ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'}>
+                        <span className="font-medium text-slate-700">{r.skema}</span> · {isiSetoran(r, rentang(r), String(r.jumlah_halaman))}{!r.tanpa_rentang && <>{' · '}<span className={r.is_repeat ? 'font-semibold text-red-700' : 'font-semibold text-emerald-700'}>
                           {r.nilai || '-'}{r.is_repeat ? ' (ulang)' : ''}
-                        </span>
+                        </span></>}
                       </div>
                     ))}
                   </div>

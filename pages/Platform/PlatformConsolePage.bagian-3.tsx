@@ -33,6 +33,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogika, type PlatformConsolePageLogika, SAAS_PLANS, SensitiveKeyPattern, sanitizeAuditPayload, type PlatformSection, type TenantSetupState, type TenantItem, type AccountGrantSummary, type AccountInvitationSummary, type PlatformAccountItem, type SupportSessionItem, type AuditLogItem, type HealthCheckResult, type SaaSPlanDefinition, type PlatformConsolePageProps } from './PlatformConsolePage.logika';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 
 export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
@@ -280,7 +281,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               />
             ) : (
               <div className="wadah-tabel overflow-x-auto">
-                <table className="tabel">
+                <TabelUrut className="tabel">
                   <thead>
                     <tr>
                       <th>Lembaga</th>
@@ -371,7 +372,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       );
                     })}
                   </tbody>
-                </table>
+                </TabelUrut>
               </div>
             )}
           </div>
@@ -619,7 +620,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               />
             ) : (
               <div className="wadah-tabel overflow-x-auto">
-                <table className="tabel">
+                <TabelUrut className="tabel">
                   <thead>
                     <tr>
                       <th>Waktu</th>
@@ -677,7 +678,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </TabelUrut>
               </div>
             )}
           </div>

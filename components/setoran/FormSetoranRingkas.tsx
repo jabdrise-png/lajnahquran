@@ -60,8 +60,8 @@ const Stepper: React.FC<{ label: string; value: number; onChange: (n: number) =>
 
 const namaSurat = (n?: number | null) => (n ? SURAHS_DATA[n - 1]?.name || String(n) : '');
 /** "Al-Kahf 31–40" atau "An-Nas 1 – Al-Kafirun 6" */
-export const teksRentang = (r: { surah_start_no?: number | null; ayat_mulai?: any; surah_end_no?: number | null; ayat_selesai?: any }) =>
-  !r.surah_start_no ? '-' : r.surah_start_no === r.surah_end_no || !r.surah_end_no
+export const teksRentang = (r: { surah_start_no?: number | null; ayat_mulai?: any; surah_end_no?: number | null; ayat_selesai?: any; keterangan?: string | null }) =>
+  !r.surah_start_no ? (r.keterangan || '').trim() || '-' : r.surah_start_no === r.surah_end_no || !r.surah_end_no
     ? `${namaSurat(r.surah_start_no)} ${r.ayat_mulai}–${r.ayat_selesai}`
     : `${namaSurat(r.surah_start_no)} ${r.ayat_mulai} – ${namaSurat(r.surah_end_no)} ${r.ayat_selesai}`;
 const kapan = (tgl: string, hariIniStr: string) => {
@@ -126,6 +126,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const [shoghir, setShoghir] = useState<number>(editEntry?.kesalahan_shoghir || 0);
   const [catatan, setCatatan] = useState<string>(editEntry?.keterangan || '');
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(editEntry?.keterangan));
+  const [salahCatatan, setSalahCatatan] = useState(false);
   // Paket 29: predikat manual (null = otomatis dari Tabel Kelancaran)
   const [predManual, setPredManual] = useState<string | null>(editEntry?.predikat_manual ? editEntry?.nilai || null : null);
   const [bukaPred, setBukaPred] = useState(false);
@@ -137,7 +138,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const idemKey = useRef<string | null>(null);
 
   const santri = allSantri.find((s) => Number(s.id) === santriId) || roster.find((s) => Number(s.id) === santriId);
-  const arahData = arahSantri((santri as any)?.arah_hafalan);
+  // Semua santri dua arah: sisi dipilih di form (bawaan ditebak dari setoran terakhir sisi itu)
+  const arahData = isEdit ? arahSantri((santri as any)?.arah_hafalan) : 'dua_arah';
   // Santri dua arah: penguji memilih sisi setoran (depan/belakang); bawaan = sisi ziyadah terakhir
   const [sisi, setSisi] = useState<ArahHafalan>('maju');
   const sisiPilihan = useRef<ArahHafalan | null>(null);
@@ -150,14 +152,18 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   // Titik awal otomatis
   useEffect(() => {
     idemKey.current = null;
-    if (isEdit || !santriId || sederhana) return;
+    if (isEdit || !santriId || sederhana || tanpa) return;
     const semua = setoranHarian
       .filter((r) => r.santri_id === santriId && (kindRef?.adds_memorization ? recitationKinds.find((k) => k.code === r.kind)?.adds_memorization : r.kind === kind))
       .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at));
     if (santriTerakhir.current !== santriId) { sisiPilihan.current = null; santriTerakhir.current = santriId; }
     let arahPakai = arah;
     if (arahData === 'dua_arah') {
-      arahPakai = sisiPilihan.current ?? (semua[0]?.surah_start_no ? sisiEntri(semua[0]) : 'maju');
+      // Bawaan: sisi setoran terakhir jenis ini; belum ada -> sisi ziyadah terakhir; belum ada -> belakang
+      const zTerakhir = setoranHarian
+        .filter((r) => r.santri_id === santriId && recitationKinds.find((k) => k.code === r.kind)?.adds_memorization && r.surah_start_no)
+        .sort((a, b) => (b.tanggal + b.created_at).localeCompare(a.tanggal + a.created_at))[0];
+      arahPakai = sisiPilihan.current ?? (semua[0]?.surah_start_no ? sisiEntri(semua[0]) : zTerakhir ? sisiEntri(zTerakhir) : 'mundur');
       if (sisi !== arahPakai) setSisi(arahPakai);
     }
     const riwayat = arahData === 'dua_arah' ? semua.filter((r) => r.surah_start_no && sisiEntri(r) === arahPakai) : semua;
@@ -178,8 +184,12 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
   // Setoran ziyadah (tambah hafalan) yang baru dicatat memakai RentangZiyadah: titik awal otomatis
   // dari posisi tiap sisi; penguji hanya mengatur "Sampai". Sisi dipilih lewat "Mulai".
-  const sederhana = !isEdit && Boolean(kindRef?.adds_memorization);
+  // Paket 32: jenis tanpa rentang Al-Qur'an (mis. Iqro'): cukup catatan, tanpa khoto & predikat
+  const tanpa = Boolean(kindRef?.tanpa_rentang);
+  const sederhana = !isEdit && !tanpa && Boolean(kindRef?.adds_memorization);
   const [rentangSiap, setRentangSiap] = useState(false);
+  const kosongZ = useRef<'mulai' | 'selesai'>('selesai');
+  const rentangZ = useRef<Rentang | null>(null);
   // Setoran ziyadah terakhir: cadangan titik awal bila posisi hafalan belum tercatat di rekap.
   const ziyadahTerakhir = useMemo(() => {
     const r = setoranHarian
@@ -212,8 +222,8 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     if (typeof d.idem === 'string') { idemKey.current = d.idem; setIdemDraf(d.idem); }
   }, { pesan: 'Isian setoran yang belum tersimpan dipulihkan.' });
 
-  const ubahRentang = (r: Rentang | null) => {
-    setRentangSiap(Boolean(r));
+  const ubahRentang = (r: Rentang | null, kosong?: 'mulai' | 'selesai') => {
+    setRentangSiap(Boolean(r)); rentangZ.current = r; if (kosong) kosongZ.current = kosong;
     if (r) { setS1(r.s1); setA1(r.a1); setS2(r.s2); setA2(r.a2); setSalahAyat(null); }
     else { setA2(null); }
   };
@@ -246,17 +256,28 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       NotificationStore.addNotification('Pilih halaqah, waktu, dan santri dulu.', 'error');
       return;
     }
-    if (sederhana ? !rentangSiap : a2 == null) {
+    if (tanpa && !catatan.trim()) {
+      setBukaCatatan(true); setSalahCatatan(true);
+      NotificationStore.addNotification('Isi catatan setoran.', 'error');
+      return;
+    }
+    if (!tanpa && sederhana && !rentangSiap) {
+      const kosong = kosongZ.current;
+      setSalahAyat(kosong);
+      NotificationStore.addNotification(kosong === 'mulai' ? 'Isi ayat mulai.' : 'Isi ayat sampai.', 'error');
+      return;
+    }
+    if (!tanpa && !sederhana && a2 == null) {
       setSalahAyat('selesai');
       NotificationStore.addNotification('Isi ayat sampai.', 'error');
       return;
     }
-    if (a1 == null) {
+    if (!tanpa && a1 == null) {
       setSalahAyat('mulai');
       NotificationStore.addNotification('Isi ayat mulai.', 'error');
       return;
     }
-    if (a1 > maxA(s1) || a2 > maxA(s2)) {
+    if (!tanpa && a1 != null && a2 != null && (a1 > maxA(s1) || a2 > maxA(s2))) {
       NotificationStore.addNotification('Nomor ayat melebihi jumlah ayat surat.', 'error');
       return;
     }
@@ -264,15 +285,20 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     try {
       const result = await simpanSetoran({
         p_santri_id: santriId, p_halaqah_id: halaqah.id, p_recitation_date: date, p_session_slot: slot, p_kind: kind,
-        p_surah_start_no: s1, p_ayah_start: a1, p_surah_end_no: s2, p_ayah_end: a2,
-        p_calculated_pages: halaman, p_minor_mistakes: shoghir, p_major_mistakes: kabir,
+        ...(tanpa
+          ? { p_surah_start_no: null, p_ayah_start: null, p_surah_end_no: null, p_ayah_end: null, p_calculated_pages: 0, p_minor_mistakes: 0, p_major_mistakes: 0 }
+          : { p_surah_start_no: s1, p_ayah_start: a1, p_surah_end_no: s2, p_ayah_end: a2, p_calculated_pages: halaman, p_minor_mistakes: shoghir, p_major_mistakes: kabir }),
+        // Paket 32: sisi dipilih di form; ziyadah "mengulang" bila Sampai sebelum Mulai
+        p_sisi: tanpa ? null : sederhana ? (rentangZ.current?.sisi ?? null) : !isEdit ? (arah === 'maju' ? 'depan' : 'belakang') : null,
+        p_mengulang: sederhana && Boolean(rentangZ.current?.mengulang),
         p_predicate: null, p_notes: catatan.trim() || null, p_status: null,
         p_idempotency_key: isEdit ? null : (idemKey.current ||= `setoran_${santriId}_${date}_${slot}_${Date.now()}`),
         p_existing_entry_id: editEntry?.v2_id || null, p_session_id: null, p_reason: reason || null,
-        ...(predManual ? { p_predikat_manual: predManual } : {}),
+        ...(predManual && !tanpa ? { p_predikat_manual: predManual } : {}),
       });
       NotificationStore.addNotification(
-        `${santri?.nama}: ${result?.predicate || pred.predicate}${result?.is_repeat ? ' — diulang' : ''} · ${result?.calculated_pages ?? halaman} hal.`,
+        tanpa ? `${santri?.nama}: ${kindRef?.name || kind} tercatat.`
+          : `${santri?.nama}: ${result?.predicate || pred.predicate}${result?.is_repeat ? ' — diulang' : ''}${result?.mengulang ? ' — mengulang' : ''} · ${result?.calculated_pages ?? halaman} hal.`,
         'success'
       );
       idemKey.current = null; setIdemDraf(null); setSalahAyat(null);
@@ -415,9 +441,9 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
           </div>
 
           {/* Rentang: ziyadah baru = Mulai otomatis + Sampai; lainnya = surat & ayat bebas */}
-          {sederhana && santriId ? (
+          {tanpa ? null : sederhana && santriId ? (
             <RentangZiyadah key={santriId} santriId={santriId} suratTerakhir={suratTerakhir} cadangan={ziyadahTerakhir} onChange={ubahRentang}
-              salah={salahAyat === 'selesai'} />
+              salah={salahAyat} />
           ) : (
             <div className="space-y-3">
               {arahData === 'dua_arah' && !isEdit && (
@@ -449,22 +475,30 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
                   {salahAyat === pos && av == null && <p className="mt-1 text-xs text-red-600">Isi ayat {label.toLowerCase()}.</p>}
                 </div>
               ))}
-              <p className="keterangan">± {halaman} halaman · {labelArah(arahData === 'dua_arah' ? 'dua_arah' : arah)}</p>
+              <p className="keterangan">± {halaman} halaman · {isEdit ? labelArah(arah) : `dari ${arah === 'maju' ? 'depan' : 'belakang'}`}</p>
             </div>
           )}
 
-          {/* Khoto & predikat */}
-          <div className="grid grid-cols-2 gap-3">
-            <Stepper label="Khoto kabir" value={kabir} onChange={setKabir} />
-            <Stepper label="Khoto shoghir" value={shoghir} onChange={setShoghir} />
-          </div>
-          <BilahPredikat otomatis={pred} manual={predManual} pilihan={daftarPredikat} buka={bukaPred}
-            onBuka={setBukaPred} onPilih={setPredManual} />
+          {/* Khoto & predikat (tidak untuk jenis tanpa rentang) */}
+          {!tanpa && (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Stepper label="Khoto kabir" value={kabir} onChange={setKabir} />
+                <Stepper label="Khoto shoghir" value={shoghir} onChange={setShoghir} />
+              </div>
+              <BilahPredikat otomatis={pred} manual={predManual} pilihan={daftarPredikat} buka={bukaPred}
+                onBuka={setBukaPred} onPilih={setPredManual} />
+            </>
+          )}
 
-          {bukaCatatan ? (
+          {bukaCatatan || tanpa ? (
             <div>
               <label className="field-label" htmlFor="catatan-setoran">Catatan</label>
-              <textarea id="catatan-setoran" rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)} className="field" />
+              <textarea id="catatan-setoran" rows={tanpa ? 3 : 2} value={catatan}
+                onChange={(e) => { setCatatan(e.target.value); if (e.target.value.trim()) setSalahCatatan(false); }}
+                placeholder={tanpa ? 'Mis. Iqro\' 3 hal. 12–15, lancar' : undefined}
+                className={`field ${salahCatatan && tanpa && !catatan.trim() ? 'border-red-400' : ''}`} />
+              {salahCatatan && tanpa && !catatan.trim() && <p className="mt-1 text-xs text-red-600">Isi catatan setoran.</p>}
             </div>
           ) : (
             <button type="button" className="btn btn-ghost btn-sm -ml-2" onClick={() => setBukaCatatan(true)}><Plus size={16} /> Tambah catatan</button>

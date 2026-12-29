@@ -21,6 +21,7 @@ import {
   halaqahPenguji, percobaanRaport, percobaanTerakhir, predikatNilai, riwayatPercobaan, tampilNilai, type PercobaanUjian,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import SantriTanpaHalaqahUjian from '../../components/ujian/SantriTanpaHalaqahUjian';
 import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
@@ -49,7 +50,7 @@ const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2
 const UjianBulananPage: React.FC = () => {
   const {
     santri, halaqah, musammi, userProfile, loading, selectedAcademicYear, appSettings, saveAppSetting,
-    examAttempts, periodeUjianBulanan, rubrikAktif, pengujiUjian,
+    examAttempts, periodeUjianBulanan, rubrikAktif, halaqahTypes,
     simpanUjian, simpanPeriodeUjian, hapusPeriodeUjian, segarkanUjian,
   } = useSupabaseData();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
@@ -76,8 +77,8 @@ const UjianBulananPage: React.FC = () => {
     [musammi, userProfile?.id]
   );
   const boleh = useMemo(() => halaqahPenguji(halaqah, {
-    isAdmin, userId: userProfile?.id, myMusammiIds, penguji: pengujiUjian, semester, jenis: 'bulanan',
-  }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, pengujiUjian, semester]);
+    isAdmin, userId: userProfile?.id, myMusammiIds, jenisHalaqah: halaqahTypes, jenis: 'bulanan',
+  }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, halaqahTypes]);
 
   const [filterHalaqah, setFilterHalaqah] = useState('all');
   const fa = useFilterAkademik('keduanya');
@@ -346,6 +347,7 @@ const UjianBulananPage: React.FC = () => {
           </div>
         }
       />
+      {isAdmin && <SantriTanpaHalaqahUjian jenis="bulanan" santri={santri} halaqah={halaqah} jenisHalaqah={halaqahTypes} />}
 
       {/* UI v2 · filter 4 dimensi satu baris; pilihan ujian & cari di bilah atas tabel */}
       {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">

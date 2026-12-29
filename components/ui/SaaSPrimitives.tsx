@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { SupportSessionStore, ActiveSupportSession, CanonicalRole } from '../../lib/permissions';
 import { Modal, Drawer, ConfirmDialog } from './Dialog';
 import { KartuMuatData, SpinnerRing } from './IndikatorMuat';
+import TabelUrut from './TabelUrut';
 export * from './Dialog';
 export { SpinnerRing, BilahProgresAtas, IndikatorSinkronisasi, SkeletonDasbor, LayarMuatAwal } from './IndikatorMuat';
 
@@ -785,7 +786,7 @@ export function DataTable<T>({
   return (
     <div className="wadah-tabel">
       <div className="wadah-tabel overflow-x-auto">
-        <table className="tabel">
+        <TabelUrut className="tabel">
           <thead>
             <tr>
               {columns.map((col) => (
@@ -824,7 +825,7 @@ export function DataTable<T>({
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
     </div>
   );

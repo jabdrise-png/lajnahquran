@@ -84,7 +84,7 @@ test('UI v2: konfirmasi selalu lewat jendela baku (tanpa window.confirm)', () =>
 
 test('pola Buku Absensi: semua tabel memakai kelas tabel, filter memakai panel-filter/kontrol', () => {
   // Tata letak cetak (kertas) bukan tabel layar: dikecualikan
-  const tanpa = FILES.filter((f) => !/BukuAbsensiPage|SaaSPrimitives|CetakBukuAbsensi/.test(f))
+  const tanpa = FILES.filter((f) => !/BukuAbsensiPage|SaaSPrimitives|CetakBukuAbsensi|TabelUrut\.tsx$/.test(f))
     .flatMap((f) => (read(f).match(/<table\b[^>]*>/g) || []).filter((t) => !/className="tabel\b/.test(t)).map((t) => `${f}: ${t}`));
   assert.deepEqual(tanpa, []);
   const css = read('index.css');

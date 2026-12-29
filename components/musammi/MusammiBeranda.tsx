@@ -18,6 +18,7 @@ import {
   LABEL_STATUS_JADWAL,
   sisaWaktuMenuju,
 } from '../../lib/musammiWorkspace';
+import TabelUrut from '../ui/TabelUrut';
 
 const shiftHari = (d: string, n: number) =>
   new Date(new Date(`${d}T00:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -417,7 +418,7 @@ const MusammiBeranda: React.FC = () => {
             {barisSantri.length === 0 ? (
               <div className="px-5 py-8 text-center text-sm text-slate-500">Belum ada santri aktif di halaqah ini.</div>
             ) : (
-              <table className="tabel">
+              <TabelUrut className="tabel">
                 <thead>
                   <tr>
                     <th className="pl-5">Santri</th>
@@ -438,7 +439,7 @@ const MusammiBeranda: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             )}
           </section>
         </div>

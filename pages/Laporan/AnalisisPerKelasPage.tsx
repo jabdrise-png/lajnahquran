@@ -11,6 +11,7 @@ import { Marhalah, AttendanceStatus } from '../../types';
 import { Download, Send, CheckSquare, Square, BarChart2, AlertCircle, Copy, Filter, MoreVertical, ArrowUpDown, ArrowUp, ArrowDown, Check, Loader2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { LoadingState } from '../../components/ui/SaaSPrimitives';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 const WhatsAppIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) => (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -367,7 +368,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
 
                 {/* Table */}
                 <div className="flex-1 custom-scrollbar overflow-x-auto">
-                    <table className="tabel tabel-kartu sm:min-w-[600px]">
+                    <TabelUrut className="tabel tabel-kartu sm:min-w-[600px]">
                         <thead>
                             <tr>
                                 <th className="sticky top-0 left-0 z-20 w-12">
@@ -422,7 +423,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                                 </tr>
                             )}
                         </tbody>
-                    </table>
+                    </TabelUrut>
                 </div>
             </div>
 

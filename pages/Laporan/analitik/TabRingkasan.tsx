@@ -12,6 +12,7 @@ import {
   type DataAnalitik, type FilterAnalitik,
 } from './bersama';
 import ModalTren from './ModalTren';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const HARI = [
   { dow: 6, l: 'Sab' }, { dow: 0, l: 'Ahad' }, { dow: 1, l: 'Sen' }, { dow: 2, l: 'Sel' },
@@ -167,7 +168,7 @@ const TabRingkasan: React.FC<{
           <p className="keterangan p-4 sm:p-5">Alhamdulillah, tidak ada santri yang perlu perhatian khusus pada rentang ini.</p>
         ) : (
           <div className="wadah-tabel">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead><tr><th>Santri</th><th>Kelas · halaqah</th><th className="w-56">Kehadiran</th><th>Alpa beruntun</th><th>Alpa terakhir</th><th /></tr></thead>
               <tbody>
                 {d.perhatian.slice(0, 20).map((x) => (
@@ -186,7 +187,7 @@ const TabRingkasan: React.FC<{
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         )}
       </Kartu>

@@ -10,6 +10,7 @@ import { statusSantriAktif } from '../../../lib/statusAktif';
 import { renderTemplate } from '../../../lib/telegramPesan';
 import { konfirmasi } from '../../../components/ui/Konfirmasi';
 import { CekSemua, SelSantri, SelWali, Toolbar, rpc, unik, usePilihan, type KonteksTab } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const VAR = ['nama_santri', 'kelas', 'halaqah', 'lembaga'];
 
@@ -104,7 +105,7 @@ const TabPesanBebas: React.FC<KonteksTab> = ({ siap }) => {
               <Send /> {mengirim ? 'Mengirim…' : `Kirim ke ${p.terpilih.length} wali`}
             </button>
           </Toolbar>
-          <div><table className="tabel tabel-kartu">
+          <div><TabelUrut className="tabel tabel-kartu">
             <thead><tr><th className="w-10"><CekSemua p={p} kosong={!bolehIds.length} /></th><th>Santri</th><th>Halaqah</th><th>Wali</th></tr></thead>
             <tbody>
               {tampil.slice(0, 500).map((s) => (
@@ -116,7 +117,7 @@ const TabPesanBebas: React.FC<KonteksTab> = ({ siap }) => {
                 </tr>
               ))}
             </tbody>
-          </table></div>
+          </TabelUrut></div>
           {tampil.length > 500 && <div className="px-4 py-2 keterangan">Menampilkan 500 dari {tampil.length}. Pilih semua tetap mencakup seluruh hasil filter.</div>}
         </div>
       )}

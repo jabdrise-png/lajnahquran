@@ -28,6 +28,7 @@ import {
 } from '../../lib/profilSantri';
 import type { EvaluationPeriod, PeriodRecap } from '../../lib/rekapAdapter';
 import type { PercobaanUjian } from '../../lib/ujian';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tg = (d?: string | null) => { if (!d) return '-'; const t = new Date(`${d}T12:00:00`); return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}`; };
@@ -219,7 +220,7 @@ export const ProfilCapaianSantri: React.FC<{
             </ul>
           ) : (
           <div className="overflow-x-auto">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead><tr>
                 <th className="text-left">Periode</th><th className="text-left">Halaqah</th><th className="text-right">Ziyadah</th><th className="text-right">Murojaah</th>
                 <th className="text-right">Hadir</th>{adaKel && <th className="text-left">Kelancaran</th>}<th className="text-right">Total hafalan</th>
@@ -237,7 +238,7 @@ export const ProfilCapaianSantri: React.FC<{
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
           )}
         </Kartu>
@@ -258,7 +259,7 @@ export const ProfilCapaianSantri: React.FC<{
               ))}
             </ul>
           ) : (
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="text-left">Ujian</th><th className="text-right">Nilai</th><th className="text-left">Hasil</th></tr></thead>
               <tbody>
                 {ujian.map((u) => (
@@ -269,7 +270,7 @@ export const ProfilCapaianSantri: React.FC<{
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           )}
         </Kartu>
         <Kartu judul="Riwayat kelas & halaqah">

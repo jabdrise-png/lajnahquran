@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import ReferensiLembagaPanel from '../components/ReferensiLembagaPanel';
 import { konfirmasiHapus } from '../components/ui/Konfirmasi';
+import TabelUrut from '../components/ui/TabelUrut';
 
 type SettingsTab = 'organization' | 'methodology' | 'integrations';
 
@@ -556,7 +557,7 @@ const SettingsPage: React.FC = () => {
                     )}
 
                     <div className="overflow-y-auto flex-1 max-h-[400px]">
-                        <table className="tabel tabel-kartu">
+                        <TabelUrut className="tabel tabel-kartu">
                             <thead className="sticky top-0">
                                 <tr>
                                     <th>ID</th>
@@ -591,7 +592,7 @@ const SettingsPage: React.FC = () => {
                                     <tr><td colSpan={3} className="px-5 py-6 text-center text-slate-500 text-sm">Belum ada data.</td></tr>
                                 )}
                             </tbody>
-                        </table>
+                        </TabelUrut>
                     </div>
                 </div>
 
@@ -634,7 +635,7 @@ const SettingsPage: React.FC = () => {
                     )}
 
                     <div className="overflow-y-auto flex-1 max-h-[400px]">
-                        <table className="tabel tabel-kartu">
+                        <TabelUrut className="tabel tabel-kartu">
                             <thead className="sticky top-0">
                                 <tr>
                                     <th>ID</th>
@@ -686,7 +687,7 @@ const SettingsPage: React.FC = () => {
                                     <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-500 text-sm">Belum ada data.</td></tr>
                                 )}
                             </tbody>
-                        </table>
+                        </TabelUrut>
                     </div>
                 </div>
             </section>

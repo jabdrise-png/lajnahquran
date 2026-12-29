@@ -10,6 +10,7 @@ import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { ModalPratinjau } from '../../Pengaturan/telegram/bersama';
 import { fPersen, fSelisih, geserHari, rpc, tglLokal } from '../analitik/bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 interface Baris { id: number; nama: string; marhalah: string; kelas: string; tertaut: boolean; santri: number; persen: number | null; selisih: number | null; total: number }
 type Cepat = 'bulan_lalu' | 'bulan_ini' | 'pekan_lalu' | '30' | 'pilih';
@@ -132,7 +133,7 @@ const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number;
           </div>
           {siap === false && <p className="px-4 py-2.5 text-sm text-amber-800 bg-amber-50 border-b border-amber-100">Token bot Telegram belum diatur. Atur di Pengaturan › Integrasi.</p>}
           <div className="wadah-tabel">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10" /><th>Kelas</th><th>Wali kelas</th><th className="text-right">Santri</th><th className="text-right">Kehadiran</th><th>Perubahan</th><th>Telegram</th></tr></thead>
               <tbody>
                 {tampil.map((x) => (
@@ -150,7 +151,7 @@ const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number;
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         </section>
       )}

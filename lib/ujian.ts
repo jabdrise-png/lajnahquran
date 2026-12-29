@@ -247,29 +247,52 @@ export function cekBobot(b: { bobot_semester: number; bobot_bulanan: number; bob
 export const tampilNilai = (v: number | null | undefined) =>
   v === null || v === undefined || !Number.isFinite(Number(v)) ? '-' : String(bulat2(Number(v))).replace('.', ',');
 
+/** Paket 32: jenis halaqah yang dipakai untuk ujian ini (sakelar Ujian bulanan / Ujian semester di Jenis Halaqah). */
+export function jenisUntukUjian(jenisHalaqah: { id?: string | null; ujian_bulanan?: boolean; ujian_semester?: boolean }[], jenis: 'bulanan' | 'semester'): Set<string> {
+  return new Set(jenisHalaqah.filter((t) => (jenis === 'bulanan' ? t.ujian_bulanan : t.ujian_semester) === true && t.id).map((t) => String(t.id)));
+}
+
 /**
- * Halaqah yang santrinya boleh diuji pengguna (cermin fn_bisa_menguji di server):
- * Admin semua; musammi' = halaqah yang ia pegang + halaqah yang ditugaskan sebagai penguji.
+ * Halaqah yang santrinya boleh diuji pengguna (cermin fn_bisa_menguji di server, Paket 32):
+ *  - musammi' = halaqah yang ia pegang DAN jenisnya dicentang untuk jenis ujian ini;
+ *  - Admin = semua halaqah ujian jenis itu; bila belum ada jenis yang dicentang, halaqah utama (agar tetap bisa bekerja).
  */
 export function halaqahPenguji(
-  halaqahList: { id: number; musammi?: { id?: number; user_id?: string | null } | null; musammi_assignments?: { is_active?: boolean; valid_to?: string | null; musammi_user_id?: string | null; musammi_id?: number }[] }[],
-  opts: { isAdmin: boolean; userId?: string | null; myMusammiIds: number[]; penguji: { halaqah_id: number; musammi_id: number; exam_type: string; semester: string }[];
-    semester: string; jenis: 'bulanan' | 'semester' }
+  halaqahList: { id: number; jenis_id?: string | null; is_archived?: boolean; musammi?: { id?: number; user_id?: string | null } | null; musammi_assignments?: { is_active?: boolean; valid_to?: string | null; musammi_user_id?: string | null; musammi_id?: number }[] }[],
+  opts: { isAdmin: boolean; userId?: string | null; myMusammiIds: number[]; jenisHalaqah: { id?: string | null; is_utama?: boolean; ujian_bulanan?: boolean; ujian_semester?: boolean }[];
+    jenis: 'bulanan' | 'semester' }
 ): Set<number> {
-  if (opts.isAdmin) return new Set(halaqahList.map((h) => Number(h.id)));
+  const ujian = jenisUntukUjian(opts.jenisHalaqah, opts.jenis);
+  const cocokJenis = (h: { jenis_id?: string | null }) => Boolean(h.jenis_id) && ujian.has(String(h.jenis_id));
+  if (opts.isAdmin) {
+    if (ujian.size) return new Set(halaqahList.filter(cocokJenis).map((h) => Number(h.id)));
+    const bukanUtama = new Set(opts.jenisHalaqah.filter((t) => t.is_utama === false && t.id).map((t) => String(t.id)));
+    return new Set(halaqahList.filter((h) => !h.jenis_id || !bukanUtama.has(String(h.jenis_id))).map((h) => Number(h.id)));
+  }
   const mine = new Set(opts.myMusammiIds.map(Number));
   const hasil = new Set<number>();
   for (const h of halaqahList) {
+    if (!cocokJenis(h)) continue;
     const pegang = (opts.userId && h.musammi?.user_id === opts.userId) || mine.has(Number(h.musammi?.id))
       || (h.musammi_assignments || []).some((a) => a.is_active && !a.valid_to && ((opts.userId && a.musammi_user_id === opts.userId) || mine.has(Number(a.musammi_id))));
     if (pegang) hasil.add(Number(h.id));
   }
-  for (const p of opts.penguji) {
-    if (p.semester === opts.semester && mine.has(Number(p.musammi_id)) && (p.exam_type === 'semua' || p.exam_type === opts.jenis)) {
-      hasil.add(Number(p.halaqah_id));
-    }
-  }
   return hasil;
+}
+
+/** Paket 32: santri aktif yang belum masuk halaqah ujian jenis ini (tidak ada yang bisa mengujinya). */
+export function santriTanpaHalaqahUjian<S extends { id: number }>(
+  santri: S[], halaqahList: { id: number; jenis_id?: string | null; is_archived?: boolean; santri?: { id: number }[] }[],
+  jenisHalaqah: { id?: string | null; ujian_bulanan?: boolean; ujian_semester?: boolean }[], jenis: 'bulanan' | 'semester',
+): S[] {
+  const ujian = jenisUntukUjian(jenisHalaqah, jenis);
+  if (!ujian.size) return [];
+  const ada = new Set<number>();
+  for (const h of halaqahList) {
+    if (h.is_archived || !h.jenis_id || !ujian.has(String(h.jenis_id))) continue;
+    for (const s of h.santri || []) ada.add(Number(s.id));
+  }
+  return santri.filter((s) => !ada.has(Number(s.id)));
 }
 
 /** Pecah daftar ID santri ke batch berukuran tetap agar RPC rpc_komponen_raport tidak pernah timeout (statement timeout 8s). */

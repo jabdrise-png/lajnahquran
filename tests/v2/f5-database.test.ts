@@ -13,6 +13,8 @@ let db: PGlite;
 const rows = async <T = any>(sql: string, params: any[] = []) => (await db.query<T>(sql, params)).rows;
 const MUSAMMI2 = '00000000-0000-0000-0000-00000000c002';
 const MUSAMMI2_ROW = 9102;
+const HALAQAH_UJIAN = 9290;
+const JENIS_SEM = '55555555-5555-5555-5555-555555555501';
 let p1: string; let p2: string;
 
 const ujian = (args: Record<string, any>) => db.query<any>(
@@ -55,21 +57,25 @@ test('pengaturan awal: raport_settings (total 100%) & rubrik aktif tersedia', as
   assert.equal(await one(db, `select label from public.monthly_exam_periods where id = $1`, [p2]), 'Ujian Bulanan ke-2', 'label kosong diisi otomatis');
 });
 
-test('penguji: musammi halaqah sendiri boleh; musammi lain ditolak sampai ditugaskan (halaqah ujian)', async () => {
+test('penguji (Paket 32): musammi\' halaqah ujian sesuai jenisnya; musammi\' lain ditolak sampai memegang halaqah ujian', async () => {
   const r = await as(db, ID.musammi, () => ujian({ type: 'bulanan', period: p1, nilai: 88, materi: '30' }));
   assert.equal(Number(r.final_score), 88);
   assert.equal(r.predikat, 'Jayyid Jiddan');
   await as(db, MUSAMMI2, () => expectError(ujian({ santri: ID.santri2, type: 'bulanan', period: p1, nilai: 80 }), /bukan penguji/));
-  await as(db, ID.musammi, () => expectError(db.query(
-    `insert into public.exam_assignments(organization_id, academic_year_id, semester, halaqah_id, musammi_id, exam_type)
-     values ($1, ${ID.academicYear}, 'Ganjil', ${ID.halaqah}, ${MUSAMMI2_ROW}, 'semester')`, [ID.org]), /row-level security/));
-  await as(db, ID.admin, () => db.query(
-    `insert into public.exam_assignments(organization_id, academic_year_id, semester, halaqah_id, musammi_id, exam_type)
-     values ($1, ${ID.academicYear}, 'Ganjil', ${ID.halaqah}, ${MUSAMMI2_ROW}, 'semester')`, [ID.org]));
-  await as(db, MUSAMMI2, () => expectError(ujian({ santri: ID.santri2, type: 'bulanan', period: p1, nilai: 80 }), /bukan penguji/),
-    );
+  // halaqah ujian semester yang dipegang MUSAMMI2, berisi kedua santri
+  await db.exec(`
+    insert into public.halaqah_types(id, organization_id, name, academic_year_id, is_utama, ujian_semester, is_active)
+      values ('${JENIS_SEM}', '${ID.org}', 'Halaqah Ujian Semester', ${ID.academicYear}, false, true, true);
+    insert into public.halaqah(id, organization_id, nama, musammi_id, marhalah, academic_year_id, halaqah_type_id, marhalah_id)
+      values (${HALAQAH_UJIAN}, '${ID.org}', 'Ujian Semester A', ${MUSAMMI2_ROW}, 'MTW', ${ID.academicYear}, '${JENIS_SEM}', '${ID.marhalah}');
+    insert into public.halaqah_musammi_assignments(organization_id, academic_year_id, halaqah_id, musammi_id, user_id, musammi_user_id, valid_from)
+      values ('${ID.org}', ${ID.academicYear}, ${HALAQAH_UJIAN}, ${MUSAMMI2_ROW}, '${MUSAMMI2}', '${MUSAMMI2}', date '2026-01-01');
+    insert into public.halaqah_student_memberships(organization_id, academic_year_id, halaqah_id, student_id, valid_from)
+      values ('${ID.org}', ${ID.academicYear}, ${HALAQAH_UJIAN}, ${ID.santri1}, date '2026-01-01'), ('${ID.org}', ${ID.academicYear}, ${HALAQAH_UJIAN}, ${ID.santri2}, date '2026-01-01');
+  `);
+  await as(db, MUSAMMI2, () => expectError(ujian({ santri: ID.santri2, type: 'bulanan', period: p1, nilai: 80 }), /bukan penguji/));
   const s = await as(db, MUSAMMI2, () => ujian({ santri: ID.santri2, type: 'semester', juz: [{ juz: 30, kabir: 0, shoghir: 0 }] }));
-  assert.equal(Number(s.final_score), 100, 'penguji semester boleh mengisi ujian semester');
+  assert.equal(Number(s.final_score), 100, 'musammi\' halaqah ujian semester boleh mengisi ujian semester');
   await as(db, ID.admin, () => db.query(`select public.rpc_batal_ujian($1, 'Data percobaan uji')`, [s.id]));
 });
 
@@ -186,7 +192,7 @@ test('rpc_komponen_raport: Admin melihat semua santri, musammi\' hanya santri ya
   assert.deepEqual(a.map((x) => Number(x.santri_id)).sort(), [ID.santri1, ID.santri2]);
   const m = await as(db, MUSAMMI2, () => rows<any>(`select * from public.rpc_komponen_raport(${ID.academicYear}, 'Ganjil', null)`));
   assert.deepEqual(m.map((x) => Number(x.santri_id)).sort(), [ID.santri1, ID.santri2], 'penguji semester halaqah itu');
-  await as(db, ID.admin, () => db.query(`delete from public.exam_assignments where musammi_id = ${MUSAMMI2_ROW}`));
+  await db.query(`update public.halaqah_types set ujian_semester = false where id = '${JENIS_SEM}'`);
   const m2 = await as(db, MUSAMMI2, () => rows<any>(`select * from public.rpc_komponen_raport(${ID.academicYear}, 'Ganjil', null)`));
   assert.equal(m2.length, 0);
 });

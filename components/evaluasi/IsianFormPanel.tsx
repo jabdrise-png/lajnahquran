@@ -4,14 +4,17 @@
  *    nama boleh diganti, tidak bisa dihapus/dinonaktifkan.
  *  - Isian bebas santri buatan Admin: angka, pilihan, ya/tidak, teks — hanya ditampilkan.
  *  - Pertanyaan evaluasi kegiatan halaqah.
+ *  - Paket 32: isian bebas tidak dihapus melainkan DIARSIPKAN (jawaban lama tetap tersimpan & tampil di laporan).
+ *    Hapus permanen hanya untuk isian yang belum pernah dijawab.
  */
-import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import type { FieldOption, FieldType, PeriodFormField } from '../../lib/rekapAdapter';
 import { konfirmasiHapus } from '../ui/Konfirmasi';
+import { supabase } from '../../lib/supabaseClient';
 
 const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
 const JENIS: Record<Exclude<FieldType, 'system'>, string> = { number: 'Angka', choice: 'Pilihan', boolean: 'Ya / Tidak', text: 'Teks' };
@@ -28,10 +31,22 @@ const keOpsi = (teks: string, lama: FieldOption[] = []): FieldOption[] =>
 const dariOpsi = (o: FieldOption[]) => o.map((x) => (x.score !== null && x.score !== undefined ? `${x.label} = ${x.score}` : x.label)).join('\n');
 
 const IsianFormPanel: React.FC = () => {
-  const { periodFormFields, simpanIsianForm, hapusIsianForm, userProfile } = useSupabaseData();
+  const { periodFormFields, simpanIsianForm, hapusIsianForm, userProfile, getOrgId } = useSupabaseData();
   const isAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(userProfile?.role || '').toLowerCase());
   const [draf, setDraf] = useState<Draf | null>(null);
   const [busy, setBusy] = useState(false);
+  const [arsipBuka, setArsipBuka] = useState<Record<string, boolean>>({});
+  // Paket 32: isian yang sudah punya jawaban (tidak boleh dihapus permanen); null = belum termuat
+  const [terjawab, setTerjawab] = useState<Set<string> | null>(null);
+  const muatTerjawab = useCallback(async () => {
+    try {
+      const orgId = await getOrgId();
+      const { data, error } = await (supabase as unknown as { rpc: (f: string, a: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> })
+        .rpc('rpc_isian_terjawab', { p_org: orgId });
+      setTerjawab(error ? null : new Set(((data as string[]) || []).map(String)));
+    } catch { setTerjawab(null); }
+  }, [getOrgId]);
+  useEffect(() => { if (isAdmin) muatTerjawab(); }, [isAdmin, muatTerjawab, periodFormFields.length]);
 
   const urut = (scope: 'santri' | 'kegiatan', sistem: boolean) => periodFormFields
     .filter((f) => f.scope === scope && Boolean(f.system_key) === sistem)
@@ -98,7 +113,44 @@ const IsianFormPanel: React.FC = () => {
     </div>
   );
 
-  const daftar = (list: PeriodFormField[]) => (
+  const arsip = (kunci: string, semua: PeriodFormField[]) => {
+    const list = semua.filter((f) => !f.is_active);
+    if (!isAdmin || !list.length) return null;
+    const buka = Boolean(arsipBuka[kunci]);
+    return (
+      <div className="rounded-lg border border-dashed border-slate-300">
+        <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-sm text-slate-600" onClick={() => setArsipBuka((x) => ({ ...x, [kunci]: !buka }))}>
+          <span>Isian diarsipkan ({list.length})</span><span className="text-xs text-blue-700">{buka ? 'Tutup' : 'Lihat'}</span>
+        </button>
+        {buka && (
+          <div className="divide-y divide-slate-100 border-t border-slate-200">
+            {list.map((f) => {
+              const bolehHapus = terjawab !== null && !terjawab.has(String(f.id));
+              return (
+                <div key={f.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-slate-700">{f.label}</div>
+                    <div className="text-xs text-slate-400">{terjawab?.has(String(f.id)) ? 'Sudah punya jawaban · tetap tampil di laporan periode lalu' : 'Belum pernah dijawab'}</div>
+                  </div>
+                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                    onClick={() => jalankan(() => simpanIsianForm({ ...f, is_active: true }), `Isian "${f.label}" dipulihkan.`)}><ArchiveRestore size={14} /> Pulihkan</button>
+                  {bolehHapus && (
+                    <button type="button" title="Hapus permanen" aria-label={`Hapus permanen ${f.label}`} className="btn-icon-kecil btn-icon-bahaya" disabled={busy} onClick={async () => {
+                      if (await konfirmasiHapus(`isian "${f.label}"`, 'Isian ini belum pernah dijawab, jadi aman dihapus permanen.')) jalankan(() => hapusIsianForm(f.id), 'Isian dihapus.');
+                    }}><Trash2 size={14} /></button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const daftar = (semua: PeriodFormField[]) => {
+    const list = semua.filter((f) => f.is_active);
+    return (
     <div className="card divide-y divide-slate-100">
       {list.length === 0 && <p className="px-3 py-4 text-sm text-slate-400">Belum ada.</p>}
       {list.map((f, i) => (
@@ -113,22 +165,20 @@ const IsianFormPanel: React.FC = () => {
           </div>
           {isAdmin && (
             <div className="flex w-full items-center justify-between gap-1 text-slate-500 sm:w-auto sm:justify-start">
-              <label className="inline-flex min-h-10 items-center gap-2 pr-2 text-sm sm:min-h-0 sm:gap-1 sm:text-xs"><input type="checkbox" checked={f.is_active} disabled={busy}
-                onChange={(e) => jalankan(() => simpanIsianForm({ ...f, is_active: e.target.checked }), 'Isian diperbarui.')} /> Aktif</label>
               <span className="flex items-center gap-1">
               <button type="button" title="Naik" disabled={busy || i === 0} onClick={() => pindah(list, i, -1)} className="btn-icon-kecil"><ArrowUp size={14} /></button>
               <button type="button" title="Turun" disabled={busy || i === list.length - 1} onClick={() => pindah(list, i, 1)} className="btn-icon-kecil"><ArrowDown size={14} /></button>
               <button type="button" title="Ubah" className="btn-icon-kecil" onClick={() => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order })}><Pencil size={14} /></button>
-              <button type="button" title="Hapus" className="btn-icon-kecil btn-icon-bahaya" onClick={async () => {
-                if (await konfirmasiHapus(`isian "${f.label}"`, 'Jawaban yang sudah tersimpan tidak tampil lagi.')) jalankan(() => hapusIsianForm(f.id), 'Isian dihapus.');
-              }}><Trash2 size={14} /></button>
+              <button type="button" title="Arsipkan" aria-label={`Arsipkan ${f.label}`} className="btn-icon-kecil" disabled={busy}
+                onClick={() => jalankan(() => simpanIsianForm({ ...f, is_active: false }), `Isian "${f.label}" diarsipkan. Jawaban lamanya tetap tersimpan.`)}><Archive size={14} /></button>
               </span>
             </div>
           )}
         </div>
       ))}
     </div>
-  );
+    );
+  };
 
   return (
     <section className="space-y-4">
@@ -157,6 +207,7 @@ const IsianFormPanel: React.FC = () => {
         </div>
         {draf?.scope === 'santri' && editor}
         {daftar(bebas)}
+        {arsip('santri', bebas)}
       </div>
 
       <div className="space-y-2">
@@ -166,6 +217,7 @@ const IsianFormPanel: React.FC = () => {
         </div>
         {draf?.scope === 'kegiatan' && editor}
         {daftar(kegiatan)}
+        {arsip('kegiatan', kegiatan)}
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import { EmptyState, StatCard } from '../ui/SaaSPrimitives';
 import { exportToExcel } from '../../lib/utils';
 import { jawabanKuesioner, teksJawaban, type RingkasanProgresHalaqah } from '../../lib/progresHalaqah';
 import { STATUS_FORM_LABEL, type PeriodForm, type PeriodFormField } from '../../lib/rekapAdapter';
+import TabelUrut from '../ui/TabelUrut';
 
 const badge: Record<string, string> = {
   belum_diisi: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -61,7 +62,7 @@ export const ProgresHalaqahTab: React.FC<{
         <button type="button" onClick={ekspor} className="btn btn-secondary btn-sm"><Download size={13} /> Ekspor Excel</button>
       </div>
       <div className="wadah-tabel overflow-x-auto">
-        <table className="tabel tabel-kartu">
+        <TabelUrut className="tabel tabel-kartu">
           <thead><tr>
             <th>Halaqah</th><th>Musammi'</th><th className="text-right">Santri</th><th className="text-right">Ziyadah</th>
             <th className="text-right">Murojaah</th><th className="text-right">Kehadiran</th><th className="text-right">Setoran</th><th>Form</th>
@@ -83,7 +84,7 @@ export const ProgresHalaqahTab: React.FC<{
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
 
       {aktif ? (
@@ -110,7 +111,7 @@ export const ProgresHalaqahTab: React.FC<{
           <section>
             <h4 className="mb-2 text-sm font-semibold text-slate-700">Santri ({aktif.santri.length})</h4>
             <div className="wadah-tabel overflow-x-auto">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead><tr><th>Nama</th><th>Kelas</th><th className="text-right">Ziyadah</th><th className="text-right">Murojaah</th><th className="text-right">Kehadiran</th><th>Kelancaran</th></tr></thead>
                 <tbody>
                   {aktif.santri.length === 0 && <tr><td colSpan={6} className="text-center text-slate-500">Belum ada rekap untuk halaqah ini.</td></tr>}
@@ -124,7 +125,7 @@ export const ProgresHalaqahTab: React.FC<{
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
           </section>
         </div>

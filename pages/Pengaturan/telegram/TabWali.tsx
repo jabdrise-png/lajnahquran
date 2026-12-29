@@ -14,6 +14,7 @@ import { pesanUndangan, tampilKode, tautanBot } from '../../../lib/telegramPesan
 import { useFilterAkademik } from '../../../components/FilterAkademik';
 import { konfirmasi } from '../../../components/ui/Konfirmasi';
 import { CekSemua, SelSantri, Toolbar, rpc, tglPendek, usePilihan, type KonteksTab } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const salin = async (teks: string, label: string) => {
   try { await navigator.clipboard.writeText(teks); NotificationStore.addNotification(label, 'success'); }
@@ -129,7 +130,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
             <button type="button" className="btn btn-secondary btn-sm" disabled={!dipilih.length || sibuk} onClick={buatUlang}><RefreshCw /> Buat ulang kode</button>
             <button type="button" className="btn btn-primary btn-sm" disabled={!dipilih.length} onClick={salinUndangan}><Copy /> Salin undangan ({dipilih.length})</button>
           </Toolbar>
-          <div><table className="tabel tabel-kartu">
+          <div><TabelUrut className="tabel tabel-kartu">
             <thead><tr><th className="w-10"><CekSemua p={p} /></th><th>Santri</th><th>Kode</th><th>Status</th><th>Tertaut sejak</th><th className="text-right">Aksi</th></tr></thead>
             <tbody>
               {tampil.slice(0, 500).map((s) => (
@@ -152,7 +153,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
                 </tr>
               ))}
             </tbody>
-          </table></div>
+          </TabelUrut></div>
           {tampil.length > 500 && <div className="px-4 py-2 keterangan">Menampilkan 500 dari {tampil.length}. Persempit dengan filter atau gunakan Unduh kode.</div>}
         </div>
       )}

@@ -6,7 +6,7 @@
  * Tidak ada lagi alur validasi (accepted/returned).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Download, BookOpen, ChevronLeft } from 'lucide-react';
+import { Plus, Download, BookOpen, ChevronLeft, SlidersHorizontal } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { angkaId } from '../lib/tampilanMusammi';
 import { useSupabaseData } from '../hooks/useSupabaseData';
@@ -74,6 +74,15 @@ export default function SetoranHarianPage() {
   const totalHal = rows.reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
   const totalZiyadah = rows.filter((r) => r.adds_memorization).reduce((n, r) => n + (Number(r.jumlah_halaman) || 0), 0);
 
+  // Paket 32: jumlah filter tersembunyi yang aktif ditampilkan di tombol "Filter lain"
+  const jumlahFilterLain = (fa.filter.jenis !== 'all' ? 1 : 0) + (tab === 'daftar' && hanyaUlang ? 1 : 0);
+  const tombolFilterLain = (
+    <button type="button" onClick={() => setFilterLanjut((v) => !v)} aria-expanded={filterLanjut}
+      className={`btn w-full ${jumlahFilterLain ? 'btn-secondary border-blue-300 bg-blue-50 text-blue-800' : 'btn-secondary'}`}>
+      <SlidersHorizontal size={16} /> Filter lain{jumlahFilterLain ? ` · ${jumlahFilterLain}` : ''}
+    </button>
+  );
+
   if (role === 'musammi' && !lihatRiwayatMusammi) {
     return <MusammiSetoran />;
   }
@@ -115,6 +124,7 @@ export default function SetoranHarianPage() {
       </div>
 
       {/* UI v2 · 2 baris × 4 kontrol, tanpa celah */}
+      {isMusammi ? (
       <div className="panel-filter">
         <div className="grid-filter">
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari" />
@@ -160,6 +170,55 @@ export default function SetoranHarianPage() {
           </>}
         </div>
       </div>
+
+      ) : (
+      /* Paket 32: Cari dilebarkan, periode satu kotak sebaris, Jenis halaqah & Rasib di "Filter lain" */
+      <div className="panel-filter">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari sm:col-span-2 lg:col-span-4" aria-label="Cari nama santri" />
+          <div className="min-w-0 sm:col-span-2 lg:col-span-4">
+            <div className="mb-1 text-xs font-medium text-slate-600">Periode</div>
+            <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
+              <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Dari tanggal" />
+              <span className="text-slate-400">–</span>
+              <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Sampai tanggal" />
+            </div>
+          </div>
+          <label className="kontrol-label lg:col-span-2"><span>Jenis setoran</span>
+            <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol-dalam">
+              <option value="all">Semua jenis</option>
+              {recitationKinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
+            </select>
+          </label>
+          <div className="lg:col-span-2">{tab === 'daftar' ? tombolFilterLain : (
+            <button type="button" onClick={() => rekapRef.current?.exportData()} className="btn btn-secondary w-full"><Download size={16} /> Ekspor Excel</button>
+          )}</div>
+          <div className="lg:col-span-3">{fa.bagian.marhalah}</div>
+          <div className="lg:col-span-3">{fa.bagian.kelas}</div>
+          <label className="kontrol-label lg:col-span-4"><span>Halaqah</span>
+            <select value={halaqahId} onChange={(e) => setHalaqahId(e.target.value)} className="kontrol-dalam">
+              <option value="all">Semua</option>
+              {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
+            </select>
+          </label>
+          <div className="lg:col-span-2">{tab === 'rekap' && tombolFilterLain}</div>
+        </div>
+        {filterLanjut && (
+          <div className="mt-3 grid grid-cols-1 items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
+            {fa.bagian.jenis}
+            {tab === 'daftar' && (
+              <label className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3">
+                <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4" />
+                <span className="text-sm text-slate-900">Hanya yang diulang (Rasib)</span>
+              </label>
+            )}
+            <div className="hidden lg:block" />
+            <button type="button" className="btn-tautan justify-self-end pb-2.5 text-sm font-medium text-blue-700"
+              onClick={() => { fa.setJenis('all'); setHanyaUlang(false); }}>Atur ulang filter</button>
+          </div>
+        )}
+      </div>
+      )}
 
       {tab === 'daftar' ? (
         <div className="wadah-tabel">

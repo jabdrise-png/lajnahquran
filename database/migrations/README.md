@@ -87,6 +87,8 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_24_04_paket29_kelas_analitik_predikat.sql` | Paket 29 (kelas santri ikut tahun ajaran aktif + cadangan, analitik: satu santri sekali per sesi & kelengkapan per jenis halaqah, predikat setoran manual). Jalankan setelah Paket 28. |
 | `2026_12_25_01_paket30_audit_lanjutan.sql` | Paket 30 (hari halaqah per rekap periode → setara bulan memakai hari, bukan sesi; Beranda: santri di halaqah aktif). Jalankan setelah Paket 29. |
 | `2026_12_27_01_paket31_tugas_harian.sql` | Paket 31 (urutan rantai rekap + hitung ulang, anti-ganda setoran, kode Telegram sekali pakai, tugas otomatis harian 06.00 WIB lewat pg_cron/pg_net: mingguan otomatis, rekap pagi wali kelas, sapu antrian, bersih log). Aktifkan pg_cron & pg_net dulu; isi Vault `lq_url_kirim_telegram` & `lq_rahasia_webhook`. Jalankan setelah Paket 30. |
+| `2026_12_29_01_paket32_ujian_isian.sql` | Paket 32 (penguji ujian lewat sakelar Ujian bulanan/Ujian semester di Jenis Halaqah; Pemantauan Periode hanya halaqah utama tahun ajaran periode itu; isian bebas yang sudah dijawab tidak bisa dihapus, diarsipkan). Jalankan setelah Paket 31. |
+| `2026_12_29_02_paket32_form_setoran.sql` | Paket 32 lanjutan (sisi Depan/Belakang dipilih di form dan dipakai server; ziyadah "mengulang" bila ayat Sampai sebelum Mulai: tidak menambah hafalan/posisi/murojaah; jenis setoran tanpa rentang Al-Qur'an, catatan wajib). Jalankan setelah 2026_12_29_01. |
 
 ## Pemeriksaan sebelum migrasi
 

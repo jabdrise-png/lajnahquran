@@ -13,6 +13,7 @@ import { StatCard, StatusBadge } from '../../../components/ui/SaaSPrimitives';
 import { Kartu, Legenda } from '../analitik/bersama';
 import { fmtA, LABEL_PROYEKSI, type AnalisisMudir, type BarisMusammi, type Rekomendasi, type StatusProyeksi } from '../../../lib/analisisMudir';
 import { WARNA } from '../../../lib/warnaMudir';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const SUMBU = { fontSize: 11, fill: WARNA.teksLemah };
 type TipProps = { active?: boolean; payload?: { payload: Record<string, unknown> }[] };
@@ -80,7 +81,7 @@ export const PanelTindakLanjut: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
         {(['tetap', 'memburuk', 'membaik'] as const).map((k) => <button key={k} type="button" className={`tab ${lihat === k ? 'tab-aktif' : ''}`} onClick={() => setLihat(k)}>{k[0].toUpperCase() + k.slice(1)} ({t[k].length})</button>)}
       </div>
       <div className="wadah-tabel mt-3 overflow-x-auto border-0">
-        <table className="tabel tabel-kartu">
+        <TabelUrut className="tabel tabel-kartu">
           <thead><tr><th className="text-left">Santri</th><th className="text-left">{t.label}</th><th className="text-left">Sekarang</th></tr></thead>
           <tbody>
             {!data.length ? <tr><td colSpan={3} className="text-center text-sm text-slate-500">Tidak ada.</td></tr> : data.map((s) => (
@@ -91,7 +92,7 @@ export const PanelTindakLanjut: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
     </Kartu>
   );
@@ -140,7 +141,7 @@ export const PanelTarget: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
       <Kartu judul={`Santri diperkirakan belum mencapai target (${belum.length})`} ket="Kurang = sisa juz menuju target; perlu = halaman per bulan yang dibutuhkan sampai akhir semester" tanpaPadding
         aksi={<label className="kontrol-label h-9 w-auto"><span>Urut</span><select className="kontrol-dalam" value={urut} onChange={(e) => setUrut(e.target.value as 'kurang' | 'halaqah')} aria-label="Urutkan"><option value="kurang">Kekurangan terbanyak</option><option value="halaqah">Halaqah</option></select></label>}>
         <div className="wadah-tabel overflow-x-auto border-0">
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead><tr>
               <th className="text-left">Santri</th><th className="text-left">Halaqah</th><th className="text-right">Hafalan</th><th className="text-right">Target</th>
               <th className="text-right">Kurang</th><th className="text-right">Perkiraan akhir</th><th className="text-right">Laju (hal/bln)</th><th className="text-right">Perlu (hal/bln)</th>
@@ -159,7 +160,7 @@ export const PanelTarget: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
         {belum.length > 15 && <div className="border-t border-slate-100 p-3 text-center"><button type="button" className="btn btn-secondary btn-sm" onClick={() => setSemua(!semua)}>{semua ? 'Ringkas' : `Tampilkan semua (${belum.length})`}</button></div>}
       </Kartu>
@@ -208,7 +209,7 @@ export const PanelMusammi: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
       </Kartu>
       <Kartu judul={`Kinerja per musammi' (${a.musammi.length})`} ket="Gabungan semua halaqah yang diampu; ▲▼ ziyadah dibanding periode lalu" tanpaPadding>
         <div className="wadah-tabel overflow-x-auto border-0">
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead><tr>
               <th className="text-left">Musammi&apos;</th><th className="text-right">Santri</th><th className="text-right">Hadir</th><th className="text-right">Badal</th>
               <th className="text-center">Form</th><th className="text-right">Ziyadah/santri</th><th className="text-right">Kehadiran santri</th>
@@ -231,7 +232,7 @@ export const PanelMusammi: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
       </Kartu>
     </div>

@@ -19,7 +19,7 @@ import { exportToExcel } from '../../lib/utils';
 import { hariIni } from '../../lib/sesiHalaqah';
 import ProfilCapaianSantriPage from '../Laporan/ProfilCapaianSantri';
 import StudentProgressComponent from '../StudentProgress';
-import StatistikPerkembangan from '../StatistikPerkembangan';
+import TabStatistik from './statistik/TabStatistik';
 import {
   MODE_LABEL, STATUS_FORM_LABEL, labelIsianSistem, periodeBawaan, periodeTahunAjaran, teksPosisi,
   type EvaluationPeriod, type FormStatus, type RecordingMode,
@@ -27,6 +27,7 @@ import {
 import { santriAktif, halaqahAktif } from '../../lib/statusAktif';
 import { ringkasProgresHalaqah } from '../../lib/progresHalaqah';
 import { ProgresHalaqahTab } from '../../components/evaluasi/ProgresHalaqahTab';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 type Tab = 'pemantauan' | 'rekap' | 'halaqah' | 'pivot' | 'statistik';
 
@@ -287,7 +288,7 @@ const ProgresEvaluasiPage: React.FC = () => {
           </div>
           {memuatStatus ? <LoadingState rows={4} /> : (
             <div className="wadah-tabel overflow-x-auto">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead>
                   <tr>
                     <th className="text-left">Halaqah</th>
@@ -318,7 +319,7 @@ const ProgresEvaluasiPage: React.FC = () => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
           )}
         </div>
@@ -339,7 +340,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             </button>
           </div>
           <div className="wadah-tabel overflow-x-auto">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
                   <th className="text-left">Santri</th>
@@ -376,7 +377,7 @@ const ProgresEvaluasiPage: React.FC = () => {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
           <p className="text-xs text-slate-400">{label.ziyadah} & {label.murojaah} dalam halaman. Total hafalan dihitung dari posisi hafalan (Mushaf Madinah 15 baris).</p>
         </div>
@@ -394,14 +395,7 @@ const ProgresEvaluasiPage: React.FC = () => {
       )}
 
       {tab === 'statistik' && (
-        <StatistikPerkembangan
-          globalFilterMonth={periodId}
-          globalFilterMarhalah={filterMarhalah}
-          globalFilterKelas={filterKelas}
-          globalFilterHalaqah={filterHalaqah}
-          globalSearchName={cari}
-          setPage={() => {}}
-        />
+        <TabStatistik periodeId={periodId} marhalah={filterMarhalah} kelas={filterKelas} halaqah={filterHalaqah} cari={cari} />
       )}
     </div>
   );

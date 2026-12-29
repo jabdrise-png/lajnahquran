@@ -7,6 +7,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import { EmptyState, StatCard } from '../../../components/ui/SaaSPrimitives';
 import { AXIS, Kartu, Legenda, WARNA_SESI, fAngka, fPersen, fSelisih, persen, tglPendek, warnaStatus, type DataAnalitik, type FilterAnalitik } from './bersama';
 import RiwayatSesi from './RiwayatSesi';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: string) => void }> = ({ d, f, keBuku }) => {
   const sesi = d.sesi;
@@ -83,7 +84,7 @@ const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: s
 
       <Kartu judul="Rincian per sesi" tanpaPadding>
         <div className="wadah-tabel">
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead><tr><th>Sesi</th><th className="text-right">Catatan</th>{d.status.map((s) => <th key={s.kode} className="text-right">{s.nama}</th>)}</tr></thead>
             <tbody>
               {sesi.map((s) => (
@@ -96,7 +97,7 @@ const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: s
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
       </Kartu>
 

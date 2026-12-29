@@ -62,18 +62,20 @@ test('bobot raport: aturan layar = constraint database', async () => {
   }
 });
 
-test('penguji: admin semua; musammi halaqah sendiri + penugasan sesuai jenis ujian & semester', () => {
+test('penguji (Paket 32): musammi\' halaqah yang jenisnya dicentang untuk ujian itu; Admin semua halaqah ujian', () => {
+  const J = [{ id: 'utama', is_utama: true }, { id: 'ub', is_utama: false, ujian_bulanan: true }, { id: 'us', is_utama: false, ujian_semester: true }];
   const H = [
-    { id: 1, musammi: { id: 11, user_id: 'u1' } },
-    { id: 2, musammi: { id: 12, user_id: 'u2' } },
-    { id: 3, musammi: { id: 13, user_id: 'u3' }, musammi_assignments: [{ is_active: true, valid_to: null, musammi_user_id: 'u1' }] },
+    { id: 1, jenis_id: 'utama', musammi: { id: 11, user_id: 'u1' } },
+    { id: 2, jenis_id: 'ub', musammi: { id: 11, user_id: 'u1' } },
+    { id: 3, jenis_id: 'us', musammi: { id: 13, user_id: 'u3' }, musammi_assignments: [{ is_active: true, valid_to: null, musammi_user_id: 'u1' }] },
+    { id: 4, jenis_id: 'ub', musammi: { id: 14, user_id: 'u4' } },
   ];
-  const penguji = [{ halaqah_id: 2, musammi_id: 11, exam_type: 'semester', semester: 'Ganjil' }, { halaqah_id: 2, musammi_id: 11, exam_type: 'semua', semester: 'Genap' }];
-  const base = { userId: 'u1', myMusammiIds: [11], penguji, semester: 'Ganjil' };
-  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: true, jenis: 'bulanan' })].sort(), [1, 2, 3]);
-  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: false, jenis: 'bulanan' })].sort(), [1, 3]);
-  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: false, jenis: 'semester' })].sort(), [1, 2, 3]);
-  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: false, jenis: 'bulanan', semester: 'Genap' })].sort(), [1, 2, 3]);
+  const base = { userId: 'u1', myMusammiIds: [11], jenisHalaqah: J };
+  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: true, jenis: 'bulanan' })].sort(), [2, 4]);
+  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: false, jenis: 'bulanan' })].sort(), [2], 'halaqah utama tidak lagi diuji musammi\'nya');
+  assert.deepEqual([...halaqahPenguji(H, { ...base, isAdmin: false, jenis: 'semester' })].sort(), [3], 'musammi\' pengganti/penugasan halaqah ujian');
+  // belum ada jenis yang dicentang → Admin tetap melihat halaqah utama
+  assert.deepEqual([...halaqahPenguji(H, { ...base, jenisHalaqah: [{ id: 'utama', is_utama: true }, { id: 'ub', is_utama: false }, { id: 'us', is_utama: false }], isAdmin: true, jenis: 'bulanan' })].sort(), [1]);
 });
 
 test('percobaan terakhir yang sah dipakai (remedial menggantikan, yang dibatalkan diabaikan)', () => {

@@ -13,6 +13,7 @@ import {
   type Paket, type RingkasanLangganan, type Pendaftaran, type Pembayaran,
   LABEL_STATUS_LANGGANAN, rupiah, tanggalId, tambahBulan, hariIniJakarta, keAngka,
 } from '../../lib/bisnis';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 type Sub = 'pendaftaran' | 'langganan' | 'paket';
 
@@ -124,7 +125,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
             <EmptyState title="Tidak ada pendaftaran menunggu" description="Pendaftaran baru akan muncul di sini." />
           ) : (
             <div className="wadah-tabel overflow-x-auto">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead><tr><th>Lembaga</th><th>Pendaftar</th><th>Kontak</th><th>Perkiraan santri</th><th>Tanggal</th><th>Status</th><th className="text-right">Aksi</th></tr></thead>
                 <tbody>
                   {tampilPendaftaran.map((p) => (
@@ -150,7 +151,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
           )}
         </div>
@@ -169,7 +170,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
           </div>
           <p className="text-sm text-slate-600">Pembayaran transfer dicatat manual. Lembaga yang lewat masa langganan hanya ditandai — tidak ditangguhkan otomatis.</p>
           <div className="wadah-tabel overflow-x-auto">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead><tr><th>Lembaga</th><th>Paket</th><th>Santri aktif</th><th>Langganan sampai</th><th>Bayar terakhir</th><th className="text-right">Aksi</th></tr></thead>
               <tbody>
                 {ringkasan.filter((r) => r.status !== 'archived').map((r) => {
@@ -214,7 +215,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
                   );
                 })}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         </div>
       )}

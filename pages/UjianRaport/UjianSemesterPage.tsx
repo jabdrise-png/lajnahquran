@@ -21,6 +21,7 @@ import {
   ringkasDaftarJuz, tampilNilai, percobaanSemesterIni, type JuzKhoto,
 } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
+import SantriTanpaHalaqahUjian from '../../components/ujian/SantriTanpaHalaqahUjian';
 import { BilahHalaman, TombolUrut, useTabelData } from '../../components/ui/TabelData';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { type BarisImpor, type HasilSimpanBaris } from '../../lib/pratinjauImpor';
@@ -34,7 +35,7 @@ const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2
 
 const UjianSemesterPage: React.FC = () => {
   const {
-    halaqah, musammi, userProfile, loading, selectedAcademicYear, examAttempts, rubrikAktif, pengujiUjian, catatanRaport,
+    halaqah, musammi, userProfile, loading, selectedAcademicYear, examAttempts, rubrikAktif, halaqahTypes, santri: santriSemua, catatanRaport,
     simpanUjian, simpanCatatanRaport, segarkanUjian,
   } = useSupabaseData();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
@@ -53,8 +54,8 @@ const UjianSemesterPage: React.FC = () => {
     [musammi, userProfile?.id]
   );
   const boleh = useMemo(() => halaqahPenguji(halaqah, {
-    isAdmin, userId: userProfile?.id, myMusammiIds, penguji: pengujiUjian, semester, jenis: 'semester',
-  }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, pengujiUjian, semester]);
+    isAdmin, userId: userProfile?.id, myMusammiIds, jenisHalaqah: halaqahTypes, jenis: 'semester',
+  }), [halaqah, isAdmin, userProfile?.id, myMusammiIds, halaqahTypes]);
   const halaqahDiuji = useMemo(() => halaqah.filter((h) => boleh.has(Number(h.id)) && !h.is_archived && fa.cocokHalaqah(h)), [halaqah, boleh, fa]);
   const baris = useMemo(() => {
     const q = cari.trim().toLowerCase();
@@ -302,6 +303,7 @@ const UjianSemesterPage: React.FC = () => {
           </div>
         }
       />
+      {isAdmin && <SantriTanpaHalaqahUjian jenis="semester" santri={santriSemua} halaqah={halaqah} jenisHalaqah={halaqahTypes} />}
       {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">
         {!isMusammi && fa.kontrol}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>

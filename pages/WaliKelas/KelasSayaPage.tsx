@@ -17,6 +17,7 @@ import { normalisasiKop } from '../../lib/kopLaporan';
 import { tampilkanError } from '../../lib/pesanError';
 import { LABEL_PROYEKSI } from '../../lib/analisisLanjut';
 import { ProfilCapaianSantri } from '../Laporan/ProfilCapaianSantri';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 type BarisSantri = Analisis['perSantri'][number];
 export { dataDariKelasSaya };
@@ -171,7 +172,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
             </ul>
           ) : (
             <div className="overflow-x-auto">
-              <table className="tabel">
+              <TabelUrut className="tabel">
                 <thead><tr><th className="text-left">Santri</th><th className="text-right">Hafalan</th><th className="text-right">Ziyadah/bln</th><th className="text-right">Murojaah/bln</th><th className="text-right">Hadir</th><th className="text-left">Target semester</th><th /></tr></thead>
                 <tbody>
                   {tampil.map((x) => (
@@ -191,7 +192,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
           )}
         </section>

@@ -9,6 +9,7 @@ import { StatCard } from '../../../components/ui/SaaSPrimitives';
 import { fmtA, type Kpi } from '../../../lib/analisisMudir';
 import { WARNA } from '../../../lib/warnaMudir';
 import type { Pertumbuhan } from '../../../lib/pertumbuhanTahun';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 const SUMBU = { fontSize: 11, fill: WARNA.teksLemah };
 
@@ -69,7 +70,7 @@ export const PertumbuhanTahun: React.FC<{ p: Pertumbuhan; ganjil: Kpi | null; ge
 
       <Kartu judul="Semester Ganjil dibanding Genap" tanpaPadding>
         <div className="overflow-x-auto">
-          <table className="tabel tabel-kartu">
+          <TabelUrut className="tabel tabel-kartu">
             <thead><tr><th className="text-left">Ukuran</th><th className="text-right">Ganjil</th><th className="text-right">Genap</th></tr></thead>
             <tbody>
               {baris.map(([nama, f]) => (
@@ -80,7 +81,7 @@ export const PertumbuhanTahun: React.FC<{ p: Pertumbuhan; ganjil: Kpi | null; ge
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
       </Kartu>
     </div>

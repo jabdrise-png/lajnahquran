@@ -8,6 +8,7 @@ import { NotificationStore } from '../../../lib/NotificationStore';
 import { tampilkanError } from '../../../lib/pesanError';
 import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { CekSemua, SelSantri, SelStatus, Toolbar, jamPendek, rpc, tambahHari, tglLokal, unik, usePilihan, type KonteksTab } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 interface Baris { id: string; santri_id: number; status: string; last_error: string | null; created_at: string; sent_at: string | null; meta: any }
 
@@ -92,7 +93,7 @@ const TabSetoran: React.FC<KonteksTab> = ({ set, simpanSet }) => {
                 </button>
               )}
             </Toolbar>
-            <div><table className="tabel tabel-kartu">
+            <div><TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10"><CekSemua p={p} kosong={!bolehIds.length} /></th><th>Santri</th><th>Setoran</th><th>Waktu</th><th>Status</th></tr></thead>
               <tbody>
                 {tampil.map((b) => {
@@ -108,7 +109,7 @@ const TabSetoran: React.FC<KonteksTab> = ({ set, simpanSet }) => {
                   );
                 })}
               </tbody>
-            </table></div>
+            </TabelUrut></div>
           </div>
         )}
     </>

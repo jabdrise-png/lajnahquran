@@ -35,6 +35,7 @@ import LangkahAwal from '../components/LangkahAwal';
 import { SkeletonDasbor } from '../components/ui/IndikatorMuat';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { useDashboardLogika, type DashboardProps } from './Dashboard.logika';
+import TabelUrut from '../components/ui/TabelUrut';
 
 export * from './Dashboard.logika';
 
@@ -664,7 +665,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
           </div>
         ) : (
           <div className="wadah-tabel">
-            <table className="tabel tabel-kartu">
+            <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
                   <th>Santri</th>
@@ -747,7 +748,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   );
                 })}
               </tbody>
-            </table>
+            </TabelUrut>
           </div>
         )}
       </div>

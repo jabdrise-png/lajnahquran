@@ -165,3 +165,12 @@ export function halamanSetoran(s1: number, a1: number, s2: number, a2: number): 
   if (s1 - 1 >= s2 + 1) v += h(s2 + 1, 1, s1 - 1, ayahCount(s1 - 1));
   return v + h(s1, a1, s1, c1);
 }
+
+/**
+ * Paket 32: ayat Sampai jatuh sebelum Mulai pada sisi ini (masuk ke hafalan lama) = setoran mengulang.
+ * Depan: surat lebih awal / ayat lebih kecil. Belakang: surat sesudahnya (sudah dihafal) / ayat lebih kecil.
+ */
+export function sebelumMulai(sisi: SisiHafalan, s1: number, a1: number, s2: number, a2: number): boolean {
+  if (s1 === s2) return a2 < a1;
+  return sisi === 'depan' ? s2 < s1 : s2 > s1;
+}

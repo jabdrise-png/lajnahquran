@@ -36,7 +36,7 @@ interface RaportTerbit {
 const RekapNilaiPage: React.FC = () => {
   const {
     santri, musammi, halaqah, studentProgress, periodeEvaluasi, classTargets, selectedAcademicYear, userProfile, loading, orgName,
-    pengaturanRaport, rubrikAktif, periodeUjianBulanan, pengujiUjian, catatanRaport, attendanceSantri, attendanceStatuses,
+    pengaturanRaport, rubrikAktif, periodeUjianBulanan, halaqahTypes, catatanRaport, attendanceSantri, attendanceStatuses,
     activeSemesterDates, komponenRaport, terbitkanRaport, getOrgId, examAttempts, memuatDataBerat, segarkanEvaluasi, segarkanUjian,
   } = useSupabaseData();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
@@ -75,8 +75,7 @@ const RekapNilaiPage: React.FC = () => {
       isAdmin,
       userId: userProfile?.id,
       myMusammiIds,
-      penguji: pengujiUjian as { halaqah_id: number; musammi_id: number; exam_type: string; semester: string }[],
-      semester,
+      jenisHalaqah: halaqahTypes,
       jenis: 'semester',
     });
     const setSantri = new Set<number>();
@@ -86,7 +85,7 @@ const RekapNilaiPage: React.FC = () => {
       }
     }
     return santri.filter((s) => setSantri.has(Number(s.id))).map((s) => Number(s.id));
-  }, [isAdmin, santri, musammi, userProfile?.id, userProfile?.name, halaqah, pengujiUjian, semester]);
+  }, [isAdmin, santri, musammi, userProfile?.id, userProfile?.name, halaqah, halaqahTypes]);
 
   // Kalkulasi instan O(N) dari data memori agar tabel langsung tampil 0ms tanpa menunggu RPC selesai
   const komponenLokal = useMemo(

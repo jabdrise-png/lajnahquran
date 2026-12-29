@@ -96,7 +96,7 @@ test('cek ulang: absensi & setoran santri/halaqah non-aktif disembunyikan di kon
   const sp = read('pages/DataMaster/SantriPage.logika.tsx');
   assert.match(sp, /filterStatus === 'inactive' && statusSantriAktif/);
   assert.doesNotMatch(read('pages/DataMaster/SantriPage.tsx'), /\|\| 'active'\) === 'active'/);
-  for (const p of ['pages/Laporan/LaporanMudirPage.tsx', 'pages/UjianRaport/PengaturanNilaiPage.tsx']) assert.match(read(p), /useFilterAkademik/, p);
+  for (const p of ['pages/Laporan/LaporanMudirPage.tsx']) assert.match(read(p), /useFilterAkademik/, p); // Paket 32: kotak Penguji (berfilter) di Pengaturan Nilai dihapus
   assert.match(read('pages/Laporan/LaporanMudirPage.tsx'), /sIds\.has\(Number\(r\.santri_id\)\)/, 'rekap santri non-aktif tidak ikut dihitung');
 });
 
@@ -113,7 +113,7 @@ test('cek ulang 2: dasbor hanya absensi santri; buku absensi waktu ikut jenis; k
   assert.match(buku, /filterJenisHalaqah === 'all' \|\| \(h\.jenis \|\| ''\) === filterJenisHalaqah/);
   for (const p of ['pages/DataMaster/MusammiPage.tsx', 'pages/DataMaster/MusyrifDataPage.tsx', 'pages/DataMaster/WaliKelasPage.tsx',
     'pages/DataMaster/SantriPage.logika.tsx', 'pages/DataMaster/TahunAjaranPage.logika.tsx', 'pages/SettingsPage.tsx',
-    'pages/DataMaster/HalaqahPage.logika.tsx', 'components/ReferensiLembagaPanel.tsx', 'pages/UjianRaport/PengaturanNilaiPage.tsx']) {
+    'pages/DataMaster/HalaqahPage.logika.tsx', 'components/ReferensiLembagaPanel.tsx']) {
     assert.match(read(p), /konfirmasi(Hapus)?\(|mintaArsip\(/, p); // Paket 20: halaqah memakai dialog arsip sendiri
   }
   for (const p of ['pages/UjianRaport/UjianBulananPage.tsx', 'components/evaluasi/IsianFormPanel.tsx', 'components/evaluasi/PeriodeEvaluasiPanel.tsx']) {

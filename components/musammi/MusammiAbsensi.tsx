@@ -23,6 +23,7 @@ import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
 import { mintaPindah, useBilahAksi, useDaftarPerubahan } from '../../lib/penjagaPerubahan';
 import { useDrafHp } from '../../lib/drafHp';
+import TabelUrut from '../ui/TabelUrut';
 
 const kelasStatus = (st?: AttendanceStatusRef) =>
   !st ? '' : st.counts_as_present ? 'st-hadir' : st.code === 'alpa' ? 'st-alpa' : 'st-lain';
@@ -586,7 +587,7 @@ const MusammiAbsensi: React.FC = () => {
         </div>
 
         <div>
-          <table className="tabel">
+          <TabelUrut className="tabel">
             <thead>
               <tr>
                 <th className="pl-5 w-14">No</th>
@@ -656,7 +657,7 @@ const MusammiAbsensi: React.FC = () => {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </TabelUrut>
         </div>
       </div>
 

@@ -1,52 +1,45 @@
 /**
- * Rentang setoran ziyadah yang sederhana (dipakai form Admin & lembar musammi').
- *  - "Mulai" terisi otomatis dari posisi hafalan santri (rpc_posisi_hafalan); ketuk untuk ganti sisi.
- *  - "Sampai" (Paket 31): pilih surat + kotak ayat yang bisa diketik/digulir, mulai KOSONG; ayat dibatasi
- *    jumlah ayat surat dan tidak boleh sebelum ayat Mulai pada surat yang sama.
- *  - Hafalan belakang lintas surat dikirim sesuai urutan baca (mis. An-Nas 1 -> Al-Kafirun 3).
- * Rentang dikirim ke induk lewat onChange; null selama posisi belum siap atau ayat Sampai belum diisi.
+ * Rentang setoran ziyadah (form Admin & lembar musammi'), tampilannya sama dengan murojaah.
+ *  - Sisi hafalan Depan/Belakang berlaku untuk semua santri (hafalan dua arah).
+ *  - "Mulai" terisi otomatis dari posisi rekap hafalan (rpc_posisi_hafalan); bila belum ada rekap,
+ *    dari setoran ziyadah terakhir. Surat & ayat Mulai tetap bisa diubah.
+ *  - "Sampai": surat = surat Mulai, ayat KOSONG. Boleh memilih ayat sebelum Mulai: setoran itu
+ *    dihitung mengulang (tidak menambah hafalan).
+ * Rentang dikirim ke induk lewat onChange; null selama posisi belum siap atau ayat belum diisi.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
 import PilihAyat from './PilihAyat';
-import {
-  titikLanjut, sisiBawaan, suratSampai, batasAyat,
-  type PosisiHafalan, type SisiHafalan, type Posisi,
-} from '../../lib/arahHafalan';
+import PilihSurat from './PilihSurat';
+import { titikLanjut, sisiBawaan, halamanSetoran, sebelumMulai, type PosisiHafalan, type SisiHafalan } from '../../lib/arahHafalan';
 
-export interface Rentang { s1: number; a1: number; s2: number; a2: number }
+export interface Rentang { s1: number; a1: number; s2: number; a2: number; mengulang: boolean; sisi: SisiHafalan }
 
 interface Props {
   santriId: number;
-  /** Surat setoran ziyadah terakhir santri (untuk memilih sisi bila santri punya dua ujung). */
   suratTerakhir?: number | null;
-  /** Setoran ziyadah terakhir (dari riwayat harian), dipakai bila posisi hafalan belum ada di rekap. */
   cadangan?: { s1: number; a1: number; s2: number; a2: number } | null;
-  onChange: (r: Rentang | null) => void;
-  /** Tandai merah kotak ayat Sampai (simpan ditekan saat masih kosong). */
-  salah?: boolean;
+  onChange: (r: Rentang | null, kosong?: 'mulai' | 'selesai') => void;
+  /** Tandai merah kotak ayat yang masih kosong saat Simpan ditekan. */
+  salah?: 'mulai' | 'selesai' | null;
 }
 
-const nama = (n: number) => SURAHS_DATA[n - 1]?.name || String(n);
+const maxA = (n: number) => SURAHS_DATA[n - 1]?.totalAyah || 1;
 
-const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, onChange, salah = false }) => {
+const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, onChange, salah = null }) => {
   const [posisi, setPosisi] = useState<PosisiHafalan | null>(null);
   const [status, setStatus] = useState<'muat' | 'siap' | 'gagal'>('muat');
   const [sisi, setSisi] = useState<SisiHafalan>('belakang');
-  const [pilihSisi, setPilihSisi] = useState(false);
-  const [awal, setAwal] = useState<Posisi>({ surah: 114, ayah: 1 });
-  const [akhir, setAkhir] = useState<{ surah: number; ayah: number | null }>({ surah: 114, ayah: null });
+  const [s1, setS1] = useState(114); const [a1, setA1] = useState<number | null>(1);
+  const [s2, setS2] = useState(114); const [a2, setA2] = useState<number | null>(null);
   const [coba, setCoba] = useState(0);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
 
-  // Muat posisi santri
   useEffect(() => {
     let batal = false;
-    setStatus('muat'); setPilihSisi(false);
-    onChangeRef.current(null);
+    setStatus('muat'); onChangeRef.current(null);
     (async () => {
       try {
         const { data, error } = await (supabase as any).rpc('rpc_posisi_hafalan', { p_santri: santriId });
@@ -54,90 +47,77 @@ const RentangZiyadah: React.FC<Props> = ({ santriId, suratTerakhir, cadangan, on
         if (batal) return;
         let p = (data || null) as PosisiHafalan | null;
         if (!p?.maju_surah && !p?.mundur_surah && cadangan) {
-          // Posisi belum tercatat di rekap: lanjutkan dari setoran ziyadah terakhir.
           const depan = cadangan.s2 > cadangan.s1 || (cadangan.s2 === cadangan.s1 && cadangan.s1 <= 57);
           p = depan
             ? { maju_surah: cadangan.s2, maju_ayah: cadangan.a2, mundur_surah: null, mundur_ayah: null }
             : { maju_surah: null, maju_ayah: null, mundur_surah: cadangan.s2, mundur_ayah: cadangan.a2 };
         }
         setPosisi(p);
-        const bawaan = sisiBawaan(p, suratTerakhir ?? null);
-        setSisi(bawaan ?? 'belakang');
-        setPilihSisi(!bawaan);
+        setSisi(sisiBawaan(p, suratTerakhir ?? null) ?? 'belakang');
         setStatus('siap');
-      } catch {
-        if (!batal) setStatus('gagal');
-      }
+      } catch { if (!batal) setStatus('gagal'); }
     })();
     return () => { batal = true; };
   }, [santriId, coba]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Titik awal & saran akhir mengikuti sisi
+  // Ganti sisi = isi ulang Mulai dari posisi sisi itu
   useEffect(() => {
     if (status !== 'siap') return;
     const a = titikLanjut(posisi, sisi);
-    setAwal(a);
-    setAkhir({ surah: a.surah, ayah: null });
+    setS1(a.surah); setA1(a.ayah); setS2(a.surah); setA2(null);
   }, [status, posisi, sisi]);
 
+  const ulang = a1 != null && a2 != null && sebelumMulai(sisi, s1, a1, s2, a2);
   useEffect(() => {
     if (status !== 'siap') return;
-    onChangeRef.current(akhir.ayah == null ? null : { s1: awal.surah, a1: awal.ayah, s2: akhir.surah, a2: akhir.ayah });
-  }, [status, awal, akhir]);
+    if (a1 == null || a2 == null) { onChangeRef.current(null, a1 == null ? 'mulai' : 'selesai'); return; }
+    // Mengulang: kirim sesuai urutan baca (Sampai -> Mulai)
+    onChangeRef.current(ulang ? { s1: s2, a1: a2, s2: s1, a2: a1, mengulang: true, sisi } : { s1, a1, s2, a2, mengulang: false, sisi });
+  }, [status, s1, a1, s2, a2, ulang, sisi]);
 
-  const pilihSurat = (s: number) => {
-    const b = batasAyat(awal, s);
-    setAkhir((k) => ({ surah: s, ayah: k.ayah == null ? null : Math.min(b.max, Math.max(b.min, k.ayah)) }));
-  };
-  const batas = batasAyat(awal, akhir.surah);
-
-  if (status === 'muat') {
-    return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">Memuat posisi hafalan…</div>;
-  }
+  if (status === 'muat') return <div className="rounded-lg bg-slate-50 px-3 py-3 text-sm text-slate-500">Memuat posisi hafalan…</div>;
   if (status === 'gagal') {
     return (
-      <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 flex items-center justify-between gap-3">
+      <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 flex items-center justify-between gap-3">
         <span className="text-sm text-amber-800">Gagal memuat posisi hafalan.</span>
         <button type="button" onClick={() => setCoba((n) => n + 1)} className="btn btn-secondary btn-sm">Coba lagi</button>
       </div>
     );
   }
 
+  const hal = a1 == null || a2 == null ? 0 : (ulang ? halamanSetoran(s2, a2, s1, a1) : halamanSetoran(s1, a1, s2, a2));
   return (
-    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-      <div className="space-y-3">
-        <div className="min-w-0">
-          <div className="text-xs font-medium text-slate-600 mb-1.5">Mulai <span className="font-normal text-slate-500">· otomatis dari setoran terakhir</span></div>
-          <button type="button" aria-label="Ganti sisi hafalan" aria-expanded={pilihSisi}
-            onClick={() => setPilihSisi((v) => !v)}
-            className="w-full h-12 flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 text-base font-medium text-slate-900">
-            <span className="truncate">{nama(awal.surah)} · ayat {awal.ayah}<span className="ml-2 text-sm font-normal text-slate-500">{sisi === 'belakang' ? 'Belakang' : 'Depan'}</span></span>
-            <ChevronDown size={14} className="shrink-0 text-slate-500" />
-          </button>
-          {pilihSisi && (
-            <div role="group" aria-label="Sisi hafalan" className="mt-2 flex rounded-lg border border-slate-300 bg-white overflow-hidden">
-              {([['belakang', 'Belakang'], ['depan', 'Depan']] as const).map(([v, t], i) => (
-                <button key={v} type="button" aria-pressed={sisi === v}
-                  onClick={() => { setSisi(v); setPilihSisi(false); }}
-                  className={`flex-1 min-h-[44px] text-sm font-medium ${i > 0 ? 'border-l border-slate-300' : ''} ${sisi === v ? 'bg-blue-50 text-blue-700' : 'bg-white text-slate-700'}`}>{t}</button>
-              ))}
-            </div>
-          )}
-
-        </div>
-        <div className="min-w-0">
-          <div className="text-xs font-medium text-slate-600 mb-1.5">Sampai</div>
-          <div className="grid grid-cols-[1fr_7.5rem] gap-2">
-            <select className="field h-12" aria-label="Surat akhir" value={akhir.surah} onChange={(e) => pilihSurat(Number(e.target.value))}>
-              {suratSampai(awal, sisi).map((n) => <option key={n} value={n}>{n}. {nama(n)}</option>)}
-            </select>
-            <PilihAyat key={`${awal.surah}:${awal.ayah}:${akhir.surah}`} value={akhir.ayah} min={batas.min} max={batas.max}
-              ariaLabel="Ayat akhir" salah={salah && akhir.ayah == null}
-              onChange={(n) => setAkhir((k) => ({ ...k, ayah: n }))} />
-          </div>
-          {salah && akhir.ayah == null && <p className="mt-1 text-xs text-red-600">Isi ayat sampai.</p>}
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <span className="field-label mb-0">Sisi hafalan</span>
+        <div className="tabs" role="group" aria-label="Sisi hafalan">
+          {([['depan', 'Depan'], ['belakang', 'Belakang']] as const).map(([v, t]) => (
+            <button key={v} type="button" onClick={() => setSisi(v)} className={`tab ${sisi === v ? 'tab-aktif' : ''}`}>{t}</button>
+          ))}
         </div>
       </div>
+      {([['Mulai', s1, a1, 'mulai'], ['Sampai', s2, a2, 'selesai']] as const).map(([label, sv, av, pos]) => (
+        <div key={label}>
+          <div className="field-label">{label}</div>
+          <div className="grid grid-cols-[1fr_7.5rem] gap-2">
+            <PilihSurat value={sv} ariaLabel={`Surat ${pos}`}
+              onPilih={() => requestAnimationFrame(() => document.getElementById(`ayat-${pos}`)?.focus())}
+              onChange={(v) => {
+                if (pos === 'mulai') { setS1(v); setA1(null); setS2(v); setA2(null); }
+                else { setS2(v); setA2(a2 == null ? null : Math.min(maxA(v), a2)); }
+              }} />
+            <PilihAyat id={`ayat-${pos}`} value={av} ariaLabel={`Ayat ${pos}`} max={maxA(sv)} min={1}
+              salah={salah === pos && av == null}
+              onChange={(n) => (pos === 'mulai' ? setA1(n) : setA2(n))} />
+          </div>
+          {salah === pos && av == null && <p className="mt-1 text-xs text-red-600">Isi ayat {label.toLowerCase()}.</p>}
+        </div>
+      ))}
+      {ulang ? (
+        <p className="text-sm sm:text-xs text-amber-800">Sampai sebelum Mulai · dihitung <b>mengulang</b> ± {hal} halaman, tidak menambah hafalan</p>
+      ) : (
+        <p className="keterangan">± {hal} halaman · hafalan {sisi === 'depan' ? 'depan' : 'belakang'}</p>
+      )}
     </div>
   );
 };

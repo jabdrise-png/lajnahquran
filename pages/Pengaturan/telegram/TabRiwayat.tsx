@@ -11,6 +11,7 @@ import { kirimAntrianSekarang } from '../../../lib/antrianPesan';
 import { terjemahGalat } from '../../../lib/telegramPesan';
 import { konfirmasi } from '../../../components/ui/Konfirmasi';
 import { CekSemua, JENIS_LABEL, SelStatus, Toolbar, rpc, usePilihan, type KonteksTab } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 interface Baris {
   id: string; santri_id: number | null; jenis: string; status: string; attempts: number; last_error: string | null;
@@ -134,7 +135,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
                 </button>
               )}
             </Toolbar>
-            <div><table className="tabel tabel-kartu">
+            <div><TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10"><CekSemua p={p} kosong={!tampil.length} /></th><th>Waktu</th><th>Tujuan</th><th>Jenis</th><th>Status</th><th className="w-24"></th></tr></thead>
               <tbody>
                 {tampil.map((b) => (
@@ -148,7 +149,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
                   </tr>
                 ))}
               </tbody>
-            </table></div>
+            </TabelUrut></div>
           </div>
         )}
       {lihat && (

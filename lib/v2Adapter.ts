@@ -21,6 +21,8 @@ export interface RecitationKind {
   sort_order?: number;
   is_active: boolean;
   is_system?: boolean;
+  /** Paket 32: setoran tanpa surat/ayat (mis. Iqro'); cukup catatan */
+  tanpa_rentang?: boolean;
 }
 
 export interface AttendanceStatusRef {
@@ -50,6 +52,9 @@ export interface HalaqahTypeRef {
   id?: string;
   /** Halaqah utama santri (2026_12_07_01). Bukan utama, mis. halaqah ujian: tidak dipakai untuk rekap periode/raport */
   is_utama?: boolean;
+  /** Paket 32: musammi' halaqah jenis ini menguji ujian bulanan / semester seluruh anggotanya */
+  ujian_bulanan?: boolean;
+  ujian_semester?: boolean;
   organization_id?: string;
   /** Tahap 1: jenis berlaku untuk satu tahun ajaran */
   academic_year_id?: number | null;
@@ -149,6 +154,10 @@ export interface SetoranRow {
   counts_as_murojaah: boolean;
   /** Fase 3: Rasib = ulang; tidak menambah hafalan */
   is_repeat: boolean;
+  /** Paket 32: ziyadah mengulang hafalan lama (Sampai sebelum Mulai); tidak menambah hafalan */
+  mengulang?: boolean;
+  /** Paket 32: jenis setoran tanpa surat/ayat (mis. Iqro'); cukup catatan */
+  tanpa_rentang?: boolean;
   surah_start_no: number | null;
   surah_end_no: number | null;
   surat_mulai: string;
@@ -173,6 +182,15 @@ export interface SetoranRow {
   updated_at: string;
 }
 
+/**
+ * Paket 32: isi ringkas satu setoran untuk daftar — "rentang · N hal" (+ "· mengulang");
+ * jenis tanpa rentang Al-Qur'an cukup catatannya.
+ */
+export function isiSetoran(r: Pick<SetoranRow, 'tanpa_rentang' | 'mengulang' | 'keterangan' | 'surah_start_no'>, rentang: string, halaman: string): string {
+  if (r.tanpa_rentang || !r.surah_start_no) return (r.keterangan || '').trim() || '-';
+  return `${rentang} · ${halaman} hal${r.mengulang ? ' · mengulang' : ''}`;
+}
+
 export function recitationToSetoranRow(e: any, kinds: RecitationKind[]): SetoranRow {
   const kind = kinds.find((k) => k.code === e.kind);
   const s1 = e.surah_start_no ?? null;
@@ -195,9 +213,11 @@ export function recitationToSetoranRow(e: any, kinds: RecitationKind[]): Setoran
     waktu: e.session_slot,
     kind: e.kind,
     skema: kind?.name ?? e.kind,
-    adds_memorization: (kind ? kind.adds_memorization : e.kind === 'ziyadah') && !e.is_repeat,
+    adds_memorization: (kind ? kind.adds_memorization : e.kind === 'ziyadah') && !e.is_repeat && !e.mengulang,
     counts_as_murojaah: kind ? kind.counts_as_murojaah : e.kind !== 'ziyadah',
     is_repeat: Boolean(e.is_repeat),
+    mengulang: Boolean(e.mengulang),
+    tanpa_rentang: Boolean(kind?.tanpa_rentang),
     surah_start_no: s1,
     surah_end_no: s2,
     surat_mulai: n1,

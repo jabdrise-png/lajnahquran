@@ -9,6 +9,7 @@ import { konfirmasi } from '../../../components/ui/Konfirmasi';
 import {
   CekSemua, ModalPratinjau, SelSantri, SelStatus, SelWali, Toolbar, rpc, tambahHari, tglLokal, unik, usePilihan, type KonteksTab,
 } from './bersama';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 interface Baris {
   santri_id: number; nama: string; kelas: string | null; halaqah: string | null; tertaut: boolean;
@@ -113,7 +114,7 @@ const TabMingguan: React.FC<KonteksTab> = ({ set }) => {
                 <Send /> {mengirim ? 'Mengirim…' : `Kirim ke ${p.terpilih.length} wali`}
               </button>
             </Toolbar>
-            <div><table className="tabel tabel-kartu">
+            <div><TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10"><CekSemua p={p} kosong={!bolehIds.length} /></th><th>Santri</th><th>Kehadiran</th><th>Wali</th><th>Status</th></tr></thead>
               <tbody>
                 {tampil.map((b) => (
@@ -130,7 +131,7 @@ const TabMingguan: React.FC<KonteksTab> = ({ set }) => {
                   </tr>
                 ))}
               </tbody>
-            </table></div>
+            </TabelUrut></div>
           </div>
         )}
       <ModalPratinjau buka={pratinjau !== null} onTutup={() => setPratinjau(null)} daftar={daftarPratinjau} mulai={pratinjau ?? 0}

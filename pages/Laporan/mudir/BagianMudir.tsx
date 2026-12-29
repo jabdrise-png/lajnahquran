@@ -9,6 +9,7 @@ import { useHp } from '../../../hooks/useHp';
 import { StatCard, StatusBadge } from '../../../components/ui/SaaSPrimitives';
 import { Kartu } from '../analitik/bersama';
 import { fmtA, kartuAngka, type AnalisisMudir } from '../../../lib/analisisMudir';
+import TabelUrut from '../../../components/ui/TabelUrut';
 
 export const AngkaUtama: React.FC<{ a: AnalisisMudir; ringkasRaport?: { santri: number; lengkap: number; terbit: number } | null }> = ({ a, ringkasRaport }) => (
   <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -123,7 +124,7 @@ export const DaftarPerhatian: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
               {jenis.map(([x, n]) => <button key={x} type="button" className={`tab ${saring === x ? 'tab-aktif' : ''}`} onClick={() => setSaring(x)}>{x} ({n})</button>)}
             </div>
             <div className="wadah-tabel mt-3 overflow-x-auto border-0">
-              <table className="tabel tabel-kartu">
+              <TabelUrut className="tabel tabel-kartu">
                 <thead><tr>
                   <th className="text-left">Santri</th><th className="text-left">Halaqah</th><th className="text-right">Kehadiran</th>
                   <th className="text-right">Ziyadah/bln</th><th className="text-right">Total juz</th><th className="text-left">Alasan</th>
@@ -140,7 +141,7 @@ export const DaftarPerhatian: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </TabelUrut>
             </div>
             {santri.length > batas && (
               <div className="border-t border-slate-100 p-3 text-center">
@@ -166,7 +167,7 @@ export const TabelHalaqah: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
   return (
   <Kartu judul="Rekap per halaqah" ket="Ziyadah & murojaah per santri per bulan; ▲▼ dibanding periode lalu" tanpaPadding>
     <div className="wadah-tabel overflow-x-auto border-0">
-      <table className="tabel tabel-kartu">
+      <TabelUrut className="tabel tabel-kartu">
         <thead><tr>
           <th className="text-left">Halaqah</th><th className="text-right">Santri</th><th className="text-right">Ziyadah</th>
           <th className="text-right">Murojaah (juz)</th><th className="text-right">Kehadiran</th><th className="text-right">Musammi&apos;</th>
@@ -188,7 +189,7 @@ export const TabelHalaqah: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
             </tr>
           ))}
         </tbody>
-      </table>
+      </TabelUrut>
     </div>
     {hp && a.perHalaqah.length > 6 && (
       <div className="border-t border-slate-100 p-3 text-center">
@@ -207,7 +208,7 @@ export const TabelSantri: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
     <Kartu judul={`Rincian per santri (${a.perSantri.length})`} ket="Ziyadah total periode; murojaah per bulan" tanpaPadding
       aksi={<label className="kontrol-label h-9 w-44 sm:w-60"><input className="kontrol-dalam" placeholder="Cari santri / halaqah" value={cari} onChange={(e) => setCari(e.target.value)} /></label>}>
       <div className="wadah-tabel max-h-[560px] overflow-auto border-0">
-        <table className="tabel tabel-kartu">
+        <TabelUrut className="tabel tabel-kartu">
           <thead><tr>
             <th className="text-left">Santri</th><th className="text-left">Halaqah</th><th className="text-right">Ziyadah (hal)</th>
             <th className="text-right">Murojaah juz/bln</th><th className="text-right">Kehadiran</th><th className="text-right">Total juz</th>
@@ -228,7 +229,7 @@ export const TabelSantri: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TabelUrut>
       </div>
     </Kartu>
   );

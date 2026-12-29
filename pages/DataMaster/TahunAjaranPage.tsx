@@ -10,6 +10,7 @@ import { PageShell, PageHeader, StatCard, StatusBadge, ConfirmDialog } from '../
 import { NotificationStore } from '../../lib/NotificationStore';
 import { useTahunAjaranPageLogika, type TahunAjaranPageLogika, LIFECYCLE_LABELS, type AcademicYearLifecycleStatus, type ClosingPrerequisite, type ClosingReadinessReport } from './TahunAjaranPage.logika';
 import { MenuLainnya, type ItemMenu } from '../../components/ActionDropdown';
+import TabelUrut from '../../components/ui/TabelUrut';
 
 export * from './TahunAjaranPage.logika';
 
@@ -168,7 +169,7 @@ const TahunAjaranPage: React.FC = () => {
                                         </div>
 
                                         <div className="wadah-tabel overflow-x-auto">
-                                            <table className="tabel tabel-kartu">
+                                            <TabelUrut className="tabel tabel-kartu">
                                                 <thead>
                                                     <tr>
                                                         <th className="w-16">Urutan</th>
@@ -230,7 +231,7 @@ const TahunAjaranPage: React.FC = () => {
                                                         </tr>
                                                     )}
                                                 </tbody>
-                                            </table>
+                                            </TabelUrut>
                                         </div>
                                     </div>
                                 );
@@ -287,7 +288,7 @@ const TahunAjaranPage: React.FC = () => {
 
                     <div className="wadah-tabel">
                         <div className="overflow-x-auto">
-                            <table className="tabel">
+                            <TabelUrut className="tabel">
                                 <thead>
                                     <tr>
                                         <th>Tahun ajaran</th>
@@ -358,7 +359,7 @@ const TahunAjaranPage: React.FC = () => {
                                         </tr>
                                     )}
                                 </tbody>
-                            </table>
+                            </TabelUrut>
                         </div>
                     </div>
                 </>

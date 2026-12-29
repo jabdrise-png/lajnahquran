@@ -4,7 +4,7 @@ import { ChevronLeft, Plus } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { EmptyState, LoadingState } from '../ui/SaaSPrimitives';
 import type { Santri } from '../../types';
-import { bolehSetor, findStatus, type SetoranRow } from '../../lib/v2Adapter';
+import { bolehSetor, findStatus, isiSetoran, type SetoranRow } from '../../lib/v2Adapter';
 import { hariIni, halaqahSaya, rosterPadaTanggal } from '../../lib/sesiHalaqah';
 import {
   bacaHalaqahMusammi,
@@ -347,9 +347,9 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = () => {
                         title="Ketuk untuk mengoreksi"
                       >
                         <span className="min-w-0 truncate">
-                          <b className="font-medium text-slate-800">{namaJenis(r.kind)}</b> · {formatRentangSetoran(r)} · {angkaId(r.jumlah_halaman)} hal
+                          <b className="font-medium text-slate-800">{namaJenis(r.kind)}</b> · {isiSetoran(r, formatRentangSetoran(r), angkaId(r.jumlah_halaman))}
                         </span>
-                        <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : 'badge-hijau'}`}>{r.nilai || 'Selesai'}</span>
+                        {!r.tanpa_rentang && <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : 'badge-hijau'}`}>{r.nilai || 'Selesai'}</span>}
                       </button>
                     ))}
                   </div>
