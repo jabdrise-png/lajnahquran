@@ -54,6 +54,7 @@ const LaporanWaliKelasPage = lazyHalaman(() => import('./pages/Laporan/LaporanWa
 // LAPORAN & SISTEM PAGES
 const LaporanRekapPage = lazyHalaman(() => import('./pages/Laporan/LaporanRekapPage'));
 const SettingsPage = lazyHalaman(() => import('./pages/SettingsPage'));
+const ReferensiPage = lazyHalaman(() => import('./pages/DataMaster/ReferensiPage'));
 const WebsiteEditorPage = lazyHalaman(() => import('./pages/WebsiteEditorPage'));
 const AcceptInvitePage = lazyHalaman(() => import('./pages/AcceptInvitePage'));
 const VerifyReportPage = lazyHalaman(() => import('./pages/VerifyReportPage'));
@@ -431,6 +432,7 @@ const App: React.FC = () => {
         <Route path="evaluations" element={<FormEvaluasiPeriodePage />} />
         <Route path="evaluations-master" element={<ProgresEvaluasiPage />} />
         <Route path="targets" element={<PengaturanEvaluasiPage />} />
+        <Route path="targets/:bagian" element={<PengaturanEvaluasiPage />} />
 
         {/* Ujian, Buku Nilai, Raport & Laporan */}
         <Route path="exams" element={<UjianSemesterPage />} />
@@ -440,7 +442,9 @@ const App: React.FC = () => {
         <Route path="gradebook" element={<RekapNilaiPage />} />
         <Route path="report-cards" element={<RekapNilaiPage />} />
         <Route path="settings/rubrics" element={<PengaturanNilaiPage />} />
+        <Route path="settings/rubrics/:bagian" element={<PengaturanNilaiPage />} />
         <Route path="telegram" element={<NotifikasiTelegramPage />} />
+        <Route path="telegram/:bagian" element={<NotifikasiTelegramPage />} />
         <Route path="reports/lembaga" element={<LaporanMudirPage />} />
         <Route path="reports/mudir" element={<Navigate to="/app/reports/lembaga" replace />} />
         <Route path="capaian/:studentId" element={<ProfilCapaianSantriPage />} />
@@ -467,10 +471,10 @@ const App: React.FC = () => {
         <Route path="structure/musyrif" element={<MusyrifDataPage />} />
         <Route path="users" element={<Users />} />
         <Route path="settings/audit" element={<AuditLembagaPage />} />
-        <Route path="settings/organization" element={<SettingsPage />} />
-        <Route path="settings/methodology" element={<SettingsPage />} />
-        <Route path="settings/integrations" element={<SettingsPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="settings/:bagian" element={<SettingsPage />} />
+        <Route path="structure/referensi" element={<ReferensiPage />} />
+        <Route path="structure/referensi/:bagian" element={<ReferensiPage />} />
       </Route>
 
       {/* =====================================================================

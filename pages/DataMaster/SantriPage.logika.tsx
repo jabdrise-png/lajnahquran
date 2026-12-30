@@ -291,7 +291,7 @@ export function useSantriPageLogika() {
         }
         // Paket 26: NIS wajib hanya bila lembaga mewajibkan (juga dijaga database); NIS yang sudah ada tidak boleh dikosongkan
         if (!formData.kode.trim() && !editingPerson && wajibNis) {
-            NotificationStore.addNotification("NIS wajib diisi (diatur di Pengaturan › Data Lembaga)", "error");
+            NotificationStore.addNotification("NIS wajib diisi (diatur di Santri › Format NIS)", "error");
             return;
         }
         if (!formData.kode.trim() && editingPerson?.kode) {

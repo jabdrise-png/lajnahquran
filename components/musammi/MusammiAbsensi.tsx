@@ -326,7 +326,7 @@ const MusammiAbsensi: React.FC = () => {
   if (mine.length === 0 || !activeHalaqah) {
     return (
       <div className="space-y-4">
-        <h1 className="judul-halaman">Absensi</h1>
+        <h1 className="judul-halaman hidden md:block">Absensi</h1>
         <EmptyState
           title="Belum ada halaqah"
           description="Anda belum ditugaskan di halaqah aktif pada tahun ajaran ini."
@@ -439,7 +439,7 @@ const MusammiAbsensi: React.FC = () => {
          ===================================================================== */}
       <div className="hidden lg:block space-y-4">
         <div>
-          <h1 className="judul-halaman">Absensi</h1>
+          <h1 className="judul-halaman hidden md:block">Absensi</h1>
           <p className="deskripsi-halaman">
             Isi status kehadiran santri dan diri sendiri, lalu simpan.
           </p>

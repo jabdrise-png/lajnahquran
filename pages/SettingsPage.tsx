@@ -1,163 +1,37 @@
+/**
+ * Pengaturan lembaga. Paket 33 (UI/UX): menu daftar → halaman bagian (HalamanBermenu).
+ * Bagian: Profil lembaga · Kop & tanda tangan · Langganan · Integrasi Telegram.
+ * Referensi akademik pindah ke Data Master › Referensi; Marhalah & Kelas ke Data Master › Marhalah & Kelas;
+ * Format NIS ke halaman Santri. Tautan lama (/app/settings/organization|methodology|integrations, ?tab=) tetap jalan.
+ */
 import { PengaturanKopLaporan } from '../components/PengaturanKopLaporan';
-import { PengaturanNis } from '../components/PengaturanNis';
 import React, { useState, useEffect } from 'react';
 import { KartuLangganan } from '../components/LanggananLembaga';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { supabase } from '../lib/supabaseClient';
 import { NotificationStore } from '../lib/NotificationStore';
 import { segarkanMerek } from '../lib/merekMuat';
 import { namaPendekLembaga } from '../lib/merek';
-import { LoadingState, PageHeader, StatusBadge } from '../components/ui/SaaSPrimitives';
-import { 
-    Save, Trash2, Plus, Edit
-} from 'lucide-react';
-import ReferensiLembagaPanel from '../components/ReferensiLembagaPanel';
-import { konfirmasiHapus } from '../components/ui/Konfirmasi';
-import TabelUrut from '../components/ui/TabelUrut';
+import { LoadingState, StatusBadge } from '../components/ui/SaaSPrimitives';
+import { HalamanBermenu } from '../components/ui/HalamanBermenu';
 
-type SettingsTab = 'organization' | 'methodology' | 'integrations';
+/** Alamat lama → bagian baru. */
+export const BAGIAN_LAMA_PENGATURAN: Record<string, string> = { organization: 'profil', integrations: 'integrasi' };
 
 const SettingsPage: React.FC = () => {
-    const location = useLocation();
-    const navigate = useNavigate();
+    const { bagian } = useParams();
     const [searchParams] = useSearchParams();
-    const { 
-        appSettings, saveAppSetting, loading, 
-        masterKelas, addMasterKelas, deleteMasterKelas,
-        globalMarhalahs, globalWaktuHalaqah, globalJenisHalaqah, globalAttendanceStatus, globalPredikatNilai,
+    const {
+        appSettings, saveAppSetting, loading,
         orgName: initialOrgName, orgLogo: initialOrgLogo, updateOrganization,
-        masterMarhalahs, masterKelasRelasi, addMasterMarhalah, updateMasterMarhalah, deleteMasterMarhalah,
-        addMasterKelasRelasi, updateMasterKelasRelasi, deleteMasterKelasRelasi,
         userProfile, getOrgId
     } = useSupabaseData();
 
-    const deriveTabFromUrl = (): SettingsTab => {
-        if (location.pathname.endsWith('/methodology')) return 'methodology';
-        if (location.pathname.endsWith('/integrations')) return 'integrations';
-        if (location.pathname.endsWith('/organization')) return 'organization';
-        const qTab = searchParams.get('tab');
-        if (qTab === 'methodology' || qTab === 'integrations' || qTab === 'organization') return qTab;
-        return 'organization';
-    };
-
-    const [activeTab, setActiveTab] = useState<SettingsTab>(deriveTabFromUrl);
-
-    useEffect(() => {
-        setActiveTab(deriveTabFromUrl());
-    }, [location.pathname, searchParams]);
-
-    const handleSwitchTab = (tab: SettingsTab) => {
-        setActiveTab(tab);
-        navigate(`/app/settings/${tab}`, { replace: true });
-    };
-    
     const [orgName, setOrgName] = useState('');
     // Paket 28 (U10): nama singkat untuk judul tab browser (kolom organizations.nama_singkat)
     const [namaSingkat, setNamaSingkat] = useState('');
     const [adaKolomSingkat, setAdaKolomSingkat] = useState(true);
-    const [isAddingMarhalah, setIsAddingMarhalah] = useState(false);
-    const [newMarhalahName, setNewMarhalahName] = useState('');
-    const [editingMarhalahId, setEditingMarhalahId] = useState<string | null>(null);
-    const [editMarhalahName, setEditMarhalahName] = useState('');
-
-    const [isAddingKelas, setIsAddingKelas] = useState(false);
-    const [newKelasName, setNewKelasName] = useState('');
-    const [newKelasMarhalahId, setNewKelasMarhalahId] = useState<string | null>(null);
-    const [editingKelasId, setEditingKelasId] = useState<string | null>(null);
-    const [editKelasName, setEditKelasName] = useState('');
-    const [editKelasMarhalahId, setEditKelasMarhalahId] = useState<string | null>(null);
-
-    const handleAddMarhalah = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if(!newMarhalahName.trim()) return;
-        setIsSaving(true);
-        try {
-            await addMasterMarhalah(newMarhalahName);
-            setNewMarhalahName('');
-            setIsAddingMarhalah(false);
-            NotificationStore.addNotification('Marhalah berhasil ditambahkan.', 'success');
-        } catch (error) {
-            NotificationStore.addNotification('Gagal menambah marhalah', 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    const handleUpdateMarhalah = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if(!editingMarhalahId || !editMarhalahName.trim()) return;
-        setIsSaving(true);
-        try {
-            await updateMasterMarhalah(editingMarhalahId, editMarhalahName);
-            setEditingMarhalahId(null);
-            setEditMarhalahName('');
-            NotificationStore.addNotification('Marhalah berhasil diperbarui.', 'success');
-        } catch (error: any) {
-            NotificationStore.addNotification('Gagal mengupdate marhalah: ' + (error?.message || error), 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    const handleDeleteMarhalah = async (id: string) => {
-        if (!(await konfirmasiHapus('marhalah ini'))) return;
-        setIsSaving(true);
-        try {
-            await deleteMasterMarhalah(id);
-            NotificationStore.addNotification('Marhalah berhasil dihapus.', 'info');
-        } catch (error) {
-            NotificationStore.addNotification('Gagal menghapus marhalah. Pastikan tidak ada data yang terikat.', 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    const handleAddKelas = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if(!newKelasName.trim() || !newKelasMarhalahId) return;
-        setIsSaving(true);
-        try {
-            await addMasterKelasRelasi(newKelasMarhalahId, newKelasName);
-            setNewKelasName('');
-            setIsAddingKelas(false);
-            NotificationStore.addNotification('Kelas berhasil ditambahkan.', 'success');
-        } catch (error) {
-            NotificationStore.addNotification('Gagal menambah kelas', 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    const handleUpdateKelas = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if(!editingKelasId || !editKelasName.trim() || !editKelasMarhalahId) return;
-        setIsSaving(true);
-        try {
-            await updateMasterKelasRelasi(editingKelasId, editKelasMarhalahId, editKelasName);
-            setEditingKelasId(null);
-            setEditKelasName('');
-            NotificationStore.addNotification('Kelas berhasil diperbarui.', 'success');
-        } catch (error: any) {
-            NotificationStore.addNotification('Gagal mengupdate kelas: ' + (error?.message || error), 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
-    const handleDeleteKelas = async (id: string) => {
-        if (!(await konfirmasiHapus('kelas ini'))) return;
-        setIsSaving(true);
-        try {
-            await deleteMasterKelasRelasi(id);
-            NotificationStore.addNotification('Kelas berhasil dihapus.', 'info');
-        } catch (error) {
-            NotificationStore.addNotification('Gagal menghapus kelas.', 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
-
     const [orgLogo, setOrgLogo] = useState('');
 
     const [telegramBotToken, setTelegramBotToken] = useState('');
@@ -170,14 +44,6 @@ const SettingsPage: React.FC = () => {
     const [secretMetaMap, setSecretMetaMap] = useState<
         Record<string, { masked_preview: string; status: 'active' | 'disabled'; rotation_count: number; last_rotated_at: string | null }>
     >({});
-
-    // Master Kelas states
-    const [newMarhalah, setNewMarhalah] = useState('');
-    const [newKelas, setNewKelas] = useState('');
-    
-
-    // Data Referensi states
-    const [newRefMarhalah, setNewRefMarhalah] = useState('');
 
     const fetchSecretMetadata = async () => {
         try {
@@ -400,84 +266,17 @@ const SettingsPage: React.FC = () => {
         }
     };
 
-    const handleAddMasterKelas = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!newMarhalah || !newKelas) {
-            NotificationStore.addNotification('Harap isi Marhalah dan Nama Kelas', 'error');
-            return;
-        }
-        setIsSaving(true);
-        try {
-            await addMasterKelas(newMarhalah, newKelas);
-            setNewMarhalah('');
-            setNewKelas('');
-            setIsAddingKelas(false);
-            NotificationStore.addNotification('Kelas berhasil ditambahkan.', 'success');
-        } catch (e: any) {
-            NotificationStore.addNotification('Gagal menambah kelas: ' + e.message, 'error');
-        } finally {
-            setIsSaving(false);
-        }
-    };
 
-    const handleDeleteMasterKelas = async (id: number, namaKelas: string) => {
-        try {
-            await deleteMasterKelas(id);
-            NotificationStore.addNotification(`Kelas ${namaKelas} dihapus.`, 'info');
-        } catch (e: any) {
-            NotificationStore.addNotification('Gagal menghapus: ' + e.message, 'error');
-        }
-    };
-
+    // Alamat lama: Metodologi & Referensi pindah ke Data Master › Referensi
+    const tabLama = searchParams.get('tab');
+    if (bagian === 'methodology' || tabLama === 'methodology') return <Navigate to="/app/structure/referensi" replace />;
+    if (bagian && BAGIAN_LAMA_PENGATURAN[bagian]) return <Navigate to={`/app/settings/${BAGIAN_LAMA_PENGATURAN[bagian]}`} replace />;
+    if (!bagian && tabLama && BAGIAN_LAMA_PENGATURAN[tabLama]) return <Navigate to={`/app/settings/${BAGIAN_LAMA_PENGATURAN[tabLama]}`} replace />;
 
     if (loading) return <LoadingState label="Memuat pengaturan…" />;
 
-    return (
-        <div className="space-y-5 pb-12">
-            {/* Header */}
-            <div className="space-y-4">
-                <PageHeader
-                    title="Pengaturan"
-                    description="Profil lembaga, referensi akademik, dan integrasi Telegram."
-                />
-
-                {/* Navigasi Sub-Rute Pengaturan (/app/settings/organization | /methodology | /integrations) */}
-                <div className="tabs">
-                    <button
-                        type="button"
-                        onClick={() => handleSwitchTab('organization')}
-                        className={`tab ${activeTab === 'organization' ? 'tab-aktif' : ''}`}
-                    >
-                        Profil & Struktur Lembaga
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleSwitchTab('methodology')}
-                        className={`tab ${activeTab === 'methodology' ? 'tab-aktif' : ''}`}
-                    >
-                        Metodologi & Referensi Akademik
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => handleSwitchTab('integrations')}
-                        className={`tab ${activeTab === 'integrations' ? 'tab-aktif' : ''}`}
-                    >
-                        Integrasi Telegram
-                    </button>
-                </div>
-            </div>
-
-            {activeTab === 'organization' && (
-            <>
-            <KartuLangganan />
-            {/* Data Lembaga Section */}
+    const profil = (
             <section className="card overflow-hidden">
-                <div className="card-header">
-                    <div>
-                        <h2 className="judul-bagian">Data Lembaga (Pesantren / Ma'had)</h2>
-                        <p className="mt-1 text-xs text-slate-500">Identitas lembaga yang muncul pada dokumen cetak.</p>
-                    </div>
-                </div>
                 <form onSubmit={handleSaveLembaga}>
                     <div className="grid grid-cols-1 items-start gap-5 p-5 sm:grid-cols-[112px_minmax(0,1fr)]">
                         <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -522,217 +321,13 @@ const SettingsPage: React.FC = () => {
                     </div>
                 </form>
             </section>
+    );
 
-            <PengaturanKopLaporan namaLembaga={orgName} logoLembaga={orgLogo} />
-
-            <PengaturanNis />
-
-            {/* Master Marhalah & Kelas Section */}
-            <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Master Marhalah */}
-                <div className="card overflow-hidden flex flex-col">
-                    <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 className="judul-bagian">Master Marhalah</h2>
-                            <p className="text-xs text-slate-500 mt-0.5">Kelola data marhalah utama</p>
-                        </div>
-                        {!isAddingMarhalah && (
-                            <button 
-                                onClick={() => setIsAddingMarhalah(true)}
-                                className="btn btn-primary btn-sm justify-center shrink-0"
-                            >
-                                <Plus size={14}/> Tambah Marhalah
-                            </button>
-                        )}
-                    </div>
-                    
-                    {isAddingMarhalah && (
-                        <div className="p-4 border-b border-slate-100 bg-slate-50">
-                            <form onSubmit={handleAddMarhalah} className="flex gap-2">
-                                <input type="text" value={newMarhalahName} onChange={e => setNewMarhalahName(e.target.value)} placeholder="Nama Marhalah" className="field flex-1" required/>
-                                <button type="submit" disabled={isSaving} className="btn btn-primary btn-sm">Simpan</button>
-                                <button type="button" onClick={() => setIsAddingMarhalah(false)} className="btn btn-secondary btn-sm">Batal</button>
-                            </form>
-                        </div>
-                    )}
-
-                    <div className="overflow-y-auto flex-1 max-h-[400px]">
-                        <TabelUrut className="tabel tabel-kartu">
-                            <thead className="sticky top-0">
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Nama Marhalah</th>
-                                    <th className="text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {masterMarhalahs?.map((m) => (
-                                    <tr key={m.id}>
-                                        <td data-label="ID" className="font-mono text-xs text-slate-400">#{m.id}</td>
-                                        <td data-label="Nama Marhalah" className="font-semibold text-slate-800">
-                                            {editingMarhalahId === m.id ? (
-                                                <form onSubmit={handleUpdateMarhalah} className="flex items-center gap-2">
-                                                    <input type="text" value={editMarhalahName} onChange={e => setEditMarhalahName(e.target.value)} className="field !h-9 flex-1" autoFocus required/>
-                                                    <button type="submit" className="btn-icon text-blue-600"><Save size={14}/></button>
-                                                    <button type="button" onClick={() => setEditingMarhalahId(null)} className="btn btn-secondary btn-sm">Batal</button>
-                                                </form>
-                                            ) : m.nama}
-                                        </td>
-                                        <td data-label="Aksi" className="text-right">
-                                            {editingMarhalahId !== m.id && (
-                                                <div className="flex justify-end gap-1">
-                                                    <button onClick={() => {setEditingMarhalahId(m.id); setEditMarhalahName(m.nama);}} className="btn-icon hover:!text-blue-600"><Edit size={14} /></button>
-                                                    <button onClick={() => handleDeleteMarhalah(m.id)} className="btn-icon hover:!text-red-600 hover:!bg-red-50"><Trash2 size={14} /></button>
-                                                </div>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {(!masterMarhalahs || masterMarhalahs.length === 0) && (
-                                    <tr><td colSpan={3} className="px-5 py-6 text-center text-slate-500 text-sm">Belum ada data.</td></tr>
-                                )}
-                            </tbody>
-                        </TabelUrut>
-                    </div>
-                </div>
-
-                {/* Master Kelas */}
-                <div className="card overflow-hidden flex flex-col">
-                    <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 className="judul-bagian">Master Kelas</h2>
-                            <p className="text-xs text-slate-500 mt-0.5">Kelola kelas per marhalah</p>
-                        </div>
-                        {!isAddingKelas && (
-                            <button 
-                                onClick={() => {
-                                    setIsAddingKelas(true);
-                                    if(masterMarhalahs && masterMarhalahs.length > 0) setNewKelasMarhalahId(masterMarhalahs[0].id);
-                                }}
-                                className="btn btn-primary btn-sm justify-center shrink-0"
-                            >
-                                <Plus size={14}/> Tambah Kelas
-                            </button>
-                        )}
-                    </div>
-                    
-                    {isAddingKelas && (
-                        <div className="p-4 border-b border-slate-100 bg-slate-50">
-                            <form onSubmit={handleAddKelas} className="flex flex-col gap-2.5">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                    <select value={newKelasMarhalahId || ''} onChange={e => setNewKelasMarhalahId(e.target.value)} className="field" required>
-                                        <option value="">Pilih Marhalah</option>
-                                        {masterMarhalahs?.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
-                                    </select>
-                                    <input type="text" value={newKelasName} onChange={e => setNewKelasName(e.target.value)} placeholder="Nama Kelas (cth: 1A)" className="field" required/>
-                                </div>
-                                <div className="flex gap-2 justify-end">
-                                    <button type="submit" disabled={isSaving} className="btn btn-primary btn-sm">Simpan</button>
-                                    <button type="button" onClick={() => setIsAddingKelas(false)} className="btn btn-secondary btn-sm">Batal</button>
-                                </div>
-                            </form>
-                        </div>
-                    )}
-
-                    <div className="overflow-y-auto flex-1 max-h-[400px]">
-                        <TabelUrut className="tabel tabel-kartu">
-                            <thead className="sticky top-0">
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Marhalah</th>
-                                    <th>Nama Kelas</th>
-                                    <th className="text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {masterKelasRelasi?.map((mk) => (
-                                    <tr key={mk.id}>
-                                        <td data-label="ID" className="font-mono text-xs text-slate-400">#{mk.id}</td>
-                                        <td data-label="Marhalah" className="font-medium text-slate-600">
-                                            {editingKelasId === mk.id ? (
-                                                <select value={editKelasMarhalahId || ''} onChange={e => setEditKelasMarhalahId(e.target.value)} className="field !h-9" required>
-                                                    {masterMarhalahs?.map((m) => <option key={m.id} value={m.id}>{m.nama}</option>)}
-                                                </select>
-                                            ) : (
-                                                masterMarhalahs?.find((m) => m.id === mk.marhalah_id)?.nama || '-'
-                                            )}
-                                        </td>
-                                        <td data-label="Nama Kelas" className="font-semibold text-slate-800">
-                                            {editingKelasId === mk.id ? (
-                                                <form onSubmit={handleUpdateKelas} id={`form-kelas-${mk.id}`} className="flex gap-2">
-                                                    <input type="text" value={editKelasName} onChange={e => setEditKelasName(e.target.value)} className="field !h-9" autoFocus required/>
-                                                </form>
-                                            ) : mk.nama_kelas}
-                                        </td>
-                                        <td data-label="Aksi" className="text-right">
-                                            {editingKelasId === mk.id ? (
-                                                <div className="flex justify-end gap-1">
-                                                    <button key="save-kelas" type="submit" form={`form-kelas-${mk.id}`} className="btn-icon text-blue-600"><Save size={14}/></button>
-                                                    <button key="cancel-kelas" type="button" onClick={() => setEditingKelasId(null)} className="btn btn-secondary btn-sm">Batal</button>
-                                                </div>
-                                            ) : (
-                                                <div className="flex justify-end gap-1">
-                                                    <button key="edit-kelas" type="button" onClick={() => {
-                                                        setEditingKelasId(mk.id); 
-                                                        setEditKelasName(mk.nama_kelas);
-                                                        setEditKelasMarhalahId(mk.marhalah_id);
-                                                    }} className="btn-icon hover:!text-blue-600"><Edit size={14} /></button>
-                                                    <button onClick={() => handleDeleteKelas(mk.id)} className="btn-icon hover:!text-red-600 hover:!bg-red-50"><Trash2 size={14} /></button>
-                                                </div>
-                                            )}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {(!masterKelasRelasi || masterKelasRelasi.length === 0) && (
-                                    <tr><td colSpan={4} className="px-5 py-6 text-center text-slate-500 text-sm">Belum ada data.</td></tr>
-                                )}
-                            </tbody>
-                        </TabelUrut>
-                    </div>
-                </div>
-            </section>
-            </>
-            )}
-
-            {activeTab === 'methodology' && (
-            <>
-                <section className="card overflow-hidden">
-                    <div className="px-5 py-4">
-                        <h2 className="judul-bagian">Predikat Nilai Ujian & Raport</h2>
-                        <p className="text-xs text-slate-500 mt-1">
-                            Skala predikat (Mumtaz, Jayyid, …), KKM, dan rumus nilai juz kini diatur di <b>Ujian &amp; Raport &gt; Pengaturan Nilai</b>
-                            dan berlaku untuk ujian bulanan, ujian semester, dan raport.
-                        </p>
-                        <div className="flex flex-wrap gap-2 mt-3">
-                            {globalPredikatNilai.map((p) => (
-                                <span key={p.label} className="badge badge-abu">{p.label} ≥ {p.minScore}</span>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-
-            {/* Referensi Data Dasar Section */}
-            <section className="space-y-4">
-                <div>
-                    <h2 className="judul-bagian">Referensi Data Dasar</h2>
-                    <p className="mt-1 text-xs text-slate-500">Jenis setoran, waktu halaqah, status kehadiran, tabel kelancaran, dan jenis halaqah lembaga Anda.</p>
-                </div>
-                
-                {/* Fase 2: referensi disimpan di tabel (bukan app_settings) */}
-                <ReferensiLembagaPanel />
-            </section>
-            </>
-            )}
-
-            {activeTab === 'integrations' && (
-            /* API & Notifikasi Section (UI v2: isian selebar kartu, Simpan di kanan bawah) */
+    const integrasi = (
             <section className="card overflow-hidden">
+                {secretMetaMap.TELEGRAM_BOT_TOKEN && (
                 <div className="card-header">
-                    <div>
-                        <h2 className="judul-bagian">API & Notifikasi</h2>
-                        <p className="mt-1 text-xs text-slate-500">Token bot Telegram milik lembaga ini. Token disimpan terenkripsi di server.</p>
-                    </div>
-                    {secretMetaMap.TELEGRAM_BOT_TOKEN && (
+                    <span className="text-sm text-slate-600">Status token</span>
                         <div className="flex items-center gap-2">
                             <StatusBadge
                                 label={`${secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Token aktif' : 'Token nonaktif'} · rotasi #${secretMetaMap.TELEGRAM_BOT_TOKEN.rotation_count}`}
@@ -747,8 +342,8 @@ const SettingsPage: React.FC = () => {
                                 {secretMetaMap.TELEGRAM_BOT_TOKEN.status === 'active' ? 'Nonaktifkan token' : 'Aktifkan token'}
                             </button>
                         </div>
-                    )}
                 </div>
+                )}
                 <div className="space-y-4 p-5">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                         <div>
@@ -771,7 +366,7 @@ const SettingsPage: React.FC = () => {
                             Aktifkan notifikasi Telegram
                         </label>
                         <span className="text-xs text-slate-600">
-                            Setelah token disimpan, buka <Link to="/app/telegram" className="font-medium text-blue-700">Notifikasi Telegram</Link> untuk menyambungkan bot dan membagikan kode wali.
+                            Setelah token disimpan, buka <Link to="/app/telegram/wali" className="font-medium text-blue-700">Notifikasi Telegram › Wali &amp; kode</Link> untuk menyambungkan bot dan membagikan kode wali.
                         </span>
                     </div>
                 </div>
@@ -781,8 +376,20 @@ const SettingsPage: React.FC = () => {
                     </button>
                 </div>
             </section>
-            )}
-        </div>
+    );
+
+    return (
+        <HalamanBermenu
+            dasar="/app/settings"
+            judul="Pengaturan"
+            ket="Identitas lembaga, kop laporan, langganan, dan sambungan Telegram."
+            items={[
+                { k: 'profil', t: 'Profil lembaga', ket: 'Nama, nama singkat, dan logo lembaga', isi: () => profil },
+                { k: 'kop', t: 'Kop & tanda tangan', ket: 'Kop surat untuk PDF laporan dan raport', isi: () => <PengaturanKopLaporan namaLembaga={orgName} logoLembaga={orgLogo} tanpaJudul /> },
+                { k: 'langganan', t: 'Langganan', ket: 'Paket, kuota santri, masa berlaku', isi: () => <KartuLangganan tanpaJudul /> },
+                { k: 'integrasi', t: 'Integrasi Telegram', ket: 'Token bot dan grup lembaga', isi: () => integrasi },
+            ]}
+        />
     );
 };
 export default SettingsPage;

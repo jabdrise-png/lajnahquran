@@ -85,7 +85,7 @@ test('Tren Historis: Tampilkan Semua memakai itemsPerPage pada memo dan tombol t
 
 test('tab Progres Halaqah terpasang di Progres & Evaluasi', () => {
   const t = read('pages/Evaluasi/ProgresEvaluasiPage.tsx');
-  assert.match(t, /tabBtn\('halaqah', 'Progres Halaqah'\)/);
+  assert.match(t, /\{ k: 'halaqah', t: 'Progres Halaqah' \}/); // Paket 33 UI: TabResponsif
   assert.match(t, /<ProgresHalaqahTab/);
 });
 
@@ -97,7 +97,7 @@ test('cek ulang: absensi & setoran santri/halaqah non-aktif disembunyikan di kon
   assert.match(sp, /filterStatus === 'inactive' && statusSantriAktif/);
   assert.doesNotMatch(read('pages/DataMaster/SantriPage.tsx'), /\|\| 'active'\) === 'active'/);
   for (const p of ['pages/Laporan/LaporanMudirPage.tsx']) assert.match(read(p), /useFilterAkademik/, p); // Paket 32: kotak Penguji (berfilter) di Pengaturan Nilai dihapus
-  assert.match(read('pages/Laporan/LaporanMudirPage.tsx'), /sIds\.has\(Number\(r\.santri_id\)\)/, 'rekap santri non-aktif tidak ikut dihitung');
+  assert.match(read('pages/Laporan/LaporanMudirPage.tsx'), /sIds\.has\(Number\(x\.santri_id\)\)/, 'rekap santri non-aktif tidak ikut dihitung'); // Paket 33
 });
 
 test('cek ulang 2: dasbor hanya absensi santri; buku absensi waktu ikut jenis; konfirmasi hapus; kuesioner di tabel', async () => {
@@ -112,7 +112,7 @@ test('cek ulang 2: dasbor hanya absensi santri; buku absensi waktu ikut jenis; k
   const buku = read('pages/BukuAbsensiPage.logika.tsx');
   assert.match(buku, /filterJenisHalaqah === 'all' \|\| \(h\.jenis \|\| ''\) === filterJenisHalaqah/);
   for (const p of ['pages/DataMaster/MusammiPage.tsx', 'pages/DataMaster/MusyrifDataPage.tsx', 'pages/DataMaster/WaliKelasPage.tsx',
-    'pages/DataMaster/SantriPage.logika.tsx', 'pages/DataMaster/TahunAjaranPage.logika.tsx', 'pages/SettingsPage.tsx',
+    'pages/DataMaster/SantriPage.logika.tsx', 'pages/DataMaster/TahunAjaranPage.logika.tsx',
     'pages/DataMaster/HalaqahPage.logika.tsx', 'components/ReferensiLembagaPanel.tsx']) {
     assert.match(read(p), /konfirmasi(Hapus)?\(|mintaArsip\(/, p); // Paket 20: halaqah memakai dialog arsip sendiri
   }

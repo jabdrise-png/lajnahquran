@@ -119,7 +119,7 @@ const ProfilPage: React.FC = () => {
     <div className="mx-auto max-w-4xl space-y-5 pb-10">
       <div className="flex items-center gap-2">
         <button type="button" className="btn-icon -ml-2 lg:hidden" onClick={() => navigate(-1)} aria-label="Kembali"><ArrowLeft size={20} /></button>
-        <div><h1 className="judul-halaman">Profil saya</h1><p className="deskripsi-halaman">Data akun, kata sandi, dan perangkat yang sedang masuk.</p></div>
+        <div><h1 className="judul-halaman hidden md:block">Profil saya</h1><p className="deskripsi-halaman">Data akun, kata sandi, dan perangkat yang sedang masuk.</p></div>
       </div>
 
       <div className="card flex items-center gap-4 p-5">

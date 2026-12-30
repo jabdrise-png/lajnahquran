@@ -12,6 +12,7 @@ import {
   ArrowUp,
   ArrowDown,
   ChevronDown,
+  ChevronRight,
   Check,
   Plus
 } from 'lucide-react';
@@ -52,8 +53,12 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
     } catch { /* abaikan */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const bukaMatriks = (nama: string) => {
-    setSearchQuery(nama);
+  // Paket 34: rincian kehadiran satu orang per tanggal & waktu (HP)
+  const [rincian, setRincian] = useState<StudentRow | null>(null);
+  const bukaMatriks = (baris: StudentRow) => {
+    // Di HP matriks tidak tampil, jadi langsung buka rinciannya
+    if (typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches) { setRincian(baris); return; }
+    setSearchQuery(baris.nama);
     setTampilan('matriks');
   };
 
@@ -292,24 +297,24 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         <>
         {/* Fase 7 · HP: ringkasan per santri sebagai kartu (matriks tanggal tampil di layar ≥ 640 px & saat cetak) */}
         <div className="sm:hidden print:hidden space-y-2">
-          <p className="text-sm text-slate-500 px-1">Ringkasan kehadiran {studentRows.length} orang. Buka di layar lebar untuk melihat matriks per tanggal.</p>
+          <p className="text-sm text-slate-500 px-1">Ringkasan kehadiran {studentRows.length} orang. Ketuk kartu untuk melihat rincian per tanggal.</p>
           {halamanBaris.isi.map((student) => {
             const summary = calculateStudentSummary(student.id, student.peran, student.halaqahId);
             return (
-              <div key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="card p-3.5">
+              <button type="button" onClick={() => setRincian(student)} key={`hp_${student.peran}_${student.id}_${student.halaqahId}`} className="card block w-full p-3.5 text-left">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 text-base truncate">{student.nama}</div>
                     <div className="text-sm text-slate-500">{student.peran} · {student.halaqahNama}{student.kelas && student.kelas !== '-' ? ` · ${student.kelas}` : ''}</div>
                   </div>
-                  <div className="text-xl font-semibold text-slate-900 tabular-nums">{summary.percentage}%</div>
+                  <div className="flex items-center gap-1 text-xl font-semibold text-slate-900 tabular-nums">{summary.percentage}%<ChevronRight size={18} className="text-slate-400" /></div>
                 </div>
                 <div className="mt-2.5 grid grid-cols-5 gap-1.5 text-center text-sm">
-                  {([['Hadir', summary.h, 'text-emerald-700 bg-emerald-50'], ['Izin', summary.i, 'text-blue-700 bg-blue-50'], ['Sakit', summary.s, 'text-amber-700 bg-amber-50'], ['Alpa', summary.a, 'text-red-700 bg-red-50'], ['Telat', summary.t, 'text-yellow-700 bg-yellow-50']] as [string, number, string][]).map(([l, v, c]) => (
-                    <div key={l} className={`rounded-lg py-1.5 ${c}`}><div className="font-semibold tabular-nums">{v}</div><div className="text-xs">{l}</div></div>
+                  {([['Hadir', summary.h, 'text-emerald-600 bg-emerald-50'], ['Izin', summary.i, 'text-blue-600 bg-blue-50'], ['Sakit', summary.s, 'text-amber-600 bg-amber-50'], ['Alpa', summary.a, 'text-red-600 bg-red-50'], ['Telat', summary.t, 'text-yellow-600 bg-yellow-50']] as [string, number, string][]).map(([l, v, c]) => (
+                    <div key={l} className={`rounded-lg py-1.5 ${v ? c : 'bg-slate-50 text-slate-400'}`}><div className="font-semibold tabular-nums">{v}</div><div className="text-xs">{l}</div></div>
                   ))}
                 </div>
-              </div>
+              </button>
             );
           })}
           <BilahHalaman t={halamanBaris} className="card" />
@@ -331,7 +336,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                   <th
                     rowSpan={2}
                     onClick={() => handleSort('nama')}
-                    className="sticky left-12 print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3.5 font-semibold text-slate-800 border-r border-slate-200 min-w-[180px] text-sm select-none cursor-pointer hover:bg-slate-200/70 transition-colors group print:shadow-none"
+                    className="kolom-beku sticky left-[47px] print:static print:left-auto z-20 bg-slate-100 py-3.5 px-3.5 font-semibold text-slate-800 border-r border-slate-200 min-w-[160px] lg:min-w-[180px] text-sm select-none cursor-pointer hover:bg-slate-200/70 transition-colors group print:shadow-none"
                     title="Klik untuk menyortir nama"
                   >
                     <div className="flex items-center justify-between gap-1.5">
@@ -517,7 +522,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                       </td>
 
                       {/* Nama */}
-                      <td className="sticky left-12 print:static print:left-auto z-20 bg-white group-hover:bg-slate-50 py-3 px-3.5 font-semibold text-slate-900 border-r border-slate-100 whitespace-nowrap text-sm print:shadow-none transition-colors">
+                      <td className="kolom-beku sticky left-[47px] print:static print:left-auto z-20 bg-white group-hover:bg-slate-50 py-3 px-3.5 font-semibold text-slate-900 border-r border-slate-100 max-w-[200px] leading-snug lg:max-w-none lg:whitespace-nowrap text-sm print:shadow-none transition-colors">
                         {student.nama}
                       </td>
 
@@ -608,6 +613,31 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
         </div>
         </>
       )}
+
+      {/* HP: rincian kehadiran satu orang per tanggal & waktu */}
+      <Modal isOpen={Boolean(rincian)} onClose={() => setRincian(null)} title={rincian ? rincian.nama : ''}>
+        {rincian && (() => { const r = calculateStudentSummary(rincian.id, rincian.peran, rincian.halaqahId); return (
+          <div className="space-y-3">
+            <div className="text-sm text-slate-500">{rincian.peran} · {rincian.halaqahNama}{rincian.kelas && rincian.kelas !== '-' ? ` · ${rincian.kelas}` : ''} · kehadiran {r.percentage}%</div>
+            <div className="text-sm text-slate-600">{r.h} hadir · {r.i} izin · {r.s} sakit · {r.a} alpa · {r.t} telat</div>
+            <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              {daysInRange.map((day) => { const ds = format(day, 'yyyy-MM-dd'); return (
+                <div key={ds} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                  <div className="text-sm text-slate-700">{format(day, 'EEE, d MMM', { locale: localeId })}</div>
+                  <div className="flex gap-1.5">
+                    {activeWaktuSessions.map((w) => (
+                      <button key={w} type="button" disabled={!isAdminUser} onClick={() => { const st = statusAbsensi(rincian.id, rincian.peran, rincian.halaqahId, ds, w); setCorrectionTarget({ student: rincian, dateStr: ds, session: w, currentStatus: st, newStatus: st || (globalAttendanceStatus?.[0] || 'Hadir'), reason: '' }); }} className="flex w-10 flex-col items-center gap-0.5">
+                        <span className="text-xs text-slate-400">{w.slice(0, 3)}</span>{renderStatusCell(rincian.id, rincian.peran, rincian.halaqahId, day, w)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ); })}
+            </div>
+            {isAdminUser && <p className="keterangan">Ketuk status untuk mengoreksi.</p>}
+          </div>
+        ); })()}
+      </Modal>
 
       {/* Modal Koreksi Kehadiran Teraudit (Admin) */}
       <Modal

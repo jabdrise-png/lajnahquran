@@ -113,7 +113,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
   return (
     <>
       {!username && (
-        <div className="card card-body text-sm text-slate-600">Isi username bot di Pengaturan › Integrasi agar tautan undangan bisa dibuat.</div>
+        <div className="card card-body text-sm text-slate-600">Isi username bot di Pengaturan › Integrasi Telegram agar tautan undangan bisa dibuat.</div>
       )}
       <div className="panel-filter"><div className="grid-filter">
         {fa.kontrol}

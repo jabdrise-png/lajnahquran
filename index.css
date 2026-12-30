@@ -18,7 +18,7 @@
   :where(button, a, [role="button"], input[type="checkbox"], input[type="radio"], summary):focus-visible {
     @apply outline-none ring-2 ring-blue-600/40 ring-offset-1;
   }
-  input[type="checkbox"], input[type="radio"] { accent-color: #1557D5; }
+  input[type="checkbox"], input[type="radio"] { accent-color: #2F6FE4; }
 }
 
 @layer components {
@@ -139,6 +139,10 @@
   .tabel tbody tr { @apply border-b border-slate-100 transition-colors last:border-b-0 hover:bg-slate-50; }
   .tabel tbody td { @apply px-3 py-3 align-middle text-slate-700; }
   .tabel tfoot td { @apply border-t border-slate-200 bg-slate-50 px-3 py-3 font-medium; }
+  /* Paket 34: kolom yang dibekukan (sticky) tetap punya batas saat tabel digeser — garis pada
+     border-collapse ikut tergeser, jadi batasnya digambar dengan box-shadow */
+  .kolom-beku { box-shadow: inset -1px 0 0 #e2e8f0, 6px 0 8px -6px rgb(15 23 42 / 0.18); }
+  @media print { .kolom-beku { box-shadow: none; } }
 }
 
 [class*="rounded-xl"][class*="border"] > .wadah-tabel {
@@ -149,7 +153,7 @@
 
 :root {
   /* Superadmin Enterprise Blue-White Design System Tokens (Fase 1) */
-  --sa-primary: #1557D5;
+  --sa-primary: #2F6FE4;
   --sa-primary-accent: #2563EB;
   --sa-primary-light: #E7F0FF;
   --sa-primary-subtle: #F3F7FF;
@@ -376,6 +380,7 @@ body {
 @media (max-width: 639px) {
   .tabel-kartu thead { display: none; }
   .tabel-kartu tbody td { border: 0 !important; }
+  .tabel-kartu .kolom-beku { box-shadow: none; }
   .tabel-kartu, .tabel-kartu tbody, .tabel-kartu tr, .tabel-kartu td { display: block; width: 100%; min-width: 0 !important; }
   .tabel-kartu td[data-label="No"], .tabel-kartu td[data-label="ID"], .tabel-kartu td[data-label="No/ID"] { display: none !important; }
   .tabel-kartu tbody tr + tr { border-top: 1px solid #E2E8F0; }

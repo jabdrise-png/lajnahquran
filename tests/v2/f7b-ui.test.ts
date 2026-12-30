@@ -24,8 +24,8 @@ const FILES = [...layar('pages'), ...layar('components'), 'App.tsx'];
 const langgar = (re: RegExp, izin: RegExp | null = null) =>
   FILES.flatMap((f) => (read(f).match(re) || []).filter((m) => !izin || !izin.test(m)).map((m) => `${relative(ROOT, join(ROOT, f))}: ${m}`));
 
-test('warna merek: blue-600 = #1557D5 di tailwind.config.js', () => {
-  assert.match(read('tailwind.config.js'), /600: '#1557D5'/);
+test('warna merek: blue-600 = #2F6FE4 di tailwind.config.js (Paket 34: biru lebih lembut)', () => {
+  assert.match(read('tailwind.config.js'), /600: '#2F6FE4'/);
 });
 
 test('tanpa warna hex lepas di kelas (kecuali tombol berbagi WhatsApp)', () => {

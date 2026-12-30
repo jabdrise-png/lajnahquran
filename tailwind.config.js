@@ -4,7 +4,7 @@
  * (jangan dirangkai seperti `bg-${warna}-500`) agar ikut terbangun.
  *
  * Fase 7b · ATURAN DESAIN (lihat docs/PANDUAN_UI.md):
- * - Warna merek = `blue` (blue-600 = #1557D5). Jangan pakai indigo/sky/hex lepas untuk biru.
+ * - Warna merek = `blue` (blue-600 = #2F6FE4). Jangan pakai indigo/sky/hex lepas untuk biru.
  * - Abu = `slate`. Status: emerald (berhasil), amber (peringatan), rose/red (bahaya), blue (info).
  * - Sudut: tombol/input `rounded-lg` (8px), kartu `rounded-xl` (12px), modal/panel besar `rounded-2xl` (16px),
  *   label/avatar `rounded-full`. `rounded-md` disamakan 8px, `rounded` 6px.
@@ -40,13 +40,13 @@ export default {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
-        // Palet merek: seluruh kelas blue-* mengikuti biru Lajnah Quran (#1557D5)
+        // Palet merek: seluruh kelas blue-* mengikuti biru Lajnah Quran (#2F6FE4, Paket 34: lebih lembut)
         blue: {
-          50: '#EEF4FF', 100: '#E0EAFF', 200: '#C2D6FF', 300: '#93B7FB', 400: '#5B8EF0',
-          500: '#2F6FE4', 600: '#1557D5', 700: '#1245AD', 800: '#133B8A', 900: '#15346F', 950: '#0F2147',
+          50: '#EEF4FF', 100: '#E0EAFF', 200: '#C2D6FF', 300: '#93B7FB', 400: '#6E9BF0',
+          500: '#5085EA', 600: '#2F6FE4', 700: '#2462D6', 800: '#1E4FAD', 900: '#1B4189', 950: '#132C5C',
         },
         primary: '#FFFFFF',
-        secondary: '#1557D5',
+        secondary: '#2F6FE4',
         accent: '#1245AD',
         neutral: '#F1F5F9',
         'base-100': '#0F172A',

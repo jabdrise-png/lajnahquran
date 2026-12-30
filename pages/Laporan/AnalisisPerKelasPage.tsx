@@ -379,7 +379,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                                         {selectedClassKeys.length > 0 ? <CheckSquare size={18} className="text-blue-600"/> : <Square size={18} className="text-slate-400"/>}
                                     </button>
                                 </th>
-                                <th className="sticky top-0 left-[48px] z-20 min-w-[200px] group cursor-pointer" onClick={() => handleSort('Kelas')}>
+                                <th className="kolom-beku sticky top-0 left-[48px] z-20 min-w-[200px] group cursor-pointer" onClick={() => handleSort('Kelas')}>
                                     <div className="flex items-center">Kelas <SortIcon field="Kelas"/></div>
                                 </th>
                                 {globalAttendanceStatus?.map(s => (
@@ -400,7 +400,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                                             {selectedClassKeys.includes(item.key) ? <CheckSquare size={18} className="text-blue-600"/> : <Square size={18} className="text-slate-300"/>}
                                         </button>
                                     </td>
-                                    <td data-label="Kelas" className="sticky left-[48px] bg-white group-hover:bg-slate-50/95 backdrop-blur-sm z-10 transition-colors min-w-[200px]">
+                                    <td data-label="Kelas" className="kolom-beku sticky left-[48px] bg-white group-hover:bg-slate-50/95 backdrop-blur-sm z-10 transition-colors min-w-[200px]">
                                         <div className="flex flex-col gap-0.5">
                                             <span className="font-semibold text-sm text-slate-800 group-hover:text-blue-600 transition-colors">{item.Kelas}</span>
                                             <span className="text-xs font-medium text-slate-500">{item.Marhalah}</span>

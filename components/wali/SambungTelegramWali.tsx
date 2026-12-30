@@ -52,7 +52,7 @@ const SambungTelegramWali: React.FC<{ wali: { id: number; nama: string; kelas?: 
         <p className="keterangan">Kirim tautan ini ke {wali?.nama}. Cukup sekali, tanpa membuat akun. Statusnya berubah menjadi tersambung setelah ia menekan Mulai.</p>
         {!bot && (
           <div className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-800">
-            Username bot belum diatur. Isi di Pengaturan › Integrasi agar tautan bisa dibuat; sementara itu kode tetap bisa dikirim ke bot.
+            Username bot belum diatur. Isi di Pengaturan › Integrasi Telegram agar tautan bisa dibuat; sementara itu kode tetap bisa dikirim ke bot.
           </div>
         )}
         {tautan && (

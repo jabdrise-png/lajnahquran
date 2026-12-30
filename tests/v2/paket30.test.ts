@@ -81,7 +81,7 @@ test('#7: kebijakan privasi memuat AI, lokasi server, masa simpan, kebocoran, ko
   assert.deepEqual(JSON.parse(read('vercel.json')).regions, ['sin1']);
 });
 
-test('Langkah awal: status dari data; Telegram opsional; musammi\' pemegang halaqah wajib punya akun', async () => {
+test('Langkah awal: status dari data; Telegram opsional; cukup satu musammi\' punya akun (Paket 33)', async () => {
   const { hitungLangkah, ringkasLangkah } = await import('../../lib/langkahAwal');
   const dasar = {
     orgName: 'Ma\'had', orgLogo: 'logo.png', tahunAktif: { id: 1, name: '2026/2027' }, jumlahKelas: 3, jumlahSantri: 10,
@@ -92,7 +92,13 @@ test('Langkah awal: status dari data; Telegram opsional; musammi\' pemegang hala
   let r = ringkasLangkah(hitungLangkah(dasar));
   assert.equal(r.semuaWajibSelesai, true, 'musammi 2 tidak memegang halaqah; Telegram opsional');
   assert.equal(r.selesai, 8);
-  r = ringkasLangkah(hitungLangkah({ ...dasar, halaqah: [...dasar.halaqah, { musammiId: 2, jumlahAnggota: 3, jumlahWaktu: 1 }] }));
+  // Paket 33: musammi' 2 memegang halaqah tanpa akun → tetap selesai (minimal satu sudah punya akun)
+  const l2 = hitungLangkah({ ...dasar, halaqah: [...dasar.halaqah, { musammiId: 2, jumlahAnggota: 3, jumlahWaktu: 1 }] });
+  r = ringkasLangkah(l2);
+  assert.equal(r.semuaWajibSelesai, true);
+  assert.match(String(l2.find((x) => x.id === 'musammi')?.info), /2 musammi' · 1 punya akun · 1 belum/);
+  // belum ada satu pun yang punya akun → belum selesai
+  r = ringkasLangkah(hitungLangkah({ ...dasar, musammi: [{ id: 1, user_id: null }, { id: 2, user_id: null }] }));
   assert.equal(r.semuaWajibSelesai, false);
   assert.equal(r.berikutnya?.id, 'musammi');
   const kosong = ringkasLangkah(hitungLangkah({ ...dasar, orgLogo: null, tahunAktif: null, jumlahKelas: 0, jumlahSantri: 0, musammi: [], halaqah: [], jumlahPeriode: 0, jumlahTarget: 0, adaAbsensi: false }));

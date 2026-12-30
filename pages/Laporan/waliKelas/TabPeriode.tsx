@@ -131,7 +131,7 @@ const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number;
               </button>
             </div>
           </div>
-          {siap === false && <p className="px-4 py-2.5 text-sm text-amber-800 bg-amber-50 border-b border-amber-100">Token bot Telegram belum diatur. Atur di Pengaturan › Integrasi.</p>}
+          {siap === false && <p className="px-4 py-2.5 text-sm text-amber-800 bg-amber-50 border-b border-amber-100">Token bot Telegram belum diatur. Atur di Pengaturan › Integrasi Telegram.</p>}
           <div className="wadah-tabel">
             <TabelUrut className="tabel tabel-kartu">
               <thead><tr><th className="w-10" /><th>Kelas</th><th>Wali kelas</th><th className="text-right">Santri</th><th className="text-right">Kehadiran</th><th>Perubahan</th><th>Telegram</th></tr></thead>

@@ -10,7 +10,7 @@ export { SpinnerRing, BilahProgresAtas, IndikatorSinkronisasi, SkeletonDasbor, L
 // 0. DESIGN SYSTEM TOKENS (FASE 1 BLUE-WHITE ENTERPRISE PALETTE)
 // ============================================================================
 export const SAAS_TOKENS = {
-  primary: '#1557D5',
+  primary: '#2F6FE4',
   primaryAccent: '#2563EB',
   primaryLight: '#E7F0FF',
   primarySubtle: '#F3F7FF',
@@ -464,11 +464,12 @@ export const PageHeader: React.FC<{
       {kicker && (
         <p className="mb-1 text-xs text-slate-500">{kicker}</p>
       )}
-      <h1 className="judul-halaman text-balance">
+      {/* Paket 33 (UI/UX): di HP judul halaman sudah tampil di bilah atas → tidak diulang */}
+      <h1 className="judul-halaman text-balance hidden md:block">
         {title}
       </h1>
       {description && (
-        <p className="deskripsi-halaman">{description}</p>
+        <p className="deskripsi-halaman mt-0 md:mt-1">{description}</p>
       )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
@@ -539,9 +540,9 @@ export const StatCard: React.FC<{
     neutral: 'text-slate-900',
     primary: 'text-blue-600',
     info: 'text-blue-600',
-    success: 'text-emerald-700',
-    warning: 'text-amber-700',
-    danger: 'text-red-700',
+    success: 'text-emerald-600',
+    warning: 'text-amber-600',
+    danger: 'text-red-600',
   };
 
   const iconBgColors: Record<BadgeTone, string> = {

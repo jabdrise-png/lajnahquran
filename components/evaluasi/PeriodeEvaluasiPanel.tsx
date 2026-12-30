@@ -29,7 +29,7 @@ const akhirBulan = (d: string) => {
   return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
 };
 
-const PeriodeEvaluasiPanel: React.FC = () => {
+const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
   const { evaluationPeriods, periodRecaps, selectedAcademicYear, simpanPeriode, simpanBanyakPeriode, ubahNamaPeriode, hapusPeriode, userProfile } = useSupabaseData();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   const { ganjil, genap, tahun } = useRentangSemester();
@@ -161,8 +161,8 @@ const PeriodeEvaluasiPanel: React.FC = () => {
       {dialogAlasan}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="judul-bagian">Periode Evaluasi</h2>
-          <p className="text-xs sm:text-sm text-slate-500">Rentang waktu rekap santri, biasanya satu bulan. Bulan libur tidak perlu dibuatkan periode.</p>
+          {!tanpaJudul && <h2 className="judul-bagian">Periode Evaluasi</h2>}
+          <p className="text-xs sm:text-sm text-slate-500">{tanpaJudul ? 'Bulan libur tidak perlu dibuatkan periode.' : 'Rentang waktu rekap santri, biasanya satu bulan. Bulan libur tidak perlu dibuatkan periode.'}</p>
         </div>
         {isAdmin && !draf && !pembuat && (
           <button type="button" onClick={baru} className="btn btn-primary"><Plus size={15} /> Tambah periode</button>

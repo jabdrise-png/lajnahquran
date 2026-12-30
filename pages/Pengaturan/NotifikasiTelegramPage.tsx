@@ -6,8 +6,9 @@
  * yang dipicu Database Webhook. Halaman ini tidak pernah memegang token bot.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { PageHeader, StatusBadge } from '../../components/ui/SaaSPrimitives';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { HalamanBermenu } from '../../components/ui/HalamanBermenu';
+import { StatusBadge } from '../../components/ui/SaaSPrimitives';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { NotificationStore } from '../../lib/NotificationStore';
@@ -22,22 +23,24 @@ import TabWali from './telegram/TabWali';
 import TabRiwayat from './telegram/TabRiwayat';
 import TabPengaturan from './telegram/TabPengaturan';
 
-const TAB: { k: string; t: string; C: React.FC<KonteksTab> }[] = [
-  { k: 'setoran', t: 'Setoran', C: TabSetoran },
-  { k: 'mingguan', t: 'Kehadiran mingguan', C: TabMingguan },
-  { k: 'periode', t: 'Progres periode', C: TabPeriode },
-  { k: 'harian', t: 'Ringkasan harian', C: TabHarian },
-  { k: 'bebas', t: 'Pesan bebas', C: TabPesanBebas },
-  { k: 'wali', t: 'Wali & kode', C: TabWali },
-  { k: 'riwayat', t: 'Riwayat', C: TabRiwayat },
-  { k: 'pengaturan', t: 'Pengaturan', C: TabPengaturan },
+/** Paket 33 (UI/UX): 8 tab → menu daftar dua kelompok. "Pengaturan" berisi templat pesan → "Templat pesan". */
+const BAGIAN: { k: string; t: string; ket: string; grup: string; C: React.FC<KonteksTab> }[] = [
+  { k: 'setoran', t: 'Setoran', ket: 'Pesan otomatis ke wali setiap setoran', grup: 'Kirim laporan', C: TabSetoran },
+  { k: 'mingguan', t: 'Kehadiran mingguan', ket: 'Rekap hadir sepekan ke wali', grup: 'Kirim laporan', C: TabMingguan },
+  { k: 'periode', t: 'Progres periode', ket: 'Capaian santri tiap akhir periode', grup: 'Kirim laporan', C: TabPeriode },
+  { k: 'harian', t: 'Ringkasan harian', ket: 'Ringkasan absensi ke grup lembaga', grup: 'Kirim laporan', C: TabHarian },
+  { k: 'bebas', t: 'Pesan bebas', ket: 'Pengumuman ke wali terpilih', grup: 'Kirim laporan', C: TabPesanBebas },
+  { k: 'wali', t: 'Wali & kode', ket: 'Kode tautan wali ke bot', grup: 'Lainnya', C: TabWali },
+  { k: 'templat', t: 'Templat pesan', ket: 'Jenis pesan aktif dan isi tiap pesan', grup: 'Lainnya', C: TabPengaturan },
+  { k: 'riwayat', t: 'Riwayat', ket: 'Pesan yang sudah terkirim', grup: 'Lainnya', C: TabRiwayat },
 ];
+/** Alamat lama ?tab=… → bagian baru. */
+const TAB_LAMA: Record<string, string> = { pengaturan: 'templat' };
 
 const NotifikasiTelegramPage: React.FC = () => {
   const { getOrgId } = useSupabaseData();
-  const [params, setParams] = useSearchParams();
-  const tab = TAB.find((x) => x.k === params.get('tab')) || TAB[0];
-  const pilihTab = (k: string) => { const p = new URLSearchParams(params); p.set('tab', k); setParams(p, { replace: true }); };
+  const [params] = useSearchParams();
+  const tabLama = params.get('tab');
 
   const [status, setStatus] = useState<{ siap: boolean; tertaut: number; santri_aktif: number } | null>(null);
   const muatStatus = useCallback(async () => {
@@ -76,25 +79,24 @@ const NotifikasiTelegramPage: React.FC = () => {
     }
   }, [getOrgId, set]);
 
-  const Isi = tab.C;
+  if (tabLama) {
+    const k = TAB_LAMA[tabLama] || tabLama;
+    if (BAGIAN.some((x) => x.k === k)) return <Navigate to={`/app/telegram/${k}`} replace />;
+  }
+
   return (
-    <div className="space-y-6 pb-12">
-      <PageHeader
-        title="Notifikasi Telegram"
-        description="Kirim laporan santri ke wali dan grup lewat bot lembaga."
-        actions={status && (status.siap
-          ? <StatusBadge label={`Bot aktif · ${status.tertaut}/${status.santri_aktif} wali tertaut`} tone="success" dot />
-          : <StatusBadge label="Bot belum diatur" tone="warning" dot />)}
-      />
-      <div className="space-y-4">
-        <div className="tabs overflow-x-auto">
-          {TAB.map((x) => (
-            <button key={x.k} type="button" className={`tab ${x.k === tab.k ? 'tab-aktif' : ''}`} onClick={() => pilihTab(x.k)}>{x.t}</button>
-          ))}
-        </div>
-        <Isi set={set} simpanSet={simpanSet} siap={status?.siap ?? null} muatStatus={muatStatus} />
-      </div>
-    </div>
+    <HalamanBermenu
+      dasar="/app/telegram"
+      judul="Notifikasi Telegram"
+      ket="Kirim laporan santri ke wali dan grup lewat bot lembaga."
+      aksi={status && (status.siap
+        ? <StatusBadge label={`Bot aktif · ${status.tertaut}/${status.santri_aktif} wali tertaut`} tone="success" dot />
+        : <StatusBadge label="Bot belum diatur" tone="warning" dot />)}
+      items={BAGIAN.map(({ k, t, ket, grup, C }) => ({
+        k, t, ket, grup,
+        isi: () => <C set={set} simpanSet={simpanSet} siap={status?.siap ?? null} muatStatus={muatStatus} />,
+      }))}
+    />
   );
 };
 

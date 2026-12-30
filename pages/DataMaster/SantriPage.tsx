@@ -22,6 +22,7 @@ import { statusSantriAktif } from '../../lib/statusAktif';
 import { namaRapi } from '../../lib/tampilan';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import TabelUrut from '../../components/ui/TabelUrut';
+import { PengaturanNis } from '../../components/PengaturanNis';
 
 export * from './SantriPage.logika';
 
@@ -33,6 +34,8 @@ const SantriPage: React.FC = () => {
   const tampilStatus = filterStatus !== 'active';
   // Paket 16: pindah kelas bertanggal (riwayat kelas tetap tercatat)
   const [pindah, setPindah] = useState<Santri | null>(null);
+  // Paket 33 (UI/UX): Format NIS pindah dari Pengaturan ke halaman Santri (dibuka dalam modal)
+  const [bukaNis, setBukaNis] = useState(false);
   const pindahkan = async (o: { kelasId: string; berlaku: string; catatan: string }) => {
     if (!pindah) return;
     const { error: e } = await (supabase as any).rpc('rpc_pindah_kelas', { p_student_id: pindah.id, p_kelas_id: o.kelasId, p_berlaku: o.berlaku, p_catatan: o.catatan || null, p_academic_year_id: selectedAcademicYear?.id ?? null });
@@ -52,6 +55,9 @@ const SantriPage: React.FC = () => {
   return (
         <div className="space-y-5 pb-12 font-sans">
             <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <Modal isOpen={bukaNis} onClose={() => setBukaNis(false)} title="Format NIS" maxWidth="md">
+                <PengaturanNis tanpaKartu />
+            </Modal>
             {pindah && (
                 <PindahKelasDialog nama={namaRapi(pindah.nama)} kelasLama={`${pindah.marhalah || ''} ${pindah.kelas || ''}`.trim()}
                     pilihanKelas={pilihanKelas.filter((k) => k.id !== String(pindah.kelas_id))} onBatal={() => setPindah(null)} onPindah={pindahkan} />
@@ -64,6 +70,7 @@ const SantriPage: React.FC = () => {
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
                 actions={
                     <>
+                        <button type="button" className="btn btn-secondary" onClick={() => setBukaNis(true)}>Format NIS</button>
                         <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
                             <button onClick={handleExportExcel} className="menu-item">
                                 <FileSpreadsheet size={16} className="text-emerald-600"/> Ekspor Excel

@@ -1,0 +1,26 @@
+PAKET 34 — Warna lembut, grafik berbayang, satu informasi per baris, filter rapi,
+Laporan Lembaga tanpa pintasan, PDF perhatian 30 santri, Buku Absensi (tablet & HP)
+
+SYARAT: Paket 33 (gabungan) sudah terpasang. Paket ini TIDAK berisi SQL.
+
+CARA PASANG
+1. Ekstrak zip ini di folder repo (timpa file yang sama).
+2. git add -A && git commit -m "paket34: warna lembut, grafik berbayang, buku absensi HP & tablet" && git push
+3. Tunggu deploy Vercel selesai, lalu muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+
+YANG BERUBAH
+- Biru merek lebih lembut (blue-600 #2F6FE4) di seluruh aplikasi; angka status di kartu lebih muda.
+- Beranda: tata letak tetap; garis kehadiran halus berbayang, batang lebih muda, keterangan abu netral.
+- Progres Evaluasi › Statistik: grafik tetap bersebelahan; palet lembut + bayangan di bawah garis.
+- Kop & tanda tangan, Telegram › Templat pesan, Profil capaian, Analitik nilai, Riwayat sesi:
+  bagian/grafik disusun ke bawah (satu informasi per baris).
+- Setoran & Murojaah: filter dua baris penuh.  Nilai & Raport: daftar kekurangan tidak merah menyala.
+- Laporan Lembaga: baris pintasan & "Lompat ke bagian" dihapus; filter satu baris; PDF hanya
+  "mendatar" / "tegak"; grafik ditumpuk.  PDF: santri perlu perhatian maksimal 30 + "…dan N santri lainnya".
+- Buku Absensi tablet: kolom Nama yang dibekukan kini punya garis+bayangan, celah No–Nama ditutup,
+  nama panjang turun ke baris kedua (tablet). Perbaikan batas kolom beku yang sama di Progres Santri,
+  Analisis per Kelas, dan Laporan Lembaga › Isian santri.
+- Buku Absensi HP: kartu bisa diketuk → rincian per tanggal & waktu; admin mengetuk status untuk koreksi.
+  Rekap per santri di HP juga membuka rincian ini. Angka 0 di kartu berwarna abu.
+
+DIUJI: 530 tes lulus, tsc bersih, build OK.

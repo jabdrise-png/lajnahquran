@@ -8,7 +8,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { Download, MoreVertical } from 'lucide-react';
 import html2canvas from 'html2canvas';
@@ -20,16 +20,16 @@ import {
   type BarisHalaqahStatistik, type FilterStatistik, type IsianPilihan, type TitikStatistik,
 } from '../../../lib/statistikEvaluasi';
 
-const HIJAU = '#008a17'; const ORANYE = '#f47230'; const AQUA = '#00b894'; const BIRU = '#257de0';
-const WARNA_ISIAN = ['#f2a600', '#6a4ce2', '#ee7fac', '#257de0', '#ec4647'];
-const RAMP_OPSI = ['#1757ac', '#519ced', '#b9d6f8', '#dbe8fb'];
-const TINTA = '#0f172a'; const TINTA2 = '#64748b'; const KISI = '#eef2f6';
-const fmt = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: d }));
-type Mode = 'juz' | 'persen';
+export const HIJAU = '#4a7fd6'; export const ORANYE = '#e9844a'; export const AQUA = '#2a9d8a'; const BIRU = '#6a95dc';
+export const WARNA_ISIAN = ['#e0a63a', '#8a78e0', '#e48aae', '#4a7fd6', '#e0605f'];
+export const RAMP_OPSI = ['#3f6fc0', '#7ea8e8', '#bfd4f5', '#e2ebfa'];
+export const TINTA = '#0f172a'; const TINTA2 = '#64748b'; const KISI = '#eef2f6';
+export const fmt = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: d }));
+export type Mode = 'juz' | 'persen';
 const KUNCI_MODE = 'lq.statistik.mode';
 
 // ------------------------------------------------------------------ kerangka kartu + unduh PNG
-const KartuGrafik: React.FC<{ judul: string; sub?: string; aksi?: React.ReactNode; children: React.ReactNode }> = ({ judul, sub, aksi, children }) => {
+export const KartuGrafik: React.FC<{ judul: string; sub?: string; aksi?: React.ReactNode; children: React.ReactNode }> = ({ judul, sub, aksi, children }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [buka, setBuka] = useState(false);
   useEffect(() => {
@@ -70,7 +70,7 @@ const KartuGrafik: React.FC<{ judul: string; sub?: string; aksi?: React.ReactNod
   );
 };
 
-const TombolMode: React.FC<{ mode: Mode; ubah: (m: Mode) => void }> = ({ mode, ubah }) => (
+export const TombolMode: React.FC<{ mode: Mode; ubah: (m: Mode) => void }> = ({ mode, ubah }) => (
   <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs" role="group" aria-label="Satuan grafik">
     {(['juz', 'persen'] as const).map((m) => (
       <button key={m} type="button" aria-pressed={mode === m} onClick={() => ubah(m)}
@@ -79,9 +79,10 @@ const TombolMode: React.FC<{ mode: Mode; ubah: (m: Mode) => void }> = ({ mode, u
   </div>
 );
 
-interface Seri { kunci: string; nama: string; warna: string; putus?: boolean; satuan: string }
+export interface TitikLabel { label: string; labelPanjang: string; n: number }
+export interface Seri { kunci: string; nama: string; warna: string; putus?: boolean; satuan: string }
 
-const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (k: string) => void }> = ({ seri, sembunyi, ketuk }) => (
+export const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (k: string) => void }> = ({ seri, sembunyi, ketuk }) => (
   <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2">
     {seri.map((s) => {
       const off = sembunyi?.has(s.kunci);
@@ -98,7 +99,7 @@ const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (k: stri
   </div>
 );
 
-const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: { dataKey?: string | number; value?: number | null; color?: string; name?: string }[]; seri: Seri[]; titik: TitikStatistik[] }> = ({ active, label, payload, seri, titik }) => {
+export const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: { dataKey?: string | number; value?: number | null; color?: string; name?: string }[]; seri: Seri[]; titik: TitikLabel[] }> = ({ active, label, payload, seri, titik }) => {
   if (!active || !payload?.length) return null;
   const t = titik.find((x) => x.label === label);
   return (
@@ -113,13 +114,16 @@ const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: { dataK
           </div>
         );
       })}
-      {t && <div className="mt-1 text-slate-500">{t.n} santri terekap</div>}
+      {t && t.n > 0 && <div className="mt-1 text-slate-500">{t.n} santri terekap</div>}
     </div>
   );
 };
 
-const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?: Set<string>; maks: number; satuan: string; titik: TitikStatistik[]; tinggi?: number }> = ({ data, seri, sembunyi, maks, satuan, titik, tinggi = 300 }) => {
+export const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?: Set<string>; maks: number; satuan: string; titik: TitikLabel[]; tinggi?: number; labelUjung?: boolean }> = ({ data, seri, sembunyi, maks, satuan, titik, tinggi = 300, labelUjung = true }) => {
   const tampil = seri.filter((s) => !sembunyi?.has(s.kunci));
+  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const idA = (k: string) => `ga-${uid}-${k.replace(/[^a-zA-Z0-9]/g, '_')}`;
+  const bayang = tampil.filter((s) => !s.putus).length <= 4;
   // Label angka di ujung garis: geser yang berdekatan agar tidak bertumpuk
   const ujung = data[data.length - 1] || {};
   const geser = new Map<string, number>();
@@ -135,17 +139,23 @@ const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?
   return (
     <div style={{ height: tinggi }}>
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 22, right: 44, bottom: 0, left: 0 }}>
+        <ComposedChart data={data} margin={{ top: 22, right: 44, bottom: 0, left: 0 }}>
+          <defs>{tampil.map((s) => (
+            <linearGradient key={s.kunci} id={idA(s.kunci)} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.warna} stopOpacity={0.12} /><stop offset="100%" stopColor={s.warna} stopOpacity={0} /></linearGradient>
+          ))}</defs>
           <CartesianGrid vertical={false} stroke={KISI} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
           <YAxis domain={[0, maks]} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={44}
             tickFormatter={(v: number) => `${fmt(v, 0)}`} label={{ value: satuan, position: 'top', offset: 12, fontSize: 10, fill: '#94a3b8' }} />
           <Tooltip content={<TooltipIsi seri={seri} titik={titik} />} cursor={{ stroke: '#94a3b8', strokeDasharray: '2 3' }} />
+          {bayang && tampil.filter((s) => !s.putus).map((s) => (
+            <Area key={`a-${s.kunci}`} type="monotone" dataKey={s.kunci} stroke="none" fill={`url(#${idA(s.kunci)})`} connectNulls isAnimationActive={false} legendType="none" tooltipType="none" activeDot={false} />
+          ))}
           {tampil.map((s) => (
             <Line key={s.kunci} type="monotone" dataKey={s.kunci} name={s.nama} stroke={s.warna} connectNulls
-              strokeWidth={s.putus ? 1.5 : 2.25} strokeDasharray={s.putus ? '5 5' : undefined} strokeOpacity={s.putus ? 0.6 : 1}
+              strokeWidth={s.putus ? 1.5 : 2} strokeDasharray={s.putus ? '5 5' : undefined} strokeOpacity={s.putus ? 0.6 : 1}
               dot={s.putus ? false : { r: 2.5, fill: s.warna, strokeWidth: 0 }} activeDot={s.putus ? false : { r: 5, fill: '#fff', stroke: s.warna, strokeWidth: 2.5 }} isAnimationActive={false}>
-              {!s.putus && (
+              {!s.putus && labelUjung && (
                 <LabelList dataKey={s.kunci} content={(p: { x?: number | string; y?: number | string; value?: unknown; index?: number }) => (
                   p.index === data.length - 1 && p.value !== null && p.value !== undefined
                     ? <text x={Number(p.x) + 8} y={Number(p.y) + 4 + (geser.get(s.kunci) || 0)} fontSize={11.5} fontWeight={600} fill={TINTA}>{fmt(Number(p.value))}</text>
@@ -154,7 +164,7 @@ const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?
               )}
             </Line>
           ))}
-        </LineChart>
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

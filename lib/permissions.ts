@@ -43,8 +43,16 @@ export function resolveRouteByPath(pathname: string): SaaSRouteConfig | undefine
   if (canonicalPath.startsWith('/app/sessions/')) {
     return SAAS_ROUTE_MAP.find((r) => r.path === '/app/sessions');
   }
-  return SAAS_ROUTE_MAP.find((r) => r.path === canonicalPath);
+  const persis = SAAS_ROUTE_MAP.find((r) => r.path === canonicalPath);
+  if (persis) return persis;
+  // Paket 33 (UI/UX): bagian halaman bermenu (/app/settings/kop, /app/telegram/setoran, …) ikut halaman induknya
+  const induk = canonicalPath.replace(/\/[^/]+$/, '');
+  if (HALAMAN_BERMENU.includes(induk)) return SAAS_ROUTE_MAP.find((r) => r.path === induk);
+  return undefined;
 }
+
+/** Halaman dengan pola menu daftar → bagian (components/ui/HalamanBermenu). */
+export const HALAMAN_BERMENU = ['/app/settings', '/app/structure/referensi', '/app/targets', '/app/settings/rubrics', '/app/telegram'];
 
 export function resolveRouteByPageKey(pageKey: string): SaaSRouteConfig | undefined {
   return SAAS_ROUTE_MAP.find((r) => r.pageKey === pageKey);

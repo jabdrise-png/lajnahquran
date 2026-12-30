@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useJudulLayar } from '../lib/judulLayar';
 import type { Page } from '../types';
 import { Menu, Search, Bell, CheckCircle, XCircle, Info, Trash2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { NotificationStore, AppNotification } from '../lib/NotificationStore';
@@ -97,6 +98,9 @@ const Header: React.FC<HeaderProps> = ({
 
   const routeDef = resolveRouteByPageKey(currentPage);
   const breadcrumbs = routeDef ? routeDef.breadcrumb : ['Ringkasan', String(currentPage)];
+  // Paket 33 (UI/UX): judul tidak berulang. Laptop: bilah atas hanya kelompok (judul halaman ada di isi).
+  // HP: bilah atas = nama layar (bagian yang dibuka, bila ada); isi tidak mengulang judul.
+  const judulLayar = useJudulLayar();
   const canonicalRole = normalizeRole(userRole);
   const isPlatformSuperadmin = canonicalRole === 'superadmin';
 
@@ -154,14 +158,13 @@ const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center text-sm min-w-0">
             {breadcrumbs[0] && (
               <>
-                <span className="text-blue-600 font-semibold hidden md:inline truncate max-w-[160px] lg:max-w-none">
+                <span className="text-slate-500 font-medium hidden md:inline truncate">
                   {breadcrumbs[0]}
                 </span>
-                <span className="mx-2 text-slate-300 hidden md:inline">/</span>
               </>
             )}
-            <span className="text-slate-900 font-semibold truncate max-w-[180px] sm:max-w-[260px] md:max-w-none">
-              {breadcrumbs[1] || currentPage}
+            <span className={`text-slate-900 font-semibold truncate max-w-[220px] sm:max-w-[320px] ${breadcrumbs[0] ? 'md:hidden' : ''}`}>
+              {judulLayar || breadcrumbs[1] || currentPage}
             </span>
           </div>
         </div>

@@ -181,8 +181,8 @@ test('PDF bergrafik: halaman ringkasan + grafik + perhatian + tabel', () => {
 
 test('layar memakai analisis & grafik; RPC kehadiran musammi\' terdaftar', () => {
   const hal = read('pages/Laporan/LaporanMudirPage.tsx');
-  assert.match(hal, /analisisMudir\(/);
-  assert.match(hal, /rpc_kehadiran_musammi/);
+  assert.match(hal, /seriLaporan\(/); // Paket 33: hitungan baru di lib/laporanLembaga.ts
+  assert.match(hal, /rpc_kehadiran_bulanan/);
   assert.match(read('pages/Laporan/mudir/GrafikMudir.tsx'), /from 'recharts'/);
   const sql = read('database/migrations/2026_12_10_01_laporan_mudir.sql');
   assert.match(sql, /security definer/);

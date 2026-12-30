@@ -10,7 +10,9 @@ import IsianFormPanel from '../components/evaluasi/IsianFormPanel';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { NotificationStore } from '../lib/NotificationStore';
-import { PageHeader, StatusBadge } from '../components/ui/SaaSPrimitives';
+import { StatusBadge } from '../components/ui/SaaSPrimitives';
+import { HalamanBermenu } from '../components/ui/HalamanBermenu';
+import { TabResponsif } from '../components/ui/HalamanBermenu';
 import { MurojaahRule, TargetMurojaahConfig } from '../types';
 import { format } from 'date-fns';
 
@@ -293,24 +295,13 @@ export const PengaturanEvaluasiPage: React.FC = () => {
         });
     };
 
-    return (
-        <div className="space-y-6 pb-12 font-sans">
-            <PageHeader
-                title="Target & Periode"
-                description="Periode evaluasi, target setoran, isian form evaluasi periode, dan notifikasi setoran."
-            />
-
-            {/* Fase 4: periode dari tabel evaluation_periods */}
-            <PeriodeEvaluasiPanel />
-
-            {/* ========================================================================= */}
-            {/* SECTION 2: KELOLA TARGET SETORAN */}
-            {/* ========================================================================= */}
+    // Paket 33 (UI/UX): menu daftar → halaman bagian. Kartu "Setoran Harian" dihapus (isinya ada di
+    // Data Master › Referensi dan Notifikasi Telegram › Setoran).
+    const target = (
             <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-1 gap-3">
                     <div>
                         <div className="flex items-center gap-2.5">
-                            <h2 className="judul-bagian">Kelola Target Setoran Berversi</h2>
                             {targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published') && (
                                 <StatusBadge
                                     label={`Berlaku · versi ${targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published')?.version_no || 1}`}
@@ -342,33 +333,13 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Sub-tabs: Target Hafalan vs Target Murojaah vs Riwayat Versi */}
-                <div className="tabs">
-                    <button
-                        type="button"
-                        onClick={() => setTargetActiveTab('hafalan')}
-                        className={`tab ${targetActiveTab === 'hafalan' ? 'tab-aktif' : ''}`}
-                    >
-                        Target Hafalan ({activeSemester})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setTargetActiveTab('murojaah')}
-                        className={`tab ${targetActiveTab === 'murojaah' ? 'tab-aktif' : ''}`}
-                    >
-                        Target Murojaah
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setTargetActiveTab('versions')}
-                        className={`tab flex items-center gap-1.5 ${targetActiveTab === 'versions' ? 'tab-aktif' : ''}`}
-                    >
-                        <span>Riwayat Versi Target</span>
-                        <span className="px-1.5 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 font-semibold">
-                            {targetPlansHistory.length}
-                        </span>
-                    </button>
-                </div>
+                {/* Sub-tabs: Target Hafalan vs Target Murojaah vs Riwayat Versi (Paket 33: di HP jadi pilihan) */}
+                <TabResponsif label="Tampilan" aktif={targetActiveTab} onPilih={(k) => setTargetActiveTab(k as typeof targetActiveTab)}
+                    pilihan={[
+                        { k: 'hafalan', t: `Target Hafalan (${activeSemester})` },
+                        { k: 'murojaah', t: 'Target Murojaah' },
+                        { k: 'versions', teks: `Riwayat Versi Target (${targetPlansHistory.length})`, t: <span className="flex items-center gap-1.5"><span>Riwayat Versi Target</span><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">{targetPlansHistory.length}</span></span> },
+                    ]} />
 
                 {targetActiveTab === 'versions' && (
                     <div className="card overflow-hidden">
@@ -523,27 +494,19 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                     </div>
                 )}
             </div>
+    );
 
-
-            {/* Fase 4: isian form evaluasi periode (isian sistem, isian bebas, evaluasi kegiatan) */}
-            <IsianFormPanel />
-
-            {/* Setoran harian: jenis & waktu di Referensi Data Dasar, predikat di Tabel Kelancaran (Fase 2–3) */}
-            <section className="space-y-3">
-                <h2 className="judul-bagian">Setoran Harian</h2>
-                <div className="card p-5 text-sm text-slate-600 space-y-3">
-                    <p>
-                        Jenis setoran, waktu halaqah, dan <b>Tabel Kelancaran</b> (predikat otomatis) diatur di
-                        <b> Pengaturan &gt; Referensi Data Dasar</b>. Di Mode Harian, rekap periode dijumlah otomatis dari setoran —
-                        tidak perlu lagi "Tarik Data" atau sinkronisasi.
-                    </p>
-                    <Link to="/app/telegram"
-                        className="btn btn-secondary btn-sm h-auto min-h-10 whitespace-normal py-2 text-left leading-snug sm:min-h-8">
-                        Notifikasi Telegram ke wali (setoran, kehadiran mingguan, capaian periode) →
-                    </Link>
-                </div>
-            </section>
-        </div>
+    return (
+        <HalamanBermenu
+            dasar="/app/targets"
+            judul="Target & Periode"
+            ket="Periode evaluasi, target setoran, dan isian form evaluasi."
+            items={[
+                { k: 'periode', t: 'Periode evaluasi', ket: 'Rentang rekap santri, biasanya satu bulan', isi: () => <PeriodeEvaluasiPanel tanpaJudul /> },
+                { k: 'target', t: 'Target setoran', ket: 'Target hafalan & murojaah per kelas, berversi', isi: () => target },
+                { k: 'isian', t: 'Isian form evaluasi', ket: 'Isian sistem, isian bebas, dan pertanyaan kegiatan', isi: () => <IsianFormPanel tanpaJudul /> },
+            ]}
+        />
     );
 };
 

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
+import { TabResponsif } from '../../components/ui/HalamanBermenu';
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
 import Modal from '../../components/Modal';
@@ -95,22 +96,11 @@ const HalaqahPage: React.FC = () => {
 
             {!selectedHalaqah && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="tabs">
-                        <button
-                            type="button"
-                            onClick={() => setActiveViewTab('groups')}
-                            className={`tab ${activeViewTab === 'groups' ? 'tab-aktif' : ''}`}
-                        >
-                            Daftar Halaqah ({filteredHalaqah.length})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setActiveViewTab('schedule')}
-                            className={`tab ${activeViewTab === 'schedule' ? 'tab-aktif' : ''}`}
-                        >
-                            Jadwal & Bentrok ({scheduleAnalysis.totalConflicts} Konflik)
-                        </button>
-                    </div>
+                    <TabResponsif label="Tampilan" aktif={activeViewTab} onPilih={(k) => setActiveViewTab(k as typeof activeViewTab)}
+                        pilihan={[
+                            { k: 'groups', t: `Daftar Halaqah (${filteredHalaqah.length})` },
+                            { k: 'schedule', t: `Jadwal & Bentrok (${scheduleAnalysis.totalConflicts} Konflik)` },
+                        ]} />
                     {scheduleAnalysis.totalConflicts > 0 && activeViewTab === 'groups' && (
                         <button
                             type="button"

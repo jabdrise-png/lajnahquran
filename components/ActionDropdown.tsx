@@ -1,5 +1,6 @@
 
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, MoreVertical } from 'lucide-react';
 
 interface ActionDropdownProps {
@@ -57,32 +58,61 @@ const ActionDropdown: React.FC<ActionDropdownProps> = ({ label, icon, children, 
 
 export default ActionDropdown;
 
-/** UI v2 · menu ⋮ untuk tindakan tambahan di baris tabel (agar tombol tidak turun ke baris kedua). */
+/**
+ * UI v2 · menu ⋮ untuk tindakan tambahan di baris tabel (agar tombol tidak turun ke baris kedua).
+ * Paket 33: menu digambar di luar tabel (portal, posisi tetap) agar tidak terpotong wadah tabel yang bisa digulir;
+ * membuka ke atas bila ruang di bawah tidak cukup, dan tertutup saat halaman digulir.
+ */
 export interface ItemMenu { label: string; onClick: () => void; bahaya?: boolean; ikon?: React.ReactNode }
 export const MenuLainnya: React.FC<{ items: ItemMenu[]; label?: string }> = ({ items, label = 'Tindakan lainnya' }) => {
-    const [buka, setBuka] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
+    const [pos, setPos] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
+    const ref = useRef<HTMLButtonElement>(null);
+    const menuRef = useRef<HTMLDivElement>(null);
+    const buka = pos !== null;
     useEffect(() => {
         if (!buka) return;
-        const tutup = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setBuka(false); };
+        const tutup = (e: MouseEvent) => {
+            const t = e.target as Node;
+            if (ref.current?.contains(t) || menuRef.current?.contains(t)) return;
+            setPos(null);
+        };
+        const lepas = () => setPos(null);
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPos(null); };
         document.addEventListener('mousedown', tutup);
-        return () => document.removeEventListener('mousedown', tutup);
+        document.addEventListener('keydown', esc);
+        window.addEventListener('scroll', lepas, true);
+        window.addEventListener('resize', lepas);
+        return () => {
+            document.removeEventListener('mousedown', tutup); document.removeEventListener('keydown', esc);
+            window.removeEventListener('scroll', lepas, true); window.removeEventListener('resize', lepas);
+        };
     }, [buka]);
     if (items.length === 0) return <span className="inline-block w-10" />;
+    const alihkan = () => {
+        if (buka) { setPos(null); return; }
+        const r = ref.current?.getBoundingClientRect();
+        if (!r) return;
+        const tinggi = items.length * 40 + 12;
+        const kanan = Math.max(8, window.innerWidth - r.right);
+        setPos(window.innerHeight - r.bottom < tinggi && r.top > tinggi
+            ? { bottom: window.innerHeight - r.top + 4, right: kanan }
+            : { top: r.bottom + 4, right: kanan });
+    };
     return (
-        <div className="relative inline-block text-left" ref={ref}>
-            <button type="button" className="btn-icon" aria-label={label} title={label} aria-expanded={buka} onClick={() => setBuka((b) => !b)}>
+        <div className="relative inline-block text-left">
+            <button ref={ref} type="button" className="btn-icon" aria-label={label} title={label} aria-expanded={buka} aria-haspopup="menu" onClick={alihkan}>
                 <MoreVertical size={16} />
             </button>
-            {buka && (
-                <div className="absolute right-0 z-50 mt-1 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+            {buka && createPortal(
+                <div ref={menuRef} role="menu" style={{ position: 'fixed', ...pos }} className="z-[60] w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
                     {items.map((it) => (
-                        <button key={it.label} type="button" className={`menu-item ${it.bahaya ? 'text-red-600 hover:bg-red-50' : ''}`}
-                            onClick={() => { setBuka(false); it.onClick(); }}>
+                        <button key={it.label} type="button" role="menuitem" className={`menu-item ${it.bahaya ? 'text-red-600 hover:bg-red-50' : ''}`}
+                            onClick={() => { setPos(null); it.onClick(); }}>
                             {it.ikon}{it.label}
                         </button>
                     ))}
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     );

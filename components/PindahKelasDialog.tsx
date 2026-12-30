@@ -3,6 +3,7 @@
  * kelas baru dimulai pada tanggal itu. Laporan per kelas & akses wali kelas mengikuti riwayat ini.
  * "Ubah data santri" tetap untuk memperbaiki salah input (tanpa riwayat).
  */
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 
@@ -18,8 +19,8 @@ export const PindahKelasDialog: React.FC<{
   const [berlaku, setBerlaku] = useState(new Date().toISOString().slice(0, 10));
   const [catatan, setCatatan] = useState('');
   const tujuan = pilihanKelas.find((k) => k.id === kelasId);
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-3 sm:items-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-3 sm:items-center">
       <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
         <h2 className="text-base font-semibold text-slate-900">Pindah kelas · {nama}</h2>
         <div className="mt-4 space-y-3">
@@ -47,7 +48,8 @@ export const PindahKelasDialog: React.FC<{
           <button type="button" className="btn btn-primary" disabled={!kelasId} onClick={() => onPindah({ kelasId, berlaku, catatan })}>Pindahkan</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

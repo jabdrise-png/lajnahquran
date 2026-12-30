@@ -25,8 +25,10 @@ const TahunAjaranPage: React.FC = () => {
   return (
         <PageShell>
             <PageHeader
-                title="Tahun Ajaran"
-                description="Kelola tahun ajaran & semester, pemeriksaan prasyarat penutupan tahun ajaran, arsip historis, serta struktur Marhalah/Kelas."
+                title={activeSection === 'structure' ? 'Marhalah & Kelas' : 'Tahun Ajaran'}
+                description={activeSection === 'structure'
+                    ? 'Jenjang dan kelas lembaga. Dipakai Santri, Halaqah, Target, dan Raport.'
+                    : 'Kelola tahun ajaran & semester, pemeriksaan prasyarat penutupan tahun ajaran, dan arsip historis.'}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         {activeSection === 'years' && (
@@ -84,26 +86,6 @@ const TahunAjaranPage: React.FC = () => {
                     </button>
                 </div>
             )}
-
-            {/* Segmented Tab Switch */}
-            <div className="card flex flex-wrap items-center justify-between gap-3 p-2">
-                <div className="tabs">
-                    <button
-                        type="button"
-                        onClick={() => setActiveSection('years')}
-                        className={`tab ${activeSection === 'years' ? 'tab-aktif' : ''}`}
-                    >
-                        Tahun Ajaran & Semester ({localAcademicYears.length})
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setActiveSection('structure')}
-                        className={`tab ${activeSection === 'structure' ? 'tab-aktif' : ''}`}
-                    >
-                        Marhalah & Kelas ({masterMarhalahs?.length || 0} Marhalah • {masterKelasRelasi?.length || 0} Kelas)
-                    </button>
-                </div>
-            </div>
 
             {activeSection === 'structure' ? (
                 <div className="space-y-4">
@@ -287,7 +269,6 @@ const TahunAjaranPage: React.FC = () => {
                     )}
 
                     <div className="wadah-tabel">
-                        <div className="overflow-x-auto">
                             <TabelUrut className="tabel">
                                 <thead>
                                     <tr>
@@ -301,7 +282,8 @@ const TahunAjaranPage: React.FC = () => {
                                 <tbody>
                                     {localAcademicYears.map((ay) => {
                                         const lifecycle = getEffectiveLifecycleStatus(ay);
-                                        const badgeMeta = LIFECYCLE_LABELS[lifecycle] || LIFECYCLE_LABELS.setup;
+                                        // Tahun yang tidak aktif tetapi belum ditutup: "Belum ditutup" (hanya satu tahun yang Aktif)
+                                        const badgeMeta = lifecycle !== 'closed' && !ay.is_active ? { label: 'Belum ditutup', tone: 'warning' as const } : (LIFECYCLE_LABELS[lifecycle] || LIFECYCLE_LABELS.setup);
                                         const isClosed = lifecycle === 'closed';
                                         const isCurrentlyViewed = selectedAcademicYear?.id === ay.id;
                                         // UI v2: 2 tindakan terpenting tampil sebagai tombol, sisanya di menu ⋮ (satu baris).
@@ -331,7 +313,7 @@ const TahunAjaranPage: React.FC = () => {
                                                     )}
                                                 </td>
                                                 <td>Semester {ay.active_semester}</td>
-                                                <td className="tabular-nums">
+                                                <td className="whitespace-nowrap tabular-nums">
                                                     {getSemesterDateDisplay(ay) || <span className="text-slate-400">Belum diatur</span>}
                                                 </td>
                                                 <td>
@@ -360,7 +342,6 @@ const TahunAjaranPage: React.FC = () => {
                                     )}
                                 </tbody>
                             </TabelUrut>
-                        </div>
                     </div>
                 </>
             )}

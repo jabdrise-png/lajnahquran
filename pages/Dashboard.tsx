@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react';
 import {
   ResponsiveContainer,
   LineChart,
+  ComposedChart,
+  Area,
   CartesianGrid,
   XAxis,
   YAxis,
@@ -174,8 +176,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               !attendanceKpi.hasData || !attendanceKpi.hasPrevData || attendanceKpi.diff === 0
                 ? 'text-slate-500'
                 : attendanceKpi.diff > 0
-                ? 'text-emerald-600'
-                : 'text-amber-700'
+                ? 'text-slate-600'
+                : 'text-slate-600'
             }`}
           >
             {!attendanceKpi.hasData
@@ -201,8 +203,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               sessionKpi.total === 0
                 ? 'text-slate-500'
                 : sessionKpi.unrecordedCount > 0
-                ? 'text-amber-700'
-                : 'text-emerald-600'
+                ? 'text-slate-600'
+                : 'text-slate-600'
             }`}
           >
             {sessionKpi.note}
@@ -238,10 +240,11 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <LineChart
+                <ComposedChart
                   data={lineTrendData}
                   margin={{ top: 20, right: 24, left: -16, bottom: 4 }}
                 >
+                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2F6FE4" stopOpacity={0.12} /><stop offset="100%" stopColor="#2F6FE4" stopOpacity={0} /></linearGradient></defs>
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
                   <XAxis
                     dataKey="name"
@@ -275,13 +278,14 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       return [`${val}% (${p?.hadir ?? 0}/${p?.total ?? 0})`, 'Kehadiran'];
                     }}
                   />
+                  <Area type="monotone" dataKey={"percentage"} stroke="none" fill="url(#gaDasbor)" isAnimationActive={false} tooltipType="none" activeDot={false} />
                   <Line
-                    type="linear"
+                    type="monotone"
                     dataKey="percentage"
-                    stroke="#1557D5"
+                    stroke="#2F6FE4"
                     strokeWidth={2}
                     isAnimationActive={false}
-                    activeDot={{ r: 4, fill: '#1557D5' }}
+                    activeDot={{ r: 4, fill: '#2F6FE4' }}
                     dot={(dotProps: { cx?: number; cy?: number; index?: number; value?: number }) => {
                       const { cx, cy, index, value } = dotProps;
                       if (index !== lineTrendData.length - 1 || cx == null || cy == null) {
@@ -289,7 +293,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       }
                       return (
                         <g key={`dot-last-${index}`}>
-                          <circle cx={cx} cy={cy} r={3.5} fill="#1557D5" />
+                          <circle cx={cx} cy={cy} r={3.5} fill="#2F6FE4" />
                           <text
                             x={cx - 4}
                             y={cy - 10}
@@ -304,7 +308,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       );
                     }}
                   />
-                </LineChart>
+                </ComposedChart>
               </ResponsiveContainer>
             )}
           </div>
@@ -482,12 +486,12 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                 />
                 <Bar
                   dataKey="percentage"
-                  fill="#1557D5"
+                  fill="#7FA5EE"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={28}
                   isAnimationActive={false}
                 >
-                  {weeklyBarData.map((row, i) => <Cell key={`hari-${i}`} fill={row.hasData ? '#1557D5' : 'transparent'} />)}
+                  {weeklyBarData.map((row, i) => <Cell key={`hari-${i}`} fill={row.hasData ? '#2F6FE4' : 'transparent'} />)}
                   <LabelList
                     dataKey="percentage"
                     position="top"
@@ -548,10 +552,11 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <LineChart
+                <ComposedChart
                   data={hafalanTrendData}
                   margin={{ top: 20, right: 24, left: -18, bottom: 4 }}
                 >
+                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2F6FE4" stopOpacity={0.12} /><stop offset="100%" stopColor="#2F6FE4" stopOpacity={0} /></linearGradient></defs>
                   <CartesianGrid vertical={false} stroke="#F1F5F9" />
                   <XAxis
                     dataKey="name"
@@ -583,13 +588,14 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       progressScheme
                     ]}
                   />
+                  <Area type="monotone" dataKey={"value"} stroke="none" fill="url(#gaDasbor)" isAnimationActive={false} tooltipType="none" activeDot={false} />
                   <Line
-                    type="linear"
+                    type="monotone"
                     dataKey="value"
-                    stroke="#1557D5"
+                    stroke="#2F6FE4"
                     strokeWidth={2}
                     isAnimationActive={false}
-                    activeDot={{ r: 4, fill: '#1557D5' }}
+                    activeDot={{ r: 4, fill: '#2F6FE4' }}
                     dot={(dotProps: { cx?: number; cy?: number; index?: number; value?: number }) => {
                       const { cx, cy, index, value } = dotProps;
                       if (index !== hafalanTrendData.length - 1 || cx == null || cy == null) {
@@ -598,7 +604,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       const formattedVal = `${String(value ?? 0).replace('.', ',')} ${satuanHafalan}`;
                       return (
                         <g key={`hafalan-last-${index}`}>
-                          <circle cx={cx} cy={cy} r={3.5} fill="#1557D5" />
+                          <circle cx={cx} cy={cy} r={3.5} fill="#2F6FE4" />
                           <text
                             x={cx - 4}
                             y={cy - 10}
@@ -613,7 +619,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       );
                     }}
                   />
-                </LineChart>
+                </ComposedChart>
               </ResponsiveContainer>
             )}
           </div>

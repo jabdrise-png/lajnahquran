@@ -196,7 +196,7 @@ const MusammiSetoran: React.FC<MusammiSetoranProps> = () => {
   if (mine.length === 0 || !activeHalaqah) {
     return (
       <div className="space-y-4">
-        <h1 className="judul-halaman">Setoran</h1>
+        <h1 className="judul-halaman hidden md:block">Setoran</h1>
         <EmptyState
           title="Belum ada halaqah"
           description="Anda belum ditugaskan di halaqah aktif pada tahun ajaran ini."

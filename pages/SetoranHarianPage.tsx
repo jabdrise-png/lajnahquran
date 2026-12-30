@@ -176,7 +176,7 @@ export default function SetoranHarianPage() {
       <div className="panel-filter">
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-12">
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari sm:col-span-2 lg:col-span-4" aria-label="Cari nama santri" />
-          <div className="min-w-0 sm:col-span-2 lg:col-span-4">
+          <div className={`min-w-0 sm:col-span-2 ${tab === 'daftar' ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
             <div className="mb-1 text-xs font-medium text-slate-600">Periode</div>
             <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
               <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Dari tanggal" />
@@ -184,15 +184,15 @@ export default function SetoranHarianPage() {
               <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Sampai tanggal" />
             </div>
           </div>
-          <label className="kontrol-label lg:col-span-2"><span>Jenis setoran</span>
+          <label className={`kontrol-label ${tab === 'daftar' ? 'lg:col-span-3' : 'lg:col-span-2'}`}><span>Jenis setoran</span>
             <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol-dalam">
               <option value="all">Semua jenis</option>
               {recitationKinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}
             </select>
           </label>
-          <div className="lg:col-span-2">{tab === 'daftar' ? tombolFilterLain : (
+          {tab !== 'daftar' && <div className="lg:col-span-2">{(
             <button type="button" onClick={() => rekapRef.current?.exportData()} className="btn btn-secondary w-full"><Download size={16} /> Ekspor Excel</button>
-          )}</div>
+          )}</div>}
           <div className="lg:col-span-3">{fa.bagian.marhalah}</div>
           <div className="lg:col-span-3">{fa.bagian.kelas}</div>
           <label className="kontrol-label lg:col-span-4"><span>Halaqah</span>
@@ -201,7 +201,7 @@ export default function SetoranHarianPage() {
               {halaqahMine.map((h) => <option key={h.id} value={h.id}>{h.nama}</option>)}
             </select>
           </label>
-          <div className="lg:col-span-2">{tab === 'rekap' && tombolFilterLain}</div>
+          <div className="lg:col-span-2">{tombolFilterLain}</div>
         </div>
         {filterLanjut && (
           <div className="mt-3 grid grid-cols-1 items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">

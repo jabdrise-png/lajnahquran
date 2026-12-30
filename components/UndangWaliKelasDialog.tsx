@@ -3,6 +3,7 @@
  * Undangan berupa tautan sekali pakai (sama seperti undangan Musammi'); admin menyalin & mengirimkannya.
  * Wali kelas yang masuk hanya melihat "Kelas Saya" (santri kelasnya, hanya lihat).
  */
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { Copy } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
@@ -29,8 +30,8 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
     } catch (e) { setGalat(e instanceof Error ? e.message : String(e)); } finally { setSibuk(false); }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-3 sm:items-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-3 sm:items-center">
       <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
         <h2 className="text-base font-semibold text-slate-900">Buat akun wali kelas</h2>
         <p className="mt-1 text-sm text-slate-600">{nama} · Kelas {kelas}</p>
@@ -60,7 +61,8 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
           </div>
         </>)}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

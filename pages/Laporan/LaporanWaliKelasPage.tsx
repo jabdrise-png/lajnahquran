@@ -69,7 +69,7 @@ const LaporanWaliKelasPage: React.FC = () => {
 
   return (
     <div className="space-y-5 pb-12">
-      <PageHeader kicker="Laporan & Wali" title="Laporan Wali Kelas" description="Kabar kehadiran santri untuk wali kelas, dikirim ke Telegram masing-masing." />
+      <PageHeader title="Laporan Wali Kelas" description="Kabar kehadiran santri untuk wali kelas, dikirim ke Telegram masing-masing." />
       <div className="tabs">
         <button type="button" className={`tab ${tab === 'periode' ? 'tab-aktif' : ''}`} onClick={() => pilihTab('periode')}>Laporan periode</button>
         <button type="button" className={`tab ${tab === 'harian' ? 'tab-aktif' : ''}`} onClick={() => pilihTab('harian')}>Laporan harian otomatis</button>

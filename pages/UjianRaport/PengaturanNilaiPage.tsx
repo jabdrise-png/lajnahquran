@@ -11,15 +11,17 @@ import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { supabase } from '../../lib/supabaseClient';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
-import { PageHeader, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { LoadingState } from '../../components/ui/SaaSPrimitives';
+import { HalamanBermenu } from '../../components/ui/HalamanBermenu';
 import { cekBobot, nilaiJuz, predikatNilai, type Rubrik } from '../../lib/ujian';
 
 const inputCls = 'field';
 /** UI v2: tombol simpan di bilah bawah kartu (kanan), bukan di kepala. */
-const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode; kaki?: React.ReactNode }> = ({ judul, ket, children, aksi, kaki }) => (
+/** Paket 33 (UI/UX): di halaman bermenu judul kartu tidak diulang (nama bagian sudah tampil di menu/bilah atas). */
+const Kartu: React.FC<{ judul: string; ket: string; children: React.ReactNode; aksi?: React.ReactNode; kaki?: React.ReactNode }> = ({ ket, children, aksi, kaki }) => (
   <section className="card overflow-hidden">
     <div className="card-header">
-      <div><h2 className="judul-bagian">{judul}</h2><p className="mt-1 text-xs text-slate-500">{ket}</p></div>
+      <p className="text-xs text-slate-500">{ket}</p>
       {aksi}
     </div>
     <div className="space-y-5 p-5">{children}</div>
@@ -92,15 +94,12 @@ const PengaturanNilaiPage: React.FC = () => {
   if (loading) return <LoadingState label="Memuat pengaturan nilai…" />;
   const contohNilai = nilaiJuz(rubrik, sim.kabir, sim.shoghir);
 
-  return (
-    <div className="space-y-5 pb-12">
-      <PageHeader title="Pengaturan Nilai" description={`Rubrik ujian, bobot raport, dan tanda tangan Ketua Lajnah · Semester ${semester} ${selectedAcademicYear?.name || ''}`} />
-
+  const kartuRubrik = (
       <Kartu judul="Rubrik Penilaian Ujian" ket={`Versi aktif: v${rubrikAktif.version_no ?? '-'} ${rubrikAktif.name ? `· ${rubrikAktif.name}` : ''}. Nilai juz = nilai awal − kabir × pengurang kabir − shoghir × pengurang shoghir (tidak di bawah nilai minimum).`}
         kaki={<button type="button" disabled={simpanRubrikBusy} onClick={simpanRubrik} className="btn btn-primary"><Save size={16} /> Simpan rubrik</button>}>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-0 lg:divide-x lg:divide-slate-200">
+        <div className="max-w-2xl divide-y divide-slate-200">
           {/* Aturan nilai */}
-          <div className="space-y-3 lg:pr-6">
+          <div className="space-y-3 pb-6">
             <h3 className="text-sm font-semibold text-slate-800">Aturan nilai</h3>
             <div className="grid grid-cols-2 gap-3">
               {([['initial_score', 'Nilai awal / juz', ''], ['min_score', 'Nilai minimum / juz', ''], ['deduction_major', 'Pengurang kabir', 'per kesalahan'], ['deduction_minor', 'Pengurang shoghir', 'per kesalahan']] as const).map(([k, l, ket]) => (
@@ -115,7 +114,7 @@ const PengaturanNilaiPage: React.FC = () => {
             </label>
           </div>
           {/* Skala predikat */}
-          <div className="space-y-2 lg:px-6">
+          <div className="space-y-2 py-6">
             <h3 className="text-sm font-semibold text-slate-800">Skala predikat</h3>
             <div className="grid grid-cols-[1fr_6rem_2rem] gap-2 text-xs text-slate-500"><span>Predikat</span><span className="text-right">Nilai min.</span><span /></div>
             {[...rubrik.predicates].sort((a, b) => b.minScore - a.minScore).map((p) => (
@@ -135,7 +134,7 @@ const PengaturanNilaiPage: React.FC = () => {
             <p className="text-xs text-slate-500">Dipakai di ujian bulanan, ujian semester, dan raport.</p>
           </div>
           {/* Simulasi */}
-          <div className="space-y-3 lg:pl-6">
+          <div className="space-y-3 pt-6">
             <h3 className="text-sm font-semibold text-slate-800">Simulasi</h3>
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className="field-label">Kabir</span><input type="number" min={0} className={inputCls} value={sim.kabir} onChange={(e) => setSim({ ...sim, kabir: Number(e.target.value) || 0 })} /></label>
@@ -153,7 +152,9 @@ const PengaturanNilaiPage: React.FC = () => {
           </div>
         </div>
       </Kartu>
+  );
 
+  const kartuRaport = (
       <Kartu judul="Raport" ket="Raport per semester terdiri dari 3 komponen dengan bobot total 100%. Raport tidak bisa terbit bila komponen berbobot > 0 masih kosong."
         kaki={<button type="button" disabled={simpanRaportBusy || Boolean(errBobot)} onClick={simpanRaport} className="btn btn-primary"><Save size={16} /> Simpan raport</button>}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -189,8 +190,18 @@ const PengaturanNilaiPage: React.FC = () => {
           </div>
         </div>
       </Kartu>
+  );
 
-    </div>
+  return (
+    <HalamanBermenu
+      dasar="/app/settings/rubrics"
+      judul="Pengaturan Nilai"
+      ket={`Rubrik ujian dan aturan raport · Semester ${semester} ${selectedAcademicYear?.name || ''}`}
+      items={[
+        { k: 'rubrik', t: 'Rubrik penilaian ujian', ket: 'Nilai awal, pengurang khoto, KKM, dan predikat', isi: () => kartuRubrik },
+        { k: 'raport', t: 'Raport', ket: 'Bobot komponen dan tanda tangan Ketua Lajnah', isi: () => kartuRaport },
+      ]}
+    />
   );
 };
 

@@ -25,6 +25,44 @@ const UnggahGambar: React.FC<{ label: string; nilai: string | null; maks: number
     try { onUbah(await ambilGambarDariUrl(alamat, maks, j)); setUrl(''); NotificationStore.addNotification('Gambar diambil dari URL.', 'success'); }
     catch (er) { tampilkanError(er, 'Gambar dari URL gagal diambil'); } finally { setMengambil(false); }
   };
+  // Paket 33 (UI/UX): logo kop = kotak rapi (gambar · nama · tombol); "Pakai tautan" menggantikan sakelar Unggah/URL yang sempit
+  if (kecil) return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3">
+      <div className="flex items-start gap-3">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50">
+          {nilai ? <img src={nilai} alt={label} className="max-h-full max-w-full object-contain" /> : <span className="px-1 text-center text-xs leading-tight text-slate-400">Belum ada</span>}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-slate-900">{label}</p>
+          <p className="mt-0.5 text-xs text-slate-500">PNG atau JPG, sebaiknya persegi.</p>
+          {cara === 'unggah' ? (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label className="btn btn-secondary btn-sm cursor-pointer">
+                {nilai ? 'Ganti' : 'Pilih gambar'}
+                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={async (e) => {
+                  const f = e.target.files?.[0]; e.target.value = '';
+                  if (!f) return;
+                  try { onUbah(await kecilkanGambar(f, maks, j)); } catch (er) { tampilkanError(er, 'Gambar tidak bisa dipakai'); }
+                }} />
+              </label>
+              {urlCepat && <button type="button" className="btn btn-secondary btn-sm" disabled={mengambil} onClick={() => ambil(urlCepat.url)}>{urlCepat.label}</button>}
+              {nilai && <button type="button" className="btn btn-ghost btn-sm text-red-600" onClick={() => onUbah(null)}>Hapus</button>}
+              <button type="button" className="btn-tautan text-xs font-medium text-blue-700" onClick={() => setCara('url')}>Pakai tautan</button>
+            </div>
+          ) : (
+            <div className="mt-2 space-y-2">
+              <input className="field" placeholder="https://… (tautan gambar)" value={url} onChange={(e) => setUrl(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && url.trim()) { e.preventDefault(); ambil(url); } }} />
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="btn btn-secondary btn-sm" disabled={!url.trim() || mengambil} onClick={() => ambil(url)}>{mengambil ? 'Mengambil…' : 'Ambil gambar'}</button>
+                <button type="button" className="btn-tautan text-xs font-medium text-blue-700" onClick={() => setCara('unggah')}>Unggah file</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -97,7 +135,7 @@ export const PratinjauKop: React.FC<{ kop: KopSurat }> = ({ kop }) => {
   );
 };
 
-export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?: string | null }> = ({ namaLembaga, logoLembaga }) => {
+export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?: string | null; tanpaJudul?: boolean }> = ({ namaLembaga, logoLembaga, tanpaJudul }) => {
   const [data, setData] = useState<DataKopLaporan>({ kop: { ...KOP_BAWAAN, nama: namaLembaga }, ttd: TTD_BAWAAN });
   const [memuat, setMemuat] = useState(true);
   const [menyimpan, setMenyimpan] = useState(false);
@@ -143,7 +181,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
 
   return (
     <section id="kop-laporan" className="card scroll-mt-16 overflow-hidden">
-      <div className="card-header">
+      <div className={`card-header ${tanpaJudul ? 'hidden' : ''}`}>
         <div>
           <h2 className="judul-bagian">Kop surat &amp; tanda tangan laporan</h2>
           <p className="mt-1 text-xs text-slate-500">Dipakai di PDF Laporan Lembaga (halaman pertama), mendatar maupun tegak.</p>
@@ -154,7 +192,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
       ) : memuat ? <p className="p-5 text-sm text-slate-500">Memuat…</p> : (
         <div className="space-y-6 p-5">
           {/* Kop */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="space-y-6">
             <div className="space-y-4">
               <div className="tabs inline-flex">
                 <button type="button" className={`tab ${data.kop.mode === 'susun' ? 'tab-aktif' : ''}`} onClick={() => ubahKop({ mode: 'susun' })}>Susun kop</button>
@@ -226,7 +264,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
                   <span className="field-label">Kota</span>
                   <input className="field" value={data.ttd.kota} placeholder="Contoh: Banyumas" onChange={(e) => ubahTtd({ kota: e.target.value })} />
                 </label>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <div className="max-w-xl space-y-3">
                   {data.ttd.penanda.map((p, i) => (
                     <div key={i} className="space-y-2.5 rounded-xl border border-slate-200 p-3">
                       <div className="flex items-center justify-between">

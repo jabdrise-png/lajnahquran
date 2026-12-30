@@ -168,12 +168,13 @@ test('PDF: lengkap & ringkas, mendatar & tegak, dengan kop dan tanda tangan', ()
   }
 });
 
-test('halaman Laporan Lembaga bertab; kop di Pengaturan; migrasi kop_laporan', () => {
+test('halaman Laporan Lembaga (Paket 34: satu halaman tanpa pintasan); kop di Pengaturan; migrasi kop_laporan', () => {
   const hal = read('pages/Laporan/LaporanMudirPage.tsx');
-  for (const t of ["'ringkasan'", "'halaqah'", "'musammi'", "'santri'", "'target'", "'isian'", "'tindak'", "'data'"]) assert.ok(hal.includes(`id: ${t}`), t);
-  assert.match(hal, /role="tablist"/);
-  assert.match(hal, /ringkas \(rapat\)/i);
-  assert.match(read('pages/SettingsPage.tsx'), /<PengaturanKopLaporan namaLembaga=\{orgName\} logoLembaga=\{orgLogo\} \/>/);
+  assert.ok(hal.includes('id="laporan-ringkasan"'));
+  for (const b of ['Hafalan', 'Murojaah', 'Kehadiran', 'Musammi', 'Ujian', 'Isian', 'Perhatian']) assert.ok(hal.includes(`<Bagian${b} `), b);
+  assert.doesNotMatch(hal, /aria-label="Bagian laporan"/);
+  assert.doesNotMatch(hal, /PDF ringkas/i);
+  assert.match(read('pages/SettingsPage.tsx'), /<PengaturanKopLaporan namaLembaga=\{orgName\} logoLembaga=\{orgLogo\} tanpaJudul \/>/); // Paket 33 UI: Pengaturan › Kop & tanda tangan
   assert.match(read('components/PengaturanKopLaporan.tsx'), /ambilGambarDariUrl/);
   const sql = read('database/migrations/2026_12_12_01_kop_laporan.sql');
   assert.match(sql, /enable row level security/);

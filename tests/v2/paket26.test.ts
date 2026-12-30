@@ -177,7 +177,7 @@ test('tampilan: sidebar, shell wali, layar memuat, kaki PDF & cetak, pengaturan 
   for (const f of ['lib/kelasSayaPdf.ts', 'lib/profilSantriPdf.ts', 'lib/laporanMudirPdf.ts', 'pages/AttendanceBook.tsx', 'lib/utils.ts']) assert.match(read(f), /denganMerek\(/, f);
   assert.match(read('components/RaportDocument.tsx'), /teksKakiMerek\(\)/);
   assert.match(read('components/absensi/CetakBukuAbsensi.tsx'), /teksKakiMerek\(\)/);
-  assert.match(read('pages/SettingsPage.tsx'), /<PengaturanNis \/>/);
+  assert.match(read('pages/DataMaster/SantriPage.tsx'), /<PengaturanNis tanpaKartu \/>/); // Paket 33 UI: Format NIS pindah ke halaman Santri
   assert.match(read('pages/Platform/PlatformConsolePage.v2.tsx'), /<MerekLembaga /);
   assert.match(read('lib/daftarMigrasi.ts'), /2026_12_24_01_nis_opsional_dan_merek\.sql/);
   // Ekspor memuat ID agar bisa diimpor ulang

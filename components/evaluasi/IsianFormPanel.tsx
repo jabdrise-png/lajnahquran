@@ -30,7 +30,7 @@ const keOpsi = (teks: string, lama: FieldOption[] = []): FieldOption[] =>
   });
 const dariOpsi = (o: FieldOption[]) => o.map((x) => (x.score !== null && x.score !== undefined ? `${x.label} = ${x.score}` : x.label)).join('\n');
 
-const IsianFormPanel: React.FC = () => {
+const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
   const { periodFormFields, simpanIsianForm, hapusIsianForm, userProfile, getOrgId } = useSupabaseData();
   const isAdmin = ['admin', 'superadmin', 'super_admin'].includes(String(userProfile?.role || '').toLowerCase());
   const [draf, setDraf] = useState<Draf | null>(null);
@@ -183,7 +183,7 @@ const IsianFormPanel: React.FC = () => {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="judul-bagian">Isian Form Evaluasi Periode</h2>
+        {!tanpaJudul && <h2 className="judul-bagian">Isian Form Evaluasi Periode</h2>}
         <p className="text-xs sm:text-sm text-slate-500">Isian sistem dipakai perhitungan (nama boleh diganti). Isian bebas & pertanyaan kegiatan hanya ditampilkan di form dan laporan.</p>
       </div>
 

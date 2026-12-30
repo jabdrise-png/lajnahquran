@@ -43,7 +43,7 @@ const AnalitikNilai: React.FC<{ h: HasilAnalitik; kkm: number }> = ({ h, kkm }) 
         <Ubin l="Raport terbit" v={`${h.terbit} / ${h.totalSantri}`} k={h.totalSantri - h.terbit > 0 ? `${h.totalSantri - h.terbit} belum diterbitkan` : 'Semua terbit'} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div className="card p-4 min-w-0">
           <div className="text-sm font-semibold text-slate-900">Rata-rata ujian bulanan per marhalah</div>
           <div className="text-xs text-slate-500 mb-2">Perkembangan dari bulan ke bulan · garis putus = KKM {kkm}</div>
@@ -96,7 +96,7 @@ const AnalitikNilai: React.FC<{ h: HasilAnalitik; kkm: number }> = ({ h, kkm }) 
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <div className="card p-4 min-w-0">
           <div className="text-sm font-semibold text-slate-900">Sebaran predikat raport</div>
           <div className="text-xs text-slate-500 mb-3">{h.jumlahRaport} santri dengan nilai akhir semester ini</div>

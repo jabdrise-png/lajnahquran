@@ -28,6 +28,7 @@ import { santriAktif, halaqahAktif } from '../../lib/statusAktif';
 import { ringkasProgresHalaqah } from '../../lib/progresHalaqah';
 import { ProgresHalaqahTab } from '../../components/evaluasi/ProgresHalaqahTab';
 import TabelUrut from '../../components/ui/TabelUrut';
+import { TabResponsif } from '../../components/ui/HalamanBermenu';
 
 type Tab = 'pemantauan' | 'rekap' | 'halaqah' | 'pivot' | 'statistik';
 
@@ -210,10 +211,14 @@ const ProgresEvaluasiPage: React.FC = () => {
 
   if (detail) return <ProfilCapaianSantriPage santriId={Number(detail.id)} onKembali={() => setDetail(null)} />;
 
-  const tabBtn = (t: Tab, teks: string) => (
-    <button key={t} type="button" onClick={() => setTab(t)}
-      className={`tab ${tab === t ? 'tab-aktif' : ''}`}>{teks}</button>
-  );
+  // Paket 33 (UI/UX): tab = cara melihat data periode yang sama; di HP menjadi pilihan tarik-turun "Tampilan"
+  const pilihanTab: { k: Tab; t: string }[] = [
+    ...(!isMusammi ? [{ k: 'pemantauan' as Tab, t: 'Pemantauan Periode' }] : []),
+    { k: 'rekap', t: isMusammi ? 'Rekap santri' : 'Rekap Santri' },
+    { k: 'halaqah', t: 'Progres Halaqah' },
+    ...(!isMusammi ? [{ k: 'pivot' as Tab, t: 'Pivot' }] : []),
+    { k: 'statistik', t: 'Statistik' },
+  ];
 
   return (
     <div className="space-y-5 pb-12">
@@ -258,13 +263,7 @@ const ProgresEvaluasiPage: React.FC = () => {
       </div></div>
       {periode && <p className="text-xs text-slate-500">{rentangTanggal(periode.start_date, periode.end_date)}{periode.needs_review ? ' · tanggal periode hasil pemindahan data lama perlu dicek di Pengaturan Evaluasi' : ''}</p>}
 
-      <div className="tabs">
-        {!isMusammi && tabBtn('pemantauan', 'Pemantauan Periode')}
-        {tabBtn('rekap', isMusammi ? 'Rekap santri' : 'Rekap Santri')}
-        {tabBtn('halaqah', 'Progres Halaqah')}
-        {!isMusammi && tabBtn('pivot', 'Pivot')}
-        {tabBtn('statistik', 'Statistik')}
-      </div>
+      <TabResponsif label="Tampilan" pilihan={pilihanTab} aktif={tab} onPilih={(k) => setTab(k as Tab)} />
 
       {periods.length === 0 && <EmptyState title="Belum ada periode evaluasi" description="Buat periode di Pengaturan Evaluasi." />}
 

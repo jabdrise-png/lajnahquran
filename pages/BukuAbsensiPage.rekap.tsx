@@ -19,7 +19,7 @@ type Ringkas = { h: number; i: number; s: number; a: number; t: number; totalRec
 const RekapPerSantri: React.FC<{
   baris: StudentRow[];
   ringkas: (id: number, peran: string, halaqahId: number | null) => Ringkas;
-  bukaMatriks: (nama: string) => void;
+  bukaMatriks: (baris: StudentRow) => void;
 }> = ({ baris, ringkas, bukaMatriks }) => {
   // Paket 23: urut nama A–Z bawaan, sortir per kolom, 50 baris per halaman
   const t = useTabelData<StudentRow>(baris, {
@@ -59,7 +59,7 @@ const RekapPerSantri: React.FC<{
             const r = ringkas(b.id, b.peran, b.halaqahId);
             const tot = r.totalRecorded || 1;
             return (
-              <tr key={`${b.peran}_${b.id}_${b.halaqahId}`} className="cursor-pointer hover:bg-slate-50" onClick={() => bukaMatriks(b.nama)}>
+              <tr key={`${b.peran}_${b.id}_${b.halaqahId}`} className="cursor-pointer hover:bg-slate-50" onClick={() => bukaMatriks(b)}>
                 <td data-label="Nama" className="font-medium text-slate-900">{b.nama}{b.peran !== 'Santri' && <span className="keterangan ml-1.5">{b.peran}</span>}</td>
                 <td data-label="Kelas · halaqah">{b.kelas && b.kelas !== '-' ? `${b.kelas} · ` : ''}{b.halaqahNama}</td>
                 {KOLOM.map((x) => (

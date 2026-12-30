@@ -323,6 +323,8 @@ export type Page =
   | 'CetakBukuFisik'
   | 'Manajemen Data' // Parent (Optional use)
   | 'TahunAjaran'
+  | 'MarhalahKelas'
+  | 'Referensi'
   | 'DataSantri' 
   | 'DataMusammi' 
   | 'DataMusyrif'

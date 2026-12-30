@@ -148,13 +148,13 @@ const MatriksHalaqah: React.FC<{ qs: RekapPertanyaan[]; labelLalu: string | null
       <div className="wadah-tabel overflow-x-auto border-0">
         <TabelUrut className="tabel">
           <thead><tr>
-            <th className="sticky left-0 z-10 bg-slate-50 text-left">Halaqah</th>
+            <th className="kolom-beku sticky left-0 z-10 bg-slate-50 text-left">Halaqah</th>
             {kolom.map((q) => <th key={q.id} className="min-w-[130px] text-right">{q.label}</th>)}
           </tr></thead>
           <tbody>
             {halaqah.map((h) => (
               <tr key={h}>
-                <td className="sticky left-0 z-10 bg-white font-semibold text-slate-800">{h}</td>
+                <td className="kolom-beku sticky left-0 z-10 bg-white font-semibold text-slate-800">{h}</td>
                 {kolom.map((q) => {
                   const s = q.perHalaqah.find((x) => x.halaqah === h);
                   return (
@@ -167,7 +167,7 @@ const MatriksHalaqah: React.FC<{ qs: RekapPertanyaan[]; labelLalu: string | null
               </tr>
             ))}
             <tr className="bg-slate-50 font-semibold">
-              <td className="sticky left-0 z-10 bg-slate-50">Lembaga</td>
+              <td className="kolom-beku sticky left-0 z-10 bg-slate-50">Lembaga</td>
               {kolom.map((q) => (
                 <td key={q.id} className="text-right tabular-nums">
                   <div>{fmtA(q.nilai)}</div>

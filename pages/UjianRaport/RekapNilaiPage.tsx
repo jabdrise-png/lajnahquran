@@ -498,7 +498,7 @@ const RekapNilaiPage: React.FC = () => {
                     <td data-label="Nilai akhir" className="text-right"><b className="tabular-nums">{tampilNilai(k.nilai_akhir)}</b>{k.predikat && <div className="text-xs text-slate-500">{k.predikat}</div>}</td>
                     <td data-label="Kelengkapan" className="text-xs">
                       {k.lengkap ? <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 size={13} /> Lengkap</span>
-                        : <ul className="text-red-700 list-disc pl-4">{k.kekurangan.map((x) => <li key={x}>{x}</li>)}</ul>}
+                        : <ul className="list-disc pl-4 text-slate-600 marker:text-red-400">{k.kekurangan.map((x) => <li key={x}>{x}</li>)}</ul>}
                       {k.peringatan.length > 0 && <div className="text-amber-700 mt-0.5">{k.peringatan.join('; ')}</div>}
                     </td>
                     <td data-label="Raport" className="text-xs whitespace-nowrap">

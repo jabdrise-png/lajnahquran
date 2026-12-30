@@ -75,10 +75,10 @@ export function useTahunAjaranPageLogika() {
         isStructureRoute ? 'structure' : 'years'
     );
 
+    // Paket 33 (UI/UX): Tahun Ajaran dan Marhalah & Kelas jadi dua halaman Data Master (tanpa tab);
+    // komponen yang sama dipakai di dua rute, jadi bagian selalu mengikuti rute.
     useEffect(() => {
-        if (isStructureRoute) {
-            setActiveSection('structure');
-        }
+        setActiveSection(isStructureRoute ? 'structure' : 'years');
     }, [isStructureRoute]);
 
     const [localAcademicYears, setLocalAcademicYears] = useState<(AcademicYear & { status?: AcademicYearLifecycleStatus; closed_at?: string | null })[]>([]);
@@ -449,10 +449,12 @@ export function useTahunAjaranPageLogika() {
             } catch {}
         }
 
+        // Paket 33: format tanggal Indonesia, mis. "3 Sep 2026 – 31 Mar 2027"
+        const tgl = (d: string) => { const x = new Date(`${String(d).slice(0, 10)}T00:00:00`); return Number.isNaN(x.getTime()) ? String(d) : x.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); };
         if (startDate && endDate) {
-            return `${startDate} s/d ${endDate}`;
+            return `${tgl(startDate)} – ${tgl(endDate)}`;
         } else if (startDate) {
-            return `Mulai: ${startDate}`;
+            return `Mulai ${tgl(startDate)}`;
         }
         return null;
     };

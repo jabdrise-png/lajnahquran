@@ -23,7 +23,7 @@ const SantriTanpaHalaqahUjian: React.FC<Props> = ({ jenis, santri, halaqah, jeni
   if (!adaJenis) {
     return (
       <div className="card p-4 text-sm text-slate-700">
-        Belum ada jenis halaqah untuk {label}. Nyalakan sakelar <b>{jenis === 'bulanan' ? 'Ujian bulanan' : 'Ujian semester'}</b> pada jenis halaqah ujian di Data Master › Referensi › Jenis Halaqah, agar musammi' halaqah itu bisa menguji.
+        Belum ada jenis halaqah untuk {label}. Nyalakan sakelar <b>{jenis === 'bulanan' ? 'Ujian bulanan' : 'Ujian semester'}</b> pada jenis halaqah ujian di Data Master › Referensi › Jenis halaqah, agar musammi' halaqah itu bisa menguji.
       </div>
     );
   }

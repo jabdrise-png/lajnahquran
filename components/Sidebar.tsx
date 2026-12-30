@@ -197,6 +197,8 @@ const Sidebar: React.FC<SidebarProps> = ({
         icon: <Database size={18} />,
         children: [
           { id: 'tahun_ajaran', label: 'Tahun Ajaran', page: 'TahunAjaran' },
+          { id: 'marhalah_kelas', label: 'Marhalah & Kelas', page: 'MarhalahKelas' },
+          { id: 'referensi', label: 'Referensi', page: 'Referensi' },
           { id: 'data_halaqah', label: 'Halaqah', page: 'DataHalaqah' },
           { id: 'kenaikan_kelas', label: 'Kenaikan Kelas', page: 'KenaikanKelas' },
           { id: 'data_santri', label: 'Santri', page: 'DataSantri' },

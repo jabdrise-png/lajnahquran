@@ -27,13 +27,15 @@ export function useLanggananSaya() {
   return data;
 }
 
-export const KartuLangganan: React.FC = () => {
+export const KartuLangganan: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
   const l = useLanggananSaya();
-  if (!l) return null;
+  if (!l) return tanpaJudul ? <div className="card card-body text-sm text-slate-500">Data langganan belum tersedia.</div> : null;
   return (
     <section className="card">
       <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><CreditCard size={18} className="text-blue-600" /><h2 className="judul-bagian">Langganan</h2></div>
+        {tanpaJudul
+          ? <span className="text-sm text-slate-600">Status langganan</span>
+          : <div className="flex items-center gap-2"><CreditCard size={18} className="text-blue-600" /><h2 className="judul-bagian">Langganan</h2></div>}
         <StatusBadge label={LABEL_STATUS_LANGGANAN[l.status_langganan]} tone={NADA[l.status_langganan]} />
       </div>
       <dl className="p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">

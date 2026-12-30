@@ -1,4 +1,5 @@
 // Dipisah dari SaaSPrimitives.tsx (Fase 8 bagian 2).
+import { createPortal } from 'react-dom';
 import React, { useEffect, useState, useCallback } from 'react';
 import { SupportSessionStore, ActiveSupportSession, CanonicalRole } from '../../lib/permissions';
 
@@ -37,9 +38,9 @@ export const Modal: React.FC<{
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -71,7 +72,8 @@ export const Modal: React.FC<{
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -106,9 +108,9 @@ export const Drawer: React.FC<{
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex justify-end"
+      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -140,7 +142,8 @@ export const Drawer: React.FC<{
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
@@ -197,9 +200,9 @@ export const ConfirmDialog: React.FC<{
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -260,6 +263,7 @@ export const ConfirmDialog: React.FC<{
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

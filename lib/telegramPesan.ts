@@ -197,6 +197,6 @@ export function terjemahGalat(galat?: string | null): string {
   if (/bot is not a member|kicked|have no rights|not enough rights/i.test(g)) return 'Bot bukan anggota grup atau tidak boleh mengirim pesan di sana';
   if (/chat not found/i.test(g)) return 'Chat tidak ditemukan (wali belum memulai bot, atau chat ID grup salah)';
   if (/too many requests/i.test(g)) return 'Telegram sedang membatasi pengiriman; dicoba lagi otomatis';
-  if (/unauthorized|401/i.test(g)) return 'Token bot tidak valid; periksa token di Pengaturan › Integrasi';
+  if (/unauthorized|401/i.test(g)) return 'Token bot tidak valid; periksa token di Pengaturan › Integrasi Telegram';
   return g;
 }

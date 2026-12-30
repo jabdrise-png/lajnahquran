@@ -87,14 +87,14 @@ test('laporan tahunan: pertumbuhan hanya dari santri dengan data awal & akhir; b
   assert.deepEqual(g.sebaran.map((x) => x.n), [0, 0, 2, 1, 0]);
 });
 
-test('laporan tahunan tampil di Ringkasan & PDF bila "Satu tahun ajaran" dipilih', () => {
+test('laporan tahunan: "Satu tahun ajaran" memakai semua periode tahun itu (Paket 33: sebaran & pertumbuhan di halaman & PDF)', () => {
   const hal = read('pages/Laporan/LaporanMudirPage.tsx');
-  assert.match(hal, /cakupan !== 'tahun'/);
-  assert.match(hal, /<PertumbuhanTahun /);
-  assert.match(hal, /tahunan \}\);/);
-  const pdf = read('lib/laporanMudirPdf.ts');
-  assert.match(pdf, /Pertumbuhan hafalan setahun/);
-  assert.match(pdf, /Semester Ganjil dibanding Genap/);
+  assert.match(hal, /cakupan === 'periode' \? urutTahun\.filter/);
+  assert.match(hal, /sebaranHafalan\(/);
+  assert.match(hal, /pertumbuhanSantri\(/);
+  const pdf = read('lib/laporanLembagaPdf.ts');
+  assert.match(pdf, /Santri khatam di rentang ini/);
+  assert.match(pdf, /Pertumbuhan hafalan terbaik/);
 });
 
 // ------------------------------------------------------------------ urutan 4

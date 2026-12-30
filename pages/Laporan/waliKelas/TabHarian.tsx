@@ -91,7 +91,7 @@ const TabHarian: React.FC<{
         <div className="p-4 sm:p-5 space-y-5">
           <Switch checked={set.wk_harian_aktif} onChange={(v) => simpan({ wk_harian_aktif: v }, v ? 'Laporan harian wali kelas aktif.' : 'Laporan harian wali kelas dimatikan.')}
             label="Kirim laporan harian ke wali kelas" disabled={siap === false}
-            description={siap === false ? 'Atur token bot Telegram dulu di Pengaturan › Integrasi.' : `Hanya ke wali kelas yang sudah tersambung ke Telegram (${tersambung} dari ${(status || []).length}).`} />
+            description={siap === false ? 'Atur token bot Telegram dulu di Pengaturan › Integrasi Telegram.' : `Hanya ke wali kelas yang sudah tersambung ke Telegram (${tersambung} dari ${(status || []).length}).`} />
 
           <div>
             <p className="field-label">Kapan dikirim</p>

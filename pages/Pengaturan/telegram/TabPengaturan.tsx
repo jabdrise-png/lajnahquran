@@ -73,7 +73,7 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4">
       <div className="card">
         <div className="card-header">
           <h3 className="judul-bagian">Bot Telegram</h3>
@@ -88,7 +88,7 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
             <StatusBadge label={siap ? 'Aktif' : 'Belum aktif'} tone={siap ? 'success' : 'warning'} dot />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link to="/app/settings/integrations" className="btn btn-secondary">{siap ? 'Ganti token' : 'Atur token'}</Link>
+            <Link to="/app/settings/integrasi" className="btn btn-secondary">{siap ? 'Ganti token' : 'Atur token'}</Link>
             <button type="button" className="btn btn-secondary" disabled={!siap || menyambung} onClick={sambungkan}><Link2 /> {menyambung ? 'Menyambungkan…' : 'Sambungkan penautan wali'}</button>
             <button type="button" className="btn btn-ghost" disabled={!siap} onClick={tesKirim}><Send /> Tes pengiriman</button>
           </div>
@@ -127,12 +127,12 @@ const TabPengaturan: React.FC<KonteksTab> = ({ set, simpanSet, siap, muatStatus 
             label="Progres periode otomatis" description="Kirim langsung ke wali saat musammi' mengirim form periode." />
         </div>
       </div>
-      <div className="card lg:col-span-2">
+      <div className="card">
         <div className="card-header">
           <h3 className="judul-bagian">Templat pesan</h3>
           <p className="keterangan">Klik variabel untuk menyisipkannya. Variabel diganti dengan data santri saat dikirim.</p>
         </div>
-        <div className="card-body grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="card-body grid grid-cols-1 gap-4">
           <div className="space-y-3">
             <select className="field" value={jenis} onChange={(e) => setJenis(e.target.value as JenisPesan)} aria-label="Jenis templat">
               {JENIS.map((j) => <option key={j.k} value={j.k}>{j.t}</option>)}

@@ -33,13 +33,15 @@ export function hitungLangkah(d: DataLangkah): Langkah[] {
   const pemegang = new Set(d.halaqah.map((h) => (h.musammiId === null || h.musammiId === undefined ? '' : String(h.musammiId))).filter(Boolean));
   const musammiPegang = d.musammi.filter((m) => pemegang.has(String(m.id)));
   const tanpaAkun = (musammiPegang.length ? musammiPegang : d.musammi).filter((m) => !m.user_id).length;
+  // Paket 33: cukup minimal satu musammi' punya akun (musammi' lain bisa dibuatkan kapan saja)
+  const punyaAkun = d.musammi.filter((m) => m.user_id).length;
   const halaqahSiap = d.halaqah.filter((h) => h.jumlahAnggota > 0 && h.jumlahWaktu > 0 && h.musammiId !== null && h.musammiId !== undefined).length;
   return [
     {
       id: 'profil', judul: 'Profil lembaga & logo', ket: 'Nama, alamat, logo dan kop untuk raport & laporan.',
-      tujuan: '/app/settings?tab=organization', lokasi: 'Pengaturan › Identitas lembaga',
+      tujuan: '/app/settings/profil', lokasi: 'Pengaturan › Profil lembaga',
       selesai: !!(d.orgName && d.orgLogo),
-      cara: ['Buka Pengaturan, tab Identitas lembaga.', 'Isi nama resmi, alamat, lalu unggah logo (PNG/JPG).', 'Atur kop laporan bila ingin tampil di PDF.'],
+      cara: ['Buka Pengaturan › Profil lembaga.', 'Isi nama resmi, lalu tempel tautan logo (PNG/JPG).', 'Atur Pengaturan › Kop & tanda tangan bila ingin tampil di PDF.'],
       syarat: 'Selesai bila nama dan logo lembaga sudah terisi.',
     },
     {
@@ -51,7 +53,7 @@ export function hitungLangkah(d: DataLangkah): Langkah[] {
     },
     {
       id: 'kelas', judul: 'Marhalah & kelas', ket: 'Susun jenjang (mis. Wustho, Ulya) dan kelas di tiap jenjang.',
-      tujuan: '/app/settings?tab=organization', lokasi: 'Pengaturan › Marhalah & kelas',
+      tujuan: '/app/structure/marhalah', lokasi: 'Data Master › Marhalah & Kelas',
       selesai: d.jumlahKelas > 0, info: d.jumlahKelas ? `${d.jumlahKelas} kelas` : undefined,
       cara: ['Tambahkan marhalah lebih dulu.', 'Tambahkan kelas dan pilih marhalahnya.', 'Nama kelas dipakai saat impor santri, jadi samakan penulisannya.'],
       syarat: 'Selesai bila minimal satu kelas sudah dibuat.',
@@ -66,10 +68,10 @@ export function hitungLangkah(d: DataLangkah): Langkah[] {
     {
       id: 'musammi', judul: "Musammi' & akun", ket: "Tambahkan musammi', lalu kirim undangan agar mereka bisa masuk di HP.",
       tujuan: '/app/musammi', lokasi: "Data Master › Musammi'",
-      selesai: d.musammi.length > 0 && tanpaAkun === 0,
-      info: d.musammi.length ? `${d.musammi.length} musammi'${tanpaAkun ? ` · ${tanpaAkun} belum punya akun` : ''}` : undefined,
+      selesai: punyaAkun > 0,
+      info: d.musammi.length ? `${d.musammi.length} musammi' · ${punyaAkun} punya akun${tanpaAkun ? ` · ${tanpaAkun} belum` : ''}` : undefined,
       cara: ["Klik Tambah, isi nama dan nomor HP musammi'.", "Klik Buat akun di baris musammi' → tautan undangan tersalin otomatis.", "Kirim tautan lewat WhatsApp; musammi' membuat kata sandi sendiri."],
-      syarat: "Selesai bila semua musammi' yang memegang halaqah sudah punya akun.",
+      syarat: "Selesai bila minimal satu musammi' sudah punya akun. Musammi' lain bisa dibuatkan akun kapan saja.",
     },
     {
       id: 'halaqah', judul: 'Halaqah & anggota', ket: "Buat halaqah, pilih musammi', jadwal waktu (Shubuh, Ashar…), lalu masukkan santri.",

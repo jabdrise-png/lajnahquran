@@ -70,7 +70,7 @@ const TabRingkasan: React.FC<{
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Kartu className="lg:col-span-2" judul="Tren kehadiran harian" ket="Persentase hadir (termasuk terlambat) per hari, dibanding periode lalu"
           aksi={<div className="flex items-center gap-3">
-            <Legenda item={[{ k: 'Periode ini', c: '#1557D5' }, { k: 'Periode lalu', c: '#94a3b8', dash: true }]} />
+            <Legenda item={[{ k: 'Periode ini', c: '#2F6FE4' }, { k: 'Periode lalu', c: '#94a3b8', dash: true }]} />
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setBesar(true)}><Maximize2 /> Perbesar</button>
           </div>}>
           <div className="h-[240px]">
@@ -81,7 +81,7 @@ const TabRingkasan: React.FC<{
                 <YAxis domain={[(min: number) => Math.max(0, Math.floor((min - 5) / 5) * 5), 100]} tick={AXIS} tickLine={false} axisLine={false} unit="%" />
                 <Tooltip formatter={(v: number, n: string) => [fPersen(v), n === 'ini' ? 'Periode ini' : 'Periode lalu']} />
                 <Line dataKey="lalu" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} />
-                <Line dataKey="ini" stroke="#1557D5" strokeWidth={2} dot={tren.length < 3} isAnimationActive={false} />
+                <Line dataKey="ini" stroke="#2F6FE4" strokeWidth={2} dot={tren.length < 3} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

@@ -7,7 +7,7 @@ import { NotificationStore } from '../lib/NotificationStore';
 import { tampilkanError } from '../lib/pesanError';
 import { KUNCI_WAJIB_NIS, nisWajib } from '../lib/pengaturanNis';
 
-export const PengaturanNis: React.FC = () => {
+export const PengaturanNis: React.FC<{ tanpaKartu?: boolean }> = ({ tanpaKartu }) => {
   const { appSettings, saveAppSetting, allSantri } = useSupabaseData();
   const [menyimpan, setMenyimpan] = useState(false);
   const wajib = nisWajib(appSettings);
@@ -21,6 +21,13 @@ export const PengaturanNis: React.FC = () => {
     } catch (e) { tampilkanError(e, 'Gagal menyimpan pengaturan NIS'); } finally { setMenyimpan(false); }
   };
 
+  if (tanpaKartu) return (
+    <div className="space-y-4">
+      <p className="text-sm text-slate-600">Santri selalu bisa dikenali lewat ID. NIS boleh diisi bertahap, misalnya lewat Ekspor → isi kolom NIS → Impor.</p>
+      <Checkbox checked={wajib} onChange={ubah} disabled={menyimpan} label="Wajibkan NIS untuk santri baru"
+        description={`Bila dinyalakan, santri baru (form maupun impor) harus punya NIS yang unik. Saat ini ${tanpaNis} santri belum punya NIS.`} />
+    </div>
+  );
   return (
     <section className="card overflow-hidden">
       <div className="card-header">
