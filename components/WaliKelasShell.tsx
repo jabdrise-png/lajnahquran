@@ -32,7 +32,7 @@ const WaliKelasShell: React.FC<{
         {/* layar lebar: tombol terlihat; HP: satu menu */}
         <div className="hidden items-center gap-2 sm:flex">
           {availableRoles.length > 1 && onSwitchRole && (
-            <select className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" aria-label="Ganti peran" value="wali_kelas" onChange={(e) => onSwitchRole(e.target.value)}>
+            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm" aria-label="Ganti peran" value="wali_kelas" onChange={(e) => onSwitchRole(e.target.value)}>
               {availableRoles.map((r) => <option key={r} value={r}>{labelPeran(r)}</option>)}
             </select>
           )}

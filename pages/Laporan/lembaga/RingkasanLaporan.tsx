@@ -12,7 +12,7 @@ import {
   type DataLaporan, type IsianGabung, type TitikLaporan,
 } from '../../../lib/laporanLembaga';
 
-const KISI = '#eef2f6'; const TINTA2 = '#64748b';
+const KISI = '#f0f0f0'; const TINTA2 = '#737373';
 const WARNA_KELAS = ['#257de0', '#f47230', '#2a9d8a', '#6a4ce2', '#f2a600', '#ee7fac', '#0f766e', '#a16207'];
 const UNGU = '#6a4ce2';
 
@@ -46,24 +46,24 @@ export const TabRingkasan: React.FC<{ d: DataLaporan; keTab: (t: string) => void
         <StatCard label="Santri terekap" value={`${d.terekap} dari ${d.diharapkan}`} meta={`${d.baris.length} halaqah · ${akhir.labelPanjang}`} />
         <StatCard label="Rata-rata hafalan" value={`${fmt(akhir.hafalan_juz)} juz`} meta={selisih(akhir.hafalan_juz, awal?.hafalan_juz, ' juz', d.labelAwal) || akhir.labelPanjang} />
         <StatCard label="Target hafalan tercapai" value={`${akhir.target_tercapai} dari ${akhir.target_dinilai}`} meta={`rata-rata capaian ${fmt(akhir.capaian_hafalan)}%`} />
-        <StatCard label="Memenuhi target murojaah" value={`${fmt(akhir.murojaah_memenuhi)}%`} meta={`rata-rata ${fmt(akhir.murojaah_juz)} juz/bulan · target ${fmt(akhir.target_murojaah)} juz`} />
+        <StatCard label="Memenuhi target murojaah" value={akhir.murojaah_memenuhi === null ? '—' : `${fmt(akhir.murojaah_memenuhi)}%`} meta={`rata-rata ${fmt(akhir.murojaah_juz)} juz/bulan · ${akhir.target_murojaah ? `target ${fmt(akhir.target_murojaah)} juz` : 'target belum diatur'}`} />
         <StatCard label="Kehadiran santri" value={`${fmt(akhir.kehadiran)}%`} meta={selisih(akhir.kehadiran, awalHadir?.kehadiran, ' poin', awalHadir?.labelPanjang ?? null) || akhir.labelPanjang} />
         {kel && <StatCard label={`${kel.label}: ${kel.opsi[0]}`} value={`${fmt(lancar)}%`} meta={selisih(lancar, lancarAwal, ' poin', d.labelAwal) || 'dari isian santri'} />}
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-5 ">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 [&>*:first-child]:xl:col-span-2">
         <KartuGrafik judul="Perkembangan per bulan" sub="Persen santri terekap · ketuk legenda untuk menampilkan/menyembunyikan">
           <Garis data={data} seri={seri} maks={100} satuan="%" titik={d.titik} tinggi={280} />
           <Legenda seri={seri} />
         </KartuGrafik>
         <section className="card p-4 sm:p-5">
-          <h3 className="text-sm font-semibold text-slate-900">Perlu tindakan</h3>
+          <h3 className="judul-bagian">Perlu tindakan</h3>
           <p className="text-xs text-slate-500">{akhir.labelPanjang}</p>
           {tindak.length ? (
             <ul className="mt-3 divide-y divide-slate-100">
               {tindak.map((x) => (
                 <li key={x.teks}>
-                  <button type="button" onClick={() => keTab(x.ke)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm text-slate-700 hover:text-slate-900">
+                  <button type="button" onClick={() => keTab(x.ke)} className="flex w-full items-center gap-3 py-3 text-left text-sm text-slate-700 hover:text-slate-900">
                     <b className="w-8 shrink-0 text-right tabular-nums text-slate-900">{x.n}</b>
                     <span className="min-w-0 flex-1">{x.teks}</span>
                     <ArrowRight size={14} className="shrink-0 text-slate-400" />
@@ -90,12 +90,12 @@ export const KomposisiIsian: React.FC<{ g: IsianGabung; titik: TitikLaporan[]; j
       aksi={akhir ? <span className="text-sm text-slate-700"><b className="tabular-nums">{fmt(Number(akhir[g.opsi[0]]), 0)}%</b> {g.opsi[0]}</span> : null}>
       {data.length ? (
         <>
-          <div style={{ height: 210 }}>
+          <div style={{ height: 220 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke={KISI} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${v}%`} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#d4d4d4' }} tickLine={false} />
+                <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${v}%`} />
                 <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(v: number, n: string) => [`${fmt(v)}%`, n]} />
                 {g.opsi.map((o, i) => (
                   <Bar key={o} dataKey={o} stackId="a" fill={RAMP_OPSI[Math.min(i, RAMP_OPSI.length - 1)]} stroke="#fff" strokeWidth={1}
@@ -114,13 +114,16 @@ export const KomposisiIsian: React.FC<{ g: IsianGabung; titik: TitikLaporan[]; j
 };
 
 // garis per kelas (hafalan / kehadiran)
-export const GarisKelas: React.FC<{ titik: TitikLaporan[]; ukuran: 'hafalan' | 'kehadiran'; maks: number; satuan: string }> = ({ titik, ukuran, maks, satuan }) => {
+export const GarisKelas: React.FC<{ titik: TitikLaporan[]; ukuran: 'hafalan' | 'kehadiran'; maks: number; satuan: string; lantai?: number; tinggi?: number }> = ({ titik, ukuran, maks, satuan, lantai = 0, tinggi = 280 }) => {
   // kelas dengan kurang dari 3 santri terekap (bulan terakhir) tidak digambar; titik dengan < 3 santri dikosongkan
   const akhir = titik[titik.length - 1];
   const kelas: string[] = [...new Set<string>(titik.flatMap((t) => Object.keys(t.perKelas)))]
     .filter((k) => k !== '-' && (akhir.perKelas[k]?.n || 0) >= 3).sort((a, b) => a.localeCompare(b, 'id', { numeric: true })).slice(0, WARNA_KELAS.length);
   const seri: Seri[] = kelas.map((k, i) => ({ kunci: k, nama: k, warna: WARNA_KELAS[i % WARNA_KELAS.length], satuan: satuan === '%' ? '%' : ` ${satuan}` }));
   const data = titik.map((t) => ({ label: t.label, ...Object.fromEntries(kelas.map((k) => [k, (t.perKelas[k]?.n || 0) >= 3 ? t.perKelas[k]?.[ukuran] ?? null : null])) }));
+  // batas bawah: turun sendiri (kelipatan 10) bila ada nilai di bawahnya
+  const nilai = data.flatMap((d) => kelas.map((k) => (d as Record<string, unknown>)[k])).filter((v): v is number => typeof v === 'number');
+  const min = lantai ? Math.max(0, Math.min(lantai, Math.floor(Math.min(lantai, ...nilai) / 10) * 10)) : 0;
   // lebih dari 4 garis: tanpa label ujung (nilai lewat tooltip & legenda)
-  return (<><Garis data={data} seri={seri} maks={maks} satuan={satuan} titik={titik} tinggi={280} labelUjung={seri.length <= 4} /><Legenda seri={seri} /></>);
+  return (<><Garis data={data} seri={seri} maks={maks} satuan={satuan} titik={titik} tinggi={tinggi} min={min} labelUjung={seri.length <= 4} /><Legenda seri={seri} /></>);
 };

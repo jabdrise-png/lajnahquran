@@ -407,7 +407,7 @@ const MusammiPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" hidden />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor musammi'" kolom={KOLOM_MUSAMMI} baris={pratinjauImpor || []}
                 satuan="musammi'" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_musammi" />
             <PageHeader
@@ -494,7 +494,7 @@ const MusammiPage: React.FC = () => {
                                 <th className="w-[50px]">
                                     <input 
                                         type="checkbox" 
-                                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        className="rounded border-slate-200 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                         checked={selectedIds.length > 0 && selectedIds.length === paginatedData.length}
                                         onChange={handleSelectAll}
                                     />
@@ -599,7 +599,7 @@ const MusammiPage: React.FC = () => {
                     </div>
                     <div>
                         <label className="field-label">Pilih Santri (Tautkan Data)</label>
-                        <select className="w-full border-slate-300 rounded-lg text-sm" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
+                        <select className="field" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
                             <option value="null" className="font-semibold text-blue-600">Bukan Santri (Input Manual / Independen)</option>
                             <option value="" disabled>-- Pilih Santri --</option>
                             {filteredSantri.map(s => <option key={s.id} value={s.id}>{s.nama} ({s.kelas})</option>)}
@@ -608,7 +608,7 @@ const MusammiPage: React.FC = () => {
                     </div>
                     <div>
                         <label className="field-label">Nama Lengkap</label>
-                        <input type="text" placeholder="Nama Lengkap" className="w-full border-slate-300 rounded-lg text-sm" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null'} />
+                        <input type="text" placeholder="Nama Lengkap" className="field" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null'} />
                     </div>
                     
                     {(formData.santriId === 'null' || editingPerson) && (
@@ -616,7 +616,7 @@ const MusammiPage: React.FC = () => {
                             <div>
                                 <label className="field-label">Marhalah</label>
                                 <select 
-                                    className="w-full border-slate-300 rounded-lg text-sm" 
+                                    className="field" 
                                     value={formData.marhalah || ''} 
                                     onChange={e => {
                                         setFormData({...formData, marhalah: e.target.value, kelas: ''});
@@ -634,13 +634,13 @@ const MusammiPage: React.FC = () => {
                                     <input 
                                         type="text" 
                                         placeholder="Ketik Kelas..." 
-                                        className="w-full border-slate-300 rounded-lg text-sm" 
+                                        className="field" 
                                         value={customKelas} 
                                         onChange={e => setCustomKelas(e.target.value)} 
                                     />
                                 ) : (
                                     <select 
-                                        className="w-full border-slate-300 rounded-lg text-sm" 
+                                        className="field" 
                                         value={formData.kelas || ''} 
                                         onChange={e => {
                                             if (e.target.value === 'custom') {
@@ -662,17 +662,17 @@ const MusammiPage: React.FC = () => {
                     
                     <div>
                         <label className="field-label">No HP</label>
-                        <input type="text" placeholder="08..." className="w-full border-slate-300 rounded-lg text-sm" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null' && formData.no_hp !== ''} />
+                        <input type="text" placeholder="08..." className="field" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null' && formData.no_hp !== ''} />
                     </div>
                     <div>
                         <label className="field-label">Akun Login Terkait (Opsional)</label>
-                        <select className="w-full border-slate-300 rounded-lg text-sm" value={formData.user_id || ''} onChange={e => setFormData({...formData, user_id: e.target.value || null})}>
+                        <select className="field" value={formData.user_id || ''} onChange={e => setFormData({...formData, user_id: e.target.value || null})}>
                             <option value="">-- Tidak dikaitkan --</option>
                             {authProfiles.map(p => <option key={p.id} value={p.id}>{p.full_name} ({p.email})</option>)}
                         </select>
                         <p className="text-xs text-slate-400 mt-1">Mengaitkan profil musammi' dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
                     </div>
-                    <div className="flex justify-end pt-5 gap-3 border-t">
+                    <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">{isSubmitting ? 'Menyimpan...' : 'Simpan'}</button>
                     </div>
@@ -688,7 +688,7 @@ const MusammiPage: React.FC = () => {
                         <label className="field-label">Email <span className="text-red-500">*</span></label>
                         <input
                             type="email"
-                            className="w-full border-slate-300 rounded-lg"
+                            className="field"
                             value={accountData.email}
                             onChange={(e) => setAccountData({ ...accountData, email: e.target.value })}
                             placeholder="nama@email.com"
@@ -698,7 +698,7 @@ const MusammiPage: React.FC = () => {
                         <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>
                         <input
                             type="text"
-                            className="w-full border-slate-300 rounded-lg"
+                            className="field"
                             value={accountData.full_name}
                             onChange={(e) => setAccountData({ ...accountData, full_name: e.target.value })}
                         />
@@ -706,7 +706,7 @@ const MusammiPage: React.FC = () => {
                     <div className="pt-2">
                         <label className="field-label">Kaitkan dengan Profil Musammi'</label>
                         <select
-                            className="w-full border-slate-300 rounded-lg"
+                            className="field"
                             value={accountData.musammi_id}
                             onChange={(e) => setAccountData({ ...accountData, musammi_id: e.target.value })}
                         >
@@ -724,7 +724,7 @@ const MusammiPage: React.FC = () => {
                         )}
                     </div>
 
-                    <div className="flex justify-end pt-5 gap-3 border-t">
+                    <div className="kaki-dialog">
                         <button onClick={() => setIsAccountModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleCreateAccount} disabled={isCreatingAccount} className="btn btn-primary">{isCreatingAccount ? 'Membuat Akun...' : 'Buat Akun'}</button>
                     </div>

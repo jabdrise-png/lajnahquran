@@ -27,6 +27,8 @@ export default {
       borderRadius: {
         DEFAULT: '6px',
         md: '8px',
+        lg: '10px',
+        xl: '14px',
       },
       fontSize: {
         // Ukuran terkecil (label/badge/keterangan). Teks isi minimal text-sm (14px) di HP.
@@ -37,9 +39,10 @@ export default {
         xs: '0 1px 2px 0 rgba(16, 24, 40, 0.05)',
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Geist', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
+        slate: { 50: '#fafafa', 100: '#f5f5f5', 200: '#e5e5e5', 300: '#d4d4d4', 400: '#a1a1a1', 500: '#737373', 600: '#525252', 700: '#404040', 800: '#262626', 900: '#171717', 950: '#0a0a0a' },
         // Palet merek: seluruh kelas blue-* mengikuti biru Lajnah Quran (#2F6FE4, Paket 34: lebih lembut)
         blue: {
           50: '#EEF4FF', 100: '#E0EAFF', 200: '#C2D6FF', 300: '#93B7FB', 400: '#6E9BF0',

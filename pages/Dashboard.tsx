@@ -104,7 +104,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
   const satuanHafalan = progressScheme === 'Total Hafalan' ? 'juz' : 'hlm';
 
   return (
-    <div className="space-y-5 pb-12 font-sans max-w-[1400px] mx-auto">
+    <div className="space-y-4 sm:space-y-5 pb-16 font-sans max-w-[1400px] mx-auto">
       {/* =====================================================================
           KEPALA & PEMILIH RENTANG (7 / 30 / 90 HARI BERLAKU UNTUK SELURUH DASBOR)
       ===================================================================== */}
@@ -142,11 +142,11 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
       {/* =====================================================================
           BARIS 1: EMPAT KARTU ANGKA DENGAN KETERANGAN BERGUNA
       ===================================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Kartu 1: Santri aktif */}
-        <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs text-slate-500">Santri aktif</span>
-          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+        <div className="card p-4 sm:p-5 flex flex-col">
+          <span className="text-sm text-slate-500">Santri aktif</span>
+          <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
             {kpiTersedia ? totalSantriAktif : '—'}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -155,9 +155,9 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kartu 2: Musammi' aktif */}
-        <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs text-slate-500">Musammi' aktif</span>
-          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+        <div className="card p-4 sm:p-5 flex flex-col">
+          <span className="text-sm text-slate-500">Musammi' aktif</span>
+          <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
             {kpiTersedia ? totalMusammi : '—'}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -166,9 +166,9 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kartu 3: Kehadiran N hari */}
-        <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs text-slate-500">Kehadiran {trendRange} hari</span>
-          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+        <div className="card p-4 sm:p-5 flex flex-col">
+          <span className="text-sm text-slate-500">Kehadiran {trendRange} hari</span>
+          <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
             {attendanceKpi.hasData ? `${attendanceKpi.currentPct}%` : '—'}
           </div>
           <div
@@ -193,9 +193,9 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kartu 4: Sesi hari ini */}
-        <div className="card p-4 flex flex-col justify-between">
-          <span className="text-xs text-slate-500">Sesi hari ini</span>
-          <div className="mt-1.5 text-xl font-semibold text-slate-900 tabular-nums">
+        <div className="card p-4 sm:p-5 flex flex-col">
+          <span className="text-sm text-slate-500">Sesi hari ini</span>
+          <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
             {kpiTersedia ? `${sessionKpi.completed} / ${sessionKpi.total}` : '—'}
           </div>
           <div
@@ -215,9 +215,9 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
       {/* =====================================================================
           BARIS 2: KEHADIRAN SANTRI (8 KOLOM) & PERLU TINDAKAN (4 KOLOM)
       ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
         {/* Kiri: Kehadiran santri */}
-        <div className="card lg:col-span-8 p-5 flex flex-col justify-between">
+        <div className="card lg:col-span-8 p-4 sm:p-5 flex flex-col">
           <div className="flex items-start justify-between gap-3 pb-3">
             <div>
               <h2 className="judul-bagian">Kehadiran santri</h2>
@@ -233,7 +233,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
             </div>
           </div>
 
-          <div className="h-56 w-full pt-1">
+          <div className="h-56 sm:h-64 lg:h-auto lg:flex-1 lg:min-h-[256px] w-full pt-1">
             {lineTrendData.length === 0 ? (
               <div className="h-full flex items-center justify-center text-xs text-slate-400">
                 Belum ada catatan absensi pada {trendRange} hari terakhir
@@ -244,8 +244,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   data={lineTrendData}
                   margin={{ top: 20, right: 24, left: -16, bottom: 4 }}
                 >
-                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2F6FE4" stopOpacity={0.12} /><stop offset="100%" stopColor="#2F6FE4" stopOpacity={0} /></linearGradient></defs>
-                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6E9BF0" stopOpacity={0.22} /><stop offset="100%" stopColor="#6E9BF0" stopOpacity={0.02} /></linearGradient></defs>
+                  <CartesianGrid vertical={false} stroke="#f5f5f5" />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
@@ -253,7 +253,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     minTickGap={24}
                     padding={{ right: 8 }}
                     interval="preserveStartEnd"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#737373' }}
                   />
                   <YAxis
                     domain={[
@@ -263,7 +263,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     ticks={[60, 70, 80, 90, 100]}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#737373' }}
                     tickFormatter={(val) => `${val}%`}
                   />
                   <Tooltip
@@ -282,7 +282,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   <Line
                     type="monotone"
                     dataKey="percentage"
-                    stroke="#2F6FE4"
+                    stroke="#5085EA"
                     strokeWidth={2}
                     isAnimationActive={false}
                     activeDot={{ r: 4, fill: '#2F6FE4' }}
@@ -293,10 +293,10 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       }
                       return (
                         <g key={`dot-last-${index}`}>
-                          <circle cx={cx} cy={cy} r={3.5} fill="#2F6FE4" />
+                          <circle cx={cx} cy={cy} r={3.5} fill="#5085EA" />
                           <text
                             x={cx - 4}
-                            y={cy - 10}
+                            y={cy - 16}
                             textAnchor="end"
                             fill="#0f172a"
                             fontSize={12}
@@ -315,14 +315,12 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kanan: Perlu tindakan */}
-        <div className="card lg:col-span-4 p-5 flex flex-col justify-between">
+        <div className="card lg:col-span-4 p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="judul-bagian">Perlu tindakan</h2>
               <span
-                className={`badge ${
-                  actionItems.length > 0 ? 'badge-merah' : 'badge-hijau'
-                }`}
+                className="badge badge-netral"
               >
                 {actionItems.length}
               </span>
@@ -337,23 +335,23 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                 {actionItems.map((item) => (
                   <div
                     key={item.id}
-                    className="py-3.5 flex items-start justify-between gap-3"
+                    className="py-3 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span
-                        className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                        className={`w-1.5 h-1.5 rounded-full mt-[7px] shrink-0 ${
                           item.level === 'mendesak'
-                            ? 'bg-red-500'
+                            ? 'bg-red-400'
                             : item.level === 'hari_ini'
-                            ? 'bg-amber-500'
-                            : 'bg-blue-500'
+                            ? 'bg-amber-400'
+                            : 'bg-blue-400'
                         }`}
                       />
                       <div className="min-w-0">
-                        <div className="text-sm font-medium text-slate-900 truncate">
+                        <div className="text-sm font-medium text-slate-900">
                           {item.title}
                         </div>
-                        <div className="text-xs text-slate-500 truncate mt-0.5">
+                        <div className="text-xs text-slate-500 mt-0.5">
                           {item.subtitle}
                         </div>
                       </div>
@@ -371,18 +369,15 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
             )}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 text-xs text-slate-400">
-            Diurutkan dari yang paling mendesak · diperbarui otomatis
-          </div>
         </div>
       </div>
 
       {/* =====================================================================
           BARIS 3: TIGA KARTU SAMA BESAR (HARI INI PER MARHALAH, 7 HARI, HAFALAN)
       ===================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
         {/* Kartu 3A: Hari ini per marhalah */}
-        <div className="card p-5 flex flex-col justify-between">
+        <div className="card p-4 sm:p-5 flex flex-col justify-between">
           <div>
             <div className="pb-3 border-b border-slate-100">
               <h2 className="judul-bagian">Hari ini per marhalah</h2>
@@ -400,7 +395,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     : 'Belum ada absensi hari ini'}
                 </div>
               </div>
-              <span className="badge badge-hijau">Semua waktu</span>
+              <span className="text-xs text-slate-500">Semua waktu</span>
             </div>
 
             <div className="space-y-3.5 pb-4">
@@ -419,7 +414,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
                     <div
-                      className="bg-blue-600 h-1.5 rounded-full transition-all duration-300"
+                      className="bg-blue-400 h-1.5 rounded-full transition-all duration-300"
                       style={{ width: `${item.percentage}%` }}
                     />
                   </div>
@@ -443,7 +438,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kartu 3B: 7 hari terakhir (Satu warna, hari tanpa data ditandai "—") */}
-        <div className="card p-5 flex flex-col justify-between">
+        <div className="card p-4 sm:p-5 flex flex-col justify-between">
           <div className="pb-3">
             <h2 className="judul-bagian">7 hari terakhir</h2>
             <p className="text-xs text-slate-500 mt-0.5">Persentase hadir per hari · – = tidak ada absensi</p>
@@ -455,19 +450,19 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                 data={weeklyBarData}
                 margin={{ top: 20, right: 8, left: -20, bottom: 0 }}
               >
-                <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                <CartesianGrid vertical={false} stroke="#f5f5f5" />
                 <XAxis
                   dataKey="name"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: '#737373' }}
                 />
                 <YAxis
                   domain={[0, 100]}
                   ticks={[0, 50, 100]}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: '#737373' }}
                   tickFormatter={(val) => `${val}%`}
                 />
                 <Tooltip
@@ -486,12 +481,12 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                 />
                 <Bar
                   dataKey="percentage"
-                  fill="#7FA5EE"
+                  fill="#93B7FB"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={28}
                   isAnimationActive={false}
                 >
-                  {weeklyBarData.map((row, i) => <Cell key={`hari-${i}`} fill={row.hasData ? '#2F6FE4' : 'transparent'} />)}
+                  {weeklyBarData.map((row, i) => <Cell key={`hari-${i}`} fill={row.hasData ? '#93B7FB' : 'transparent'} />)}
                   <LabelList
                     dataKey="percentage"
                     position="top"
@@ -507,7 +502,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                           x={x + width / 2}
                           y={row.hasData ? y - 6 : y - 4}
                           textAnchor="middle"
-                          fill={row.hasData ? '#0f172a' : '#94a3b8'}
+                          fill={row.hasData ? '#0f172a' : '#a1a1a1'}
                           fontSize={11}
                           fontWeight={row.hasData ? 600 : 400}
                         >
@@ -523,7 +518,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
         </div>
 
         {/* Kartu 3C: Rata-rata hafalan (Satu garis, sumbu mendekati nilai data) */}
-        <div className="card p-5 flex flex-col justify-between">
+        <div className="card p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2 pb-3">
             <div>
               <h2 className="judul-bagian">Rata-rata hafalan</h2>
@@ -556,8 +551,8 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   data={hafalanTrendData}
                   margin={{ top: 20, right: 24, left: -18, bottom: 4 }}
                 >
-                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2F6FE4" stopOpacity={0.12} /><stop offset="100%" stopColor="#2F6FE4" stopOpacity={0} /></linearGradient></defs>
-                  <CartesianGrid vertical={false} stroke="#F1F5F9" />
+                  <defs><linearGradient id="gaDasbor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#6E9BF0" stopOpacity={0.22} /><stop offset="100%" stopColor="#6E9BF0" stopOpacity={0.02} /></linearGradient></defs>
+                  <CartesianGrid vertical={false} stroke="#f5f5f5" />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
@@ -567,14 +562,14 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     interval="preserveStartEnd"
                     padding={{ left: 8, right: 8 }}
                     tickFormatter={labelPeriodePendek}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#737373' }}
                   />
                   <YAxis
                     domain={hafalanYAxis.domain}
                     ticks={hafalanYAxis.ticks}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 11, fill: '#64748b' }}
+                    tick={{ fontSize: 11, fill: '#737373' }}
                   />
                   <Tooltip
                     wrapperStyle={{ zIndex: 1000 }}
@@ -592,7 +587,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                   <Line
                     type="monotone"
                     dataKey="value"
-                    stroke="#2F6FE4"
+                    stroke="#5085EA"
                     strokeWidth={2}
                     isAnimationActive={false}
                     activeDot={{ r: 4, fill: '#2F6FE4' }}
@@ -604,10 +599,10 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       const formattedVal = `${String(value ?? 0).replace('.', ',')} ${satuanHafalan}`;
                       return (
                         <g key={`hafalan-last-${index}`}>
-                          <circle cx={cx} cy={cy} r={3.5} fill="#2F6FE4" />
+                          <circle cx={cx} cy={cy} r={3.5} fill="#5085EA" />
                           <text
                             x={cx - 4}
-                            y={cy - 10}
+                            y={cy - 16}
                             textAnchor="end"
                             fill="#0f172a"
                             fontSize={12}
@@ -630,14 +625,12 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
           BARIS 4: SANTRI PERLU PERHATIAN (TABEL SELEBAR HALAMAN, 10 TERATAS)
       ===================================================================== */}
       <div id="santri-perlu-perhatian" className="card overflow-hidden">
-        <div className="p-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+        <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-slate-200">
           <div>
             <h2 className="judul-bagian">Santri perlu perhatian</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              {santriPerluPerhatian.totalNeedingAttention} santri dengan alpa terbanyak ·{' '}
-              {showAllAttention
-                ? 'semua ditampilkan'
-                : `${Math.min(10, santriPerluPerhatian.totalNeedingAttention)} teratas`}
+              {santriPerluPerhatian.totalNeedingAttention} santri dengan alpa terbanyak
+              {santriPerluPerhatian.totalNeedingAttention > 10 && !showAllAttention ? ' · 10 teratas' : ''}
             </p>
           </div>
           <button
@@ -670,7 +663,25 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
             </p>
           </div>
         ) : (
-          <div className="wadah-tabel">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {santriPerluPerhatian.items.map((item) => (
+              <li key={item.id}>
+                <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                  onClick={() => navigate(`/app/attendance-book?search=${encodeURIComponent(item.nama)}`)}>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-900">{namaRapi(item.nama)}</span>
+                    <span className="block truncate text-xs text-slate-500">{item.kelas} · {item.halaqahNama}</span>
+                  </span>
+                  <span className="shrink-0 text-right tabular-nums">
+                    <span className="block text-sm font-medium text-slate-900">{item.alpa} alpa</span>
+                    <span className="block text-xs text-slate-500">hadir {item.attRate}%</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="wadah-tabel hidden md:block">
             <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
@@ -700,7 +711,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                     >
                       <td data-label="Santri">
                         <div>
-                          <div className="font-semibold text-slate-900">
+                          <div className="font-medium text-slate-900">
                             {namaRapi(item.nama)}
                           </div>
                           <div className="text-xs text-slate-500">{labelKelas}</div>
@@ -708,7 +719,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
                       </td>
                       <td data-label="Halaqah">
                         <div>
-                          <div className="font-medium text-slate-800">{item.halaqahNama}</div>
+                          <div className="text-slate-700">{item.halaqahNama}</div>
                           <div className="text-xs text-slate-500">
                             {namaRapi(item.musammiNama)}
                           </div>
@@ -756,6 +767,7 @@ const DashboardAdmin: React.FC<DashboardProps> = (props) => {
               </tbody>
             </TabelUrut>
           </div>
+          </>
         )}
       </div>
     </div>

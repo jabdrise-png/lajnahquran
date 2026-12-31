@@ -299,7 +299,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
     // Data Master › Referensi dan Notifikasi Telegram › Setoran).
     const target = (
             <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-1 gap-3">
+                <div className="space-y-3">
                     <div>
                         <div className="flex items-center gap-2.5">
                             {targetPlansHistory.find(p => p.semester_name === activeSemester && p.status === 'published') && (
@@ -313,13 +313,13 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             Setiap penyimpanan membuat versi target baru agar riwayat evaluasi lama tetap akurat.
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex flex-col gap-2.5 sm:flex-row">
                         <input
                             type="text"
                             value={targetVersionNote}
                             onChange={(e) => setTargetVersionNote(e.target.value)}
-                            placeholder="Catatan versi target (opsional)..."
-                            className="field !w-56"
+                            placeholder="Catatan versi (opsional), mis. target semester ganjil"
+                            className="field sm:min-w-0 sm:flex-1"
                         />
                         <button
                             type="button"
@@ -328,7 +328,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             className="btn btn-primary"
                         >
                             <Save size={15} />
-                            <span>{isSavingTargets ? 'Menyimpan...' : 'Terbitkan Versi Target'}</span>
+                            <span>{isSavingTargets ? 'Menyimpan...' : 'Terbitkan versi target'}</span>
                         </button>
                     </div>
                 </div>
@@ -336,8 +336,8 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                 {/* Sub-tabs: Target Hafalan vs Target Murojaah vs Riwayat Versi (Paket 33: di HP jadi pilihan) */}
                 <TabResponsif label="Tampilan" aktif={targetActiveTab} onPilih={(k) => setTargetActiveTab(k as typeof targetActiveTab)}
                     pilihan={[
-                        { k: 'hafalan', t: `Target Hafalan (${activeSemester})` },
-                        { k: 'murojaah', t: 'Target Murojaah' },
+                        { k: 'hafalan', t: `Target hafalan (${activeSemester})` },
+                        { k: 'murojaah', t: 'Target murojaah' },
                         { k: 'versions', teks: `Riwayat Versi Target (${targetPlansHistory.length})`, t: <span className="flex items-center gap-1.5"><span>Riwayat Versi Target</span><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600">{targetPlansHistory.length}</span></span> },
                     ]} />
 
@@ -349,7 +349,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                         </div>
                         {targetPlansHistory.length === 0 ? (
                             <div className="p-8 text-center text-xs text-slate-400">
-                                Belum ada versi target tersimpan. Klik "Terbitkan Versi Target" untuk membuat versi pertama.
+                                Belum ada versi target tersimpan. Klik "Terbitkan versi target" untuk membuat versi pertama.
                             </div>
                         ) : (
                             <div className="divide-y divide-slate-100">
@@ -384,17 +384,17 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             const kelasForMarhalah = getKelasListForMarhalah(m);
                             return (
                                 <div key={m.id || m.nama} className="card overflow-hidden">
-                                    <div className="bg-slate-50/80 px-5 py-3.5 font-semibold text-sm text-slate-700 border-b border-slate-200/80 flex items-center justify-between">
-                                        <span className="font-semibold text-slate-800">Marhalah {m.nama}</span>
-                                        <span className="badge badge-abu">
-                                            {kelasForMarhalah.length} Kelas
+                                    <div className="px-4 py-3 sm:px-5 border-b border-slate-200 flex items-center justify-between">
+                                        <span className="judul-bagian">{m.nama}</span>
+                                        <span className="text-xs text-slate-500">
+                                            {kelasForMarhalah.length} kelas
                                         </span>
                                     </div>
                                     <div className="divide-y divide-slate-100">
                                         {kelasForMarhalah.map(k => (
-                                            <div key={k.id || k.nama_kelas} className="flex items-center justify-between p-4 hover:bg-slate-50/50 transition-colors pl-6 sm:pl-8 border-l-4 border-l-blue-500/40">
-                                                <div className="text-xs font-semibold text-slate-700">
-                                                    Kelas: <span className="font-semibold text-slate-900 text-sm ml-1">{k.nama_kelas}</span>
+                                            <div key={k.id || k.nama_kelas} className="flex items-center justify-between px-4 py-2.5 sm:px-5">
+                                                <div className="text-sm text-slate-900">
+                                                    Kelas {k.nama_kelas}
                                                 </div>
                                                 <div className="flex items-center gap-2">
                                                     <input 
@@ -405,7 +405,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                                                         className="field w-24 text-center"
                                                         placeholder="0"
                                                     />
-                                                    <span className="text-xs font-semibold text-slate-400">JUZ</span>
+                                                    <span className="text-sm text-slate-500">juz</span>
                                                 </div>
                                             </div>
                                         ))}
@@ -431,26 +431,26 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             const rules = murojaahRules[m.nama] || [];
                             return (
                                 <div key={m.id || m.nama} className="card overflow-hidden">
-                                    <div className="bg-slate-50/80 px-5 py-3.5 font-semibold text-sm text-slate-700 border-b border-slate-200/80 flex justify-between items-center">
-                                        <span className="font-semibold text-slate-800">Marhalah {m.nama}</span>
+                                    <div className="px-4 py-3 sm:px-5 border-b border-slate-200 flex justify-between items-center">
+                                        <span className="judul-bagian">{m.nama}</span>
                                         <button 
                                             type="button" 
                                             onClick={() => handleAddMurojaahRule(m.nama)}
-                                            className="btn btn-soft btn-sm"
+                                            className="btn btn-secondary btn-sm"
                                         >
-                                            <Plus size={13} /> Tambah Ambang Batas
+                                            <Plus size={13} /> Tambah aturan
                                         </button>
                                     </div>
-                                    <div className="p-5 space-y-3">
+                                    <div className="divide-y divide-slate-100 px-4 py-1 sm:px-5">
                                         {rules.length === 0 ? (
                                             <div className="text-center py-6 text-slate-400 text-xs font-medium border-2 border-dashed border-slate-100 rounded-xl">
                                                 Belum ada aturan ambang batas untuk Marhalah {m.nama}.
                                             </div>
                                         ) : (
                                             rules.map((rule, idx) => (
-                                                <div key={idx} className="flex flex-col sm:flex-row sm:items-center gap-3 bg-slate-50/70 border border-slate-200/80 p-3.5 rounded-xl">
+                                                <div key={idx} className="flex items-end gap-3 py-3">
                                                     <div className="flex-1">
-                                                        <label className="block text-xs font-semibold text-slate-400 mb-1">JIKA CAPAIAN HAFALAN &ge;</label>
+                                                        <label className="field-label">Hafalan mulai dari</label>
                                                         <div className="flex items-center gap-2">
                                                             <input 
                                                                 type="number" 
@@ -459,12 +459,11 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                                                                 onChange={(e) => handleMurojaahRuleChange(m.nama, idx, 'min_capaian', parseFloat(e.target.value) || 0)}
                                                                 className="field w-20 text-center"
                                                             />
-                                                            <span className="text-xs font-semibold text-slate-400">JUZ</span>
+                                                            <span className="text-sm text-slate-500">juz</span>
                                                         </div>
                                                     </div>
-                                                    <div className="text-slate-300 hidden sm:block mt-4">&rarr;</div>
                                                     <div className="flex-1">
-                                                        <label className="block text-xs font-semibold text-emerald-600 mb-1">TARGET MUROJAAH (BLN)</label>
+                                                        <label className="field-label">Target murojaah per bulan</label>
                                                         <div className="flex items-center gap-2">
                                                             <input 
                                                                 type="number" 
@@ -473,13 +472,13 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                                                                 onChange={(e) => handleMurojaahRuleChange(m.nama, idx, 'target', parseFloat(e.target.value) || 0)}
                                                                 className="field w-20 text-center"
                                                             />
-                                                            <span className="text-xs font-semibold text-slate-400">JUZ</span>
+                                                            <span className="text-sm text-slate-500">juz</span>
                                                         </div>
                                                     </div>
                                                     <button
                                                         type="button"
                                                         onClick={() => handleRemoveMurojaahRule(m.nama, idx)}
-                                                        className="btn-icon sm:ml-auto hover:!text-red-600 hover:!bg-red-50 self-end sm:self-center mt-2 sm:mt-0"
+                                                        className="btn-icon btn-icon-bahaya"
                                                         title="Hapus Aturan"
                                                     >
                                                         <Trash2 size={15} />

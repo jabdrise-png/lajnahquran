@@ -38,7 +38,7 @@ const ArsipHalaqahDialog: React.FC<{
         {total > 0 && (
           <label className="block">
             <span className="field-label">Tanggal keluar</span>
-            <input type="date" className="mt-1 block w-full rounded-lg border-slate-300 sm:w-56" value={tanggal} max={hariIni} onChange={(e) => setTanggal(e.target.value)} />
+            <input type="date" className="field mt-1 sm:!w-56" value={tanggal} max={hariIni} onChange={(e) => setTanggal(e.target.value)} />
             <span className="mt-1 block text-xs text-slate-500">Hari terakhir santri tercatat di halaqah ini. Tidak boleh setelah hari ini.</span>
           </label>
         )}

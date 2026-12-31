@@ -5,6 +5,7 @@
  *   Lebar (4 kolom): [Cari ×2][Marhalah][Jenis] / [Halaqah][Tanggal][Waktu][Tandai]
  * Tanpa tombol Tandai, kolom Waktu melebar agar baris tetap penuh.
  */
+import SaringHp from '../../components/ui/SaringHp';
 import React from 'react';
 import { CheckCheck } from 'lucide-react';
 import type { Halaqah } from '../../types';
@@ -51,6 +52,8 @@ export function saringHalaqah(list: Halaqah[], f: { marhalah: string; jenis: str
   );
 }
 
+const SaringHpDua: React.FC<{ children: React.ReactNode }> = ({ children }) => <><div className="col-span-2 sm:hidden order-last"><div className="grid gap-3"><SaringHp>{children}</SaringHp></div></div><div className="hidden sm:contents">{children}</div></>;
+
 const FilterSesi: React.FC<Props> = (p) => (
   <div className="panel-filter grid grid-cols-2 lg:grid-cols-4 items-center gap-3">
     <input
@@ -60,11 +63,12 @@ const FilterSesi: React.FC<Props> = (p) => (
       aria-label="Cari nama"
       className="kontrol kontrol-cari col-span-2"
     />
-    <select value={p.marhalah} onChange={(e) => p.setMarhalah(e.target.value)} className="kontrol !pl-3 !pr-7 text-xs sm:text-sm" aria-label="Marhalah">
+    <SaringHpDua>
+    <select value={p.marhalah} onChange={(e) => p.setMarhalah(e.target.value)} className="kontrol" aria-label="Marhalah">
       <option value="">Semua marhalah</option>
       {p.marhalahOpsi.map((m) => <option key={m} value={m}>{m}</option>)}
     </select>
-    <select value={p.jenis} onChange={(e) => p.setJenis(e.target.value)} className="kontrol !pl-3 !pr-7 text-xs sm:text-sm" aria-label="Jenis halaqah">
+    <select value={p.jenis} onChange={(e) => p.setJenis(e.target.value)} className="kontrol" aria-label="Jenis halaqah">
       <option value="">Semua jenis</option>
       {p.jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
     </select>
@@ -80,6 +84,7 @@ const FilterSesi: React.FC<Props> = (p) => (
         <option key={h.id} value={h.id}>{h.nama}{h.musammi?.nama ? ` — ${h.musammi.nama}` : ''}</option>
       ))}
     </select>
+    </SaringHpDua>
     <input
       type="date"
       value={p.date}
@@ -101,7 +106,7 @@ const FilterSesi: React.FC<Props> = (p) => (
       <button
         type="button"
         onClick={p.onTandai}
-        className="btn col-span-2 lg:col-span-1 h-11 rounded-xl border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+        className="btn btn-secondary col-span-2 lg:col-span-1"
       >
         <CheckCheck size={16} /> {p.labelTandai || 'Tandai semua hadir'}
       </button>

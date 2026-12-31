@@ -746,7 +746,7 @@ const Users: React.FC = () => {
                                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Mail size={16} className="text-slate-400"/></div>
                                         <input 
                                             type="email" 
-                                            className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                                            className="field !pl-10"
                                             value={formData.email}
                                             onChange={e => setFormData({...formData, email: e.target.value})}
                                             placeholder="email@contoh.com"
@@ -766,7 +766,7 @@ const Users: React.FC = () => {
                                                 name="creationType" 
                                                 checked={creationType === 'new_org'} 
                                                 onChange={() => setCreationType('new_org')} 
-                                                className="h-4 w-4 text-secondary focus:ring-secondary border-slate-300"
+                                                className="h-4 w-4 text-secondary focus:ring-secondary border-slate-200"
                                             />
                                             <span className="ml-2 text-sm text-slate-700">Buat Ma'had Baru</span>
                                         </label>
@@ -776,7 +776,7 @@ const Users: React.FC = () => {
                                                 name="creationType" 
                                                 checked={creationType === 'existing_org'} 
                                                 onChange={() => setCreationType('existing_org')} 
-                                                className="h-4 w-4 text-secondary focus:ring-secondary border-slate-300"
+                                                className="h-4 w-4 text-secondary focus:ring-secondary border-slate-200"
                                             />
                                             <span className="ml-2 text-sm text-slate-700">Pilih Ma'had Ada</span>
                                         </label>
@@ -789,7 +789,7 @@ const Users: React.FC = () => {
                                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building size={16} className="text-slate-400"/></div>
                                                 <input 
                                                     type="text" 
-                                                    className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                                                    className="field !pl-10"
                                                     value={formData.mahadName}
                                                     onChange={e => setFormData({...formData, mahadName: e.target.value})}
                                                     placeholder="Contoh: Ma'had Al Faruq Cabang X"
@@ -800,7 +800,7 @@ const Users: React.FC = () => {
                                         <div className="mt-2">
                                             <label className="field-label">Pilih Ma'had</label>
                                             <select
-                                                className="block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                                                className="field"
                                                 value={formData.targetOrgId}
                                                 onChange={e => setFormData({...formData, targetOrgId: e.target.value})}
                                             >
@@ -839,7 +839,7 @@ const Users: React.FC = () => {
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building size={16} className="text-slate-400"/></div>
                                     <input 
                                         type="text" 
-                                        className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                                        className="field !pl-10"
                                         value={formData.mahadName}
                                         onChange={e => setFormData({...formData, mahadName: e.target.value})}
                                         disabled={currentUser?.role !== 'super_admin'}
@@ -856,7 +856,7 @@ const Users: React.FC = () => {
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><User size={16} className="text-slate-400"/></div>
                             <input 
                                 type="text" 
-                                className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                                className="field !pl-10"
                                 value={formData.fullName}
                                 onChange={e => setFormData({...formData, fullName: e.target.value})}
                                 placeholder="Contoh: Ustadz Abdullah"
@@ -884,7 +884,7 @@ const Users: React.FC = () => {
                                         <label key={opt.role} className={`flex items-center gap-2 text-sm ${editable ? 'text-slate-800' : 'text-slate-400'}`}>
                                             <input
                                                 type="checkbox"
-                                                className="rounded border-slate-300"
+                                                className="rounded border-slate-200"
                                                 checked={alreadyActive}
                                                 disabled={!editable}
                                                 onChange={e => setFormRoles(prev => e.target.checked ? [...prev, opt.role] : prev.filter(r => r !== opt.role))}
@@ -898,7 +898,7 @@ const Users: React.FC = () => {
                             </div>
                         ) : (
                         <select 
-                            className="block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
+                            className="field"
                             value={formData.role}
                             onChange={e => { setFormData({...formData, role: e.target.value}); setTautId(''); }}
                             disabled={modalMode === 'edit' && currentUserId === currentUser?.id}
@@ -926,7 +926,7 @@ const Users: React.FC = () => {
                         </p>
                     </div>
 
-                    <div className="pt-4 flex justify-end gap-2">
+                    <div className="kaki-dialog">
                         <button 
                             onClick={() => setIsModalOpen(false)}
                             className="btn btn-secondary"

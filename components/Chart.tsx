@@ -65,7 +65,7 @@ export const SimpleBarChart: React.FC<BarChartProps> = ({ data, barKey, xAxisKey
       <XAxis dataKey={xAxisKey} axisLine={false} tickLine={false} />
       <YAxis axisLine={false} tickLine={false} />
       <Tooltip 
-        cursor={{fill: '#f1f5f9'}}
+        cursor={{fill: '#f5f5f5'}}
         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
       />
       <Legend />
@@ -96,7 +96,7 @@ export const GroupedBarChart: React.FC<GroupedBarChartProps> = ({ data, keys, xA
         />
         <YAxis axisLine={false} tickLine={false} />
         <Tooltip 
-          cursor={{fill: '#f1f5f9'}}
+          cursor={{fill: '#f5f5f5'}}
           contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
         />
         <Legend />
@@ -166,7 +166,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
   <ResponsiveContainer width="100%" height={height}>
     {/* Fase 8c: ruang label cukup dari tinggi sumbu X (tidak dobel dengan margin bawah); batang rapat */}
     <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 4 }} barCategoryGap="22%">
-      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
       <XAxis 
         dataKey="name" 
         interval={0} 
@@ -179,9 +179,9 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
         dx={rotateLabels ? -5 : 0} 
         dy={10}
       />
-      <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fill: '#64748b'}} tickFormatter={unit ? (value) => `${value}${unit}` : undefined} />
+      <YAxis axisLine={false} tickLine={false} tick={{fontSize: 12, fill: '#737373'}} tickFormatter={unit ? (value) => `${value}${unit}` : undefined} />
       <Tooltip 
-        cursor={{fill: '#f1f5f9'}} 
+        cursor={{fill: '#f5f5f5'}} 
         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
         formatter={unit ? (value: any) => [`${value}${unit}`] : undefined}
       />
@@ -202,7 +202,7 @@ export const StudentStackedBarChart: React.FC<StackedBarChartProps> = ({
   <ResponsiveContainer width="100%" height={height}>
     <BarChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 120 }}>
       {/* Grid Horizontal Saja (Putus-putus) */}
-      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" />
+      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d4d4d4" />
       
       {/* Sumbu X (Nama Santri) */}
       <XAxis 
@@ -220,11 +220,11 @@ export const StudentStackedBarChart: React.FC<StackedBarChartProps> = ({
       <YAxis 
         axisLine={false} 
         tickLine={false} 
-        tick={{fontSize: 11, fill: '#64748b'}} 
+        tick={{fontSize: 11, fill: '#737373'}} 
       />
       
       <Tooltip 
-        cursor={{fill: '#f1f5f9'}} 
+        cursor={{fill: '#f5f5f5'}} 
         contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
       />
       <Legend verticalAlign="top" wrapperStyle={{paddingBottom: '20px'}} iconType="circle"/>
@@ -243,10 +243,10 @@ export const AttendanceColumnChart: React.FC<StackedBarChartProps> = ({
 }) => (
   <ResponsiveContainer width="100%" height="100%">
     <BarChart data={data} margin={{ top: 15, right: 10, left: -25, bottom: 5 }}>
-      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} dy={5} />
-      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#64748b' }} />
-      <Tooltip cursor={{ fill: '#f1f5f9' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
+      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#737373' }} dy={5} />
+      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#737373' }} />
+      <Tooltip cursor={{ fill: '#f5f5f5' }} contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }} />
       <Legend iconType="circle" wrapperStyle={{ fontSize: '11px', paddingTop: '8px' }} />
       {keys.map((k) => (
          <Bar key={k} dataKey={k} fill={getStatusColor(k)} name={k} radius={[3, 3, 0, 0]} maxBarSize={28} />
@@ -262,12 +262,12 @@ export const MultiLineChart: React.FC<{ data: any[], isPercentage?: boolean, key
 }) => (
     <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 15, right: 10, left: -15, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#64748b' }} minTickGap={25} dy={5} />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+            <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#737373' }} minTickGap={25} dy={5} />
             <YAxis 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{ fontSize: 10, fill: '#64748b' }}
+                tick={{ fontSize: 10, fill: '#737373' }}
                 tickFormatter={(val) => isPercentage ? `${val}%` : val}
                 domain={isPercentage ? [0, 100] : ['auto', 'auto']}
             />

@@ -449,7 +449,7 @@ const TrenHistorisPage: React.FC<TrenHistorisPageProps> = ({
                         </TabelUrut>
                     </div>
                 </div>
-                <div className="mt-5 flex justify-end">
+                <div className="kaki-dialog">
                     <button onClick={() => setSelectedSession(null)} className="btn btn-secondary">Tutup Detail</button>
                 </div>
             </Modal>

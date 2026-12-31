@@ -88,10 +88,10 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                                 type="button"
                                                 onClick={() => toggleChartMetric(m.id)}
                                                 className="menu-item justify-between"
-                                                style={{ color: isChecked ? m.color : '#94a3b8' }}
+                                                style={{ color: isChecked ? m.color : '#a1a1a1' }}
                                             >
                                                 <div className="flex items-center gap-2">
-                                                    <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: isChecked ? m.color : '#cbd5e1' }} />
+                                                    <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: isChecked ? m.color : '#d4d4d4' }} />
                                                     <span>{m.label}</span>
                                                 </div>
                                                 {isChecked ? (
@@ -146,12 +146,12 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                     );
                                 })}
                             </defs>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
                             <XAxis 
                                 dataKey="name" 
                                 axisLine={false} 
                                 tickLine={false} 
-                                tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                                tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                                 dy={10}
                             />
                             <YAxis 
@@ -159,16 +159,16 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 ticks={[0, 25, 50, 75, 100]}
                                 axisLine={false} 
                                 tickLine={false} 
-                                tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                                tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                                 dx={-5}
                                 tickFormatter={(val) => `${val}%`}
                             />
-                            <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }} />
+                            <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: '#d4d4d4', strokeWidth: 1, strokeDasharray: '3 3' }} />
                             {/* Target 100% Reference Line */}
                             <Line 
                                 type="linear"
                                 dataKey={() => 100}
-                                stroke="#e2e8f0"
+                                stroke="#e5e5e5"
                                 strokeDasharray="4 4"
                                 strokeWidth={1.5}
                                 dot={false}
@@ -210,12 +210,12 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-all cursor-pointer select-none ${
                                     isActive ? 'hover:opacity-80' : 'line-through opacity-40 hover:opacity-60'
                                 }`}
-                                style={{ color: isActive ? m.color : '#94a3b8' }}
+                                style={{ color: isActive ? m.color : '#a1a1a1' }}
                                 title={`Klik untuk ${isActive ? 'sembunyikan' : 'tampilkan'} ${m.label}`}
                             >
                                 <span 
                                     className="w-2.5 h-2.5 rounded-sm transition-transform flex-shrink-0" 
-                                    style={{ backgroundColor: isActive ? m.color : '#cbd5e1' }}
+                                    style={{ backgroundColor: isActive ? m.color : '#d4d4d4' }}
                                 />
                                 <span>{m.label}</span>
                             </button>
@@ -223,7 +223,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     })}
                     {/* Target line indicator */}
                     <div className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-medium select-none ml-1">
-                        <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-300" />
+                        <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-200" />
                         <span>Target (100%)</span>
                     </div>
                 </div>
@@ -266,7 +266,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                 {/* 3 Main Cards: Total Hafalan, Murojaah, Ziyadah */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
                     {/* Card 1: Total Hafalan */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Total Hafalan
@@ -305,7 +305,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
 
                     {/* Card 2: Murojaah */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Murojaah
@@ -337,7 +337,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
 
                     {/* Card 3: Ziyadah */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <span className="text-xs font-semibold text-slate-500 block mb-1">
                                 Ziyadah (Penambahan Hafalan)
@@ -380,7 +380,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                                 const colorHex = evalColors[val] || getOptions(c).find(o => o.label === val)?.color;
 
                                 return (
-                                    <div key={c} className="p-5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-all flex flex-col justify-between h-full min-h-[120px] w-full">
+                                    <div key={c} className="p-5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-200 transition-all flex flex-col justify-between h-full min-h-[120px] w-full">
                                         <div className="text-xs font-semibold text-slate-600 mb-3 leading-snug break-words">
                                             {c}
                                         </div>
@@ -452,7 +452,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     {/* Card 1: Frekuensi & Volume Setoran */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -476,7 +476,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
 
                     {/* Card 2: Persentase Kelancaran & Nilai Rata-rata */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">
@@ -501,7 +501,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                     </div>
 
                     {/* Card 3: Kedisiplinan */}
-                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-300 transition-all">
+                    <div className="bg-slate-50/60 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between hover:border-slate-200 transition-all">
                         <div>
                             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/60">
                                 <span className="text-xs font-semibold text-slate-500">

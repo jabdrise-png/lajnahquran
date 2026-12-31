@@ -46,7 +46,7 @@ const BilahPredikat: React.FC<Props> = ({ otomatis, manual, pilihan, buka, onBuk
           return (
             <button key={p.predikat} type="button" role="radio" aria-checked={aktif}
               onClick={() => onPilih(p.predikat === otomatis.predicate ? null : p.predikat)}
-              className={`min-h-[40px] rounded-lg border px-3 font-medium ${aktif ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-300 bg-white text-slate-700'}`}>
+              className={`min-h-[40px] rounded-lg border px-3 font-medium ${aktif ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'}`}>
               {p.predikat}{p.ulang ? ' · Ulang' : ''}
             </button>
           );

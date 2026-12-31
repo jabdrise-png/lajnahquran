@@ -27,7 +27,7 @@ const KATA_TULIS = [
   'terbitkan', 'catat', 'naikkan', 'luluskan', 'pindahkan', 'pindah', 'undang', 'cabut', 'tangguhkan',
   'kirim', 'setel', 'aktifkan', 'nonaktifkan', 'jadikan', 'ganti', 'reset', 'hitung', 'buat', 'isi',
   'input', 'tetapkan', 'proses', 'setujui', 'tolak', 'koreksi', 'perbaiki', 'salin ke',
-  'tandai', 'kelola', 'buka kembali', 'tutup tahun', 'tutup semester', 'tutup sesi', 'mulai sesi', 'buka sesi', 'akhiri sesi halaqah',
+  'tandai', 'kelola', 'buka kembali', 'tutup tahun', 'tutup semester', 'tutup sesi', 'mulai sesi', 'buka sesi', 'akhiri sesi halaqah', 'batalkan setoran', 'putuskan', 'lepas', 'sambungkan', 'remedial',
 ];
 // Tombol yang hanya membaca/mengekspor walau diawali kata di atas
 const KATA_BACA = /\b(pdf|excel|xlsx|csv|unduh|ekspor|export|cetak|pratinjau|lihat|gambar|png|filter|tampilan|salin tautan|dibaca)\b/i;

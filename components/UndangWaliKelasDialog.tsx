@@ -39,7 +39,7 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
           <div className="mt-4 space-y-3 text-sm">
             <p className="text-slate-700">Undangan dibuat. Kirimkan tautan ini ke {nama} (mis. lewat WhatsApp). Tautan berlaku 7 hari.</p>
             <div className="flex gap-2">
-              <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs" value={hasil.tautan} aria-label="Tautan undangan" />
+              <input readOnly className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" value={hasil.tautan} aria-label="Tautan undangan" />
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(hasil.tautan)}><Copy size={14} /> Salin</button>
             </div>
             <p className="text-xs text-slate-600">Kirim tautan ini ke wali kelas. Akun baru membuat kata sandinya sendiri; akun yang sudah ada cukup masuk dengan kata sandinya.</p>
@@ -48,7 +48,7 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
           </div>
         ) : (<>
           <label className="field-label mt-4 block">Email
-            <input type="email" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@contoh.com" />
+            <input type="email" className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@contoh.com" />
           </label>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-600">
             <li>Wali kelas membuat kata sandi sendiri lewat tautan undangan (atau masuk dengan Google).</li>

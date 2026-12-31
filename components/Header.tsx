@@ -137,7 +137,7 @@ const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="print:hidden bg-white/95 backdrop-blur-xs border-b border-slate-200 z-30 transition-all duration-200 relative">
-      <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8 gap-3 sm:gap-4">
+      <div className="flex items-center justify-between h-14 px-4 sm:px-6 gap-3 sm:gap-4">
         {/* Left: Sidebar toggle + Contextual Breadcrumbs */}
         <div className="flex items-center min-w-0 flex-1 sm:flex-initial">
           <button

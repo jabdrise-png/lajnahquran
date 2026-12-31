@@ -23,7 +23,7 @@ import {
 export const HIJAU = '#4a7fd6'; export const ORANYE = '#e9844a'; export const AQUA = '#2a9d8a'; const BIRU = '#6a95dc';
 export const WARNA_ISIAN = ['#e0a63a', '#8a78e0', '#e48aae', '#4a7fd6', '#e0605f'];
 export const RAMP_OPSI = ['#3f6fc0', '#7ea8e8', '#bfd4f5', '#e2ebfa'];
-export const TINTA = '#0f172a'; const TINTA2 = '#64748b'; const KISI = '#eef2f6';
+export const TINTA = '#0f172a'; const TINTA2 = '#737373'; const KISI = '#f0f0f0';
 export const fmt = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '-' : Number(v).toLocaleString('id-ID', { maximumFractionDigits: d }));
 export type Mode = 'juz' | 'persen';
 const KUNCI_MODE = 'lq.statistik.mode';
@@ -50,9 +50,9 @@ export const KartuGrafik: React.FC<{ judul: string; sub?: string; aksi?: React.R
     } catch (e) { console.error('Gagal mengunduh grafik', e); }
   };
   return (
-    <section ref={ref} className="card p-4 sm:p-5">
+    <section ref={ref} className="card flex h-full flex-col p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><h3 className="text-sm font-semibold text-slate-900">{judul}</h3>{sub && <p className="text-xs text-slate-500">{sub}</p>}</div>
+        <div className="min-w-0"><h3 className="judul-bagian">{judul}</h3>{sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}</div>
         <div className="flex shrink-0 items-center gap-1" data-html2canvas-ignore="true">
           {aksi}
           <div className="relative" data-menu>
@@ -65,7 +65,7 @@ export const KartuGrafik: React.FC<{ judul: string; sub?: string; aksi?: React.R
           </div>
         </div>
       </div>
-      <div className="mt-3">{children}</div>
+      <div className="mt-3 flex flex-1 flex-col justify-end">{children}</div>
     </section>
   );
 };
@@ -88,7 +88,7 @@ export const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (
       const off = sembunyi?.has(s.kunci);
       const isi = (
         <>
-          <svg width="18" height="6" aria-hidden="true"><line x1="0" x2="18" y1="3" y2="3" stroke={off ? '#cbd5e1' : s.warna} strokeWidth={s.putus ? 2 : 2.5} strokeDasharray={s.putus ? '4 3' : undefined} strokeLinecap="round" /></svg>
+          <svg width="18" height="6" aria-hidden="true"><line x1="0" x2="18" y1="3" y2="3" stroke={off ? '#d4d4d4' : s.warna} strokeWidth={s.putus ? 2 : 2.5} strokeDasharray={s.putus ? '4 3' : undefined} strokeLinecap="round" /></svg>
           <span className={off ? 'text-slate-400 line-through' : 'text-slate-700'}>{s.nama}</span>
         </>
       );
@@ -119,7 +119,7 @@ export const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: 
   );
 };
 
-export const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?: Set<string>; maks: number; satuan: string; titik: TitikLabel[]; tinggi?: number; labelUjung?: boolean }> = ({ data, seri, sembunyi, maks, satuan, titik, tinggi = 300, labelUjung = true }) => {
+export const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; sembunyi?: Set<string>; maks: number; satuan: string; titik: TitikLabel[]; tinggi?: number; labelUjung?: boolean; min?: number }> = ({ data, seri, sembunyi, maks, satuan, titik, tinggi = 300, labelUjung = true, min = 0 }) => {
   const tampil = seri.filter((s) => !sembunyi?.has(s.kunci));
   const uid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
   const idA = (k: string) => `ga-${uid}-${k.replace(/[^a-zA-Z0-9]/g, '_')}`;
@@ -129,12 +129,18 @@ export const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; se
   const geser = new Map<string, number>();
   const urutUjung = tampil.filter((s) => !s.putus && typeof ujung[s.kunci] === 'number')
     .map((s) => ({ k: s.kunci, v: ujung[s.kunci] as number })).sort((x, y) => y.v - x.v);
-  const pxPerSatuan = (tinggi - 60) / maks;
+  const pxPerSatuan = (tinggi - 60) / (maks - min);
   let yLalu = -Infinity;
   for (const u of urutUjung) {
-    const y = -u.v * pxPerSatuan;
+    const y = -(u.v - min) * pxPerSatuan;
     const yBaru = Math.max(y, yLalu + 13);
     geser.set(u.k, yBaru - y); yLalu = yBaru;
+  }
+  // label paling bawah tidak menimpa nama bulan: dorong susunan ke atas
+  let batas = 0;
+  for (const u of [...urutUjung].reverse()) {
+    const asal = -(u.v - min) * pxPerSatuan; const y = Math.min(asal + (geser.get(u.k) || 0), batas);
+    geser.set(u.k, y - asal); batas = y - 13;
   }
   return (
     <div style={{ height: tinggi }}>
@@ -144,10 +150,10 @@ export const Garis: React.FC<{ data: Record<string, unknown>[]; seri: Seri[]; se
             <linearGradient key={s.kunci} id={idA(s.kunci)} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.warna} stopOpacity={0.12} /><stop offset="100%" stopColor={s.warna} stopOpacity={0} /></linearGradient>
           ))}</defs>
           <CartesianGrid vertical={false} stroke={KISI} />
-          <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-          <YAxis domain={[0, maks]} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={44}
-            tickFormatter={(v: number) => `${fmt(v, 0)}`} label={{ value: satuan, position: 'top', offset: 12, fontSize: 10, fill: '#94a3b8' }} />
-          <Tooltip content={<TooltipIsi seri={seri} titik={titik} />} cursor={{ stroke: '#94a3b8', strokeDasharray: '2 3' }} />
+          <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#d4d4d4' }} tickLine={false} />
+          <YAxis domain={[min, maks]} allowDataOverflow={min > 0} tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} width={44}
+            tickFormatter={(v: number) => `${fmt(v, 0)}`} label={{ value: satuan, position: 'top', offset: 12, fontSize: 10, fill: '#a1a1a1' }} />
+          <Tooltip content={<TooltipIsi seri={seri} titik={titik} />} cursor={{ stroke: '#a1a1a1', strokeDasharray: '2 3' }} />
           {bayang && tampil.filter((s) => !s.putus).map((s) => (
             <Area key={`a-${s.kunci}`} type="monotone" dataKey={s.kunci} stroke="none" fill={`url(#${idA(s.kunci)})`} connectNulls isAnimationActive={false} legendType="none" tooltipType="none" activeDot={false} />
           ))}
@@ -293,9 +299,9 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={titik} margin={{ top: 22, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke={KISI} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={44} label={{ value: 'hal', position: 'top', offset: 12, fontSize: 10, fill: '#94a3b8' }} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v: number) => [`${fmt(v)} hal`, 'Ziyadah per santri']}
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#d4d4d4' }} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} width={44} label={{ value: 'hal', position: 'top', offset: 12, fontSize: 10, fill: '#a1a1a1' }} />
+                <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number) => [`${fmt(v)} hal`, 'Ziyadah per santri']}
                   labelFormatter={(l: string) => titik.find((t) => t.label === l)?.labelPanjang || l} />
                 <Bar dataKey="ziyadah" fill={BIRU} radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false} />
               </BarChart>
@@ -315,7 +321,7 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={dataHalaqah} layout="vertical" margin={{ top: 4, right: 36, bottom: 0, left: 0 }}>
                   <CartesianGrid horizontal={false} stroke={KISI} />
-                  <XAxis type="number" domain={uk.maks ? [0, uk.maks] : [0, 'auto']} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <XAxis type="number" domain={uk.maks ? [0, uk.maks] : [0, 'auto']} tick={{ fontSize: 10, fill: '#a1a1a1' }} axisLine={false} tickLine={false} />
                   <YAxis type="category" dataKey="nama" width={72} tick={{ fontSize: 10, fill: TINTA }} axisLine={false} tickLine={false} interval={0} />
                   <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(v: number, _n: string, p: { payload?: { n?: number } }) => [`${fmt(v)}${uk.satuan} · ${p.payload?.n ?? 0} santri`, uk.nama]} />
                   {uk.lembaga !== null && <ReferenceLine x={uk.lembaga} stroke={TINTA} strokeDasharray="4 3" />}
@@ -347,8 +353,8 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                     <CartesianGrid vertical={false} stroke={KISI} />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#cbd5e1' }} tickLine={false} />
-                    <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${v}%`} />
+                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: TINTA2 }} axisLine={{ stroke: '#d4d4d4' }} tickLine={false} />
+                    <YAxis domain={[0, 100]} ticks={[0, 50, 100]} tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} width={44} tickFormatter={(v: number) => `${v}%`} />
                     <Tooltip cursor={{ fill: '#f8fafc' }} formatter={(v: number, n: string) => [`${fmt(v)}%`, n]} />
                     {f.opsi.map((o, i) => (
                       <Bar key={o} dataKey={o} stackId="a" fill={RAMP_OPSI[Math.min(i, RAMP_OPSI.length - 1)]} stroke="#fff" strokeWidth={1}

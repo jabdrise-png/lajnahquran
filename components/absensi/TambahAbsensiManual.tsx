@@ -108,7 +108,7 @@ const TambahAbsensiManual: React.FC<{ buka: boolean; onTutup: () => void; halaqa
               {daftar.length === 0 && <li className="px-3 py-4 keterangan text-center">Tidak ada santri yang cocok.</li>}
             </ul>
           </div>
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4">
+          <div className="kaki-dialog">
             <button type="button" className="btn btn-secondary" onClick={onTutup}>Batal</button>
             <button type="button" className="btn btn-primary" disabled={!santriId || menyimpan} onClick={simpan}>
               {menyimpan ? 'Menyimpan…' : 'Simpan absensi'}

@@ -184,7 +184,9 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     const ujian = [...d.ujian.bulanan.map((u) => ['Bulanan', u.label, u.n, f(u.rata), f(u.lulus, 1, '%')]), ...d.ujian.semester.map((u) => ['Semester', u.label, u.n, f(u.rata), f(u.lulus, 1, '%')])];
     if (ujian.length) tabel(['Jenis', 'Ujian', 'Santri', 'Rata-rata', 'Lulus'], ujian, [2, 3, 4]);
     else { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.text('Belum ada nilai ujian di rentang ini.', M, y + 2); y += 8; }
-    if (d.isian.length) { bagian('Isian santri', 'Semua isian pilihan dari form periode'); for (const g of d.isian) komposisi(g, t); }
+    // Paket 37: isian kualitas hafalan cukup sekali (sudah ada di bagian Kelancaran), sama seperti di layar
+    const isianLain = d.isian.filter((g) => g.kunci !== kel?.kunci);
+    if (isianLain.length) { bagian('Isian santri', `Isian pilihan dari form periode${kel ? ` · ${kel.label} ada di bagian Kelancaran` : ''}`); for (const g of isianLain) komposisi(g, t); }
   }
 
   // ---------------------------------------------------------------- santri perlu perhatian

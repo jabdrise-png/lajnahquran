@@ -475,35 +475,35 @@ export function useBukuAbsensiPageLogika({ onNavigate }: BukuAbsensiPageProps) {
     const sLower = status.toLowerCase();
     if (sLower === 'hadir') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700">
           H
         </span>
       );
     }
     if (sLower === 'izin') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-blue-100 text-blue-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700">
           I
         </span>
       );
     }
     if (sLower === 'sakit') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800">
           S
         </span>
       );
     }
     if (sLower === 'alpa' || sLower === 'alpha') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-red-100 text-red-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-red-50 text-red-700">
           A
         </span>
       );
     }
     if (sLower === 'terlambat') {
       return (
-        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-yellow-100 text-yellow-800">
+        <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-semibold bg-yellow-50 text-yellow-800">
           T
         </span>
       );

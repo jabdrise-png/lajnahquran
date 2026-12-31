@@ -30,7 +30,7 @@ test('Paket 33 UI · pola menu daftar dan tab responsif', () => {
   assert.match(hb, /export const MenuDaftar/);
   assert.match(hb, /export const TabResponsif/);
   assert.match(hb, /aturJudulLayar\(!lebar && it \? it\.t : null\)/);
-  assert.match(hb, /lg:grid-cols-\[300px_minmax\(0,1fr\)\]/);
+  assert.match(hb, /lg:grid-cols-\[240px_minmax\(0,1fr\)\]/);
   assert.doesNotMatch(hb, /lucide-react';[\s\S]*Building2/, 'menu tanpa ikon');
   for (const [p, dasar] of [
     ['pages/SettingsPage.tsx', '/app/settings'],
@@ -94,7 +94,9 @@ test('Paket 33 UI · judul tidak berulang, modal di atas sidebar, logo kop, rubr
   const d = baca('components/ui/Dialog.tsx');
   assert.equal((d.match(/createPortal\(/g) || []).length, 3);
   assert.equal((d.match(/z-\[100\]/g) || []).length, 3);
-  assert.match(baca('components/PindahKelasDialog.tsx'), /createPortal\(/);
+  // Paket 37: Pindah kelas memakai Modal bersama (portal, z-[100])
+  assert.match(baca('components/PindahKelasDialog.tsx'), /<Modal isOpen/);
+  assert.match(baca('components/Modal.tsx'), /createPortal\([\s\S]*z-\[100\]/);
   assert.match(baca('components/UndangWaliKelasDialog.tsx'), /createPortal\(/);
   const kop = baca('components/PengaturanKopLaporan.tsx');
   assert.match(kop, /if \(kecil\) return \(/);

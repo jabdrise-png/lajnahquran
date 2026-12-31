@@ -49,7 +49,7 @@ interface Props {
 const Stepper: React.FC<{ label: string; value: number; onChange: (n: number) => void }> = ({ label, value, onChange }) => (
   <div className="min-w-0">
     <div className="field-label">{label}</div>
-    <div className="flex h-12 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white">
+    <div className="flex h-12 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white">
       <button type="button" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, value - 1))} className="flex w-12 items-center justify-center text-slate-600 active:bg-slate-100"><Minus size={18} /></button>
       <input type="number" inputMode="numeric" min={0} value={value} aria-label={label} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
         className="w-full min-w-0 border-0 text-center text-base font-medium text-slate-900 focus:ring-0" />
@@ -345,7 +345,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
 
   const chip = (active: boolean, disabled?: boolean) =>
     `px-3 py-2 rounded-lg border text-sm font-semibold ${disabled ? 'opacity-40 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400'
-      : active ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`;
+      : active ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700'}`;
 
   return (
     <div className="space-y-4" onInputCapture={() => { disentuh.current = true; }} onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) disentuh.current = true; }}>

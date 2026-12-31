@@ -5,6 +5,7 @@
  *  - Tab Rekap: ringkasan per santri.
  * Tidak ada lagi alur validasi (accepted/returned).
  */
+import SaringHp from '../components/ui/SaringHp';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Download, BookOpen, ChevronLeft, SlidersHorizontal } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -152,7 +153,7 @@ export default function SetoranHarianPage() {
           {(!isMusammi || filterLanjut) && <>
           {tab === 'daftar' ? (
             <label className="kontrol-label cursor-pointer gap-2.5">
-              <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4" />
+              <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="sakelar" />
               <span className="text-sm text-slate-900">Hanya yang diulang (Rasib)</span>
             </label>
           ) : (
@@ -178,12 +179,13 @@ export default function SetoranHarianPage() {
           <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama santri…" className="kontrol kontrol-cari sm:col-span-2 lg:col-span-4" aria-label="Cari nama santri" />
           <div className={`min-w-0 sm:col-span-2 ${tab === 'daftar' ? 'lg:col-span-5' : 'lg:col-span-4'}`}>
             <div className="mb-1 text-xs font-medium text-slate-600">Periode</div>
-            <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
+            <div className="flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20">
               <input type="date" value={dari} onChange={(e) => setDari(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Dari tanggal" />
               <span className="text-slate-400">–</span>
               <input type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none" aria-label="Sampai tanggal" />
             </div>
           </div>
+          <SaringHp>
           <label className={`kontrol-label ${tab === 'daftar' ? 'lg:col-span-3' : 'lg:col-span-2'}`}><span>Jenis setoran</span>
             <select value={jenis} onChange={(e) => setJenis(e.target.value)} className="kontrol-dalam">
               <option value="all">Semua jenis</option>
@@ -202,13 +204,14 @@ export default function SetoranHarianPage() {
             </select>
           </label>
           <div className="lg:col-span-2">{tombolFilterLain}</div>
+          </SaringHp>
         </div>
         {filterLanjut && (
           <div className="mt-3 grid grid-cols-1 items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-4">
             {fa.bagian.jenis}
             {tab === 'daftar' && (
-              <label className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3">
-                <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="h-4 w-4" />
+              <label className="flex h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3">
+                <input type="checkbox" checked={hanyaUlang} onChange={(e) => setHanyaUlang(e.target.checked)} className="sakelar" />
                 <span className="text-sm text-slate-900">Hanya yang diulang (Rasib)</span>
               </label>
             )}

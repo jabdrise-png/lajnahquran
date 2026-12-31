@@ -7,8 +7,9 @@
  *  - Paket 32: isian bebas tidak dihapus melainkan DIARSIPKAN (jawaban lama tetap tersimpan & tampil di laporan).
  *    Hapus permanen hanya untuk isian yang belum pernah dijawab.
  */
+import { MenuLainnya } from '../ActionDropdown';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Lock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArchiveRestore, ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { tampilkanError } from '../../lib/pesanError';
@@ -16,7 +17,7 @@ import type { FieldOption, FieldType, PeriodFormField } from '../../lib/rekapAda
 import { konfirmasiHapus } from '../ui/Konfirmasi';
 import { supabase } from '../../lib/supabaseClient';
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
+const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
 const JENIS: Record<Exclude<FieldType, 'system'>, string> = { number: 'Angka', choice: 'Pilihan', boolean: 'Ya / Tidak', text: 'Teks' };
 
 interface Draf { id?: string; scope: 'santri' | 'kegiatan'; label: string; field_type: Exclude<FieldType, 'system'>; optionsText: string; description: string; sort_order: number }
@@ -89,7 +90,7 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
       sort_order: Math.max(scope === 'santri' ? 10 : 0, ...list.map((f) => f.sort_order)) + 1 });
 
   const editor = draf && (
-    <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
       <label className="text-xs font-semibold text-slate-600 sm:col-span-2">{draf.scope === 'kegiatan' ? 'Pertanyaan' : 'Nama isian'}
         <input className={`${inputCls} mt-1`} value={draf.label} onChange={(e) => setDraf({ ...draf, label: e.target.value })} />
       </label>
@@ -118,7 +119,7 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
     if (!isAdmin || !list.length) return null;
     const buka = Boolean(arsipBuka[kunci]);
     return (
-      <div className="rounded-lg border border-dashed border-slate-300">
+      <div className="rounded-lg border border-dashed border-slate-200">
         <button type="button" className="flex w-full items-center justify-between px-3 py-2 text-sm text-slate-600" onClick={() => setArsipBuka((x) => ({ ...x, [kunci]: !buka }))}>
           <span>Isian diarsipkan ({list.length})</span><span className="text-xs text-blue-700">{buka ? 'Tutup' : 'Lihat'}</span>
         </button>
@@ -154,23 +155,24 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
     <div className="card divide-y divide-slate-100">
       {list.length === 0 && <p className="px-3 py-4 text-sm text-slate-400">Belum ada.</p>}
       {list.map((f, i) => (
-        <div key={f.id} className={`flex flex-wrap items-center gap-2 px-3 py-2 ${f.is_active ? '' : 'opacity-50'}`}>
-          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-            <div className="text-sm font-semibold text-slate-800">{f.label}</div>
-            <div className="text-xs text-slate-400">
+        <div key={f.id} className={`flex flex-wrap items-center gap-2 px-4 py-2.5 ${f.is_active ? '' : 'opacity-50'}`}>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-medium text-slate-900">{f.label}</div>
+            <div className="text-xs text-slate-500">
               {JENIS[f.field_type as keyof typeof JENIS] || f.field_type}
               {f.field_type === 'choice' && `: ${f.options.map((o) => o.label).join(', ')}`}
               {f.legacy_ref && ' · Data lama'}
             </div>
           </div>
           {isAdmin && (
-            <div className="flex w-full items-center justify-between gap-1 text-slate-500 sm:w-auto sm:justify-start">
+            <div className="flex shrink-0 items-center text-slate-500">
               <span className="flex items-center gap-1">
               <button type="button" title="Naik" disabled={busy || i === 0} onClick={() => pindah(list, i, -1)} className="btn-icon-kecil"><ArrowUp size={14} /></button>
               <button type="button" title="Turun" disabled={busy || i === list.length - 1} onClick={() => pindah(list, i, 1)} className="btn-icon-kecil"><ArrowDown size={14} /></button>
-              <button type="button" title="Ubah" className="btn-icon-kecil" onClick={() => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order })}><Pencil size={14} /></button>
-              <button type="button" title="Arsipkan" aria-label={`Arsipkan ${f.label}`} className="btn-icon-kecil" disabled={busy}
-                onClick={() => jalankan(() => simpanIsianForm({ ...f, is_active: false }), `Isian "${f.label}" diarsipkan. Jawaban lamanya tetap tersimpan.`)}><Archive size={14} /></button>
+              <MenuLainnya label={`Tindakan untuk ${f.label}`} items={[
+                { label: 'Ubah', onClick: () => setDraf({ id: f.id, scope: f.scope, label: f.label, field_type: f.field_type as Draf['field_type'], optionsText: dariOpsi(f.options), description: f.description || '', sort_order: f.sort_order }) },
+                { label: 'Arsipkan', onClick: () => { void jalankan(() => simpanIsianForm({ ...f, is_active: false }), `Isian "${f.label}" diarsipkan. Jawaban lamanya tetap tersimpan.`); } },
+              ]} />
               </span>
             </div>
           )}
@@ -188,12 +190,12 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><Lock size={13} /> Isian sistem</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <h3 className="judul-bagian">Isian sistem</h3>
+        <div className="card divide-y divide-slate-100">
           {sistem.map((f) => (
-            <label key={f.id} className="rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-500">
-              {f.description || f.system_key}
-              <input className={`${inputCls} mt-1`} defaultValue={f.label} disabled={!isAdmin || busy}
+            <label key={f.id} className="flex flex-col gap-1.5 px-4 py-2.5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
+              <span>{f.description || f.system_key}</span>
+              <input className={`${inputCls} sm:!w-72`} defaultValue={f.label} disabled={!isAdmin || busy}
                 onBlur={(e) => e.target.value.trim() && e.target.value.trim() !== f.label && jalankan(() => simpanIsianForm({ ...f, label: e.target.value }), 'Nama isian diganti.')} />
             </label>
           ))}
@@ -202,8 +204,8 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-700">Isian bebas santri</h3>
-          {isAdmin && <button type="button" onClick={() => baru('santri', bebas)} className="btn-tautan gap-1 text-sm font-semibold text-blue-700"><Plus size={14} /> Tambah isian</button>}
+          <h3 className="judul-bagian">Isian bebas santri</h3>
+          {isAdmin && <button type="button" onClick={() => baru('santri', bebas)} className="btn btn-secondary btn-sm"><Plus size={14} /> Tambah isian</button>}
         </div>
         {draf?.scope === 'santri' && editor}
         {daftar(bebas)}
@@ -212,8 +214,8 @@ const IsianFormPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }) => {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-700">Evaluasi kegiatan halaqah</h3>
-          {isAdmin && <button type="button" onClick={() => baru('kegiatan', kegiatan)} className="btn-tautan gap-1 text-sm font-semibold text-blue-700"><Plus size={14} /> Tambah pertanyaan</button>}
+          <h3 className="judul-bagian">Evaluasi kegiatan halaqah</h3>
+          {isAdmin && <button type="button" onClick={() => baru('kegiatan', kegiatan)} className="btn btn-secondary btn-sm"><Plus size={14} /> Tambah pertanyaan</button>}
         </div>
         {draf?.scope === 'kegiatan' && editor}
         {daftar(kegiatan)}

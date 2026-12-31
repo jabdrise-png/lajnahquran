@@ -100,11 +100,11 @@ const StatistikPerkembangan: React.FC<StatistikPerkembanganProps> = (props) => {
                             {chart.barData.length > 0 ? (
                                 <ResponsiveContainer width="100%" height="100%">
                                     <ComposedChart data={chart.barData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 500 }} axisLine={false} tickLine={false} dy={10} />
-                                        <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val}%`} />
+                                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+                                        <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#a1a1a1', fontWeight: 500 }} axisLine={false} tickLine={false} dy={10} />
+                                        <YAxis tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val}%`} />
                                         <RechartsTooltip formatter={(value: number) => `${value}%`} cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 4px 16px rgba(0,0,0,0.04)', fontSize: '13px', fontWeight: 600, color: '#0f172a' }} />
-                                        <Legend wrapperStyle={{ fontSize: '11px', fontWeight: '500', color: '#64748b', paddingTop: '10px' }} iconType="circle" />
+                                        <Legend wrapperStyle={{ fontSize: '11px', fontWeight: '500', color: '#737373', paddingTop: '10px' }} iconType="circle" />
                                         {(chart.options as string[]).map((opt: string, oIdx: number) => (
                                             <Bar key={opt} dataKey={opt} stackId="a" fill={getOptionColor(chart.categoryKey, opt, chart.options as string[])} radius={oIdx === chart.options.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]} />
                                         ))}

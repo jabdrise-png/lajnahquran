@@ -159,7 +159,7 @@ const PratinjauImpor: React.FC<PratinjauImporProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+        <div className="kaki-dialog flex-wrap">
           {tahap === 'selesai' ? (
             <button type="button" className="btn btn-primary" onClick={onTutup}>Tutup</button>
           ) : (

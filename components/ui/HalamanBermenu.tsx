@@ -45,20 +45,19 @@ export const MenuDaftar: React.FC<{ items: BagianMenu[]; aktif?: string; onPilih
       {grup.map((g) => (
         <div key={g || 'utama'}>
           {g && <p className="mb-2 px-1 text-xs font-medium text-slate-500">{g}</p>}
-          <nav className="card overflow-hidden" aria-label={g || 'Bagian'}>
-            <ul className="divide-y divide-slate-100">
+          <nav className="card overflow-hidden lg:rounded-none lg:border-0" aria-label={g || 'Bagian'}>
+            <ul className="divide-y divide-slate-100 lg:space-y-1 lg:divide-y-0">
               {items.filter((i) => (i.grup || '') === g).map((it) => {
                 const on = aktif === it.k;
                 return (
                   <li key={it.k}>
                     <button type="button" onClick={() => onPilih(it.k)} aria-current={on ? 'page' : undefined}
-                      className={`relative flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors ${on ? 'bg-blue-50' : 'hover:bg-slate-50'}`}>
-                      {on && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-blue-600" />}
+                      className={`relative flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors lg:min-h-0 lg:rounded-lg lg:px-3 lg:py-2 ${on ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-sm font-medium ${on ? 'text-blue-700' : 'text-slate-900'}`}>{it.t}</span>
+                        <span className={`block text-sm font-medium ${on ? 'text-slate-900' : 'text-slate-700'}`}>{it.t}</span>
                         <span className="mt-0.5 block truncate text-xs text-slate-500">{it.ket}</span>
                       </span>
-                      <ChevronRight size={18} className="shrink-0 text-slate-400" />
+                      <ChevronRight size={18} className="shrink-0 text-slate-400 lg:hidden" />
                     </button>
                   </li>
                 );
@@ -98,7 +97,7 @@ export const HalamanBermenu: React.FC<{
     return (
       <div className="space-y-5 pb-12">
         <PageHeader title={judul} description={ket} actions={aksi} />
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
           <div className="lg:sticky lg:top-4"><MenuDaftar items={items} aktif={aktif?.k} onPilih={pilih} /></div>
           <div className="min-w-0 space-y-4">{aktif?.isi()}</div>
         </div>

@@ -1,3 +1,4 @@
+import SaringHp from '../../components/ui/SaringHp';
 /**
  * Fase 4 · Progres & Evaluasi (menggantikan PerkembanganMasterDataPage).
  *  - Pemantauan Periode : status pengisian form semua halaqah (Admin) / halaqahnya (Musammi').
@@ -46,7 +47,7 @@ interface StatusHalaqah {
   updated_at: string | null;
 }
 
-const selectCls = 'border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
+const selectCls = 'border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
 const badge: Record<FormStatus, string> = {
   belum_diisi: 'bg-slate-100 text-slate-600 border-slate-200',
   draft: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -239,6 +240,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             {periods.length === 0 && <option value="">Belum ada periode</option>}
             {periods.map((p) => <option key={p.id} value={p.id}>{p.name}{p.needs_review ? ' (tanggal perlu dicek)' : ''}</option>)}
           </select></label>
+        <SaringHp>
         {!isMusammi && <><label className="kontrol-label"><span>Marhalah</span><select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => { setFilterMarhalah(e.target.value); setFilterKelas('all'); }}>
             <option value="all">Semua</option>
             {(masterMarhalahs || []).map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
@@ -257,6 +259,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             <option value="all">Semua</option>
             {halaqahOpsi.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
           </select></label>}
+        </SaringHp>
         {tab !== 'pemantauan' && tab !== 'halaqah' && (
           <label className="kontrol-label sm:col-span-2 lg:col-span-1"><span>Cari santri</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama…" /></label>
         )}
@@ -302,17 +305,17 @@ const ProgresEvaluasiPage: React.FC = () => {
                 <tbody>
                   {statusTampil.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Tidak ada halaqah.</td></tr>}
                   {statusTampil.map((s) => (
-                    <tr key={s.halaqah_id}>
-                      <td className="font-semibold text-slate-800">{s.halaqah_nama}<div className="text-xs font-normal text-slate-400">{s.marhalah || ''}</div></td>
-                      <td data-label="Musammi'" className="text-slate-600">{s.musammi_nama || '-'}</td>
-                      <td data-label="Mode" className="text-slate-600">{MODE_LABEL[s.recording_mode] || s.recording_mode}</td>
-                      <td data-label="Status"><span className={`badge ${badge[s.status]}`}>{STATUS_FORM_LABEL[s.status]}</span></td>
-                      <td data-label="Terisi" className="text-right tabular-nums">{s.terisi}/{s.jumlah_santri}</td>
-                      <td data-label="Dikirim" className="text-xs text-slate-500">{s.submitted_at ? new Date(s.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</td>
-                      <td data-label="Aksi" className="text-right whitespace-nowrap">
-                        <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3" onClick={() => navigate(`/app/evaluations?period=${periodId}&halaqah=${s.halaqah_id}`)}>Buka form</button>
+                    <tr key={s.halaqah_id} className="baris-ringkas">
+                      <td data-hp="a" className="font-semibold text-slate-800">{s.halaqah_nama}<div className="text-xs font-normal text-slate-400">{s.marhalah || ''}</div></td>
+                      <td data-label="Musammi'" data-hp="c" className="text-slate-600">{s.musammi_nama || '-'}</td>
+                      <td data-label="Mode" data-hp="sembunyi" className="text-slate-600">{MODE_LABEL[s.recording_mode] || s.recording_mode}</td>
+                      <td data-label="Status" data-hp="b"><span className={`badge ${badge[s.status]}`}>{STATUS_FORM_LABEL[s.status]}</span></td>
+                      <td data-label="Terisi" data-hp="d" data-awalan="Terisi" className="text-right tabular-nums">{s.terisi}/{s.jumlah_santri}</td>
+                      <td data-label="Dikirim" data-hp="sembunyi" className="text-xs text-slate-500">{s.submitted_at ? new Date(s.submitted_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</td>
+                      <td data-label="Aksi" data-hp="bawah" className="text-right whitespace-nowrap">
+                        <button type="button" className="btn-tautan text-xs font-medium text-blue-700 mr-3" onClick={() => navigate(`/app/evaluations?period=${periodId}&halaqah=${s.halaqah_id}`)}>Buka form</button>
                         {isAdmin && s.status === 'submitted' && (
-                          <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 inline-flex items-center gap-1" onClick={() => bukaKembali(s)}><Unlock size={12} /> Buka kembali</button>
+                          <button type="button" className="btn-tautan text-xs font-medium text-slate-600 inline-flex items-center gap-1" onClick={() => bukaKembali(s)}><Unlock size={12} /> Buka kembali</button>
                         )}
                       </td>
                     </tr>

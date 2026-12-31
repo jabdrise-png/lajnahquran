@@ -43,7 +43,7 @@ const KonfirmasiTambahSantri: React.FC<{
         <Daftar judul="Dikeluarkan dari halaqah ini" isi={keluar} />
         <label className="block">
           <span className="field-label">Berlaku mulai</span>
-          <input type="date" className="mt-1 block w-full rounded-lg border-slate-300 sm:w-56" value={tanggal} max={hariIni} onChange={(e) => setTanggal(e.target.value)} />
+          <input type="date" className="field mt-1 sm:!w-56" value={tanggal} max={hariIni} onChange={(e) => setTanggal(e.target.value)} />
         </label>
       </div>
     </Modal>

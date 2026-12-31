@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
 import Modal from '../../components/Modal';
-import ActionDropdown from '../../components/ActionDropdown';
+import ActionDropdown, { MenuLainnya } from '../../components/ActionDropdown';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { Marhalah } from '../../types';
 import { Plus, Trash, Download, Edit, Upload, FileSpreadsheet, FileText, Search, ChevronRight } from 'lucide-react';
@@ -204,7 +204,7 @@ const MusyrifDataPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" hidden />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor musyrif" kolom={KOLOM_MUSYRIF} baris={pratinjauImpor || []}
                 satuan="musyrif" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_musyrif" />
 
@@ -274,22 +274,15 @@ const MusyrifDataPage: React.FC = () => {
                         <tbody>
                             {paginatedData.map(w => (
                                 <tr key={w.id}>
-                                    <td className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{w.nama}</td>
-                                    <td data-label="Marhalah" className="text-sm font-semibold text-slate-600">
-                                        <span className="badge badge-kuning">
+                                    <td className="font-medium text-slate-900">{w.nama}</td>
+                                    <td data-label="Marhalah" className="text-slate-700">
+                                        <span>
                                             <MarhalahLabel text={w.marhalah} id={(w as any).marhalah_id} />
                                         </span>
                                     </td>
-                                    <td data-label="No HP" className="text-sm font-medium text-slate-600">{w.no_hp || '-'}</td>
+                                    <td data-label="No HP" className="whitespace-nowrap tabular-nums">{w.no_hp || '-'}</td>
                                     <td data-label="Aksi" className="text-right">
-                                        <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                            <button onClick={() => openModal(w)} className="btn-icon w-9">
-                                                <Edit size={14} strokeWidth={2.5}/>
-                                            </button>
-                                            <button onClick={() => handleDelete(w.id)} className="btn-icon btn-icon-bahaya w-9">
-                                                <Trash size={14} strokeWidth={2.5}/>
-                                            </button>
-                                        </div>
+                                        <MenuLainnya label={`Tindakan untuk ${w.nama}`} items={[{ label: 'Ubah data', onClick: () => openModal(w) }, { label: 'Hapus', bahaya: true, onClick: () => { handleDelete(w.id); } }]} />
                                     </td>
                                 </tr>
                             ))}
@@ -327,7 +320,7 @@ const MusyrifDataPage: React.FC = () => {
                             {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                     </div>
-                    <div className="flex justify-end gap-3 pt-6 border-t border-slate-200/80">
+                    <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} disabled={menyimpan} className="btn btn-primary justify-center min-w-[120px]">{menyimpan ? 'Menyimpan…' : 'Simpan data'}</button>
                     </div>

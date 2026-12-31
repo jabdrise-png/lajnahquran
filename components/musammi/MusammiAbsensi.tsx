@@ -521,7 +521,7 @@ const MusammiAbsensi: React.FC = () => {
               <label className="inline-flex items-center gap-1.5 text-xs text-slate-600">
                 <input
                   type="checkbox"
-                  className="rounded border-slate-300"
+                  className="rounded border-slate-200"
                   checked={badal.on}
                   onChange={(e) =>
                     setBadal({ on: e.target.checked, id: e.target.checked ? badal.id : null })
@@ -607,7 +607,7 @@ const MusammiAbsensi: React.FC = () => {
                       <label className="inline-flex items-center gap-1.5 text-xs text-slate-500 ml-2 cursor-pointer">
                         <input
                           type="checkbox"
-                          className="rounded border-slate-300"
+                          className="rounded border-slate-200"
                           checked={badal.on}
                           onChange={(e) =>
                             setBadal({

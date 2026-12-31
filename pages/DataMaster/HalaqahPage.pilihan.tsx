@@ -64,7 +64,7 @@ export const WaktuDropdown = ({ selected, options, onChange }: { selected: strin
                                     onClick={() => onChange(w)}
                                     className="flex items-center px-3 py-2 hover:bg-slate-50 cursor-pointer rounded-lg"
                                 >
-                                    <div className={`w-4 h-4 border rounded mr-3 flex items-center justify-center transition-colors ${isSelected ? 'bg-secondary border-secondary' : 'border-slate-300'}`}>
+                                    <div className={`w-4 h-4 border rounded mr-3 flex items-center justify-center transition-colors ${isSelected ? 'bg-secondary border-secondary' : 'border-slate-200'}`}>
                                         {isSelected && <Check size={10} className="text-white" />}
                                     </div>
                                     <span className="text-sm text-slate-700">{w}</span>

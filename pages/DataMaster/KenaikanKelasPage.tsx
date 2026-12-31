@@ -447,7 +447,7 @@ const KenaikanKelasPage: React.FC = () => {
                                         <th className="w-12 text-center">
                                             <input
                                                 type="checkbox"
-                                                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                                className="rounded border-slate-200 text-blue-600 focus:ring-blue-500 cursor-pointer"
                                                 checked={
                                                     selectedStudentIds.length === filteredStudents.length &&
                                                     filteredStudents.length > 0
@@ -473,7 +473,7 @@ const KenaikanKelasPage: React.FC = () => {
                                             >
                                                 <input
                                                     type="checkbox"
-                                                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer"
+                                                    className="rounded border-slate-200 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer"
                                                     checked={selectedStudentIds.includes(s.id)}
                                                     onChange={() => handleSelectStudent(s.id)}
                                                 />
@@ -697,7 +697,7 @@ const KenaikanKelasPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-3 pt-4 border-t border-slate-200/80">
+                    <div className="kaki-dialog">
                         <button
                             onClick={() => setConfirmModalOpen(false)}
                             className="btn btn-secondary"

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
 import Modal from '../../components/Modal';
-import ActionDropdown from '../../components/ActionDropdown';
+import ActionDropdown, { MenuLainnya } from '../../components/ActionDropdown';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { Marhalah, WaliKelas } from '../../types';
 import { Plus, Trash, Download, Edit, Upload, FileSpreadsheet, FileText, Search, ChevronRight } from 'lucide-react';
@@ -298,7 +298,7 @@ const WaliKelasPage: React.FC = () => {
 
     return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.csv" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportExcel} accept=".xlsx,.csv" hidden />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor wali kelas" kolom={KOLOM_WALI} baris={pratinjauImpor || []}
                 satuan="wali kelas" onImpor={simpanImpor} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_wali_kelas" />
 
@@ -380,24 +380,17 @@ const WaliKelasPage: React.FC = () => {
                         <tbody>
                             {paginatedData.map(w => (
                                 <tr key={w.id}>
-                                    <td className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{w.nama}</td>
-                                    <td data-label="Marhalah" className="text-sm font-semibold text-slate-600"><MarhalahLabel text={w.marhalah} id={w.marhalah_id} /></td>
+                                    <td className="font-medium text-slate-900">{w.nama}</td>
+                                    <td data-label="Marhalah" className="text-slate-700"><MarhalahLabel text={w.marhalah} id={w.marhalah_id} /></td>
                                     <td data-label="Kelas">
-                                        <span className="badge badge-biru">
+                                        <span>
                                             <KelasLabel text={w.kelas} id={w.kelas_id} />
                                         </span>
                                     </td>
-                                    <td data-label="No HP" className="text-sm font-medium text-slate-600">{w.no_hp || '-'}</td>
+                                    <td data-label="No HP" className="whitespace-nowrap tabular-nums">{w.no_hp || '-'}</td>
                                     <td data-label="Telegram">
                                         {w.telegram_chat_id ? (
-                                            <div className="flex items-center gap-2">
-                                                <StatusBadge label="Tersambung" tone="success" dot />
-                                                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => {
-                                                    if (!(await konfirmasi({ title: `Putuskan Telegram ${w.nama}?`, description: 'Wali kelas ini tidak lagi menerima laporan kehadiran sampai disambungkan kembali.', confirmLabel: 'Putuskan', tone: 'danger' }))) return;
-                                                    const { error } = await (supabase as any).rpc('rpc_wali_kelas_putus', { p_id: w.id });
-                                                    if (error) NotificationStore.addNotification(error.message, 'error'); else fetchWali();
-                                                }}>Putuskan</button>
-                                            </div>
+                                            <StatusBadge label="Tersambung" tone="success" dot />
                                         ) : (
                                             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSambung(w)}><Link2 size={14} /> Sambungkan</button>
                                         )}
@@ -410,24 +403,23 @@ const WaliKelasPage: React.FC = () => {
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     {st === 'aktif' && <StatusBadge label="Wali kelas aktif" tone="success" dot />}
                                                     {st === 'diundang' && <StatusBadge label="Undangan belum diterima" tone="warning" dot />}
-                                                    {st === 'belum_peran' && (<>
-                                                        <StatusBadge label="Belum jadi wali kelas" tone="warning" dot />
-                                                        <button type="button" className="btn btn-primary btn-sm" disabled={sibukAkun === w.id} onClick={() => jadikanWali(w)}>Jadikan wali kelas</button>
-                                                    </>)}
-                                                    <button type="button" className="btn btn-ghost btn-sm" disabled={sibukAkun === w.id} onClick={() => lepasTautan(w)}>Lepas</button>
+                                                    {st === 'belum_peran' && <StatusBadge label="Belum jadi wali kelas" tone="warning" dot />}
                                                 </div>
                                             );
                                         })()}
                                     </td>
                                     <td data-label="Aksi" className="text-right">
-                                        <div className="flex items-center justify-end gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                            <button onClick={() => openModal(w)} className="btn-icon w-9">
-                                                <Edit size={14} strokeWidth={2.5}/>
-                                            </button>
-                                            <button onClick={() => handleDelete(w.id)} className="btn-icon btn-icon-bahaya w-9">
-                                                <Trash size={14} strokeWidth={2.5}/>
-                                            </button>
-                                        </div>
+                                        <MenuLainnya label={`Tindakan untuk ${w.nama}`} items={[
+                                            ...(statusAkun(w) === 'belum_peran' ? [{ label: 'Jadikan wali kelas', onClick: () => { jadikanWali(w); } }] : []),
+                                            { label: 'Ubah data', onClick: () => openModal(w) },
+                                            ...(w.telegram_chat_id ? [{ label: 'Putuskan Telegram', onClick: async () => {
+                                                    if (!(await konfirmasi({ title: `Putuskan Telegram ${w.nama}?`, description: 'Wali kelas ini tidak lagi menerima laporan kehadiran sampai disambungkan kembali.', confirmLabel: 'Putuskan', tone: 'danger' }))) return;
+                                                    const { error } = await (supabase as any).rpc('rpc_wali_kelas_putus', { p_id: w.id });
+                                                    if (error) NotificationStore.addNotification(error.message, 'error'); else fetchWali();
+                                                } }] : []),
+                                            ...(statusAkun(w) !== 'tanpa_akun' ? [{ label: 'Lepas akun', onClick: () => { lepasTautan(w); } }] : []),
+                                            { label: 'Hapus', bahaya: true, onClick: () => { handleDelete(w.id); } },
+                                        ]} />
                                     </td>
                                 </tr>
                             ))}
@@ -501,7 +493,7 @@ const WaliKelasPage: React.FC = () => {
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
                         Nama Wali Kelas ini otomatis disinkronkan ke struktur <span className="font-semibold text-slate-800">master_kelas_relasi</span> dan atribut santri pada kelas terkait untuk keperluan cetak raport.
                     </div>
-                    <div className="flex justify-end gap-3 pt-6 border-t border-slate-200/80">
+                    <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button onClick={handleSubmit} className="btn btn-primary justify-center min-w-[120px]">Simpan Data</button>
                     </div>

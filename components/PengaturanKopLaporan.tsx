@@ -29,7 +29,7 @@ const UnggahGambar: React.FC<{ label: string; nilai: string | null; maks: number
   if (kecil) return (
     <div className="rounded-lg border border-slate-200 bg-white p-3">
       <div className="flex items-start gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-200 bg-slate-50">
           {nilai ? <img src={nilai} alt={label} className="max-h-full max-w-full object-contain" /> : <span className="px-1 text-center text-xs leading-tight text-slate-400">Belum ada</span>}
         </div>
         <div className="min-w-0 flex-1">
@@ -74,7 +74,7 @@ const UnggahGambar: React.FC<{ label: string; nilai: string | null; maks: number
           ))}
         </div>
       </div>
-      <div className={`flex items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-2 ${kecil ? '' : 'min-h-[88px]'}`}>
+      <div className={`flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-2 ${kecil ? '' : 'min-h-[88px]'}`}>
         <div className={`flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white ${kecil ? 'h-14 w-14' : 'h-16 w-28'}`}>
           {nilai ? <img src={nilai} alt={label} className="max-h-full max-w-full object-contain" /> : <ImagePlus size={18} className="text-slate-400" />}
         </div>
@@ -255,7 +255,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
                 <p className="text-xs text-slate-500">Muncul di akhir laporan. Tanggal = tanggal cetak.</p>
               </div>
               <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-800">
-                <input type="checkbox" className="h-4 w-4" checked={data.ttd.aktif} onChange={(e) => ubahTtd({ aktif: e.target.checked })} /> Tampilkan di PDF
+                <input type="checkbox" className="sakelar" checked={data.ttd.aktif} onChange={(e) => ubahTtd({ aktif: e.target.checked })} /> Tampilkan di PDF
               </label>
             </div>
             {data.ttd.aktif && (
@@ -283,7 +283,7 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
                     </div>
                   ))}
                   {data.ttd.penanda.length < 3 && (
-                    <button type="button" className="flex min-h-[120px] items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                    <button type="button" className="flex min-h-[120px] items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50"
                       onClick={() => ubahTtd({ penanda: [...data.ttd.penanda, { jabatan: '', nama: '', keterangan: '', ttd: null }] })}>
                       <Plus size={16} /> Tambah penanda tangan
                     </button>

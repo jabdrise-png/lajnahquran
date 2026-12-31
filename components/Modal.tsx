@@ -41,16 +41,16 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, maxWidt
   }[maxWidth];
 
   return createPortal(
-    <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-[100] flex justify-center items-end sm:items-center p-0 sm:p-6">
+    <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-[3px] z-[100] flex justify-center items-end sm:items-center p-0 sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={title}
-        className={`bg-white rounded-t-xl sm:rounded-xl shadow-xl w-full ${maxWidthClass} max-h-[92vh] sm:max-h-[90vh] flex flex-col border border-slate-200`}>
-        <div className="flex justify-between items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-200">
+        className={`overflow-hidden bg-white rounded-t-xl sm:rounded-xl shadow-xl w-full ${maxWidthClass} max-h-[92vh] sm:max-h-[90vh] flex flex-col border border-slate-200`}>
+        <div className="flex justify-between items-center gap-3 px-4 sm:px-5 pt-4">
           <h3 className="judul-bagian">{title}</h3>
           <button type="button" aria-label="Tutup" onClick={onClose} className="btn-icon -mr-1.5">
             <X size={18} />
           </button>
         </div>
-        <div className={`${noPadding ? '' : 'p-4 sm:p-5'} overflow-y-auto`}>
+        <div className={`${noPadding ? '' : 'px-4 pb-4 pt-3 sm:px-5 sm:pb-5'} overflow-y-auto`}>
           {children}
         </div>
       </div>

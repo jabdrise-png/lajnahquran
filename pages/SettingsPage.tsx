@@ -295,7 +295,7 @@ const SettingsPage: React.FC = () => {
                             ) : null}
                             <span className={`px-2 text-center text-xs text-slate-400 ${orgLogo ? 'hidden' : ''}`}>Belum ada logo</span>
                         </div>
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div className="space-y-4">
                             <div>
                                 <label className="field-label">Nama lembaga (Ma'had)</label>
                                 <input type="text" value={orgName} onChange={e => setOrgName(e.target.value)} className="field" placeholder="Contoh: Ma'had Al Faruq Assalafy" />
@@ -307,14 +307,14 @@ const SettingsPage: React.FC = () => {
                             {adaKolomSingkat && (
                             <div className="md:col-span-2">
                                 <label className="field-label">Nama singkat lembaga</label>
-                                <input type="text" value={namaSingkat} maxLength={40} onChange={e => setNamaSingkat(e.target.value)} className="field md:max-w-sm" placeholder={namaPendekLembaga(orgName) || 'Contoh: PP Al Faruq Kalibagor'} />
+                                <input type="text" value={namaSingkat} maxLength={40} onChange={e => setNamaSingkat(e.target.value)} className="field" placeholder={namaPendekLembaga(orgName) || 'Contoh: PP Al Faruq Kalibagor'} />
                                 <p className="mt-1 text-xs text-slate-500">Dipakai di judul tab browser. Kosongkan untuk memakai nama lembaga.</p>
                             </div>
                             )}
                             <p className="text-xs text-slate-500 md:col-span-2">Logo tampil di menu samping, raport, dan dokumen cetak. Gunakan gambar persegi.</p>
                         </div>
                     </div>
-                    <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                    <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
                         <button type="submit" disabled={isSaving} className="btn btn-primary">
                             {isSaving ? 'Menyimpan…' : 'Simpan perubahan'}
                         </button>
@@ -345,24 +345,25 @@ const SettingsPage: React.FC = () => {
                 </div>
                 )}
                 <div className="space-y-4 p-5">
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div className="space-y-4">
                         <div>
-                            <label className="field-label">Bot token (isi token baru untuk rotasi)</label>
+                            <label className="field-label">Token bot</label>
                             <input type="text" value={telegramBotToken} onChange={e => setTelegramBotToken(e.target.value)} className="field" placeholder="123456789:ABCdef…" />
+                            <p className="field-bantuan">Isi token baru hanya bila ingin menggantinya.</p>
                         </div>
                         <div>
                             <label className="field-label">Username bot</label>
                             <input type="text" value={telegramBotUsername} onChange={e => setTelegramBotUsername(e.target.value)} className="field" placeholder="Contoh: @MahadBot" />
                         </div>
                         <div>
-                            <label className="field-label">Global Group Chat ID</label>
+                            <label className="field-label">ID grup Telegram lembaga</label>
                             <input type="text" value={telegramGlobalChatId} onChange={e => setTelegramGlobalChatId(e.target.value)} className="field" placeholder="Contoh: -100123456789" />
                         </div>
                     </div>
                     {/* Fase 6: integrasi WA Fonnte dinonaktifkan dari tampilan; notifikasi wali lewat Telegram */}
-                    <div className="flex flex-col gap-2 rounded-lg bg-blue-50 px-4 py-3 md:flex-row md:items-center md:justify-between">
+                    <div className="flex flex-col gap-1.5 border-t border-slate-100 pt-4">
                         <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-900">
-                            <input type="checkbox" checked={enableTelegram} onChange={e => setEnableTelegram(e.target.checked)} className="h-4 w-4" />
+                            <input type="checkbox" checked={enableTelegram} onChange={e => setEnableTelegram(e.target.checked)} className="sakelar" />
                             Aktifkan notifikasi Telegram
                         </label>
                         <span className="text-xs text-slate-600">
@@ -370,7 +371,7 @@ const SettingsPage: React.FC = () => {
                         </span>
                     </div>
                 </div>
-                <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
                     <button type="button" onClick={handleSaveNotifikasi} disabled={isSaving} className="btn btn-primary">
                         {isSaving ? 'Menyimpan…' : 'Simpan notifikasi'}
                     </button>

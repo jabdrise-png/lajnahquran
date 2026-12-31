@@ -5,8 +5,9 @@
  *    (judul berupa tanggal saja & judul kembar ditolak), pembuat periode satu semester (bulanan / dua pekanan / pekanan,
  *    bulan libur bisa dilewati), rapikan nama periode lama, catatan lunak (di luar semester, panjang jauh berbeda).
  */
+import { MenuLainnya } from '../ActionDropdown';
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
+import { AlertTriangle, Plus, Wand2 } from 'lucide-react';
 import { useSupabaseData, useDataBerat } from '../../hooks/useSupabaseData';
 import { useRentangSemester } from '../../hooks/useRentangSemester';
 import { useMintaAlasan } from '../ui/AlasanDialog';
@@ -18,7 +19,7 @@ import { buatPola, cekNama, namaOtomatis, periksaPeriode, tambahHari, type Calon
 import { konfirmasiHapus } from '../ui/Konfirmasi';
 import TabelUrut from '../ui/TabelUrut';
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
+const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tg = (d: string) => { const t = new Date(`${d}T12:00:00`); return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}`; };
 
@@ -183,7 +184,7 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
       )}
 
       {draf && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <label className="field-label">Mulai
             <input type="date" className={`${inputCls} mt-1`} value={draf.start_date} onChange={(e) => setDraf(ubahTanggal(draf, 'start_date', e.target.value))} />
           </label>
@@ -208,7 +209,7 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
       )}
 
       {pembuat && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
           <div className="flex flex-wrap items-end gap-3">
             <label className="kontrol-label w-auto">
               <span>Semester</span>
@@ -248,7 +249,7 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
       )}
 
       {rapikan && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
           <p className="text-sm text-slate-700">Nama berikut akan diganti. Tanggal dan rekap tidak berubah.</p>
           <ul className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
             {rapikan.map((r) => <li key={r.id}><span className="text-slate-500">{r.lama}</span> → <span className="font-medium text-slate-900">{r.baru}</span></li>)}
@@ -260,14 +261,35 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
         </div>
       )}
 
-      <div className="wadah-tabel overflow-x-auto">
+      <ul className="card divide-y divide-slate-100 md:hidden">
+        {list.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">Belum ada periode pada tahun ajaran ini.</li>}
+        {baris.map((b) => {
+          if (b.jenis === 'judul') return <li key={`j-${b.teks}`} className="bg-slate-50 px-4 py-2 text-xs font-medium text-slate-600">{b.teks}</li>;
+          if (b.jenis === 'jeda') return <li key={`g-${b.mulai}`} className="px-4 py-2 text-xs text-slate-500">Libur: {tg(b.mulai)} – {tg(b.selesai)}</li>;
+          const p = b.p;
+          return (
+            <li key={p.id} className="flex items-center gap-2 py-2 pl-4 pr-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium text-slate-900">{p.name}{p.needs_review && <span className="ml-2 text-xs text-amber-700">perlu dicek</span>}</div>
+                <div className="text-xs text-slate-500">{tg(p.start_date)} – {tg(p.end_date)}</div>
+              </div>
+              <span className="shrink-0 text-xs tabular-nums text-slate-500">{jumlahRekap.get(p.id) ?? '-'} rekap</span>
+              {isAdmin && <MenuLainnya label={`Tindakan untuk ${p.name}`} items={[
+                        { label: 'Ubah', onClick: () => { setPembuat(null); setRapikan(null); setDraf({ id: p.id, name: judulHanyaTanggal(p.name) ? namaOtomatis(p.start_date, p.end_date) : p.name, start_date: p.start_date, end_date: p.end_date, academic_year_id: p.academic_year_id, namaManual: !judulHanyaTanggal(p.name) }); } },
+                        { label: 'Hapus', bahaya: true, onClick: () => hapus(p) },
+                      ]} />}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="wadah-tabel hidden overflow-x-auto md:block">
         <TabelUrut className="tabel tabel-kartu">
           <thead>
             <tr>
               <th className="text-left">Periode</th>
               <th className="text-left">Tanggal</th>
               <th className="text-right">Rekap santri</th>
-              <th />
+              <th data-urut="tidak" className="w-16" />
             </tr>
           </thead>
           <tbody>
@@ -276,13 +298,13 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
               if (b.jenis === 'judul') return <tr key={`j-${b.teks}`}><td colSpan={4} className="bg-slate-50 text-xs font-semibold text-slate-600">{b.teks}</td></tr>;
               if (b.jenis === 'jeda') return (
                 <tr key={`g-${b.mulai}`}>
-                  <td colSpan={4} className="text-xs italic text-slate-400">Tanpa periode (libur): {tg(b.mulai)} – {tg(b.selesai)}</td>
+                  <td colSpan={4} className="text-xs text-slate-500">Tanpa periode (libur): {tg(b.mulai)} – {tg(b.selesai)}</td>
                 </tr>
               );
               const p = b.p; const cat = periksa.catatan.get(p.id) || [];
               return (
                 <tr key={p.id} className={p.needs_review ? 'bg-amber-50/50' : ''}>
-                  <td className="font-semibold text-slate-800">
+                  <td className="font-medium text-slate-900">
                     {p.name}
                     {p.needs_review && <span className="ml-2 text-xs font-semibold text-amber-700">perlu dicek</span>}
                     {p.legacy_key && <span className="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 align-middle text-xs font-normal text-slate-600" title="Periode hasil pemindahan dari aplikasi lama">Data lama</span>}
@@ -292,13 +314,10 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
                   <td data-label="Rekap santri" className="text-right tabular-nums">{jumlahRekap.get(p.id) ?? '-'}</td>
                   <td className="text-right whitespace-nowrap">
                     {isAdmin && (
-                      <>
-                        <button type="button" title="Ubah" className="btn-icon"
-                          onClick={() => { setPembuat(null); setRapikan(null); setDraf({ id: p.id, name: judulHanyaTanggal(p.name) ? namaOtomatis(p.start_date, p.end_date) : p.name, start_date: p.start_date, end_date: p.end_date, academic_year_id: p.academic_year_id, namaManual: !judulHanyaTanggal(p.name) }); }}>
-                          <Pencil size={14} />
-                        </button>
-                        <button type="button" title="Hapus" className="btn-icon btn-icon-bahaya" onClick={() => hapus(p)}><Trash2 size={14} /></button>
-                      </>
+                      <MenuLainnya label={`Tindakan untuk ${p.name}`} items={[
+                        { label: 'Ubah', onClick: () => { setPembuat(null); setRapikan(null); setDraf({ id: p.id, name: judulHanyaTanggal(p.name) ? namaOtomatis(p.start_date, p.end_date) : p.name, start_date: p.start_date, end_date: p.end_date, academic_year_id: p.academic_year_id, namaManual: !judulHanyaTanggal(p.name) }); } },
+                        { label: 'Hapus', bahaya: true, onClick: () => hapus(p) },
+                      ]} />
                     )}
                   </td>
                 </tr>

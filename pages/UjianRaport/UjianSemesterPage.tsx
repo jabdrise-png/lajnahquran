@@ -1,3 +1,5 @@
+import SaringHp from '../../components/ui/SaringHp';
+import { MenuLainnya } from '../../components/ActionDropdown';
 /**
  * Fase 5 · Ujian Semester & Remedial (spesifikasi 8).
  *  - Input khoto kabir & shoghir PER JUZ; nilai juz & nilai akhir dihitung otomatis dari rubrik
@@ -31,7 +33,7 @@ import PilihJenisUjian from '../../components/musammi/PilihJenisUjian';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50';
+const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60 disabled:bg-slate-50';
 
 const UjianSemesterPage: React.FC = () => {
   const {
@@ -305,7 +307,7 @@ const UjianSemesterPage: React.FC = () => {
       />
       {isAdmin && <SantriTanpaHalaqahUjian jenis="semester" santri={santriSemua} halaqah={halaqah} jenisHalaqah={halaqahTypes} />}
       {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">
-        {!isMusammi && fa.kontrol}
+        {!isMusammi && <SaringHp>{fa.kontrol}</SaringHp>}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
             {halaqahDiuji.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
@@ -338,17 +340,15 @@ const UjianSemesterPage: React.FC = () => {
               {tabel.isi.map(({ s, h }) => {
                 const t = nilaiRaport(s.id);
                 return (
-                  <tr key={`${h.id}-${s.id}`}>
-                    <td><div className="font-semibold text-slate-800">{s.nama}</div>
+                  <tr key={`${h.id}-${s.id}`} className="baris-ringkas">
+                    <td data-hp="a"><div className="font-semibold text-slate-800">{s.nama}</div>
                       <div className="text-xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}{t?.source === 'migrasi' ? ' · data lama' : ''}</div></td>
-                    <td data-label="Materi (juz)" className="text-slate-600">{t?.materi_juz || materiTersimpan.get(Number(s.id)) || '-'}{!t && materiTersimpan.has(Number(s.id)) && <span className="ml-1.5 text-xs text-amber-700">belum dinilai</span>}</td>
-                    <td data-label="Nilai" className="text-right font-semibold tabular-nums">{tampilNilai(t?.final_score)}</td>
-                    <td data-label="Predikat">{t ? <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${t.passed === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{t.predikat}{t.passed === false ? ' · perlu remedial' : ''}</span> : <span className="text-slate-300">-</span>}</td>
-                    <td data-label="Aksi" className="text-right whitespace-nowrap">
+                    <td data-label="Materi (juz)" data-hp="c" data-awalan="Juz" className="text-slate-600">{t?.materi_juz || materiTersimpan.get(Number(s.id)) || '-'}{!t && materiTersimpan.has(Number(s.id)) && <span className="ml-1.5 text-xs text-amber-700">belum dinilai</span>}</td>
+                    <td data-label="Nilai" data-hp="b" className="text-right font-semibold tabular-nums">{tampilNilai(t?.final_score)}</td>
+                    <td data-label="Predikat" data-hp="d">{t ? <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${t.passed === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{t.predikat}{t.passed === false ? ' · perlu remedial' : ''}</span> : <span className="text-slate-300">-</span>}</td>
+                    <td data-label="Aksi" data-hp="menu" className="text-right whitespace-nowrap">
                       {!t && <button type="button" className="btn-tautan text-xs font-semibold text-blue-700" onClick={() => buka(s, 'baru')}>Input nilai</button>}
-                      {t && <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'remedial')}><RotateCcw size={12} /> Remedial</button>}
-                      {t && isAdmin && <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => buka(s, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
-                      {t && <button type="button" title="Riwayat" className="btn-icon" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
+                      {t && <MenuLainnya label={`Tindakan untuk ${s.nama}`} items={[{ label: 'Remedial', onClick: () => buka(s, 'remedial') }, ...(isAdmin ? [{ label: 'Koreksi nilai', onClick: () => buka(s, 'koreksi') }] : []), { label: 'Riwayat nilai', onClick: () => setRiwayatSid(s.id) }]} />}
                     </td>
                   </tr>
                 );
@@ -410,7 +410,7 @@ const UjianSemesterPage: React.FC = () => {
             <label className="field-label">Catatan raport
               <textarea rows={2} className={`${inputCls} mt-1`} value={form.catatan} onChange={(e) => setForm({ ...form, catatan: e.target.value })} />
             </label>
-            <div className="flex justify-end gap-2">
+            <div className="kaki-dialog">
               <button type="button" onClick={() => setForm(null)} className="btn btn-secondary">Batal</button>
               {form.mode === 'baru' && !nilaiRaport(form.s.id) && (
                 <button type="button" disabled={menyimpan} onClick={simpanMateriSaja} className="btn btn-secondary" title="Simpan materi juz sekarang, nilai diisi nanti">Simpan materi saja</button>

@@ -51,7 +51,7 @@ const ResetSandiPage: React.FC = () => {
     }
   };
 
-  const input = 'block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600';
+  const input = 'block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl text-base text-slate-900 focus:outline-none focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">

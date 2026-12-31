@@ -11,7 +11,7 @@ const PilihTautAkun: React.FC<{
 }> = ({ jenis, data, nilai, userId, onUbah }) => (
   <label className="field-label mt-3 block">
     {jenis === 'wali_kelas' ? 'Kelas yang diwalikan' : "Data Musammi' (agar langsung melihat santri halaqahnya)"}
-    <select className="mt-1 block w-full rounded-lg border-slate-300 sm:text-sm" value={nilai}
+    <select className="field mt-1" value={nilai}
       onChange={(e) => onUbah(e.target.value, data.find((d) => String(d.id) === e.target.value)?.nama)}>
       <option value="">{jenis === 'wali_kelas' ? 'Pilih wali kelas…' : "Pilih musammi' (boleh nanti)"}</option>
       {data.filter((d) => !d.user_id || (userId && d.user_id === userId)).map((d) => (

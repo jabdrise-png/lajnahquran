@@ -443,7 +443,7 @@ export const PageHeader: React.FC<{
         {title}
       </h1>
       {description && (
-        <p className="deskripsi-halaman mt-0 md:mt-1">{description}</p>
+        <p className="deskripsi-halaman hidden sm:block mt-0 md:mt-1">{description}</p>
       )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
@@ -514,8 +514,8 @@ export const StatCard: React.FC<{
     neutral: 'text-slate-900',
     primary: 'text-blue-600',
     info: 'text-blue-600',
-    success: 'text-emerald-600',
-    warning: 'text-amber-600',
+    success: 'text-slate-900',
+    warning: 'text-slate-900',
     danger: 'text-red-600',
   };
 
@@ -529,9 +529,9 @@ export const StatCard: React.FC<{
   };
 
   return (
-    <div className="card h-full p-4 sm:p-5 flex flex-col justify-between">
+    <div className="card h-full p-4 sm:p-5 flex flex-col">
       <div className="flex items-start justify-between gap-3">
-        <span className="text-xs text-slate-500 leading-snug">{label}</span>
+        <span className="text-sm text-slate-500 leading-snug">{label}</span>
         {icon ? (
           <span className={`shrink-0 [&>svg]:h-4 [&>svg]:w-4 ${iconBgColors[tone]}`}>
             {icon}
@@ -541,11 +541,11 @@ export const StatCard: React.FC<{
         )}
       </div>
       <div
-        className={`mt-2 text-xl font-semibold tabular-nums ${valueColors[tone]}`}
+        className={`mt-1 text-2xl font-semibold tabular-nums ${valueColors[tone]}`}
       >
         {value}
       </div>
-      {meta && <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">{meta}</p>}
+      {meta && <p className="mt-1 text-xs text-slate-500 leading-relaxed">{meta}</p>}
     </div>
   );
 };

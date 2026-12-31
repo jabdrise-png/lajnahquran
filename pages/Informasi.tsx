@@ -4,6 +4,7 @@ import Card from '../components/Card';
 import Modal from '../components/Modal';
 import { Plus, Edit, Trash, Pin, MessageSquare, X } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
+import { id as lokalId } from 'date-fns/locale';
 import { id } from 'date-fns/locale';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
@@ -498,7 +499,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
         }
         if (informasiList.length === 0) {
             return (
-                <div className="text-center py-16 px-6 border-2 border-dashed border-slate-300 rounded-xl bg-white">
+                <div className="text-center py-16 px-6 border-2 border-dashed border-slate-200 rounded-xl bg-white">
                     <MessageSquare className="mx-auto h-12 w-12 text-slate-400" />
                     <h3 className="mt-2 text-base font-medium text-slate-800">Belum Ada Informasi</h3>
                         <p className="mt-1 text-sm text-slate-500">
@@ -513,14 +514,14 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
             <div className="space-y-6">
                 {informasiList.map(info => (
                     <Card key={info.id} className={`transition-all duration-300 ${info.is_pinned ? 'border-blue-500 ' : ''}`}>
-                         <div className="flex justify-between items-start -mt-6 -mx-6 mb-4 px-6 py-4 border-b border-slate-200">
+                         <div className="flex justify-between items-start -mt-4 sm:-mt-5 -mx-4 sm:-mx-5 mb-4 px-4 sm:px-5 py-4 border-b border-slate-200">
                             <div>
                                 <h3 className="text-base font-semibold text-slate-800 flex items-center">
                                     {info.is_pinned && <Pin size={16} className="mr-2 text-blue-600" />}
                                     {info.title}
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Diposting oleh {info.author_name} • {formatDistanceToNow(new Date(info.created_at), { addSuffix: true })}
+                                    Diposting oleh {info.author_name} • {formatDistanceToNow(new Date(info.created_at), { addSuffix: true, locale: lokalId })}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0">
@@ -748,13 +749,13 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 id="is_pinned" 
                                 checked={formData.is_pinned} 
                                 onChange={handleFormChange} 
-                                className="h-4 w-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500" 
+                                className="h-4 w-4 text-blue-600 border-slate-200 rounded focus:ring-blue-500" 
                             />
                             <label htmlFor="is_pinned" className="ml-2 block text-sm text-slate-900">
                                 Sematkan informasi ini (selalu di atas)
                             </label>
                         </div>
-                        <div className="pt-4 flex justify-end space-x-2">
+                        <div className="kaki-dialog">
                             <button 
                                 type="button" 
                                 onClick={closeModal} 
@@ -842,7 +843,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 id="is_latest_release" 
                                 checked={releaseFormData.isLatest} 
                                 onChange={(e) => setReleaseFormData(prev => ({ ...prev, isLatest: e.target.checked }))}
-                                className="h-4 w-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                                className="h-4 w-4 text-blue-600 border-slate-200 rounded focus:ring-blue-500"
                             />
                             <label htmlFor="is_latest_release" className="text-xs sm:text-sm text-slate-800 font-medium">
                                 Jadikan rilis terkini (tampil di bar notifikasi sematan di bagian atas aplikasi)
@@ -911,7 +912,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                             </div>
                         </div>
 
-                        <div className="pt-4 border-t border-slate-200 flex justify-end space-x-2">
+                        <div className="kaki-dialog">
                             <button 
                                 type="button" 
                                 onClick={closeReleaseModal} 

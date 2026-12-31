@@ -1,3 +1,4 @@
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import PratinjauImpor from '../../components/ui/PratinjauImpor';
 import { TabResponsif } from '../../components/ui/HalamanBermenu';
@@ -33,7 +34,7 @@ const HalaqahPage: React.FC = () => {
 
   return (
         <div className="space-y-5 pb-12 font-sans">
-            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" className="hidden" />
+            <input type="file" ref={fileInputRef} onChange={handleImportCSV} accept=".csv,.xlsx" hidden />
             <PratinjauImpor buka={Boolean(pratinjauImpor)} judul="Pratinjau impor halaqah" kolom={KOLOM_HALAQAH} baris={pratinjauImpor || []}
                 satuan="baris" onImpor={simpanImporHalaqah} onTutup={() => setPratinjauImpor(null)} namaBerkasGalat="Galat_impor_halaqah"
                 keterangan={<div className="space-y-2">
@@ -51,7 +52,7 @@ const HalaqahPage: React.FC = () => {
                     )}
                     <label className="flex flex-wrap items-center gap-2">
                         <span className="field-label">Santri masuk mulai</span>
-                        <input type="date" className="rounded-lg border-slate-300 text-sm" value={tanggalImpor} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setTanggalImpor(e.target.value)} />
+                        <input type="date" className="rounded-lg border-slate-200 text-sm" value={tanggalImpor} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setTanggalImpor(e.target.value)} />
                     </label>
                 </div>} />
             <PageHeader
@@ -418,7 +419,7 @@ const HalaqahPage: React.FC = () => {
                                 />
                             </div>
 
-                            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                            <div className="kaki-dialog">
                                 <button
                                     type="button"
                                     onClick={() => setMusammiModalOpen(false)}
@@ -544,7 +545,7 @@ const HalaqahPage: React.FC = () => {
                                                                 onChange={e => setFilterSearch(e.target.value)} 
                                                                 className="kontrol kontrol-cari"
                                                             />
-                        <select 
+                        <SaringHp><select 
                                                                         value={filterJenis} onChange={e => setFilterJenis(e.target.value as any)}
                                                                         className="kontrol"
                                                                     >
@@ -564,13 +565,28 @@ const HalaqahPage: React.FC = () => {
                                                                         <option value="Aktif">Aktif</option>
                                                                         <option value="Diarsipkan">Diarsipkan</option>
                                                                         <option value="Semua">Semua status</option>
-                                                                    </select>
+                                                                    </select></SaringHp>
                       </div>
                     </div>
                     <div className="wadah-tabel">
                         
 
-                        <div className="min-h-[400px] overflow-x-auto">
+                        <ul className="divide-y divide-slate-100 md:hidden">
+                            {tabel.isi.map((h) => (
+                                <li key={h.id}>
+                                    <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                                        onClick={() => { setSelectedHalaqah(h); setShowRiwayat(false); setRosterAsOfDate(''); }}>
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-sm font-medium text-slate-900">{h.nama}{h.is_active === false ? ' (arsip)' : ''}</span>
+                                            <span className="block truncate text-xs text-slate-500">{h.musammi.nama} · {h.marhalah}</span>
+                                        </span>
+                                        <span className="shrink-0 text-right text-xs text-slate-500"><span className="block text-sm font-medium tabular-nums text-slate-900">{(h.active_santri || h.santri || []).length} santri</span>{h.waktu.length} waktu</span>
+                                    </button>
+                                </li>
+                            ))}
+                            {filteredHalaqah.length === 0 && <li className="px-4 py-12 text-center text-sm text-slate-500">Tidak ada data ditemukan.</li>}
+                        </ul>
+                        <div className="hidden overflow-x-auto md:block">
                             <table className="tabel tabel-kartu">
                                 <thead>
                                     <tr>
@@ -596,26 +612,22 @@ const HalaqahPage: React.FC = () => {
                                                 <td className="text-center" onClick={(e) => { e.stopPropagation(); toggleSelectRow(h.id); }}>
                                                     {isSelected ? <CheckSquare size={16} className="text-blue-600"/> : <Square size={16} className="text-slate-300 group-hover:text-slate-400"/>}
                                                 </td>
-                                                <td data-label="No/ID" className="text-xs font-mono font-semibold text-slate-400 text-center flex flex-col">
-                                                    <span className="text-sm text-slate-700">{h.no_urut || '-'}</span>
-                                                    <span className="text-xs font-normal opacity-70">#{h.id}</span>
+                                                <td data-label="No/ID" className="text-center tabular-nums">
+                                                    <div className="text-slate-700">{h.no_urut || '-'}</div>
+                                                    <div className="text-xs text-slate-500">ID {h.id}</div>
                                                 </td>
                                                 <td>
                                                     <div className="flex flex-col">
                                                         <div className="flex items-center gap-2">
-                                                            <span className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{h.nama}</span>
+                                                            <span className="text-sm font-medium text-slate-900 group-hover:text-blue-700 transition-colors">{h.nama}</span>
                                                             {h.is_active === false && (
                                                                 <span className="text-xs font-semibold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">Arsip</span>
                                                             )}
                                                         </div>
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <span className="text-xs font-semibold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-lg border border-blue-200">{h.jenis}</span>
-                                                            {h.recording_mode === 'rekap' && <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg border border-slate-200">Mode Rekap</span>}
-                                                            <span className="text-xs font-semibold text-slate-500"><MarhalahLabel text={h.marhalah} id={h.marhalah_id} /></span>
-                                                        </div>
+                                                        <div className="text-xs text-slate-500">{h.jenis} · <MarhalahLabel text={h.marhalah} id={h.marhalah_id} />{h.recording_mode === 'rekap' ? ' · mode rekap' : ''}</div>
                                                     </div>
                                                 </td>
-                                                <td data-label="Musammi'" className="text-sm font-semibold text-slate-700">
+                                                <td data-label="Musammi'">
                                                     <div>{h.musammi.nama}</div>
                                                     {(h.substitute_musammi || []).length > 0 && (
                                                         <div className="text-xs font-semibold text-blue-600 mt-0.5">
@@ -623,10 +635,8 @@ const HalaqahPage: React.FC = () => {
                                                         </div>
                                                     )}
                                                 </td>
-                                                <td data-label="Waktu" className="text-xs font-medium text-slate-500 max-w-[150px] truncate" title={h.waktu.join(', ')}>
-                                                    <div className="flex items-center gap-1.5 text-slate-600 bg-slate-50 px-2 py-1 rounded-lg w-fit border border-slate-200/60 font-semibold">
-                                                        <Clock size={12}/> {h.waktu.join(', ')}
-                                                    </div>
+                                                <td data-label="Waktu" title={h.waktu.join(', ')}>
+                                                    {h.waktu.join(', ')}
                                                 </td>
                                             </tr>
                                         );
@@ -693,7 +703,7 @@ const HalaqahPage: React.FC = () => {
                         </div>
                     )}
 
-                    <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-slate-100">
+                    <div className="kaki-dialog">
                         <button type="button" onClick={() => setManageStatusModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button type="submit" disabled={isSubmitting || (manageStatusType === 'mutasi' && !manageTargetHalaqahId)} className="btn btn-primary">
                             {isSubmitting ? 'Menyimpan...' : 'Simpan Status'}

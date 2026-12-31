@@ -109,11 +109,8 @@ const TahunAjaranPage: React.FC = () => {
                                 const classesForM = (masterKelasRelasi || []).filter((k) => k.marhalah_id === m.id);
                                 return (
                                     <div key={m.id} className="card overflow-hidden">
-                                        <div className="px-5 py-4 bg-slate-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                                             <div className="flex items-center gap-3">
-                                                <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-xs font-semibold tabular-nums">
-                                                    {m.urutan || 1}
-                                                </span>
                                                 <div>
                                                     <h3 className="judul-bagian">{m.nama}</h3>
                                                     <p className="text-xs text-slate-500">
@@ -125,28 +122,11 @@ const TahunAjaranPage: React.FC = () => {
                                                 <button
                                                     type="button"
                                                     onClick={() => openKelasModal(null, m.id)}
-                                                    className="btn btn-soft btn-sm"
+                                                    className="btn btn-secondary btn-sm"
                                                 >
-                                                    + Tambah Kelas di {m.nama}
+                                                    + Tambah kelas
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => openMarhalahModal(m)}
-                                                    className="btn-icon border border-slate-200 bg-white"
-                                                    title="Edit Marhalah"
-                                                    aria-label="Edit Marhalah"
-                                                >
-                                                    <Edit size={14} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleDeleteMarhalah(m)}
-                                                    className="btn-icon border border-slate-200 bg-white hover:bg-red-50 text-red-600"
-                                                    title="Hapus Marhalah"
-                                                    aria-label="Hapus Marhalah"
-                                                >
-                                                    <Trash size={14} />
-                                                </button>
+                                                <MenuLainnya label={`Tindakan untuk ${m.nama}`} items={[{ label: 'Ubah marhalah', onClick: () => openMarhalahModal(m) }, { label: 'Hapus', bahaya: true, onClick: () => { handleDeleteMarhalah(m); } }]} />
                                             </div>
                                         </div>
 
@@ -159,21 +139,21 @@ const TahunAjaranPage: React.FC = () => {
                                                         <th>Wali Kelas</th>
                                                         <th>Kontak Wali Kelas</th>
                                                         <th>Musyrif Pembina</th>
-                                                        <th className="text-right">Aksi</th>
+                                                        <th data-urut="tidak" className="w-16"><span className="sr-only">Aksi</span></th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
                                                     {classesForM.map((k) => (
                                                         <tr key={k.id}>
-                                                            <td data-label="No" className="font-mono text-xs text-slate-500">#{k.urutan || 1}</td>
+                                                            <td data-label="No" className="text-slate-500 tabular-nums">{k.urutan || 1}</td>
                                                             <td>
-                                                                <span className="badge badge-biru">
+                                                                <span className="font-medium">
                                                                     Kelas {k.nama_kelas}
                                                                 </span>
                                                             </td>
                                                             <td data-label="Wali Kelas" className="font-medium text-slate-800">
                                                                 {k.wali_kelas_name || (
-                                                                    <span className="text-slate-400 italic">Belum diatur</span>
+                                                                    <span className="text-slate-400">Belum diatur</span>
                                                                 )}
                                                             </td>
                                                             <td data-label="Kontak" className="text-slate-600">
@@ -181,27 +161,11 @@ const TahunAjaranPage: React.FC = () => {
                                                             </td>
                                                             <td data-label="Musyrif" className="text-slate-700">
                                                                 {k.musyrif_name || (
-                                                                    <span className="text-slate-400 italic">-</span>
+                                                                    <span className="text-slate-400">-</span>
                                                                 )}
                                                             </td>
                                                             <td data-label="Aksi" className="text-right">
-                                                                <div className="inline-flex items-center gap-1.5">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => openKelasModal(k)}
-                                                                        className="btn btn-secondary btn-sm"
-                                                                    >
-                                                                        Atur Wali / Edit
-                                                                    </button>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => handleDeleteKelas(k)}
-                                                                        aria-label="Hapus Kelas"
-                                                                        className="btn-icon border border-slate-200 hover:bg-red-50 text-red-600"
-                                                                    >
-                                                                        <Trash size={13} />
-                                                                    </button>
-                                                                </div>
+                                                                <MenuLainnya label={`Tindakan untuk kelas ${k.nama_kelas}`} items={[{ label: 'Ubah kelas & wali', onClick: () => openKelasModal(k) }, { label: 'Hapus', bahaya: true, onClick: () => { handleDeleteKelas(k); } }]} />
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -477,7 +441,7 @@ const TahunAjaranPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <div className="kaki-dialog">
                         <button
                             type="button"
                             onClick={() => setIsModalOpen(false)}
@@ -576,7 +540,7 @@ const TahunAjaranPage: React.FC = () => {
                         />
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+                    <div className="kaki-dialog">
                         <button
                             type="button"
                             onClick={() => setIsClosingModalOpen(false)}
@@ -632,7 +596,7 @@ const TahunAjaranPage: React.FC = () => {
                             className="field w-full"
                         />
                     </div>
-                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <div className="kaki-dialog">
                         <button
                             type="button"
                             onClick={() => setIsMarhalahModalOpen(false)}
@@ -739,7 +703,7 @@ const TahunAjaranPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <div className="kaki-dialog">
                         <button
                             type="button"
                             onClick={() => setIsKelasModalOpen(false)}

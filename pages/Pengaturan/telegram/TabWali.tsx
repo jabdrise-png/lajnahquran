@@ -161,7 +161,7 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
         <Modal isOpen onClose={() => setUndangan(null)} title={undangan.judul} maxWidth="lg">
           <div className="space-y-4">
             <textarea readOnly rows={12} className="field" value={undangan.teks} onFocus={(e) => e.target.select()} />
-            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+            <div className="kaki-dialog flex-wrap">
               <a className="btn btn-secondary" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(undangan.teks)}`}>Bagikan via WhatsApp</a>
               <button type="button" className="btn btn-primary" onClick={() => salin(undangan.teks, 'Pesan undangan disalin.')}><Copy /> Salin</button>
             </div>

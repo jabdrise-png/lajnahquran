@@ -1,0 +1,31 @@
+PAKET 37b — Gaya tampilan lebih dekat ke shadcn (di atas Paket 37)
+
+SYARAT: Paket 35 + 36 sudah terpasang. Paket 37 boleh sudah atau belum diterapkan: zip ini memuat
+semua file Paket 37 dan 37b, jadi cukup ditimpa.
+TIDAK ADA SQL dan tidak ada pustaka baru. Database, rumus, dan hak akses tidak diubah.
+
+CARA PASANG
+1. Ekstrak zip ini di folder repo (timpa file yang sama), lalu:
+   git add -A && git commit -m "paket37-37b: tampilan baru aplikasi lembaga" && git push
+2. Tunggu deploy Vercel sampai "Ready".
+3. Muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+
+YANG BERUBAH DI 37b
+- Huruf Geist, abu netral, sudut 10 px (tombol, isian) dan 14 px (kartu, tabel, dialog), garis lebih tipis,
+  bayangan sangat tipis, cincin abu lembut saat isian diklik. Tombol utama tetap biru.
+- Tombol & isian 36 px di laptop, tetap 40 px di HP.
+- Dialog: tanpa garis di bawah judul, tombol di bilah abu bawah yang selalu terlihat.
+- Tabel: kepala putih berhuruf gelap. Nomor halaman 1, 2, 3. Sakelar geser untuk pilihan aktif/nonaktif.
+- Daftar pilihan bersudut bulat di laptop (peramban yang mendukung); HP memakai bawaan.
+- Form Evaluasi ditata ulang; posisi hafalan depan & belakang berdampingan.
+- Ujian, Wali Kelas, Musyrif, Marhalah & Kelas: tindakan masuk ke menu titik tiga.
+- HP: filter Form Evaluasi, Progres, dan Ujian dilipat; daftar Ujian & Progres menjadi baris ringkas.
+- Pita pengumuman di atas layar menjadi putih tipis. Waktu pengumuman berbahasa Indonesia.
+- Konsol Superadmin dan halaman depan ikut huruf, abu, dan sudut baru; susunannya tidak diubah.
+- Raport dan Buku Absensi cetak tidak berubah.
+
+PERBAIKAN
+- Isian tanpa garis di dialog Musammi', Undang Pengguna, dan arsip/pulihkan halaqah kini bergaris.
+- Sesi bantuan "Hanya lihat": Putuskan Telegram, Lepas akun, Sambungkan, dan Remedial ikut disembunyikan.
+
+BILA INGIN KEMBALI: git revert HEAD && git push (tidak ada perubahan database).

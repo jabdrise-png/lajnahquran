@@ -1,3 +1,5 @@
+import SaringHp from '../../components/ui/SaringHp';
+import { MenuLainnya } from '../../components/ActionDropdown';
 /**
  * Fase 5 · Ujian Bulanan (spesifikasi 8).
  *  - Input: nilai akhir 0–100 + materi juz, per "Ujian Bulanan ke-n" pada semester aktif.
@@ -45,7 +47,7 @@ Predikat: {{predikat}}
 
 Semoga pencapaian ananda terus meningkat dan membawa keberkahan.`;
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
+const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60 disabled:bg-slate-50 disabled:text-slate-500';
 
 const UjianBulananPage: React.FC = () => {
   const {
@@ -351,7 +353,7 @@ const UjianBulananPage: React.FC = () => {
 
       {/* UI v2 · filter 4 dimensi satu baris; pilihan ujian & cari di bilah atas tabel */}
       {(!isMusammi || halaqahDiuji.length > 1) && <div className="panel-filter"><div className="grid-filter">
-        {!isMusammi && fa.kontrol}
+        {!isMusammi && <SaringHp>{fa.kontrol}</SaringHp>}
         <label className="kontrol-label"><span>Halaqah</span><select className="kontrol-dalam" value={filterHalaqah} onChange={(e) => setFilterHalaqah(e.target.value)}>
             <option value="all">Semua yang saya uji</option>
             {halaqahDiuji.map((h) => <option key={h.id} value={String(h.id)}>{h.nama}</option>)}
@@ -408,31 +410,25 @@ const UjianBulananPage: React.FC = () => {
                 const pred = nilaiPrev !== null ? predikatNilai(rubrikAktif, nilaiPrev) : t?.predikat;
                 const lulus = (nilaiPrev ?? t?.final_score ?? null) === null ? null : (nilaiPrev ?? t!.final_score!) >= rubrikAktif.passing_score;
                 return (
-                  <tr key={`${h.id}-${s.id}`} className={d ? 'bg-blue-50/30' : ''}>
-                    <td>
+                  <tr key={`${h.id}-${s.id}`} className={edit ? (d ? 'bg-blue-50/30' : '') : 'baris-ringkas'}>
+                    <td data-hp="a">
                       <div className="font-semibold text-slate-800">{s.nama}</div>
                       <div className="text-xs text-slate-400">{h.nama} · {s.kelas || '-'}{t ? ` · percobaan ${t.attempt_no}${t.is_remedial ? ' (remedial)' : ''}${jumlahSah(s.id) > 1 ? ` · tertinggi dari ${jumlahSah(s.id)} percobaan` : ''}` : ''}</div>
                     </td>
-                    <td data-label="Materi (juz)">
+                    <td data-label="Materi (juz)" data-hp="c" data-awalan={edit ? undefined : 'Juz'}>
                       {edit ? <input className={inputCls} value={d?.materi ?? t?.materi_juz ?? materiTersimpan.get(Number(s.id)) ?? ''} placeholder="mis. 30" onChange={(e) => ubah(s.id, { materi: e.target.value })} />
                         : <span className="text-slate-600">{t?.materi_juz || '-'}</span>}
                     </td>
-                    <td data-label="Nilai">
+                    <td data-label="Nilai" data-hp="b">
                       {edit ? <input className={inputCls} inputMode="decimal" value={d?.nilai ?? ''} placeholder={d?.mode === 'remedial' ? 'remedial' : '0–100'} onChange={(e) => ubah(s.id, { nilai: e.target.value })} />
                         : <span className="font-semibold text-slate-800">{tampilNilai(t?.final_score)}</span>}
                     </td>
-                    <td data-label="Predikat">
+                    <td data-label="Predikat" data-hp="d">
                       {pred ? <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${lulus ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{pred}{lulus === false ? ' · perlu remedial' : ''}</span> : <span className="text-slate-300">-</span>}
                     </td>
-                    <td data-label="Aksi" className="text-right whitespace-nowrap">
-                      {t && !d && (
-                        <>
-                          <button type="button" className="btn-tautan text-xs font-semibold text-blue-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'remedial')}><RotateCcw size={12} /> Remedial</button>
-                          {isAdmin && <button type="button" className="btn-tautan text-xs font-semibold text-amber-700 mr-3 inline-flex items-center gap-1" onClick={() => mulai(s.id, 'koreksi')}><Pencil size={12} /> Koreksi</button>}
-                        </>
-                      )}
+                    <td data-label="Aksi" data-hp="menu" className="text-right whitespace-nowrap">
                       {d && t && <button type="button" className="btn-tautan text-xs font-semibold text-slate-500 mr-3" onClick={() => setDraf((x) => { const y = { ...x }; delete y[s.id]; return y; })}>Batal</button>}
-                      {t && <button type="button" title="Riwayat" className="btn-icon" onClick={() => setRiwayatSid(s.id)}><History size={14} /></button>}
+                      {t && !d && <MenuLainnya label={`Tindakan untuk ${s.nama}`} items={[{ label: 'Remedial', onClick: () => mulai(s.id, 'remedial') }, ...(isAdmin ? [{ label: 'Koreksi nilai', onClick: () => mulai(s.id, 'koreksi') }] : []), { label: 'Riwayat nilai', onClick: () => setRiwayatSid(s.id) }]} />}
                     </td>
                   </tr>
                 );
@@ -493,7 +489,7 @@ const UjianBulananPage: React.FC = () => {
         <div className="space-y-3 text-sm">
           <p className="text-slate-600">{siapKirim.length} santri punya nilai dan Telegram wali. Placeholder: {'{{nama}} {{kelas}} {{periode}} {{materi}} {{nilai}} {{predikat}}'}</p>
           <textarea rows={9} className={`${inputCls} font-mono text-xs`} value={templateDraf} onChange={(e) => setTemplateDraf(e.target.value)} />
-          <div className="flex justify-end gap-2">
+          <div className="kaki-dialog">
             <button type="button" onClick={() => setKirimBuka(false)} className="btn btn-secondary">Batal</button>
             <button type="button" disabled={mengirim || siapKirim.length === 0} onClick={kirim} className="btn btn-primary">{mengirim ? 'Mengirim…' : `Kirim ${siapKirim.length} pesan`}</button>
           </div>

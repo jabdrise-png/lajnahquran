@@ -210,7 +210,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
                 onChange={(e) => setLihat({ ...lihat, teks: e.target.value })} />
               <p className="field-bantuan">Pesan ini dibuat dari absensi terbaru. Ubah bila perlu, lalu kirim ke grup.</p>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 pt-4">
+            <div className="kaki-dialog flex-wrap">
               <button type="button" className="btn btn-secondary" onClick={() => setLihat(null)}>Batal</button>
               <button type="button" className="btn btn-primary" disabled={mengirim || !set?.harian_chat_id}
                 onClick={() => kirimBanyak([{ b: lihat.b, teks: lihat.teks !== lihat.b.pesan ? lihat.teks : undefined }])}>

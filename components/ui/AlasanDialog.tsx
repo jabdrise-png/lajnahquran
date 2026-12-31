@@ -35,7 +35,7 @@ const AlasanDialog: React.FC<Props> = ({ isOpen, title, description, confirmLabe
           placeholder="Contoh: Salah input, santri ternyata izin sakit"
         />
         {error && <p className="text-xs text-red-600">{error}</p>}
-        <div className="flex justify-end gap-2 pt-1">
+        <div className="kaki-dialog">
           <button type="button" onClick={onCancel} className="btn btn-secondary">
             Batal
           </button>

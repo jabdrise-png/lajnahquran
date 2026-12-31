@@ -6,6 +6,7 @@
  *  - Absensi per status & kehadiran musammi' per bulan dari server (rpc_kehadiran_bulanan).
  *  - PDF mengikuti susunan yang sama (lib/laporanLembagaPdf.ts, dimuat saat tombol ditekan).
  */
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -252,7 +253,7 @@ const LaporanMudirPage: React.FC = () => {
         description="Perkembangan program tahfidz untuk mudir dan tim tahfidz: hafalan, murojaah, isian santri, kehadiran, dan yang perlu ditindaklanjuti."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <select className="kontrol-dalam w-auto rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" aria-label="Format PDF"
+            <select className="kontrol-dalam w-auto rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" aria-label="Format PDF"
               value={orientasi} onChange={(e) => setOrientasi(e.target.value as 'mendatar' | 'tegak')}>
               <option value="mendatar">PDF · mendatar</option>
               <option value="tegak">PDF · tegak</option>
@@ -285,7 +286,7 @@ const LaporanMudirPage: React.FC = () => {
               </optgroup>
             </select>
           </label>
-          {fa.kontrol}
+          <SaringHp>{fa.kontrol}</SaringHp>
         </div>
         <InfoRentang cakupan={cakupan} rentang={rentang} periode={periodeDipakai} tahun={selectedAcademicYear?.name || '-'} arsip={selectedAcademicYear?.id !== activeAcademicYear?.id} />
       </div>

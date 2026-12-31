@@ -59,8 +59,11 @@ test('komponen dasar tersedia di index.css (btn, field, card, badge, tabs, tabel
 // UI v2 · ATURAN BAKU: 4 ukuran teks (12/14/16/20), tanpa bold tebal, sudut 8/12, kartu tanpa bayangan, tanpa ornamen.
 const TOKEN = (nama: string) => new RegExp(`(?<=[\\s"'\`:])(?:[a-z0-9-]+:)*(?:${nama})(?=[\\s"'\`])`, 'g');
 
-test('UI v2: skala teks baku (tanpa text-2xs, text-lg, text-2xl ke atas)', () => {
-  assert.deepEqual(langgar(TOKEN('text-(?:2xs|lg|2xl|3xl|4xl|5xl)')), []);
+test('UI v2: skala teks baku (tanpa text-2xs, text-lg, text-3xl ke atas; text-2xl hanya angka kartu)', () => {
+  assert.deepEqual(langgar(TOKEN('text-(?:2xs|lg|3xl|4xl|5xl)')), []);
+  // Paket 37: angka utama kartu 24 px — selalu angka (tabular-nums), bukan judul
+  const bukanAngka = FILES.flatMap((f) => read(f).split('\n').filter((b) => /\btext-2xl\b/.test(b) && !/tabular-nums/.test(b)).map((b) => `${f}: ${b.trim()}`));
+  assert.deepEqual(bukanAngka, []);
 });
 
 test('UI v2: ketebalan huruf baku (tanpa font-bold/extrabold/black)', () => {
@@ -91,5 +94,5 @@ test('pola Buku Absensi: semua tabel memakai kelas tabel, filter memakai panel-f
   for (const k of ['.panel-filter', '.grid-filter', '.kontrol ', '.kontrol-cari', '.kontrol-label', '.wadah-tabel']) assert.ok(css.includes(k), k);
   for (const f of ['pages/DataMaster/SantriPage.tsx', 'pages/DataMaster/HalaqahPage.tsx', 'pages/DataMaster/MusammiPage.tsx', 'pages/SetoranHarianPage.tsx', 'pages/UjianRaport/UjianBulananPage.tsx', 'pages/Laporan/TrenHistorisPage.tsx'])
     assert.match(read(f), /panel-filter/, f);
-  assert.match(read('components/Sidebar.tsx'), /w-\[288px\]/);
+  assert.match(read('components/Sidebar.tsx'), /w-\[272px\]/);
 });

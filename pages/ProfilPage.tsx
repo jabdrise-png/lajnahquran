@@ -18,7 +18,7 @@ const Kolom: React.FC<{ label: string; ikon: typeof User; nilai: string; ubah?: 
   return (
     <label className="block space-y-1.5">
       <span className="block text-sm font-medium text-slate-700">{label}</span>
-      <div className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-1 focus-within:border-blue-500 ${kunci ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-slate-300 bg-white'}`}>
+      <div className={`flex min-h-11 items-center gap-2.5 rounded-lg border px-3 py-1 focus-within:border-blue-500 ${kunci ? 'border-slate-200 bg-slate-50 text-slate-500' : 'border-slate-200 bg-white'}`}>
         <Ikon size={16} className="shrink-0 text-slate-400" />
         <input className="h-9 w-full bg-transparent text-sm outline-none" value={nilai} readOnly={kunci} autoComplete={auto}
           type={sandi && !lihat ? 'password' : 'text'} onChange={(e) => ubah?.(e.target.value)} />

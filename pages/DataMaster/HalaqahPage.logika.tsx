@@ -696,18 +696,17 @@ export function useHalaqahPageLogika() {
         <div className="flex flex-col gap-5">
             {/* Section 1: Identitas */}
             <div className="bg-white p-1">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div className="space-y-4">
                     {/* No Urut (Small) & Nama Halaqah (Wide) */}
                     <div className="md:col-span-3">
                         <label className="field-label">No. Urut</label>
                         <div className="relative">
-                            <Hash size={14} className="absolute left-3 top-2.5 text-slate-400" />
-                            <input type="number" placeholder="999" className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 pl-9 pr-3" value={noUrut} onChange={e => setNoUrut(parseInt(e.target.value))} />
+                            <input type="number" placeholder="999" className="field" value={noUrut} onChange={e => setNoUrut(parseInt(e.target.value))} />
                         </div>
                     </div>
                     <div className="md:col-span-9">
                         <label className="field-label">Nama Halaqah <span className="text-red-500">*</span></label>
-                        <input type="text" placeholder="Contoh: Halaqah Abu Bakar" className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 placeholder:text-slate-300" value={newHalaqahName} onChange={e => setNewHalaqahName(e.target.value)} />
+                        <input type="text" placeholder="Contoh: Halaqah Abu Bakar" className="field" value={newHalaqahName} onChange={e => setNewHalaqahName(e.target.value)} />
                     </div>
 
                     {/* Row 2: Jenis, Marhalah, Waktu */}
@@ -715,11 +714,11 @@ export function useHalaqahPageLogika() {
                         <label className="field-label">Jenis Halaqah</label>
                         {isCustomJenis ? (
                             <div className="flex gap-2">
-                                <input type="text" placeholder="Jenis Baru..." className="w-full border-slate-200 rounded-lg text-sm" value={customJenisName} onChange={e => setCustomJenisName(e.target.value)} autoFocus />
+                                <input type="text" placeholder="Jenis Baru..." className="field" value={customJenisName} onChange={e => setCustomJenisName(e.target.value)} autoFocus />
                                 <button onClick={() => setIsCustomJenis(false)} className="btn-icon"><X size={16}/></button>
                             </div>
                         ) : (
-                            <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedJenis} onChange={e => e.target.value === 'NEW' ? setIsCustomJenis(true) : setSelectedJenis(e.target.value)}>
+                            <select className="field" value={selectedJenis} onChange={e => e.target.value === 'NEW' ? setIsCustomJenis(true) : setSelectedJenis(e.target.value)}>
                                 {availableTypes.map(t => <option key={t} value={t}>{t}</option>)}
                                 <option value="NEW">+ Tambah Jenis Baru</option>
                             </select>
@@ -727,7 +726,7 @@ export function useHalaqahPageLogika() {
                     </div>
                     <div className="md:col-span-4">
                         <label className="field-label">Marhalah</label>
-                        <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedMarhalah} onChange={e => setSelectedMarhalah(e.target.value as any)}>
+                        <select className="field" value={selectedMarhalah} onChange={e => setSelectedMarhalah(e.target.value as any)}>
                             {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                     </div>
@@ -745,11 +744,11 @@ export function useHalaqahPageLogika() {
                     </div>
                     <div className="md:col-span-4">
                         <label className="field-label">Mode Pencatatan</label>
-                        <select className="w-full border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all py-2 px-3 bg-white" value={selectedMode} onChange={e => setSelectedMode(e.target.value === 'rekap' ? 'rekap' : 'harian')}>
+                        <select className="field" value={selectedMode} onChange={e => setSelectedMode(e.target.value === 'rekap' ? 'rekap' : 'harian')}>
                             <option value="harian">Harian (setoran dicatat tiap hari)</option>
                             <option value="rekap">Rekap (diisi sekali per periode)</option>
                         </select>
-                        <p className="text-xs text-slate-400 mt-1">Perubahan berlaku mulai periode evaluasi berikutnya.</p>
+                        <p className="text-xs text-slate-500 mt-1">Perubahan berlaku mulai periode evaluasi berikutnya.</p>
                     </div>
                 </div>
             </div>
@@ -764,11 +763,11 @@ export function useHalaqahPageLogika() {
                         label={`Anggota (${selectedMarhalah})`}
                     />
                 </div>
-                <p className="text-xs text-slate-400 mt-2 px-1">*Centang nama santri untuk memasukkan ke dalam halaqah ini.</p>
+                <p className="text-xs text-slate-500 mt-2 px-1">Centang nama santri untuk memasukkan ke dalam halaqah ini.</p>
             </div>
 
             {/* Footer Buttons */}
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 mt-2">
+            <div className="kaki-dialog">
                 <button onClick={() => setModalType(null)} className="btn btn-secondary">
                     Batal
                 </button>

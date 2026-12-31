@@ -49,9 +49,9 @@ export function useAnalitik(f: FilterAnalitik) {
 
 /** Warna status (Terlambat ungu agar tidak mirip Sakit). Teks tetap memakai warna teks biasa. */
 const WARNA: Record<string, string> = { hadir: '#10b981', terlambat: '#8b5cf6', sakit: '#f59e0b', izin: '#3b82f6', alpa: '#ef4444' };
-export const warnaStatus = (kode: string) => WARNA[kode.toLowerCase()] || '#94a3b8';
+export const warnaStatus = (kode: string) => WARNA[kode.toLowerCase()] || '#a1a1a1';
 export const WARNA_SESI = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2'];
-export const AXIS = { fontSize: 11, fill: '#64748b' };
+export const AXIS = { fontSize: 11, fill: '#737373' };
 
 export const tglLokal = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

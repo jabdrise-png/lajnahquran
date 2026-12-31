@@ -1,3 +1,4 @@
+import SaringHp from '../../components/ui/SaringHp';
 /**
  * Fase 4 · Form Evaluasi Periode (spesifikasi 6.2).
  * Diisi musammi' sekali per halaqah per periode: Simpan Draft / Kirim.
@@ -103,7 +104,7 @@ function totalDari(maju: [number | null, number | null], mundur: [number | null,
   return cacheTotal.get(key)!;
 }
 
-const inputCls = 'w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 disabled:bg-slate-50 disabled:text-slate-500';
+const inputCls = 'field font-normal';
 
 const badgeStatus: Record<FormStatus, string> = {
   belum_diisi: 'bg-slate-100 text-slate-600 border-slate-200',
@@ -476,7 +477,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
             </select>
           </label>
           {isAdmin && (
-            <>
+            <div className="contents max-sm:order-last max-sm:block max-sm:space-y-3"><SaringHp>
               <label className="kontrol-label"><span>Marhalah</span>
                 <select className="kontrol-dalam" value={filterMarhalah} onChange={(e) => setFilterMarhalah(e.target.value)}>
                   <option value="">Semua</option>
@@ -489,7 +490,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                   {jenisOpsi.map((j) => <option key={j} value={j}>{j}</option>)}
                 </select>
               </label>
-            </>
+            </SaringHp></div>
           )}
           <label className="kontrol-label"><span>Halaqah</span>
             <select className="kontrol-dalam" value={halaqahId || ''} onChange={(e) => setHalaqahId(Number(e.target.value))}>
@@ -504,7 +505,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
         <EmptyState title="Belum ada periode evaluasi" description={isAdmin ? 'Buat periode di Pengaturan Evaluasi.' : 'Minta Admin membuat periode evaluasi.'} />
       )}
       {galat && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 flex gap-2"><AlertTriangle size={16} className="mt-0.5 shrink-0" />{galat}</div>
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 flex gap-2"><AlertTriangle size={16} className="mt-1.5 shrink-0" />{galat}</div>
       )}
       {memuat && <LoadingState label="Membuka form…" rows={3} />}
 
@@ -535,13 +536,13 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           </p>
           {terkirim && !isAdmin && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 flex gap-2">
-              <Lock size={16} className="mt-0.5 shrink-0" /> Form sudah dikirim. Perbaikan dilakukan oleh Admin.
+              <Lock size={16} className="mt-1.5 shrink-0" /> Form sudah dikirim. Perbaikan dilakukan oleh Admin.
             </div>
           )}
 
           {data.rows.length === 0 && <EmptyState title="Tidak ada santri" description="Halaqah ini tidak punya santri pada periode tersebut." />}
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {data.rows.map((r, idx) => {
               const d = draf[r.santri_id];
               if (!d) return null;
@@ -555,12 +556,12 @@ const FormEvaluasiPeriodePage: React.FC = () => {
               const dikoreksi = Object.keys(r.overrides || {}).filter((k) => r.overrides[k]);
               const sebelum = r.sebelumnya;
               return (
-                <div key={r.santri_id} className="card p-3 sm:p-4 space-y-3">
+                <div key={r.santri_id} className="card p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm sm:text-xs text-slate-400 w-6">{idx + 1}.</span>
                     <span className="font-semibold text-slate-800">{r.nama}</span>
                     {r.kode && <span className="text-sm sm:text-xs text-slate-400">{r.kode}</span>}
-                    <span className="text-sm sm:text-xs text-slate-500 px-2 py-0.5 rounded-full bg-slate-100">{dua ? 'Dua arah' : maju ? 'Maju' : 'Mundur'}</span>
+                    <span className="text-xs text-slate-500">{dua ? 'Dua arah' : maju ? 'Maju' : 'Mundur'}</span>
                     {r.sumber === 'migrasi' && <span className="text-sm sm:text-xs text-slate-500 px-2 py-0.5 rounded-full bg-slate-100">data lama</span>}
                     {dikoreksi.length > 0 && <span className="text-sm sm:text-xs text-amber-700 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200">dikoreksi Admin: {dikoreksi.join(', ')}</span>}
                     {kotor.has(r.santri_id) && <span className="text-sm sm:text-xs text-blue-700">• belum disimpan</span>}
@@ -580,61 +581,62 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                   </div>
 
                   {/* Isian sistem */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-2">
-                    <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.ziyadah}
-                      {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-0.5`} value={d.ziyadah} onChange={(e) => ubah(r.santri_id, { ziyadah: e.target.value })} />
-                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(r.ziyadah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-5">
+                    <label className="text-sm font-medium text-slate-900">{label.ziyadah}
+                      {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-1.5`} value={d.ziyadah} onChange={(e) => ubah(r.santri_id, { ziyadah: e.target.value })} />
+                        : <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(r.ziyadah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
-                    <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.murojaah}
-                      {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-0.5`} value={d.murojaah} onChange={(e) => ubah(r.santri_id, { murojaah: e.target.value })} />
-                        : <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(r.murojaah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
+                    <label className="text-sm font-medium text-slate-900">{label.murojaah}
+                      {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-1.5`} value={d.murojaah} onChange={(e) => ubah(r.santri_id, { murojaah: e.target.value })} />
+                        : <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(r.murojaah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
-                    <div className="col-span-2 text-sm sm:text-xs font-semibold text-slate-500">{label.posisi} {edit && <span className="font-normal">({dua ? 'depan: Al-Fatihah →' : maju ? 'Al-Fatihah →' : 'An-Nas →'} sampai)</span>}
+                    <div className="text-sm font-medium text-slate-900">Total hafalan
+                      {edit && !posMaju[0] && !posMundur[0] ? (
+                        <input type="number" min={0} max={30} step="any" className={`${inputCls} mt-1.5`} placeholder="juz" value={d.totalJuz} onChange={(e) => ubah(r.santri_id, { totalJuz: e.target.value })} />
+                      ) : (
+                        <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(total?.juz ?? r.total_juz)} <span className="text-sm sm:text-xs font-normal text-slate-400">juz</span></div>
+                      )}
+                    </div>
+                    <label className="text-sm font-medium text-slate-900">{label.kelancaran}
                       {edit ? (
-                        <div className="mt-0.5 flex gap-1">
+                        <select className={`${inputCls} mt-1.5`} value={d.kelancaran} onChange={(e) => ubah(r.santri_id, { kelancaran: e.target.value })}>
+                          <option value="">—</option>
+                          {predikat.map((p) => <option key={p.predicate} value={p.predicate}>{p.predicate}</option>)}
+                        </select>
+                      ) : <div className="mt-1.5 text-sm font-semibold text-slate-800">{r.kelancaran || '-'}</div>}
+                    </label>
+                    <div className="order-last col-span-2 grid grid-cols-1 gap-x-3 gap-y-4 text-sm font-medium text-slate-900 md:col-span-5 md:grid-cols-2">
+                      {!edit && <span>{label.posisi}</span>}
+                      {edit ? (
+                        <div>{label.posisi} <span className="font-normal text-slate-500">{dua ? 'dari depan (Al-Fatihah), sampai' : maju ? 'dari Al-Fatihah, sampai' : 'dari An-Nas, sampai'}</span><div className="mt-1.5 flex gap-2">
                           <select className={inputCls} value={d.surah} onChange={(e) => ubah(r.santri_id, { surah: e.target.value, ayah: e.target.value ? String(SURAHS_DATA[Number(e.target.value) - 1]?.totalAyah || 1) : '' })}>
                             <option value="">— surat —</option>
                             {(maju ? SURAHS_DATA : [...SURAHS_DATA].reverse()).map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
                           </select>
-                          <input type="number" min={1} max={sNo ? SURAHS_DATA[sNo - 1]?.totalAyah : undefined} className={`${inputCls} w-20`} placeholder="ayat"
+                          <input type="number" min={1} max={sNo ? SURAHS_DATA[sNo - 1]?.totalAyah : undefined} className={`${inputCls} !w-20 shrink-0`} placeholder="ayat"
                             value={d.ayah} disabled={!d.surah} onChange={(e) => ubah(r.santri_id, { ayah: e.target.value })} />
-                        </div>
+                        </div></div>
                       ) : null}
                       {edit && dua ? (
-                        <div className="mt-1">
-                          <span className="font-normal">(belakang: An-Nas → sampai)</span>
-                          <div className="mt-0.5 flex gap-1">
+                        <div>
+                          {label.posisi} <span className="font-normal text-slate-500">dari belakang (An-Nas), sampai</span>
+                          <div className="mt-1.5 flex gap-2">
                             <select className={inputCls} value={d.surah2} onChange={(e) => ubah(r.santri_id, { surah2: e.target.value, ayah2: e.target.value ? String(SURAHS_DATA[Number(e.target.value) - 1]?.totalAyah || 1) : '' })}>
                               <option value="">— surat —</option>
                               {[...SURAHS_DATA].reverse().map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
                             </select>
-                            <input type="number" min={1} max={sNo2 ? SURAHS_DATA[sNo2 - 1]?.totalAyah : undefined} className={`${inputCls} w-20`} placeholder="ayat"
+                            <input type="number" min={1} max={sNo2 ? SURAHS_DATA[sNo2 - 1]?.totalAyah : undefined} className={`${inputCls} !w-20 shrink-0`} placeholder="ayat"
                               value={d.ayah2} disabled={!d.surah2} onChange={(e) => ubah(r.santri_id, { ayah2: e.target.value })} />
                           </div>
                         </div>
                       ) : null}
-                      {!edit && <div className="mt-0.5 text-sm text-slate-800">{teksPosisi(r) || '-'}</div>}
+                      {!edit && <div className="mt-1.5 text-sm text-slate-800">{teksPosisi(r) || '-'}</div>}
                       {edit && sebelum && (sebelum.posisi_maju_surah || sebelum.posisi_mundur_surah) && (
-                        <div className="text-sm sm:text-xs font-normal text-slate-400 mt-0.5">Sebelumnya ({sebelum.nama_periode}): {teksPosisi(sebelum as any)}</div>
+                        <div className="-mt-2 text-xs font-normal text-slate-500 md:col-span-2">Sebelumnya ({sebelum.nama_periode}): {teksPosisi(sebelum as any)}</div>
                       )}
                     </div>
-                    <div className="text-sm sm:text-xs font-semibold text-slate-500">Total hafalan
-                      {edit && !posMaju[0] && !posMundur[0] ? (
-                        <input type="number" min={0} max={30} step="any" className={`${inputCls} mt-0.5`} placeholder="juz" value={d.totalJuz} onChange={(e) => ubah(r.santri_id, { totalJuz: e.target.value })} />
-                      ) : (
-                        <div className="mt-0.5 text-sm font-semibold text-slate-800">{angkaId(total?.juz ?? r.total_juz)} <span className="text-sm sm:text-xs font-normal text-slate-400">juz</span></div>
-                      )}
-                    </div>
-                    <label className="text-sm sm:text-xs font-semibold text-slate-500">{label.kelancaran}
-                      {edit ? (
-                        <select className={`${inputCls} mt-0.5`} value={d.kelancaran} onChange={(e) => ubah(r.santri_id, { kelancaran: e.target.value })}>
-                          <option value="">—</option>
-                          {predikat.map((p) => <option key={p.predicate} value={p.predicate}>{p.predicate}</option>)}
-                        </select>
-                      ) : <div className="mt-0.5 text-sm font-semibold text-slate-800">{r.kelancaran || '-'}</div>}
-                    </label>
-                    <div className="text-sm sm:text-xs font-semibold text-slate-500" title="Dihitung otomatis dari absensi">{label.kehadiran}
-                      <div className="mt-0.5 text-sm font-semibold text-slate-800">
+                    <div className="text-sm font-medium text-slate-900" title="Dihitung otomatis dari absensi">{label.kehadiran}
+                      <div className="mt-1.5 text-sm font-semibold text-slate-800">
                         {r.kehadiran_persen !== null ? `${r.kehadiran_persen}%` : '-'}
                         {r.kehadiran_total ? <span className="text-sm sm:text-xs font-normal text-slate-400"> ({r.hadir_count}/{r.kehadiran_total})</span> : null}
                       </div>
@@ -644,24 +646,24 @@ const FormEvaluasiPeriodePage: React.FC = () => {
 
                   {/* Isian bebas — UI v2: isian singkat 4 kolom, teks panjang + Catatan 3 kolom; item terakhir mengisi sisa baris */}
                   {isianSingkat.length > 0 && (
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-slate-200 pt-4 md:grid-cols-4">
                       {isianSingkat.map((f, i) => (
-                        <label key={f.id} className={`text-sm sm:text-xs font-semibold text-slate-500 ${isiSisa(i, isianSingkat.length, 4)}`}>{f.label}
-                          <div className="mt-0.5"><IsianBebas f={f} value={d.bebas[f.id]} disabled={!bolehUbah}
+                        <label key={f.id} className={`text-sm font-medium text-slate-900 ${isiSisa(i, isianSingkat.length, 4)}`}>{f.label}
+                          <div className="mt-1.5"><IsianBebas f={f} value={d.bebas[f.id]} disabled={!bolehUbah}
                             onChange={(v) => ubah(r.santri_id, { bebas: { ...d.bebas, [f.id]: v } })} /></div>
                         </label>
                       ))}
                     </div>
                   )}
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                     {isianPanjang.map((f, i) => (
-                      <label key={f.id} className={`text-sm sm:text-xs font-semibold text-slate-500 ${isiSisa(i, isianPanjang.length + 1, 3)}`}>{f.label}
-                        <div className="mt-0.5"><IsianBebas f={f} value={d.bebas[f.id]} disabled={!bolehUbah}
+                      <label key={f.id} className={`text-sm font-medium text-slate-900 ${isiSisa(i, isianPanjang.length + 1, 3)}`}>{f.label}
+                        <div className="mt-1.5"><IsianBebas f={f} value={d.bebas[f.id]} disabled={!bolehUbah}
                           onChange={(v) => ubah(r.santri_id, { bebas: { ...d.bebas, [f.id]: v } })} /></div>
                       </label>
                     ))}
-                    <label className={`block text-sm sm:text-xs font-semibold text-slate-500 ${isiSisa(isianPanjang.length, isianPanjang.length + 1, 3)}`}>Catatan
-                      <textarea rows={2} className={`${inputCls} mt-0.5`} value={d.catatan} disabled={!bolehUbah} onChange={(e) => ubah(r.santri_id, { catatan: e.target.value })} />
+                    <label className={`block text-sm font-medium text-slate-900 ${isiSisa(isianPanjang.length, isianPanjang.length + 1, 3)}`}>Catatan
+                      <textarea rows={2} className={`${inputCls} mt-1.5`} value={d.catatan} disabled={!bolehUbah} onChange={(e) => ubah(r.santri_id, { catatan: e.target.value })} />
                     </label>
                   </div>
                 </div>
@@ -706,8 +708,8 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       <Modal isOpen={konfirmKirim} onClose={() => setKonfirmKirim(false)} title="Kirim form periode?" maxWidth="md">
         <div className="space-y-3 text-sm text-slate-600">
           <p>Setelah dikirim, form terkunci untuk musammi'. Perbaikan berikutnya hanya oleh Admin.</p>
-          {mode === 'harian' && <p className="flex gap-2"><CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" /> Setoran bertanggal dalam periode ini setelahnya hanya bisa ditambah Admin.</p>}
-          <div className="flex justify-end gap-2 pt-1">
+          {mode === 'harian' && <p className="flex gap-2"><CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-1.5" /> Setoran bertanggal dalam periode ini setelahnya hanya bisa ditambah Admin.</p>}
+          <div className="kaki-dialog">
             <button type="button" onClick={() => setKonfirmKirim(false)} className="btn btn-secondary">Batal</button>
             <button type="button" disabled={menyimpan} onClick={() => simpan(true)} className="btn btn-primary">
               {menyimpan ? 'Mengirim…' : 'Kirim'}

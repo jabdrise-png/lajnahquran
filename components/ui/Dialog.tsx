@@ -40,7 +40,7 @@ export const Modal: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[100] bg-slate-900/20 backdrop-blur-[3px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -51,7 +51,7 @@ export const Modal: React.FC<{
         aria-label={title}
         className={`bg-white rounded-t-xl sm:rounded-xl border border-slate-200 w-full ${maxWidthClass} shadow-xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh]`}
       >
-        <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+        <div className="px-5 pt-5 flex items-start justify-between gap-3">
           <div>
             <h3 className="judul-bagian">{title}</h3>
             {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
@@ -110,7 +110,7 @@ export const Drawer: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex justify-end"
+      className="fixed inset-0 z-[100] bg-slate-900/20 backdrop-blur-[3px] flex justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -202,7 +202,7 @@ export const ConfirmDialog: React.FC<{
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-slate-900/20 backdrop-blur-[3px] flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -220,7 +220,7 @@ export const ConfirmDialog: React.FC<{
           <h3 id="confirm-dialog-title" className="judul-bagian">
             {title}
           </h3>
-          <p id="confirm-dialog-description" className="text-xs text-slate-500 mt-1 leading-relaxed">
+          <p id="confirm-dialog-description" className="text-sm text-slate-500 mt-1.5 leading-relaxed">
             {description}
           </p>
         </div>
@@ -245,7 +245,7 @@ export const ConfirmDialog: React.FC<{
           </div>
         )}
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <div className="-mx-5 !-mb-5 !mt-5 flex justify-end gap-2 rounded-b-xl border-t border-slate-200 bg-slate-50 px-5 py-3.5">
           <button
             type="button"
             onClick={onCancel}

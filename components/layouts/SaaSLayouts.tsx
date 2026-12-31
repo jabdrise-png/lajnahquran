@@ -105,7 +105,7 @@ export const PlatformLayout: React.FC<ShellCommonProps> = ({
   return (
     <AcademicYearProvider>
       <SupabaseDataProvider>
-        <div className="flex h-screen bg-slate-100 text-slate-900 print:h-auto print:bg-white">
+        <div className="flex h-screen bg-slate-50 text-slate-900 print:h-auto print:bg-white">
           <Sidebar
             currentPage={currentPage}
             setPage={handleSetPage}
@@ -144,7 +144,7 @@ export const PlatformLayout: React.FC<ShellCommonProps> = ({
               onNavigate={handleSetPage}
               className="print:hidden"
             />
-            <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-slate-100 p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible print:bg-white print:w-full">
+            <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white p-4 sm:p-6 print:p-0 print:overflow-visible print:bg-white print:w-full">
               <TarikSegarkan />
               <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense>
             </main>
@@ -290,7 +290,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
               availableRoles={isSuperAdmin ? undefined : availableRoles}
               onSwitchRole={onSwitchRole}
             />
-            <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-neutral p-4 sm:p-6 lg:p-8 print:p-0 print:overflow-visible print:bg-white print:w-full">
+            <main className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white p-4 sm:p-6 print:p-0 print:overflow-visible print:bg-white print:w-full">
               <TarikSegarkan />
               {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/dashboard" replace />}
             </main>

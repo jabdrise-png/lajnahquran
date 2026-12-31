@@ -4,7 +4,7 @@
  */
 import React, { useState } from 'react';
 import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
-import { History, Pencil, XCircle } from 'lucide-react';
+import { MenuLainnya, type ItemMenu } from '../ActionDropdown';
 import type { Halaqah, Santri } from '../../types';
 import { isiSetoran, type SetoranRow } from '../../lib/v2Adapter';
 import { supabase } from '../../lib/supabaseClient';
@@ -46,34 +46,49 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
     setRiwayat({ row, items: data || [] });
   };
 
+  const tindakan = (r: SetoranRow): ItemMenu[] => [
+    { label: 'Koreksi', onClick: () => setKoreksi(r) },
+    { label: 'Riwayat revisi', onClick: () => bukaRiwayat(r) },
+    ...(isAdmin ? [{ label: 'Batalkan setoran', bahaya: true, onClick: () => setBatal(r) }] : []),
+  ];
+
   if (rows.length === 0) return <p className="text-sm sm:text-xs text-slate-500 py-3">{emptyText || 'Belum ada setoran.'}</p>;
 
   return (
     <>
-      <ul className={`${tanpaBingkai ? '' : 'card '}divide-y divide-slate-100`}>
+      {/* Laptop: tabel */}
+      <div className={`${tanpaBingkai ? '' : 'card '}hidden overflow-x-auto md:block`}>
+        <table className="tabel">
+          <thead><tr>{showDate && <th>Tanggal</th>}<th>Santri</th><th>Jenis</th><th>Surat &amp; ayat</th><th className="text-right">Halaman</th><th>Khoto'</th><th>Predikat</th><th className="w-12"><span className="sr-only">Tindakan</span></th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                {showDate && <td className="whitespace-nowrap"><div className="text-slate-700">{rentangTanggal(r.tanggal)}</div><div className="text-xs text-slate-500">{r.waktu}</div></td>}
+                <td><div className="font-medium text-slate-900">{nama(r.santri_id)}</div><div className="text-xs text-slate-500">{halaqahNama(r.halaqah_id)}</div></td>
+                <td>{r.skema}</td>
+                <td>{r.tanpa_rentang ? (r.keterangan || '-') : rentang(r)}</td>
+                <td className="text-right tabular-nums">{r.tanpa_rentang ? '-' : angkaId(r.jumlah_halaman)}</td>
+                <td className="whitespace-nowrap text-xs tabular-nums">{r.tanpa_rentang ? '-' : `Kabir ${r.kesalahan_kabir} · Shoghir ${r.kesalahan_shoghir}`}</td>
+                <td>{!r.tanpa_rentang && (r.is_repeat ? <span className="badge badge-merah">{r.nilai || '-'} · ulang</span> : <span className="text-slate-700">{r.nilai || '-'}</span>)}</td>
+                <td className="text-right"><MenuLainnya items={tindakan(r)} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* HP: baris ringkas */}
+      <ul className={`${tanpaBingkai ? '' : 'card '}divide-y divide-slate-100 md:hidden`}>
         {rows.map((r) => (
-          <li key={r.id} className="px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {/* HP: teks memakai satu baris penuh, nilai & tombol di bawahnya */}
-            <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-              <div className="text-sm font-semibold text-slate-800 truncate">
-                {nama(r.santri_id)} <span className="font-normal text-slate-500">· {r.skema}</span>
+          <li key={r.id} className="flex items-center gap-2 py-2.5 pl-4 pr-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-sm font-medium text-slate-900">{nama(r.santri_id)}</span>
+                {!r.tanpa_rentang && (r.is_repeat ? <span className="badge badge-merah shrink-0">{r.nilai || '-'} · ulang</span> : <span className="shrink-0 text-xs text-slate-600">{r.nilai || '-'}</span>)}
               </div>
-              <div className="text-sm sm:text-xs text-slate-600">
-                {showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{isiSetoran(r, rentang(r), angkaId(r.jumlah_halaman))}{!r.tanpa_rentang && <> · K{r.kesalahan_kabir}/S{r.kesalahan_shoghir}</>}
-                {halaqahNama(r.halaqah_id) && showDate && <> · {halaqahNama(r.halaqah_id)}</>}
-              </div>
+              <div className="text-xs text-slate-600">{r.skema} · {isiSetoran(r, rentang(r), angkaId(r.jumlah_halaman))}</div>
+              <div className="truncate text-xs text-slate-500">{showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{!r.tanpa_rentang && <>Kabir {r.kesalahan_kabir} · Shoghir {r.kesalahan_shoghir}</>}</div>
             </div>
-            {!r.tanpa_rentang && <span className={`text-sm sm:text-xs font-semibold px-2 py-0.5 rounded ${r.is_repeat ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
-              {r.nilai || '-'}{r.is_repeat ? ' · Ulang' : ''}
-            </span>}
-            <div className="ml-auto flex items-center gap-1">
-              <button type="button" title="Riwayat revisi" onClick={() => bukaRiwayat(r)} className="btn-icon"><History size={18} /></button>
-              {/* Koreksi: Admin & musammi' halaqah itu (server memeriksa); pembatalan hanya Admin */}
-              <button type="button" title="Koreksi" onClick={() => setKoreksi(r)} className="btn-icon"><Pencil size={18} /></button>
-              {isAdmin && (
-                <button type="button" title="Batalkan" onClick={() => setBatal(r)} className="btn-icon btn-icon-bahaya"><XCircle size={18} /></button>
-              )}
-            </div>
+            <MenuLainnya items={tindakan(r)} />
           </li>
         ))}
       </ul>

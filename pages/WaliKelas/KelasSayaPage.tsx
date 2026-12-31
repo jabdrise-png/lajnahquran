@@ -139,7 +139,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
           <div className="sticky top-[57px] z-20 flex flex-col gap-2 rounded-t-xl border-b border-slate-100 bg-white/95 p-3 backdrop-blur sm:top-[61px] sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
             <div className="flex items-center gap-2 sm:w-72">
               <Search size={16} className="shrink-0 text-slate-400" />
-              <input className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
+              <input className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
             </div>
             <div className="flex gap-2">
               <button type="button" className={`tab ${saring === 'semua' ? 'tab-aktif' : ''}`} onClick={() => setSaring('semua')}>Semua ({semua.length})</button>

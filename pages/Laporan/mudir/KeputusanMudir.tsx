@@ -111,7 +111,7 @@ const BatangProyeksi: React.FC<{ judul: string; ket: string; data: { nama: strin
             <CartesianGrid horizontal={false} stroke={WARNA.grid} />
             <XAxis type="number" tick={SUMBU} tickLine={false} axisLine={false} allowDecimals={false} />
             <YAxis type="category" dataKey="nama" tick={SUMBU} tickLine={false} axisLine={false} width={86} interval={0} />
-            <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => active && payload?.length
+            <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => active && payload?.length
               ? <Tip judul={String(payload[0].payload.nama)} baris={URUT_P.map((k) => [LABEL_PROYEKSI[k], `${payload[0].payload[k]} santri`] as [string, string])} /> : null} />
             {URUT_P.map((k) => <Bar key={k} dataKey={k} stackId="p" fill={WARNA_PROYEKSI[k]} stroke="#fff" strokeWidth={1} maxBarSize={18} isAnimationActive={false} />)}
           </BarChart>
@@ -194,7 +194,7 @@ export const PanelMusammi: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
                 <CartesianGrid horizontal={false} stroke={WARNA.grid} />
                 <XAxis type="number" tick={SUMBU} tickLine={false} axisLine={false} domain={[0, m.maks ?? 'auto']} />
                 <YAxis type="category" dataKey="musammi" tick={SUMBU} tickLine={false} axisLine={false} width={110} interval={0} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => {
+                <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => {
                   if (!active || !payload?.length) return null;
                   const x = payload[0].payload as unknown as BarisMusammi & { nilai: number };
                   return <Tip judul={x.musammi} baris={[['Halaqah', x.halaqah.join(', ')], [m.l, `${fmtA(x.nilai)}${m.s}`], ['Santri', String(x.santri)], ['Badal', String(x.badal)]]} />;

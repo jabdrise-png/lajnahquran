@@ -8,7 +8,7 @@
  *   <BilahHalaman t={t} />
  */
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PER_HALAMAN, potongHalaman, urutBerikut, urutkan, type Pengambil, type Urut } from '../../lib/tabelData';
 
 export interface OpsiTabel<T> {
@@ -57,16 +57,30 @@ export const TombolUrut: React.FC<{ t: { urut: Urut | null; klik: (k: string) =>
   );
 };
 
+/** Nomor halaman: 1 … 4 5 6 … 12 (HP: hanya halaman aktif). */
+export const NomorHalaman: React.FC<{ halaman: number; jumlah: number; ke: (h: number) => void }> = ({ halaman, jumlah, ke }) => {
+  const isi = Array.from({ length: jumlah }, (_, i) => i + 1).filter((n) => n === 1 || n === jumlah || Math.abs(n - halaman) <= 1);
+  return (
+    <nav className="flex items-center gap-1" aria-label="Halaman">
+      <button type="button" onClick={() => ke(halaman - 1)} disabled={halaman <= 1} className="btn btn-ghost btn-sm !text-slate-900"><ChevronLeft /> Sebelumnya</button>
+      {isi.map((n, i) => (
+        <React.Fragment key={n}>
+          {i > 0 && n - isi[i - 1] > 1 && <span className="hidden px-1.5 text-slate-500 sm:inline">…</span>}
+          <button type="button" onClick={() => ke(n)} aria-current={n === halaman ? 'page' : undefined}
+            className={`btn btn-sm !px-0 w-10 sm:w-8 tabular-nums ${n === halaman ? 'btn-secondary' : 'btn-ghost !text-slate-900 !hidden sm:!inline-flex'}`}>{n}</button>
+        </React.Fragment>
+      ))}
+      <button type="button" onClick={() => ke(halaman + 1)} disabled={halaman >= jumlah} className="btn btn-ghost btn-sm !text-slate-900">Berikutnya <ChevronRight /></button>
+    </nav>
+  );
+};
+
 export const BilahHalaman: React.FC<{ t: { halaman: number; jumlahHalaman: number; dari: number; sampai: number; total: number; ke: (h: number) => void }; className?: string }> = ({ t, className = '' }) => {
   if (t.jumlahHalaman <= 1) return null;
   return (
     <div className={`flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500 print:hidden ${className}`}>
       <span className="tabular-nums">Menampilkan {t.dari}–{t.sampai} dari {t.total}</span>
-      <div className="flex items-center gap-2">
-        <button type="button" onClick={() => t.ke(t.halaman - 1)} disabled={t.halaman <= 1} className="btn btn-secondary btn-sm">Sebelumnya</button>
-        <span className="tabular-nums">{t.halaman} / {t.jumlahHalaman}</span>
-        <button type="button" onClick={() => t.ke(t.halaman + 1)} disabled={t.halaman >= t.jumlahHalaman} className="btn btn-secondary btn-sm">Berikutnya</button>
-      </div>
+      <NomorHalaman halaman={t.halaman} jumlah={t.jumlahHalaman} ke={t.ke} />
     </div>
   );
 };

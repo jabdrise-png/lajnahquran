@@ -3,7 +3,7 @@
  * Hilang sendiri bila semua langkah wajib selesai; bisa disembunyikan (tersimpan per lembaga di perangkat ini).
  * HP: ringkas (cincin + langkah berikutnya), ketuk "Lanjut" untuk membuka daftar lengkap.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { useSupabaseData } from '../hooks/useSupabaseData';
@@ -17,7 +17,7 @@ const Cincin: React.FC<{ n: number; total: number }> = ({ n, total }) => {
   const r = 20; const k = 2 * Math.PI * r;
   return (
     <svg width="52" height="52" viewBox="0 0 52 52" className="shrink-0" aria-hidden="true">
-      <circle cx="26" cy="26" r={r} fill="none" stroke="#e2e8f0" strokeWidth="5" />
+      <circle cx="26" cy="26" r={r} fill="none" stroke="#e5e5e5" strokeWidth="5" />
       <circle cx="26" cy="26" r={r} fill="none" stroke="#10b981" strokeWidth="5" strokeLinecap="round"
         strokeDasharray={`${(n / total) * k} ${k}`} transform="rotate(-90 26 26)" />
       <text x="26" y="30" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0f172a">{n}/{total}</text>
@@ -28,7 +28,7 @@ const Cincin: React.FC<{ n: number; total: number }> = ({ n, total }) => {
 const BarisLangkah: React.FC<{ l: Langkah; no: number; buka: boolean; onToggle: () => void }> = ({ l, no, buka, onToggle }) => (
   <li className="py-3 border-t border-slate-100">
     <div className="flex items-start gap-3">
-      <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold ${l.selesai ? 'bg-emerald-600 text-white' : 'border-2 border-slate-300 text-slate-500'}`}>
+      <div className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold ${l.selesai ? 'bg-emerald-600 text-white' : 'border-2 border-slate-200 text-slate-500'}`}>
         {l.selesai ? <Check size={14} strokeWidth={3} /> : no}
       </div>
       <button type="button" onClick={onToggle} className="flex-1 min-w-0 text-left" aria-expanded={buka}>
@@ -56,8 +56,17 @@ const BarisLangkah: React.FC<{ l: Langkah; no: number; buka: boolean; onToggle: 
 const LangkahAwal: React.FC = () => {
   const d = useSupabaseData();
   const hp = useHp();
-  const org = String(d.userProfile?.organization_id || '');
-  const [sembunyi, setSembunyi] = useState(() => (org ? bacaSembunyi(org) : false));
+  // id lembaga diambil dari getOrgId (profil tidak memuatnya), agar pilihan "Sembunyikan" benar-benar tersimpan
+  const { getOrgId } = d;
+  const [org, setOrg] = useState<string | null>(null);
+  useEffect(() => {
+    let batal = false;
+    getOrgId().then((id) => { if (!batal) setOrg(id || ''); }).catch(() => { if (!batal) setOrg(''); });
+    return () => { batal = true; };
+  }, [getOrgId]);
+  const tersimpan = useMemo(() => (org ? bacaSembunyi(org) : false), [org]);
+  const [ditutup, setDitutup] = useState(false);
+  const sembunyi = tersimpan || ditutup;
   const [buka, setBuka] = useState<string | null>(null);
   const [lengkapHp, setLengkapHp] = useState(false);
 
@@ -80,11 +89,11 @@ const LangkahAwal: React.FC = () => {
     d.evaluationPeriods, d.classTargets, d.appSettings, d.attendance, d.setoranHarian]);
 
   const r = ringkasLangkah(langkah);
-  if (d.userProfile?.role !== 'admin' || sembunyi || r.semuaWajibSelesai) return null;
+  if (d.userProfile?.role !== 'admin' || org === null || sembunyi || r.semuaWajibSelesai) return null;
 
   const sembunyikan = () => {
-    try { localStorage.setItem(kunciSembunyi(org), '1'); } catch { /* abaikan */ }
-    setSembunyi(true);
+    try { if (org) localStorage.setItem(kunciSembunyi(org), '1'); } catch { /* abaikan */ }
+    setDitutup(true);
   };
 
   if (hp && !lengkapHp) {

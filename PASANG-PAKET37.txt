@@ -1,0 +1,27 @@
+PAKET 37 — Tampilan baru (UI/UX) aplikasi lembaga
+
+SYARAT: Paket 35 + 36 sudah terpasang (zip ini berisi file yang berubah sesudahnya).
+TIDAK ADA SQL di paket ini. Database, rumus, dan hak akses tidak diubah.
+
+CARA PASANG
+1. Ekstrak zip ini di folder repo (timpa file yang sama), lalu:
+   git add -A && git commit -m "paket37: tampilan baru aplikasi lembaga" && git push
+2. Tunggu deploy Vercel sampai "Ready".
+3. Muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+
+YANG BERUBAH
+- Menu samping: abu tipis, lebih rapat, huruf tidak terpotong. Angka utama kartu 24 px.
+- Beranda: tata letak baru; grafik 7 hari terakhir tetap ada.
+- Santri & Halaqah: tindakan santri dalam menu titik tiga; baris ringkas di HP; data wali tampil saat santri dibuka.
+  Centang banyak halaqah tetap ada di laptop.
+- Absensi & Buku Absensi: Hadir hijau sangat tipis, status lain lebih menonjol.
+- Setoran: tabel di laptop, baris ringkas di HP.
+- Laporan Lembaga: blok 2-3 kolom; Kualitas hafalan tampil sekali (layar & PDF); Kehadiran per kelas mulai 60%
+  (turun sendiri bila ada kelas di bawahnya); tiga tabel menjadi baris ringkas di HP.
+- Pengaturan, Target & Periode, Referensi: menu bagian lebih bersih, isian bersusun ke bawah.
+- Dialog santri, halaqah, dan pindah kelas dirapikan.
+- HP: filter dilipat di balik tombol "Filter".
+- Perbaikan: tombol "Sembunyikan" pada kartu Langkah awal kini tersimpan.
+- Sesi bantuan "Hanya lihat": menu "Batalkan setoran" ikut disembunyikan.
+
+BILA INGIN KEMBALI: git revert HEAD && git push (tidak ada perubahan database).

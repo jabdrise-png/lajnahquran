@@ -119,7 +119,7 @@ const ModalTren: React.FC<{ buka: boolean; onTutup: () => void; f: FilterAnaliti
                     {status.filter((s) => tampil.includes(s.kode)).map((s) => (
                       <Line key={s.kode} dataKey={s.kode} stroke={warnaStatus(s.kode)} strokeWidth={2} dot={data.length < 3} isAnimationActive={false} />
                     ))}
-                    {data.length > 8 && <Brush dataKey="t" height={28} stroke="#cbd5e1" travellerWidth={8} />}
+                    {data.length > 8 && <Brush dataKey="t" height={28} stroke="#d4d4d4" travellerWidth={8} />}
                   </LineChart>
                 </ResponsiveContainer>
               </div>

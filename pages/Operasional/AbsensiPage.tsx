@@ -174,9 +174,9 @@ const AbsensiPage: React.FC = () => {
       />
 
       {/* Paket 27 (U3): 2 kolom di HP, keterangan satu baris; jadwal bentrok ikut jadi kartu */}
-      <div className={`grid grid-cols-2 gap-3 ${isAdmin && bentrok.length > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+      <div className={isAdmin && bentrok.length > 0 ? 'grid grid-cols-2 gap-3 sm:grid-cols-4' : 'grid grid-cols-3 gap-3'}>
         <StatCard label="Halaqah" value={visible.length}
-          meta={mine.length > visible.length ? `dari ${mine.length} · ${sessionSlots.find((x) => x.code === slot)?.name || slot || 'waktu ini'}` : undefined} />
+          meta={mine.length > visible.length ? `dari ${mine.length} · ${sessionSlots.find((x) => x.code === slot)?.name || slot || 'waktu ini'}` : (sessionSlots.find((x) => x.code === slot)?.name || slot || undefined)} />
         <StatCard label="Terisi" value={`${ringkasan.terisi}/${ringkasan.total}`} meta="santri" tone={ringkasan.total && ringkasan.terisi >= ringkasan.total ? 'success' : 'neutral'} />
         <StatCard label="Hadir" value={ringkasan.hadir} meta={`dari ${ringkasan.terisi} terisi`} tone={ringkasan.terisi ? 'success' : 'neutral'} />
         {isAdmin && bentrok.length > 0 && <StatCard label="Bentrok" value={bentrok.length} meta="jadwal · rincian di bawah" tone="warning" />}

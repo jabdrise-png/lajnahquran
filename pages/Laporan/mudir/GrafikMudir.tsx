@@ -119,7 +119,7 @@ export const PerbandinganHalaqah: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
               <XAxis type="number" tick={SUMBU} tickLine={false} axisLine={false} domain={[0, m.maks ?? 'auto']} />
               <YAxis type="category" dataKey="halaqah" tick={SUMBU} tickLine={false} axisLine={false} width={86} interval={0}
                 tickFormatter={(v: string) => (tandai.has(v) ? `⚠ ${v}` : v)} />
-              <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => {
+              <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => {
                 if (!active || !payload?.length) return null;
                 const h = payload[0].payload as unknown as BarisHalaqahMudir & { nilai: number };
                 return <KotakTooltip judul={h.halaqah} baris={[
@@ -193,7 +193,7 @@ export const CapaianKelas: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
               <XAxis type="number" domain={[0, 100]} tick={SUMBU} tickLine={false} axisLine={false} unit="%" />
               <YAxis type="category" dataKey="nama" tick={SUMBU} tickLine={false} axisLine={false} width={80} interval={0} />
               <ReferenceLine x={100} stroke={WARNA.rujukan} strokeDasharray="4 3" />
-              <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => {
+              <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => {
                 if (!active || !payload?.length) return null;
                 const k = payload[0].payload as unknown as (typeof data)[number];
                 return <KotakTooltip judul={k.nama} baris={[['Target', `${fmtA(k.target_hafalan)} juz`], ['Rata-rata hafalan', `${fmtA(k.rata_total_juz)} juz`], ['Capaian', `${fmtA(k.capaian_hafalan)}%`], ['Tercapai', `${k.tercapai} dari ${k.dinilai} santri`]]} />;
@@ -222,7 +222,7 @@ export const SebaranHafalan: React.FC<{ a: AnalisisMudir }> = ({ a }) => (
             <CartesianGrid vertical={false} stroke={WARNA.grid} />
             <XAxis dataKey="label" tick={SUMBU} tickLine={false} axisLine={false} />
             <YAxis tick={SUMBU} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => active && payload?.length
+            <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => active && payload?.length
               ? <KotakTooltip judul={`${payload[0].payload.label} juz`} baris={[['Santri', String(payload[0].payload.n)]]} /> : null} />
             <Bar dataKey="n" fill={WARNA.ziyadah} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>
               <LabelList dataKey="n" position="top" style={{ fontSize: 11, fill: WARNA.teks }} />
@@ -248,7 +248,7 @@ export const UjianPeriode: React.FC<{ a: AnalisisMudir; semester: string }> = ({
               <XAxis type="number" domain={[0, 100]} tick={SUMBU} tickLine={false} axisLine={false} />
               <YAxis type="category" dataKey="label" tick={SUMBU} tickLine={false} axisLine={false} width={80} interval={0} />
               <ReferenceLine x={u.kkm} stroke={WARNA.rujukan} strokeDasharray="4 3" />
-              <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => {
+              <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => {
                 if (!active || !payload?.length) return null;
                 const p = payload[0].payload as unknown as (typeof data)[number];
                 return <KotakTooltip judul={p.label} baris={[['Santri diuji', String(p.n)], ['Rata-rata', fmtA(p.rata)], ['Lulus KKM', `${fmtA(p.lulus_persen)}%`]]} />;
@@ -281,7 +281,7 @@ export const KelancaranHalaqah: React.FC<{ a: AnalisisMudir }> = ({ a }) => {
             <BarChart data={data} layout="vertical" stackOffset="expand" margin={{ top: 4, right: 12, left: 4, bottom: 4 }} barCategoryGap={5}>
               <XAxis type="number" tick={SUMBU} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} />
               <YAxis type="category" dataKey="halaqah" tick={SUMBU} tickLine={false} axisLine={false} width={86} interval={0} />
-              <Tooltip cursor={{ fill: '#f1f5f9' }} content={({ active, payload }: TipProps) => {
+              <Tooltip cursor={{ fill: '#f5f5f5' }} content={({ active, payload }: TipProps) => {
                 if (!active || !payload?.length) return null;
                 const r = payload[0].payload;
                 return <KotakTooltip judul={String(r.halaqah)} baris={label.filter((l) => r[l]).map((l) => [l, `${r[l]} santri`] as [string, string])} />;

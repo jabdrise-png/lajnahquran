@@ -246,13 +246,13 @@ export const ComposedProgressChart: React.FC<{
                             dataKey="name" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                            tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                             dy={15}
                         />
                         <YAxis 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                            tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                             dx={-10}
                             tickFormatter={(val) => displayMode === 'persentase' ? `${val}%` : val}
                         />
@@ -270,7 +270,7 @@ export const ComposedProgressChart: React.FC<{
                                 `${value} ${displayUnit}`, 
                                 name === 'target' ? 'Target' : 'Capaian'
                             ]}
-                            cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }}
+                            cursor={{ stroke: '#d4d4d4', strokeWidth: 1, strokeDasharray: '3 3' }}
                         />
                         {chartDataWithTarget.some(item => item.target !== undefined) && (
                              <Line 
@@ -492,10 +492,10 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                                             type="button"
                                             onClick={() => toggleMetric(m.id)}
                                             className="menu-item justify-between"
-                                            style={{ color: isChecked ? m.color : '#94a3b8' }}
+                                            style={{ color: isChecked ? m.color : '#a1a1a1' }}
                                         >
                                             <div className="flex items-center gap-2">
-                                                <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: isChecked ? m.color : '#cbd5e1' }} />
+                                                <span className="w-3 h-3 rounded-sm flex-shrink-0" style={{ backgroundColor: isChecked ? m.color : '#d4d4d4' }} />
                                                 <span>{m.label}</span>
                                             </div>
                                             {isChecked ? (
@@ -550,12 +550,12 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                                 );
                             })}
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f5f5f5" />
                         <XAxis 
                             dataKey="name" 
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                            tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                             dy={10}
                         />
                         <YAxis 
@@ -563,16 +563,16 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                             ticks={[0, 25, 50, 75, 100]}
                             axisLine={false} 
                             tickLine={false} 
-                            tick={{ fill: '#94a3b8', fontSize: 11, fontWeight: 500 }} 
+                            tick={{ fill: '#a1a1a1', fontSize: 11, fontWeight: 500 }} 
                             dx={-5}
                             tickFormatter={(val) => `${val}%`}
                         />
-                        <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }} />
+                        <RechartsTooltip content={<CustomTooltip />} cursor={{ stroke: '#d4d4d4', strokeWidth: 1, strokeDasharray: '3 3' }} />
                         {/* Target 100% Reference Line */}
                         <Line 
                             type="linear"
                             dataKey={() => 100}
-                            stroke="#e2e8f0"
+                            stroke="#e5e5e5"
                             strokeDasharray="4 4"
                             strokeWidth={1.5}
                             dot={false}
@@ -618,7 +618,7 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                         >
                             <span 
                                 className="w-2.5 h-2.5 rounded-sm transition-transform flex-shrink-0" 
-                                style={{ backgroundColor: isActive ? m.color : '#cbd5e1' }}
+                                style={{ backgroundColor: isActive ? m.color : '#d4d4d4' }}
                             />
                             {/* Paket 29 (C2): teks abu-abu, warna hanya di kotak penanda; huruf awal seragam */}
                             <span>{m.label ? m.label.charAt(0).toUpperCase() + m.label.slice(1) : m.label}</span>
@@ -627,7 +627,7 @@ export const UnifiedProgressIndexChart: React.FC<UnifiedProgressIndexChartProps>
                 })}
                 {/* Target line indicator */}
                 <div className="inline-flex min-h-8 items-center gap-1.5 text-xs text-slate-500 font-medium select-none ml-1">
-                    <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-300" />
+                    <span className="w-3.5 h-0.5 border-b-[1.5px] border-dashed border-slate-200" />
                     <span>Target 100%</span>
                 </div>
             </div>

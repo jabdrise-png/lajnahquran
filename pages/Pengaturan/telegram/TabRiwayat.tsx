@@ -157,7 +157,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
           <div className="space-y-4">
             <p className="keterangan">{waktu(lihat.created_at)}{lihat.last_error ? ` · ${terjemahGalat(lihat.last_error)}` : ''}</p>
             <textarea readOnly rows={16} className="field leading-relaxed" value={lihat.pesan} />
-            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+            <div className="kaki-dialog flex-wrap">
               {['antri', 'proses', 'gagal'].includes(lihat.status) && <button type="button" className="btn btn-ghost" onClick={() => aksi('rpc_antrian_batal', lihat)}>Batalkan pesan</button>}
               <button type="button" className="btn btn-secondary" onClick={() => setLihat(null)}>Tutup</button>
               {['gagal', 'batal'].includes(lihat.status) && <button type="button" className="btn btn-primary" onClick={() => aksi('rpc_antrian_ulangi', lihat)}><RefreshCw /> Kirim ulang</button>}

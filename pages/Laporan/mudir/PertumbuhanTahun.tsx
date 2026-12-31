@@ -40,7 +40,7 @@ export const PertumbuhanTahun: React.FC<{ p: Pertumbuhan; ganjil: Kpi | null; ge
                 <CartesianGrid horizontal={false} stroke={WARNA.grid} />
                 <XAxis type="number" tick={SUMBU} tickLine={false} axisLine={false} />
                 <YAxis type="category" dataKey="kelas" tick={SUMBU} tickLine={false} axisLine={false} width={80} interval={0} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v: number) => [`+${fmtA(v)} juz`, 'Bertambah']} />
+                <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number) => [`+${fmtA(v)} juz`, 'Bertambah']} />
                 <Bar dataKey="naik" fill={WARNA.ziyadah} radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false}>
                   <LabelList dataKey="naik" position="right" content={(x: { x?: number | string; y?: number | string; width?: number | string; height?: number | string; index?: number }) => {
                     const k = p.perKelas[x.index ?? 0];
@@ -58,7 +58,7 @@ export const PertumbuhanTahun: React.FC<{ p: Pertumbuhan; ganjil: Kpi | null; ge
                 <CartesianGrid vertical={false} stroke={WARNA.grid} />
                 <XAxis dataKey="label" tick={SUMBU} tickLine={false} axisLine={false} interval={0} />
                 <YAxis tick={SUMBU} tickLine={false} axisLine={false} allowDecimals={false} />
-                <Tooltip cursor={{ fill: '#f1f5f9' }} formatter={(v: number) => [`${v} santri`, 'Jumlah']} />
+                <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number) => [`${v} santri`, 'Jumlah']} />
                 <Bar dataKey="n" fill={WARNA.ziyadah} radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
                   <LabelList dataKey="n" position="top" fontSize={11} fill={WARNA.teks} />
                 </Bar>

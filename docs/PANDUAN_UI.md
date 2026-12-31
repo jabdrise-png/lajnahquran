@@ -7,7 +7,7 @@ Halaman publik (Landing, Editor Website), konsol Superadmin, dan dokumen cetak (
 
 | Peran | Kelas | Nilai |
 | --- | --- | --- |
-| Merek / tombol utama / tautan | `blue-600` (hover `blue-700`), latar lembut `blue-50` | `#1557D5` |
+| Merek / tombol utama / tautan | `blue-600` (hover `blue-700`), latar lembut `blue-50` | `#2F6FE4` |
 | Teks utama / sekunder / keterangan | `slate-900` / `slate-600` / `slate-500` | |
 | Garis & latar | garis `slate-200` (input `slate-300`), latar halaman `slate-50`, kartu putih | |
 | Berhasil / Hadir | `emerald` | |
@@ -21,15 +21,16 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 
 ## 2. Ukuran (UI v2 · aturan baku, dijaga tes)
 
-- **Teks, hanya 4 ukuran:** `text-xs` 12 px (keterangan, badge, kepala tabel), `text-sm` 14 px (isi, tabel, tombol, isian), `text-base` 16 px (judul bagian), `text-xl` 20 px (judul halaman). **Dilarang** `text-2xs`, `text-lg`, `text-2xl` ke atas, `text-[..px]`.
+- **Angka utama kartu:** 24 px (`text-2xl font-semibold tabular-nums`), hanya untuk angka di kartu ringkasan (Paket 37).
+- **Teks, hanya 4 ukuran:** `text-xs` 12 px (keterangan, badge, kepala tabel), `text-sm` 14 px (isi, tabel, tombol, isian), `text-base` 16 px (judul bagian), `text-xl` 20 px (judul halaman). **Dilarang** `text-2xs`, `text-lg`, `text-3xl` ke atas, `text-[..px]`; `text-2xl` selain untuk angka kartu.
 - **Ketebalan:** normal untuk isi, `font-medium` untuk label & tombol, `font-semibold` untuk judul. **Dilarang** `font-bold`, `font-extrabold`, `font-black`.
-- **Tinggi kontrol:** tombol, isian, pilihan, filter = 40 px (`btn`, `field`, `kontrol`). Kecil 32 px (`btn-sm`), besar 48 px (`btn-lg`). Pilihan status absensi 44 px.
-- **Sudut:** kontrol `rounded-lg` (8 px), kartu/modal/tabel `rounded-xl` (12 px), badge/avatar `rounded-full`. **Dilarang** `rounded-md`, `rounded-2xl`, `rounded-3xl`, `rounded-[..]`.
-- **Bayangan:** kartu tanpa bayangan (cukup garis `slate-200`). Hanya yang melayang (menu tarik-turun, modal) memakai `shadow-lg`/`shadow-xl`. **Dilarang** `shadow-xs/sm/md/2xl`, `shadow-[...]`.
+- **Tinggi kontrol:** tombol, isian, pilihan, filter = 36 px di laptop dan 40 px di HP (`btn`, `field`, `kontrol`). Kecil 32 px (`btn-sm`), besar 48 px (`btn-lg`). Pilihan status absensi 44 px.
+- **Sudut:** kontrol `rounded-lg` (10 px), kartu/modal/tabel `rounded-xl` (14 px), bagian dalam tab & menu `rounded-md` (8 px), badge/avatar `rounded-full`. **Dilarang** `rounded-md`, `rounded-2xl`, `rounded-3xl`, `rounded-[..]`.
+- **Bayangan:** kartu, isian, tombol sekunder: garis `slate-200` dan bayangan sangat tipis dari kelas bersama (`card`, `btn-secondary`). Hanya yang melayang (menu tarik-turun, modal) memakai `shadow-lg`/`shadow-xl`. **Dilarang** `shadow-xs/sm/md/2xl`, `shadow-[...]`.
 - **Ornamen dilarang:** huruf kapital + `tracking-*` untuk label, gradasi, efek melompat/membesar saat disentuh, gelembung ikon berwarna di kartu statistik.
 - **Jarak:** kelipatan 4 px. Tepi halaman 24 px (HP 16 px), antarbagian 24 px (`space-y-6`), isi kartu 16–20 px.
-- **Ikon:** 16 px di tombol (otomatis lewat `.btn svg`), 20 px di menu samping.
-- **Huruf:** Inter. `font-mono` hanya untuk kode.
+- **Ikon:** 16 px di tombol (otomatis lewat `.btn svg`), 16 px di menu samping.
+- **Huruf:** Geist (berkas `public/fonts/geist.woff2`); Inter hanya cadangan & dokumen cetak. `font-mono` hanya untuk kode.
 
 ## 3. Komponen (kelas di `index.css`)
 
@@ -59,10 +60,10 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 </div>
 ```
 
-- Tinggi kontrol 40 px, sudut `rounded-lg`, panah pilihan & ikon cari dari CSS (jangan menambah ikon `absolute`).
+- Tinggi kontrol 36 px (HP 40 px), sudut `rounded-lg`, panah pilihan & ikon cari dari CSS (jangan menambah ikon `absolute`).
 - Pilihan "Semua …" menggantikan label; bila nilai tidak jelas tanpa label, pakai `kontrol-label` (label kecil di dalam kotak, mis. "Ujian:", "Dari:").
 
-**Tabel** — kartu putih, kepala abu muda, garis baris halus (tanpa garis kolom):
+**Tabel** — kartu putih, kepala putih berhuruf gelap, garis baris halus (tanpa garis kolom):
 
 ```tsx
 <div className="wadah-tabel">                       {/* + overflow-x-auto bila lebar */}
@@ -98,3 +99,25 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 - Target sentuh ≥ 40 px (tombol `btn`), tombol status absensi ≥ 44 px.
 - Tidak ada geser horizontal di 375 px untuk layar operasional, ujian, dan data master.
 - Modal di HP muncul dari bawah (lembar bawah) dan bisa ditutup dengan tombol ✕ atau Escape.
+
+## 7. Tampilan baru (Paket 37)
+
+- **Warna hemat:** menu, tab, dan bagian aktif memakai abu (`slate`), bukan biru. Biru hanya untuk tombol utama dan tautan. Status yang normal (Aktif, lengkap) cukup teks atau tanpa label; badge berwarna hanya untuk yang perlu diperhatikan.
+- **Menu samping:** lebar 272 px, latar `slate-50`, ikon 16 px, tinggi baris 36 px (HP 40 px), `leading-5` agar ekor huruf tidak terpotong.
+- **Status Hadir:** hijau sangat tipis (`st-hadir`), tetap berbeda dari yang belum diisi. Terlambat, Izin, Sakit, Alpa lebih menonjol.
+- **Filter di HP:** pencarian selalu tampak, filter lain dibungkus `SaringHp` (`components/ui/SaringHp.tsx`) sehingga terlipat di balik tombol "Filter". Laptop tidak berubah.
+- **Daftar di HP:** baris ringkas (nama, satu baris keterangan, satu nilai) dalam satu kartu `divide-y`, tabel hanya tampil mulai `md`.
+- **Tindakan per baris:** satu menu ⋮ (`MenuLainnya`). Label diawali kata kerja yang dikenal `lib/hanyaLihat.ts` (Ubah, Hapus, Pindah, …) agar tersembunyi pada sesi bantuan "Hanya lihat".
+- **Laporan Lembaga:** blok 2-3 kolom di layar lebar (`xl`), satu kolom di bawahnya. Grafik "Kehadiran per kelas" mulai dari 60% dan turun sendiri bila ada kelas di bawahnya. Kualitas hafalan hanya di bagian Kelancaran, di layar dan di PDF.
+- **Formulir:** isian bersusun ke bawah; berdampingan hanya untuk pasangan pendek (mis. tanggal mulai dan selesai).
+
+## 8. Gaya shadcn (Paket 37b)
+
+- **Satu tempat pengaturan:** sudut, abu, dan huruf di `tailwind.config.js`; tombol, isian, kartu, tabel, tab di `index.css`. `slate` sudah menjadi abu netral. Jangan menulis hex abu kebiruan (`#64748b`, `#94a3b8`, `#e2e8f0`); pakai `#737373`, `#a1a1a1`, `#e5e5e5`.
+- **Fokus:** cincin abu lembut 3 px, bukan biru. Tombol utama tetap biru merek.
+- **Kaki dialog:** tombol Batal/Simpan di dalam `Modal` bersama dibungkus `<div className="kaki-dialog">` sebagai elemen terakhir.
+- **Isian:** selalu `field` atau `kontrol`; jangan `border-slate-200` tanpa `border`.
+- **Daftar pilihan:** tetap `<select>` biasa. Di laptop, peramban yang mendukung menampilkan daftar bersudut bulat (`appearance: base-select`); yang lain dan HP memakai bawaan.
+- **Sakelar:** pilihan aktif/nonaktif memakai `<input type="checkbox" className="sakelar">`; kotak centang untuk memilih banyak.
+- **Nomor halaman:** `BilahHalaman` atau `NomorHalaman` (`components/ui/TabelData.tsx`).
+- **Baris ringkas HP:** `<tr className="baris-ringkas">` dan `data-hp` di tiap `<td>` (a, b, c, d, menu, bawah, sembunyi).

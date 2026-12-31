@@ -91,9 +91,9 @@ const Bawaan: React.FC = () => (
 
 const NADA = { biru: 'badge-biru', hijau: 'badge-hijau', kuning: 'badge-kuning', netral: 'badge-netral' } as const;
 const Label: React.FC<{ t: string; nada?: 'biru' | 'hijau' | 'kuning' | 'netral' }> = ({ t, nada = 'netral' }) => (
-  <span className={`badge ${NADA[nada]}`}>{t}</span>
+  nada === 'kuning' ? <span className={`badge ${NADA[nada]}`}>{t}</span> : <span className="text-xs text-slate-500 [&+span:not(.badge)]:before:mr-1.5 [&+span:not(.badge)]:before:content-['·']">{t}</span>
 );
-const LabelAktif: React.FC<{ aktif: boolean }> = ({ aktif }) => (aktif ? <Label t="Aktif" nada="hijau" /> : <Label t="Nonaktif" />);
+const LabelAktif: React.FC<{ aktif: boolean }> = ({ aktif }) => (aktif ? null : <Label t="Nonaktif" nada="kuning" />);
 
 const Isian: React.FC<{ label: string; bantuan?: string; children: React.ReactNode }> = ({ label, bantuan, children }) => (
   <label className="block">
@@ -354,7 +354,7 @@ export const ReferensiKelancaran: React.FC = () => {
         bawaan={(x) => Boolean(x.is_repeat)}
         bisaUbah={(x) => Boolean(x.id)}
         label={(x) => x.is_repeat
-          ? <><Label t="Selebihnya · setoran diulang" nada="kuning" /><LabelAktif aktif={x.is_active} /></>
+          ? <><Label t="Selebihnya, setoran diulang" /><LabelAktif aktif={x.is_active} /></>
           : <><Label t={`Urutan ${x.sort_order}`} /><Label t={`Kabir ≤ ${x.max_major ?? 0}`} /><Label t={`Shoghir ≤ ${x.max_minor ?? 0}`} /><LabelAktif aktif={x.is_active} /></>}
         awal={(x) => ({ predicate: x?.predicate || '', sort_order: String(x?.sort_order ?? ''), max_major: String(x?.max_major ?? 0), max_minor: String(x?.max_minor ?? 0), is_active: x ? Boolean(x.is_active) : true })}
         sahkan={(d) => Boolean(d.predicate.trim())}

@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
           },
           workbox: {
             // Kerangka: html, css, js utama, font & ikon. Potongan halaman (lazy) disimpan saat dipakai.
-            globPatterns: ['index.html', 'assets/index-*.{js,css}', 'assets/*.woff2', 'favicon.svg', 'favicon.ico', 'favicon-48.png', 'logo-lajnah.png', 'icons/*.png', 'landing/hero.webp'],
+            globPatterns: ['index.html', 'assets/index-*.{js,css}', 'assets/*.woff2', 'fonts/*.woff2', 'favicon.svg', 'favicon.ico', 'favicon-48.png', 'logo-lajnah.png', 'icons/*.png', 'landing/hero.webp'],
             navigateFallback: '/index.html',
             navigateFallbackDenylist: [/^\/api\//, /^\/\.netlify\//, /^\/assets\//, /\/[^/?]+\.[^/]+$/],
             cleanupOutdatedCaches: true,

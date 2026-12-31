@@ -177,7 +177,7 @@ const PengaturanNilaiPage: React.FC = () => {
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <div className="h-24 w-56 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden">
+          <div className="h-24 w-56 rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden">
             {raport.ttd_image ? <img src={raport.ttd_image} alt="Tanda tangan Ketua Lajnah" className="max-h-full max-w-full object-contain mix-blend-multiply" /> : <span className="text-xs text-slate-400">Belum ada tanda tangan</span>}
           </div>
           <div className="space-y-2">

@@ -569,9 +569,9 @@ export const HalaqahPerformanceChart = ({ studentProgress, halaqah, halaqahEvalu
                 <div style={{ minWidth: `${chartWidth}px` }} className="h-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12, fontWeight: 500 }} dy={10} />
-                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dx={-10} domain={[0, 100]} />
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e5e5" />
+                                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#737373', fontSize: 12, fontWeight: 500 }} dy={10} />
+                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#a1a1a1', fontSize: 12 }} dx={-10} domain={[0, 100]} />
                                 <Tooltip wrapperStyle={{ zIndex: 1000 }} cursor={{fill: '#f8fafc'}} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)', padding: '12px 16px' }}
                                     formatter={(value: number, name: string) => [`${value}%`, name === 'Performa' ? 'Performa Umum' : name]}
                                 />
