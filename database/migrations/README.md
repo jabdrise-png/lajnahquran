@@ -90,6 +90,7 @@ contoh: 2026_12_01_01_fix_recitation_revisions_action_check.sql
 | `2026_12_29_01_paket32_ujian_isian.sql` | Paket 32 (penguji ujian lewat sakelar Ujian bulanan/Ujian semester di Jenis Halaqah; Pemantauan Periode hanya halaqah utama tahun ajaran periode itu; isian bebas yang sudah dijawab tidak bisa dihapus, diarsipkan). Jalankan setelah Paket 31. |
 | `2026_12_29_02_paket32_form_setoran.sql` | Paket 32 lanjutan (sisi Depan/Belakang dipilih di form dan dipakai server; ziyadah "mengulang" bila ayat Sampai sebelum Mulai: tidak menambah hafalan/posisi/murojaah; jenis setoran tanpa rentang Al-Qur'an, catatan wajib). Jalankan setelah 2026_12_29_01. |
 | `2026_12_30_01_paket33_laporan_lembaga.sql` | Paket 33: `rpc_kehadiran_bulanan` (absensi santri per status & kehadiran musammi' per bulan) untuk Laporan Lembaga satu halaman. Jalankan setelah Paket 32. |
+| `2026_12_31_01_paket35_keamanan.sql` | Paket 35: keamanan undangan & hak akses (aktivasi menghapus batas waktu, peran grant tetap, undangan belum diterima tidak bisa dipulihkan), lembaga ditangguhkan benar-benar diblokir (`fn_lembaga_beroperasi`, `rpc_ubah_status_lembaga`, `rpc_ubah_paket_lembaga`), hapus lembaga kosong lebih ketat, sesi bantuan & log audit tidak bisa dipalsukan, `rpc_simpan_pengaturan_platform`, tabel chat, email profil, batas unggah gambar, `fn_cari_user_email`. Jalankan setelah Paket 33. |
 
 ## Pemeriksaan sebelum migrasi
 

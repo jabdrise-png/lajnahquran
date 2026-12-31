@@ -83,6 +83,7 @@ export interface AccountGrantSummary {
   organizationName: string;
   createdAt?: string;
   expiresAt?: string | null;
+  belumDiterima?: boolean;
 }
 
 export interface AccountInvitationSummary {
@@ -110,6 +111,8 @@ export interface PlatformAccountItem {
   createdAt?: string;
   allGrants?: AccountGrantSummary[];
   invitationInfo?: AccountInvitationSummary | null;
+  /** Paket 35: berasal dari undangan yang belum pernah diterima → dikirim ulang, bukan dipulihkan */
+  belumDiterima?: boolean;
 }
 
 export interface SupportSessionItem {
@@ -150,7 +153,7 @@ export interface HealthCheckResult {
 }
 
 export interface SaaSPlanDefinition {
-  id: 'trial' | 'standard' | 'enterprise';
+  id: string;
   name: string;
   tagline: string;
   maxStudents: number;
@@ -160,55 +163,8 @@ export interface SaaSPlanDefinition {
   features: string[];
 }
 
-export const SAAS_PLANS: SaaSPlanDefinition[] = [
-  {
-    id: 'trial',
-    name: 'Trial / Evaluasi Lembaga',
-    tagline: 'Untuk uji coba kurikulum dan evaluasi kesiapan sistem ma\'had baru.',
-    maxStudents: 50,
-    maxMusammi: 5,
-    maxHalaqah: 5,
-    auditRetentionDays: 30,
-    features: [
-      'Isolasi Multi-Tenant (organization_id)',
-      'Sesi Halaqah, Absensi Batch & Ledger Setoran',
-      '1 Tahun Ajaran Aktif',
-      'Audit Log Standar (30 Hari)',
-    ],
-  },
-  {
-    id: 'standard',
-    name: 'Standard Ma\'had',
-    tagline: 'Paket operasional lengkap untuk pondok pesantren dan ma\'had tahfidz.',
-    maxStudents: 500,
-    maxMusammi: 50,
-    maxHalaqah: 50,
-    auditRetentionDays: 365,
-    features: [
-      'Semua fitur Trial + Multi Tahun Ajaran',
-      'Rubrik Penilaian Berversi & Ujian Remedial',
-      'Penerbitan Snapshot Raport Immutable & Amendment',
-      'Integrasi Server-Side Telegram & WhatsApp Gateway',
-      'Retensi Audit Log 1 Tahun',
-    ],
-  },
-  {
-    id: 'enterprise',
-    name: 'Enterprise Yayasan / Multi-Kampus',
-    tagline: 'Kapasitas penuh dengan dukungan SLA prioritas dan retensi audit jangka panjang.',
-    maxStudents: 5000,
-    maxMusammi: 500,
-    maxHalaqah: 500,
-    auditRetentionDays: 1825,
-    features: [
-      'Kapasitas hingga 5.000 Santri & 500 Musammi\' per Tenant',
-      'Semua fitur Standard Ma\'had',
-      'Support Access Session (Break-Glass) Teraudit Penuh',
-      'Retensi Audit Log & Arsip Snapshot Raport 5 Tahun',
-      'Prioritas Webhook & Ekspor Data Analitik',
-    ],
-  },
-];
+/** Paket 35: daftar paket lama (hardcode) tidak dipakai lagi; acuan paket = tabel platform_plans. */
+export const SAAS_PLANS: SaaSPlanDefinition[] = [];
 
 export const SensitiveKeyPattern = /password|secret|token|api_key|apikey|authorization|hash/i;
 
@@ -287,10 +243,11 @@ export const labelModeBantuan = (mode?: string | null): string =>
   mode === 'read_write' || mode === 'controlled_write' ? 'Boleh ubah terbatas' : 'Hanya lihat';
 
 export const labelPeranAkun = (role?: string | null): string =>
-  ({ superadmin: 'Superadmin', admin: 'Admin lembaga', musammi: "Musammi'", pending: 'Menunggu persetujuan' } as Record<string, string>)[String(role || '')] || String(role || '-');
+  ({ superadmin: 'Superadmin', admin: 'Admin lembaga', musammi: "Musammi'", wali_kelas: 'Wali Kelas', pending: 'Menunggu persetujuan' } as Record<string, string>)[String(role || '')] || String(role || '-');
 
 /** Kode aktivitas audit → kalimat yang mudah dibaca. */
 const AKSI_AUDIT: [RegExp, string][] = [
+  [/^access_grant\.active$/i, 'Mengaktifkan akses'], [/^access_grant\.suspended$/i, 'Menangguhkan akses'], [/^access_grant\.invited$/i, 'Mengundang ulang akses'],
   [/^UPDATE_INTEGRATION_SECRETS$/i, 'Mengubah pengaturan Telegram'],
   [/^TELEGRAM_LINKED$/i, 'Wali menautkan Telegram'],
   [/^TELEGRAM_UNLINKED$/i, 'Memutus tautan Telegram wali'],

@@ -78,10 +78,6 @@ const MusammiPage: React.FC = () => {
             NotificationStore.addNotification('Email dan nama lengkap wajib diisi.', 'error');
             return;
         }
-        if (accountData.password && accountData.password.trim().length > 0 && accountData.password.trim().length < 8) {
-            NotificationStore.addNotification('Kode verifikasi minimal 8 karakter (atau kosongkan agar dibuat otomatis).', 'error');
-            return;
-        }
 
         const orgId = await getOrgId();
         if (!orgId) return;
@@ -102,7 +98,6 @@ const MusammiPage: React.FC = () => {
                 },
                 body: JSON.stringify({
                     email: accountData.email.trim(),
-                    password: accountData.password.trim() || undefined,
                     fullName: accountData.full_name.trim(),
                     role: 'musammi',
                     organizationId: orgId.trim(),
@@ -697,16 +692,6 @@ const MusammiPage: React.FC = () => {
                             value={accountData.email}
                             onChange={(e) => setAccountData({ ...accountData, email: e.target.value })}
                             placeholder="nama@email.com"
-                        />
-                    </div>
-                    <div>
-                        <label className="field-label">Kode Verifikasi Awal (Opsional)</label>
-                        <input
-                            type="password"
-                            className="w-full border-slate-300 rounded-lg"
-                            value={accountData.password}
-                            onChange={(e) => setAccountData({ ...accountData, password: e.target.value })}
-                            placeholder="Kosongkan untuk kode kriptografis otomatis (min. 8 karakter)"
                         />
                     </div>
                     <div>

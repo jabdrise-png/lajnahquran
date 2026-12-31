@@ -95,7 +95,7 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                         .replace(/^-|-$/g, '')
                     : 'otomatis-dari-nama'
                 }
-                className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm font-mono text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
               <p className="mt-1 text-xs text-slate-500">
                 Huruf kecil, angka, tanda hubung (-).
@@ -144,7 +144,7 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               </h4>
               <p className="text-xs text-slate-500 mt-0.5">
                 Sistem akan menerbitkan hak akses peran{' '}
-                <span className="font-mono font-semibold text-slate-700">admin</span> dan token
+                <span className="font-semibold text-slate-700">admin</span> dan token
                 undangan sekali pakai.
               </p>
             </div>
@@ -178,20 +178,6 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     setProvisionForm({ ...provisionForm, adminEmail: e.target.value });
                   }}
                   placeholder="admin@mahad.id"
-                  className="w-full h-10 border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Kode Verifikasi Awal (Opsional)
-                </label>
-                <input
-                  type="password"
-                  value={provisionForm.adminPassword}
-                  onChange={(e) =>
-                    setProvisionForm({ ...provisionForm, adminPassword: e.target.value })
-                  }
-                  placeholder="Kosongkan untuk sandi acak otomatis"
                   className="w-full h-10 border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 />
               </div>
@@ -343,7 +329,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             <div className="font-semibold text-blue-600">Informasi Akses & Keamanan Undangan</div>
             <p>
               Sistem tidak membuat akun dengan password default statis. Server (`/api/invitations`)
-              akan menerbitkan akses berstatus <span className="font-mono font-semibold">diundang</span>{' '}
+              akan menerbitkan akses berstatus <span className="font-semibold">diundang</span>{' '}
               beserta tautan token aktivasi sekali pakai yang wajib dikonfirmasi oleh penerima.
             </p>
           </div>
@@ -491,7 +477,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               <label className="block text-xs font-semibold text-slate-700">
                 Alasan Operasional / Nomor Tiket <span className="text-red-600">*</span>
               </label>
-              <span className="text-xs font-mono text-slate-500">
+              <span className="text-xs text-slate-500">
                 Min. {Math.max(5, platformConfig.minSupportReasonChars || 10)} karakter (
                 {supportForm.reason.trim().length} diisi)
               </span>

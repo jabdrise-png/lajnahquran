@@ -122,18 +122,11 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
               Tautan undangan sekali pakai dibuat ({lastIssuedInviteInfo.email} ·{' '}
               {labelPeranAkun(lastIssuedInviteInfo.role)})
             </div>
-            <div className="font-mono text-xs text-blue-600 break-all">
+            <div className="text-xs text-blue-600 break-all">
               {window.location.origin}
               {lastIssuedInviteInfo.invitePath}
             </div>
-            {lastIssuedInviteInfo.temporaryPassword && (
-              <div className="text-slate-600">
-                Kode verifikasi undangan:{' '}
-                <span className="font-mono font-semibold text-slate-900">
-                  {lastIssuedInviteInfo.temporaryPassword}
-                </span>
-              </div>
-            )}
+            <div className="text-slate-600">Kirim tautan ini ke penerima. Akun baru membuat kata sandinya sendiri di tautan; akun yang sudah ada cukup masuk dengan kata sandinya.</div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -161,12 +154,12 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
 
       {/* Ringkasan angka (Ringkasan platform) */}
       {!selectedTenant && tab === 'dashboard' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <StatCard
             label="Lembaga aktif"
             value={loading ? '…' : activeTenantsCount}
             meta={loading ? 'Memuat data lembaga…' : `dari ${tenants.length} lembaga${belumDisiapkanCount ? ` · ${belumDisiapkanCount} belum disiapkan` : ''}`}
-            tone="primary"
+            tone="neutral"
           />
           <StatCard
             label="Santri terkelola"
@@ -178,11 +171,11 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
             label="Sesi bantuan berjalan"
             value={loading ? '…' : effectiveActiveSupportCount}
             meta={
-              activeSupportSession
-                ? `${activeSupportSession.organizationName} · ${labelModeBantuan(activeSupportSession.mode)}`
-                : 'Tidak ada akses bantuan aktif'
+              activeDbSupportSessions.length
+                ? activeDbSupportSessions.map((x) => x.organization_name).filter(Boolean).join(', ')
+                : 'Tidak ada sesi bantuan aktif'
             }
-            tone={effectiveActiveSupportCount > 0 ? 'warning' : 'neutral'}
+            tone="neutral"
           />
           <StatCard
             label="Kesehatan sistem"
@@ -200,7 +193,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                 ? `${healthyProbesCount} dari ${healthChecks.length} pemeriksaan lolos${lastHealthCheckAt ? ` · ${new Date(lastHealthCheckAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}` : ''}`
                 : 'Menunggu pemeriksaan'
             }
-            tone={healthChecks.length === 0 ? 'neutral' : healthyProbesCount === healthChecks.length ? 'success' : 'warning'}
+            tone="neutral"
           />
         </div>
       )}
@@ -301,7 +294,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                 <div className="grid grid-cols-2 gap-2.5 p-3.5 bg-slate-50 rounded-xl border border-slate-200">
                   <div>
                     <span className="text-slate-500">Waktu:</span>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                    <div className="font-semibold text-slate-900 mt-0.5">
                       {new Date(selectedAuditLog.created_at).toLocaleString('id-ID')}
                     </div>
                   </div>
@@ -313,7 +306,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   </div>
                   <div>
                     <span className="text-slate-500">Oleh:</span>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                    <div className="font-semibold text-slate-900 mt-0.5">
                       {labelPeranAkun(String(selectedAuditLog.actor_role || 'sistem').toLowerCase())}{' '}
                       {selectedAuditLog.actor_id
                         ? `(${String(selectedAuditLog.actor_id).slice(0, 8)}...)`
@@ -322,7 +315,7 @@ const PlatformConsolePage: React.FC<PlatformConsolePageProps> = (props) => {
                   </div>
                   <div>
                     <span className="text-slate-500">Data:</span>
-                    <div className="font-mono font-semibold text-slate-900 mt-0.5">
+                    <div className="font-semibold text-slate-900 mt-0.5">
                       {labelDataAudit(selectedAuditLog.resource_type)}{' '}
                       {selectedAuditLog.resource_id
                         ? `(${String(selectedAuditLog.resource_id).slice(0, 8)})`

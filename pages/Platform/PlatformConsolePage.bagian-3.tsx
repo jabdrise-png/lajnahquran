@@ -2,6 +2,7 @@
 import { labelStatus } from './PlatformConsolePage.tipe';
 import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
 import PanelKesiapan from './PanelKesiapan';
+import { MenuDaftar } from '../../components/ui/HalamanBermenu';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { cekAlasan } from '../../lib/pesanError';
 import { ringkasStatusDb } from '../../lib/aksesPengguna';
@@ -43,22 +44,22 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
       {!selectedTenant && tab === 'support' && (
         <div className="space-y-6">
           {/* 5A. KPI Sesi bantuan */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             <StatCard
               label="Sesi aktif"
               value={loading ? '...' : effectiveActiveSupportCount}
-              hint={
+              meta={
                 effectiveActiveSupportCount > 0
                   ? 'Sesi bantuan semua lembaga sedang berlangsung'
                   : 'Tidak ada sesi bantuan yang berjalan'
               }
-              tone={effectiveActiveSupportCount > 0 ? 'warning' : 'success'}
+              tone="neutral"
             />
             <StatCard
               label="Durasi bawaan"
               value={`${platformConfig.defaultSupportDurationMinutes} menit`}
-              hint="Batas waktu otomatis sebelum sesi kedaluwarsa"
-              tone="primary"
+              meta="Batas waktu otomatis sebelum sesi kedaluwarsa"
+              tone="neutral"
             />
             <StatCard
               label="Mode bawaan"
@@ -67,8 +68,8 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   ? 'Hanya lihat'
                   : 'Boleh ubah terbatas'
               }
-              hint="Hak paling kecil yang cukup untuk membantu"
-              tone={platformConfig.defaultSupportMode === 'read_only' ? 'success' : 'warning'}
+              meta="Hak paling kecil yang cukup untuk membantu"
+              tone="neutral"
             />
           </div>
 
@@ -82,7 +83,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     Semua tindakan dalam sesi ini dicatat di riwayat audit
                   </span>
                 </div>
-                <span className="text-xs font-mono font-semibold text-amber-700 tabular-nums">
+                <span className="text-xs font-semibold text-amber-700 tabular-nums">
                   {activeSupportSession
                     ? formatRemainingTime(activeSupportSession.expiresAt)
                     : activeDbSupportSessions[0]
@@ -115,7 +116,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     </div>
                     <div className="p-3 rounded-xl bg-white/90 border border-amber-200">
                       <div className="text-amber-800 font-medium">Waktu Mulai & Berakhir</div>
-                      <div className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">
+                      <div className="font-semibold text-slate-900 mt-0.5 tabular-nums">
                         {new Date(activeSupportSession.startedAt).toLocaleTimeString('id-ID')} —{' '}
                         {new Date(activeSupportSession.expiresAt).toLocaleTimeString('id-ID')}
                       </div>
@@ -149,7 +150,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           expires_at: activeSupportSession.expiresAt,
                         })
                       }
-                      className="btn btn-danger"
+                      className="btn btn-danger-soft"
                     >
                       Akhiri sesi
                     </button>
@@ -181,7 +182,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     <button
                       type="button"
                       onClick={() => handleRevokeSupportSession(s)}
-                      className="btn btn-danger shrink-0"
+                      className="btn btn-danger-soft shrink-0"
                     >
                       Akhiri sesi
                     </button>
@@ -281,7 +282,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               />
             ) : (
               <div className="wadah-tabel overflow-x-auto">
-                <TabelUrut className="tabel">
+                <TabelUrut className="tabel tabel-kartu">
                   <thead>
                     <tr>
                       <th>Lembaga</th>
@@ -311,7 +312,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <td className="font-semibold text-slate-900">
                             {s.organization_name}
                           </td>
-                          <td className="font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                          <td className="text-xs text-slate-600 tabular-nums whitespace-nowrap">
                             <div>Mulai: {new Date(s.started_at).toLocaleString('id-ID')}</div>
                             <div className="text-slate-500">
                               Batas: {new Date(s.expires_at).toLocaleString('id-ID')}
@@ -328,7 +329,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                           <td className="text-xs text-slate-700 max-w-xs">
                             {s.reason}
                           </td>
-                          <td className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                          <td className="text-xs font-semibold text-slate-900 tabular-nums">
                             {durationMins} menit
                             {isActive && (
                               <div className="text-xs text-amber-700 font-normal mt-0.5">
@@ -352,7 +353,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                             />
                           </td>
                           <td className="text-xs text-slate-600">
-                            <span className="font-semibold text-slate-900">{namaPelaku(accounts, s.actor_id)}</span>
+                            <span className="font-semibold text-slate-900">{namaPelaku(accounts, s.superadmin_user_id)}</span>
                             <div className="text-xs text-slate-500">Superadmin</div>
                           </td>
                           <td className="text-right">
@@ -365,7 +366,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                                 Akhiri sesi
                               </button>
                             ) : (
-                              <span className="text-xs text-slate-500 font-mono">Selesai</span>
+                              <span className="text-xs text-slate-500">Selesai</span>
                             )}
                           </td>
                         </tr>
@@ -390,12 +391,19 @@ const namaPelaku = (accounts: { userId: string; fullName: string; email?: string
 };
 
 export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
+  const [bagianAudit, setBagianAudit] = useState('riwayat');
+  const MENU_AUDIT = [
+    { k: 'riwayat', t: 'Riwayat audit', ket: 'Semua tindakan di platform & lembaga', isi: () => null },
+    { k: 'kesehatan', t: 'Kesehatan sistem', ket: 'Database, tabel penting, dan server', isi: () => null },
+    { k: 'kesiapan', t: 'Kesiapan produksi', ket: 'Migrasi, galat aplikasi, asisten AI', isi: () => null },
+  ];
   const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
   return (
     <>
       {!selectedTenant && tab === 'audit' && (
-        <div className="space-y-6">
-          <PanelKesiapan />
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]"><div className="lg:sticky lg:top-4"><MenuDaftar items={MENU_AUDIT} aktif={bagianAudit} onPilih={setBagianAudit} /></div><div className="min-w-0 space-y-6">
+          {bagianAudit === 'kesiapan' && <PanelKesiapan />}
+          {bagianAudit === 'kesehatan' && (<>
           {/* 6A. Health Summary (4 KPI Aktual) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
@@ -405,7 +413,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   ? 'Memeriksa...'
                   : `${healthyProbesCount} / ${healthChecks.length || 0}`
               }
-              hint="Komponen infrastruktur & skema V2 berstatus sehat"
+              meta="Komponen infrastruktur & skema V2 berstatus sehat"
               tone={
                 healthChecks.length > 0 && healthyProbesCount === healthChecks.length
                   ? 'success'
@@ -415,18 +423,18 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             <StatCard
               label="Perlu perhatian"
               value={isCheckingHealth && healthChecks.length === 0 ? '...' : attentionProbesCount}
-              hint={
+              meta={
                 attentionProbesCount === 0
                   ? 'Seluruh pemeriksaan lulus verifikasi'
                   : 'Layanan degraded atau tabel menunggu migrasi'
               }
-              tone={attentionProbesCount === 0 ? 'success' : 'warning'}
+              tone="neutral"
             />
             <StatCard
               label="Jumlah peristiwa audit"
               value={loading ? '...' : auditLogs.length}
-              hint="Peristiwa tata kelola & keamanan tercatat di database"
-              tone="primary"
+              meta="Peristiwa tata kelola & keamanan tercatat di database"
+              tone="neutral"
             />
             <StatCard
               label="Pemeriksaan terakhir"
@@ -437,7 +445,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   ? new Date(lastHealthCheckAt).toLocaleTimeString('id-ID')
                   : 'Belum diperiksa'
               }
-              hint={
+              meta={
                 lastHealthCheckAt
                   ? new Date(lastHealthCheckAt).toLocaleDateString('id-ID', {
                       day: '2-digit',
@@ -480,7 +488,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-mono font-semibold text-slate-600">
+                      <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600">
                         {hc.category}
                       </span>
                       <span className="text-sm font-semibold text-slate-900">{hc.label}</span>
@@ -489,12 +497,12 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   </div>
                   <div className="flex flex-wrap items-center gap-3 shrink-0">
                     {hc.checkedAt && (
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">
+                      <span className="text-xs text-slate-500 tabular-nums">
                         Diperiksa {new Date(hc.checkedAt).toLocaleTimeString('id-ID')}
                       </span>
                     )}
                     {hc.latencyMs !== undefined && (
-                      <span className="px-2.5 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono text-xs font-semibold text-slate-700 tabular-nums">
+                      <span className="px-2.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 tabular-nums">
                         {hc.latencyMs} ms
                       </span>
                     )}
@@ -521,6 +529,8 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </div>
           </div>
 
+          </>)}
+          {bagianAudit === 'riwayat' && (<>
           {/* 6C. Filter & Tabel Audit Events */}
           <FilterBar
             onReset={() => {
@@ -602,7 +612,7 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               </div>
               <StatusBadge
                 label={`${filteredAuditLogs.length} dari ${auditLogs.length} peristiwa`}
-                tone="primary"
+                tone="neutral"
               />
             </div>
             {filteredAuditLogs.length === 0 ? (
@@ -620,15 +630,13 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               />
             ) : (
               <div className="wadah-tabel overflow-x-auto">
-                <TabelUrut className="tabel">
+                <TabelUrut className="tabel tabel-kartu">
                   <thead>
                     <tr>
                       <th>Waktu</th>
                       <th>Lembaga</th>
                       <th>Pelaku</th>
-                      <th>Peran</th>
                       <th>Aksi</th>
-                      <th>Data</th>
                       <th>Alasan</th>
                       <th className="text-right">Detail</th>
                     </tr>
@@ -636,34 +644,19 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   <tbody>
                     {filteredAuditLogs.map((log) => (
                       <tr key={log.id}>
-                        <td className="font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                          {new Date(log.created_at).toLocaleString('id-ID')}
+                        <td className="text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                          {new Date(log.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                         </td>
-                        <td className="text-xs font-semibold text-slate-900">
+                        <td className="min-w-[8rem] text-xs font-medium text-slate-900">
                           {log.organization_name || 'Tingkat platform'}
                         </td>
                         <td className="text-xs text-slate-700" title={log.actor_id || undefined}>
-                          {namaPelaku(accounts, log.actor_id)}
-                        </td>
-                        <td>
-                          <StatusBadge
-                            label={labelStatus((log.actor_role || 'system'))}
-                            tone={
-                              log.actor_role === 'superadmin'
-                                ? 'warning'
-                                : log.actor_role === 'admin'
-                                ? 'primary'
-                                : 'neutral'
-                            }
-                          />
+                          {namaPelaku(accounts, log.actor_id)}<div className="text-slate-400">{labelStatus(log.actor_role || 'system')}</div>
                         </td>
                         <td className="text-xs font-semibold text-slate-900">
                           <span title={log.action}>{labelAksiAudit(log.action)}</span>
                         </td>
-                        <td className="text-xs text-slate-600" title={log.resource_id ? `${log.resource_type} ${log.resource_id}` : log.resource_type}>
-                          {labelDataAudit(log.resource_type)}
-                        </td>
-                        <td className="text-xs text-slate-600 max-w-xs truncate">
+                        <td className="text-xs text-slate-600 max-w-[9rem] truncate">
                           {log.reason || '-'}
                         </td>
                         <td className="text-right">
@@ -679,10 +672,16 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     ))}
                   </tbody>
                 </TabelUrut>
+                {s.auditLogs.length >= s.auditBatas && (
+                  <div className="border-t border-slate-100 px-5 py-3 text-center">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => s.setAuditBatas((b: number) => b + 200)}>Muat lebih banyak</button>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        </div>
+          </>)}
+        </div></div>
       )}
     </>
   );

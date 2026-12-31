@@ -273,8 +273,12 @@ export const DaftarLembaga: React.FC<S> = ({ s }) => {
   const kosongSemua = belum.filter(lembagaKosong);
   return (
     <div className="space-y-4">
+          <div className="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={s.tabLembaga === 'aktif'} onClick={() => s.setTabLembaga('aktif')} className={`tab ${s.tabLembaga === 'aktif' ? 'tab-aktif' : ''}`}>Aktif ({aktif.length})</button>
+            <button type="button" role="tab" aria-selected={s.tabLembaga === 'belum'} onClick={() => s.setTabLembaga('belum')} className={`tab ${s.tabLembaga === 'belum' ? 'tab-aktif' : ''}`}>Belum disiapkan ({belum.length})</button>
+          </div>
       <div className="panel-filter">
-        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid-filter sm:grid-cols-2 lg:grid-cols-3">
           <label className="kontrol-label">
             <Search size={15} className="shrink-0 text-slate-400" />
             <input value={s.searchTenant} onChange={(e) => s.setSearchTenant(e.target.value)} placeholder="Cari nama lembaga…" className="kontrol-dalam" />
@@ -293,10 +297,6 @@ export const DaftarLembaga: React.FC<S> = ({ s }) => {
               {s.paketDb.map((p) => <option key={p.id} value={p.id}>{p.nama}</option>)}
             </select>
           </label>
-          <div className="tabs w-full" role="tablist">
-            <button type="button" role="tab" aria-selected={s.tabLembaga === 'aktif'} onClick={() => s.setTabLembaga('aktif')} className={`tab flex-1 justify-center ${s.tabLembaga === 'aktif' ? 'tab-aktif' : ''}`}>Aktif ({aktif.length})</button>
-            <button type="button" role="tab" aria-selected={s.tabLembaga === 'belum'} onClick={() => s.setTabLembaga('belum')} className={`tab flex-1 justify-center ${s.tabLembaga === 'belum' ? 'tab-aktif' : ''}`}>Belum disiapkan ({belum.length})</button>
-          </div>
         </div>
       </div>
 
@@ -333,10 +333,9 @@ export const DaftarLembaga: React.FC<S> = ({ s }) => {
                       <div className="text-xs text-slate-400">{t.slug}</div>
                     </td>
                     <td data-label="Paket">
-                      <div>{plan.name}</div>
-                      <div className="text-xs text-slate-500">{plan.maxStudents > 0 ? `maks. ${plan.maxStudents} santri` : 'tanpa batas'}</div>
+                      <span className="whitespace-nowrap">{plan.name}</span>
                     </td>
-                    <td className="text-slate-600" data-label="Tim">{t.adminCount} admin · {t.musammiCount} musammi</td>
+                    <td className="whitespace-nowrap text-slate-600" data-label="Tim">{t.adminCount} admin · {t.musammiCount} musammi'</td>
                     <td data-label="Pemakaian"><SelKuota s={s} t={t} /></td>
                     <td data-label="Status"><StatusBadge label={labelStatusLembaga(t)} tone={nadaStatusLembaga(t)} /></td>
                     <td className="pr-5">
@@ -416,8 +415,9 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
         </section>
 
         <section className="card overflow-hidden">
-          <div className="card-header"><h2 className="judul-bagian">Pemakaian paket</h2><span className="text-sm text-slate-500">{plan.name}</span></div>
+          <div className="card-header"><h2 className="judul-bagian">Paket & pemakaian</h2><button type="button" onClick={() => s.handleUpdateTenantPlan(t, t.plan_id)} className="btn btn-secondary btn-sm">Ubah paket</button></div>
           <div className="space-y-4 p-5">
+            <div className="flex justify-between text-sm"><span>Paket</span><span className="text-slate-600">{plan.name}</span></div>
             <div>
               <div className="mb-1.5 flex justify-between gap-2 text-sm">
                 <span>Santri</span>
@@ -432,26 +432,6 @@ export const DetailLembaga: React.FC<S> = ({ s }) => {
             </div>
             <div className="flex justify-between text-sm"><span>Musammi'</span><span className="tabular-nums text-slate-600">{t.musammiCount} · tanpa batas</span></div>
             <div className="flex justify-between text-sm"><span>Halaqah</span><span className="tabular-nums text-slate-600">{t.halaqahCount} · tanpa batas</span></div>
-          </div>
-        </section>
-
-        <section className="card overflow-hidden">
-          <div className="card-header"><h2 className="judul-bagian">Paket</h2></div>
-          <div className="space-y-3 p-5">
-            <label className="kontrol-label"><span>Paket</span>
-              <select className="kontrol-dalam" value={paketPilihan} onChange={(e) => setPaketPilihan(e.target.value)}>
-                {!s.paketDb.some((p) => p.id === t.plan_id) && <option value={t.plan_id}>{plan.name}</option>}
-                {s.paketDb.map((p) => (
-                  <option key={p.id} value={p.id} disabled={!p.aktif && p.id !== t.plan_id}>
-                    {p.nama} · {p.batas_santri ? `maks. ${p.batas_santri} santri` : 'tanpa batas'}{p.aktif ? '' : ' (nonaktif)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="keterangan">Pilihan diambil dari menu Pendaftaran & langganan › Paket.</p>
-            <button type="button" disabled={paketPilihan === t.plan_id} onClick={() => s.handleUpdateTenantPlan(t, paketPilihan)} className="btn btn-primary w-full justify-center">
-              Ubah paket…
-            </button>
           </div>
         </section>
 
@@ -546,8 +526,9 @@ const TabelAkun: React.FC<{ s: PlatformConsolePageLogika; daftar: PlatformAccoun
                   <MenuTitik
                     label={`Tindakan untuk ${a.fullName}`}
                     items={[
-                      { label: nonaktif ? 'Pulihkan akun' : 'Tangguhkan akun…', ikon: nonaktif ? <PlayCircle size={16} className="text-slate-400" /> : <PauseCircle size={16} />, onClick: () => s.handleToggleAccountStatus(a), bahaya: !nonaktif },
-                      { label: a.status === 'invited' ? 'Batalkan undangan…' : 'Cabut akses dari lembaga…', ikon: <UserX size={16} />, onClick: () => s.handleRevokeAccountAccess(a), bahaya: true, tersembunyi: a.status === 'revoked' },
+                      { label: 'Kirim ulang undangan', ikon: <PlayCircle size={16} className="text-slate-400" />, onClick: () => s.handleToggleAccountStatus(a), tersembunyi: !(a.status === 'invited' || a.status === 'expired' || (nonaktif && a.belumDiterima)) },
+                      { label: nonaktif ? 'Pulihkan akun' : 'Tangguhkan akun…', ikon: nonaktif ? <PlayCircle size={16} className="text-slate-400" /> : <PauseCircle size={16} />, onClick: () => s.handleToggleAccountStatus(a), bahaya: !nonaktif, tersembunyi: a.status === 'invited' || a.status === 'expired' || (nonaktif && Boolean(a.belumDiterima)) },
+                      { label: a.status === 'invited' || a.status === 'expired' ? 'Batalkan undangan…' : 'Cabut akses dari lembaga…', ikon: <UserX size={16} />, onClick: () => s.handleRevokeAccountAccess(a), bahaya: true, tersembunyi: a.status === 'revoked' },
                     ]}
                   />
                 )}
@@ -642,10 +623,10 @@ export const ModalUbahPaket: React.FC<S> = ({ s }) => {
               </select>
             </label>
           </div>
-          <div className={`rounded-lg border px-3.5 py-2.5 text-sm ${melebihi ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
+          <div className={`rounded-lg border px-3.5 py-2.5 text-sm ${melebihi ? 'border-red-200 bg-red-50 text-red-700' : 'border-slate-200 bg-slate-50 text-slate-600'}`}>
             {melebihi
-              ? `Lembaga ini sudah punya ${m.tenant.santriCount} santri, melebihi batas ${baru.name} (${baru.maxStudents}). Data tidak dihapus, tetapi penambahan santri baru akan dibatasi.`
-              : `Pemakaian sekarang (${m.tenant.santriCount} santri) masih dalam batas ${baru.name}.`}
+              ? `Belum bisa pindah ke ${baru.name}: santri aktif ${m.tenant.santriCount}, batas paket ${baru.maxStudents}. Lembaga perlu menonaktifkan ${m.tenant.santriCount - baru.maxStudents} santri dulu, atau pilih paket lain.`
+              : `Pemakaian sekarang (${m.tenant.santriCount} santri aktif) masih dalam batas ${baru.name}.`}
           </div>
           <label className="block">
             <span className="field-label">Alasan perubahan (dicatat di riwayat)</span>
@@ -654,7 +635,7 @@ export const ModalUbahPaket: React.FC<S> = ({ s }) => {
           </label>
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
             <button type="button" onClick={() => s.setPlanChangeModal(null)} className="btn btn-secondary">Batal</button>
-            <button type="submit" disabled={s.isSubmitting || m.tenant.plan_id === m.nextPlan} className="btn btn-primary">
+            <button type="submit" disabled={s.isSubmitting || m.tenant.plan_id === m.nextPlan || melebihi} className="btn btn-primary">
               {s.isSubmitting ? 'Menyimpan…' : `Ubah ke ${baru.name}`}
             </button>
           </div>

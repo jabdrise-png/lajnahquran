@@ -9,6 +9,7 @@ import ChatWidget from '../ChatWidget';
 import TopUpdateBar from '../TopUpdateBar';
 import { GlobalPinnedBanner } from '../GlobalPinnedBanner';
 import { TenantContextBar } from '../ui/SaaSPrimitives';
+import PenjagaHanyaLihat from '../PenjagaHanyaLihat';
 import TarikSegarkan from '../ui/TarikSegarkan';
 // Paket 27 (D5): kerangka khusus peran dimuat terpisah, hanya untuk peran itu (tidak membebani paket utama)
 const MusammiShell = lazy(() => import('../musammi/MusammiShell'));
@@ -225,6 +226,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
   return (
     <AcademicYearProvider>
       <SupabaseDataProvider>
+        <PenjagaHanyaLihat aktif={Boolean(isSuperAdmin && supportSession && supportSession.mode !== 'read_write')} />
         {isMusammiShell ? (
           <Suspense fallback={<MemuatHalaman />}>
           <MusammiShell

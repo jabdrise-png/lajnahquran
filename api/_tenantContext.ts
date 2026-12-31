@@ -377,6 +377,22 @@ export async function resolveServerTenantContext(options: {
       };
     }
 
+    // Paket 35: lembaga yang ditangguhkan/diarsipkan tidak bisa diakses peran lembaga.
+    const { data: orgStatusRow } = await dbReader.from("organizations").select("status").eq("id", explicitOrgId).maybeSingle();
+    if (orgStatusRow && ["suspended", "archived"].includes(String(orgStatusRow.status || "").toLowerCase())) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Akses ditolak: lembaga ini sedang ditangguhkan oleh pengelola platform.",
+        userId,
+        userEmail,
+        organizationId: explicitOrgId,
+        effectiveRole: "pending",
+        membershipStatus: "suspended",
+        supportSession: null,
+      };
+    }
+
     const canonicalRole = normalizeServerRole(selectedGrant.role);
     if (canonicalRole !== "admin" && canonicalRole !== "musammi") {
       return {

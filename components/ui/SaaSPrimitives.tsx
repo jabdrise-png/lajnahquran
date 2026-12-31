@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { SupportSessionStore, ActiveSupportSession, CanonicalRole } from '../../lib/permissions';
 import { Modal, Drawer, ConfirmDialog } from './Dialog';
 import { KartuMuatData, SpinnerRing } from './IndikatorMuat';
@@ -303,6 +303,7 @@ export const TenantContextBar: React.FC<{
   );
   const activeSession = propSupportSession !== undefined ? propSupportSession : internalSession;
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  const sudahBerakhir = useRef(false);
 
   useEffect(() => {
     return SupportSessionStore.subscribe((sess) => {
@@ -321,10 +322,14 @@ export const TenantContextBar: React.FC<{
         Math.floor((new Date(activeSession.expiresAt).getTime() - Date.now()) / 1000)
       );
       setRemainingSeconds(diff);
-      if (diff <= 0) {
-        SupportSessionStore.endSession();
+      if (diff <= 0 && !sudahBerakhir.current) {
+        sudahBerakhir.current = true;
+        // Paket 35: akhiri juga di database agar tercatat di riwayat audit
+        if (onEndSupportSession) onEndSupportSession(activeSession);
+        else SupportSessionStore.endSession();
       }
     };
+    sudahBerakhir.current = false;
     updateTimer();
     const interval = setInterval(updateTimer, 1000);
     return () => clearInterval(interval);
@@ -337,83 +342,52 @@ export const TenantContextBar: React.FC<{
   const mins = Math.floor(remainingSeconds / 60);
   const secs = remainingSeconds % 60;
 
+  const sisa = remainingSeconds >= 3600
+    ? `${Math.floor(remainingSeconds / 3600)}:${String(mins % 60).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+    : `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const hampirHabis = remainingSeconds > 0 && remainingSeconds <= 300;
   return (
-    <div
-      className={`print:hidden px-4 sm:px-6 py-2 text-xs border-b flex flex-wrap items-center justify-between gap-3 transition-colors ${
-        activeSession
-          ? 'bg-amber-950 text-amber-100 border-amber-800'
-          : 'bg-slate-900 text-slate-200 border-slate-800'
-      }`}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-white whitespace-nowrap">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              activeSession ? 'bg-amber-400 animate-pulse' : 'bg-blue-500'
-            }`}
-          />
-          {activeSession ? 'Sesi bantuan berjalan' : 'Konsol platform'}
-        </span>
-        <span aria-hidden="true" className="text-slate-500">
-          ·
-        </span>
-        {activeSession ? (
-          <div className="flex items-center gap-2 truncate">
-            <span className="font-semibold text-amber-200 truncate">
-              Lembaga: {activeSession.organizationName || orgName || '-'}
+    <div role="status" data-tetap-tampil className="print:hidden border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 sm:px-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
+            <span className="font-semibold">Sesi bantuan</span>
+            <span className="hidden text-amber-300 sm:inline" aria-hidden="true">·</span>
+            <span className="hidden min-w-0 max-w-[32rem] truncate sm:inline" title={`Alasan: ${activeSession.reason}`}>{activeSession.organizationName || orgName || '-'}</span>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+              {activeSession.mode === 'read_write' ? 'Bisa mengubah data' : 'Hanya lihat'}
             </span>
-            <span aria-hidden="true" className="text-amber-600">
-              ·
-            </span>
-            <span className="text-amber-300">
-              Mode: {activeSession.mode === 'read_write' ? 'Baca & Tulis' : 'Hanya Baca (Read-Only)'}
-            </span>
-            <span aria-hidden="true" className="text-amber-600 hidden sm:inline">
-              ·
-            </span>
-            <span className="text-amber-200/90 hidden sm:inline truncate">
-              Alasan: {activeSession.reason}
+            <span className={`tabular-nums ${hampirHabis ? 'font-semibold text-red-700' : 'text-amber-800'}`} title="Sisa waktu sesi">
+              sisa {sisa}
             </span>
           </div>
-        ) : (
-          <span className="text-slate-300 truncate">
-            Peran: Superadmin Platform · Data operasional harian santri diisolasi per lembaga
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2 shrink-0">
-        {activeSession && (
-          <span className="font-mono tabular-nums px-2 py-0.5 rounded bg-amber-900/80 text-amber-100 border border-amber-700">
-            {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
-          </span>
-        )}
-
-        {!isPlatformRoute && (onOpenPlatformConsole || onNavigatePath) && (
-          <button
-            type="button"
-            onClick={() => {
-              if (onOpenPlatformConsole) onOpenPlatformConsole();
-              else if (onNavigatePath) onNavigatePath('/platform/dashboard');
-            }}
-            className="btn btn-primary"
-          >
-            Kembali ke Konsol Platform
-          </button>
-        )}
-
-        {activeSession && (
+          <p className="mt-0.5 truncate text-xs text-amber-800 sm:hidden">{activeSession.organizationName || orgName || '-'}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {!isPlatformRoute && (onOpenPlatformConsole || onNavigatePath) && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onOpenPlatformConsole) onOpenPlatformConsole();
+                else if (onNavigatePath) onNavigatePath('/platform/dashboard');
+              }}
+              className="btn btn-secondary btn-sm"
+            >
+              Ke konsol
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               if (onEndSupportSession) onEndSupportSession(activeSession);
               else SupportSessionStore.endSession();
             }}
-            className="btn btn-danger"
+            className="btn btn-danger-soft btn-sm"
           >
-            Akhiri sesi bantuan
+            Akhiri sesi
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
@@ -723,7 +697,7 @@ export const FilterBar: React.FC<{
   <div
     className={`w-full bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3 ${className}`}
   >
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-nowrap items-end gap-3 w-full flex-1 [&>*]:flex-1 [&>*]:min-w-0 [&_input]:w-full [&_select]:w-full">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-end gap-3 w-full flex-1 [&>*]:min-w-0 [&_input]:w-full [&_select]:w-full">
       {children}
     </div>
     {onReset && (

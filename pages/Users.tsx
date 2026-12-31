@@ -323,10 +323,6 @@ const Users: React.FC = () => {
                 NotificationStore.addNotification("Email wajib diisi untuk user baru.", "error");
                 return;
             }
-            if (formData.password && formData.password.trim().length > 0 && formData.password.trim().length < 8) {
-                NotificationStore.addNotification("Password minimal 8 karakter (atau kosongkan untuk sandi sementara otomatis).", "error");
-                return;
-            }
             if (creationType === 'new_org' && !formData.mahadName) {
                 NotificationStore.addNotification("Nama Ma'had wajib diisi untuk pembuatan Ma'had baru.", "error");
                 return;
@@ -393,7 +389,6 @@ const Users: React.FC = () => {
                     },
                     body: JSON.stringify({
                         email: formData.email.trim(),
-                        password: formData.password.trim() || undefined,
                         fullName: formData.fullName.trim(),
                         role: effectiveRequestedRole,
                         organizationId: targetOrganizationId,
@@ -557,11 +552,7 @@ const Users: React.FC = () => {
                         <div className="font-mono text-xs text-blue-900 break-all">
                             {window.location.origin}{lastIssuedInvite.invitePath}
                         </div>
-                        {lastIssuedInvite.temporaryPassword && (
-                            <div className="text-slate-700">
-                                Kode Verifikasi Undangan: <span className="font-mono font-semibold text-slate-900">{lastIssuedInvite.temporaryPassword}</span>
-                            </div>
-                        )}
+                        <div className="text-slate-700">Kirim tautan ini ke penerima. Akun baru membuat kata sandinya sendiri di tautan; akun yang sudah ada cukup masuk dengan kata sandinya.</div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -759,19 +750,6 @@ const Users: React.FC = () => {
                                             value={formData.email}
                                             onChange={e => setFormData({...formData, email: e.target.value})}
                                             placeholder="email@contoh.com"
-                                        />
-                                    </div>
-                                </div>
-                                <div>
-                                    <label className="field-label">Password</label>
-                                    <div className="relative">
-                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><KeyRound size={16} className="text-slate-400"/></div>
-                                        <input 
-                                            type="password" 
-                                            className="pl-10 block w-full border-slate-300 rounded-lg focus:ring-secondary focus:border-secondary sm:text-sm"
-                                            value={formData.password}
-                                            onChange={e => setFormData({...formData, password: e.target.value})}
-                                            placeholder="Minimal 6 karakter"
                                         />
                                     </div>
                                 </div>

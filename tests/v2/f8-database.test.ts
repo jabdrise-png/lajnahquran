@@ -27,13 +27,14 @@ test('paket: dibaca semua pengguna, hanya Superadmin yang mengatur; tanpa uji co
   assert.ok(paket.some((p) => p.id === 'standard' && p.aktif));
   assert.equal(paket.find((p) => p.id === 'trial')?.aktif, false);
   await as(db, ID.admin, () => expectError(db.query(`select public.rpc_simpan_paket('kecil', 'Kecil', 100, 50000, 500000)`), /Hanya Superadmin/));
-  await as(db, ID.admin, () => expectError(db.query(`update public.platform_plans set harga_bulanan = 1 where id = 'standard' returning id`).then((r) => { if (!r.rows.length) throw new Error('RLS menolak'); }), /RLS menolak/));
+  await as(db, ID.admin, () => expectError(db.query(`update public.platform_plans set harga_bulanan = 1 where id = 'standard' returning id`).then((r) => { if (!r.rows.length) throw new Error('RLS menolak'); }), /RLS menolak|permission denied/));
   await as(db, ID.superadmin, () => db.query(`select public.rpc_simpan_paket('kecil', 'Kecil', 100, 50000, 500000, 'Sampai 100 santri', true, 0)`));
   const k = (await rows(`select * from public.platform_plans where id = 'kecil'`))[0];
   assert.deepEqual([k.nama, k.batas_santri, Number(k.harga_bulanan)], ['Kecil', 100, 50000]);
 });
 
-test('pembayaran: Superadmin mencatat → masa langganan & paket lembaga ikut; batal → dihitung ulang; Admin hanya melihat miliknya', async () => {
+test('pembayaran: Superadmin mencatat → masa langganan ikut (paket tidak berubah, Paket 35); batal → dihitung ulang; Admin hanya melihat miliknya', async () => {
+  const paketAwal = (await rows(`select plan_id from public.organizations where id = $1`, [ID.org]))[0].plan_id;
   await as(db, ID.admin, () => expectError(db.query(`select public.rpc_catat_pembayaran($1, '2026-12-01', 500000, '2026-12-01', '2027-11-30')`, [ID.org]), /Hanya Superadmin/));
   const a = await as(db, ID.superadmin, () => one<any>(db, `select public.rpc_catat_pembayaran($1, '2026-12-01', 500000, '2026-12-01', '2027-11-30', 'kecil', 'Transfer BSI')`, [ID.org]));
   assert.equal(a.langganan_sampai, '2027-11-30');
@@ -41,7 +42,7 @@ test('pembayaran: Superadmin mencatat → masa langganan & paket lembaga ikut; b
   const b = await as(db, ID.superadmin, () => one<any>(db, `select public.rpc_catat_pembayaran($1, '2027-11-20', 500000, '2027-12-01', '2028-11-30')`, [ID.org]));
   assert.equal(b.langganan_sampai, '2028-11-30');
   const org = (await rows(`select plan_id, langganan_sampai::text s from public.organizations where id = $1`, [ID.org]))[0];
-  assert.deepEqual([org.plan_id, org.s], ['kecil', '2028-11-30']);
+  assert.deepEqual([org.plan_id, org.s], [paketAwal, '2028-11-30'], 'paket hanya diganti lewat Ubah paket');
   await as(db, ID.superadmin, () => expectError(db.query(`select public.rpc_batalkan_pembayaran($1, '')`, [b.id]), /Alasan/));
   const c = await as(db, ID.superadmin, () => one<any>(db, `select public.rpc_batalkan_pembayaran($1, 'salah input')`, [b.id]));
   assert.equal(c.langganan_sampai, '2027-11-30');
@@ -57,10 +58,13 @@ test('status langganan: belum_bayar / aktif / segera_habis (≤ 7 hari) / lewat'
 });
 
 test('kuota santri: rpc_langganan_saya menandai bila santri aktif melebihi batas paket', async () => {
+  await as(db, ID.superadmin, () => db.query(`select public.rpc_ubah_paket_lembaga($1, 'kecil', 'uji paket kecil')`, [ID.org]));
   const r = await as(db, ID.admin, () => one<any>(db, `select public.rpc_langganan_saya($1)`, [ID.org]));
   assert.equal(r.nama_paket, 'Kecil');
   assert.equal(r.melebihi_kuota, false);
-  await as(db, ID.superadmin, () => db.query(`select public.rpc_simpan_paket('kecil', 'Kecil', 1, 50000, 500000)`));
+  // Paket 35: menurunkan batas di bawah pemakaian ditolak; data lama yang sudah melebihi tetap ditandai
+  await as(db, ID.superadmin, () => expectError(db.query(`select public.rpc_simpan_paket('kecil', 'Kecil', 1, 50000, 500000)`), /lebih kecil dari pemakaian/));
+  await db.query(`update public.platform_plans set batas_santri = 1 where id = 'kecil'`);
   const r2 = await as(db, ID.admin, () => one<any>(db, `select public.rpc_langganan_saya($1)`, [ID.org]));
   assert.equal(r2.melebihi_kuota, true);
   const ring = await as(db, ID.superadmin, () => rows(`select * from public.rpc_ringkasan_langganan() where organization_id = $1`, [ID.org]));

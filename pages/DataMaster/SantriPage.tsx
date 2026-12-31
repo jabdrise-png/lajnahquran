@@ -1,5 +1,5 @@
 import { tampilKode } from '../../lib/telegramPesan';
-import { PeringatanLangganan } from '../../components/LanggananLembaga';
+import { PeringatanLangganan, useLanggananSaya, DialogKuotaPenuh } from '../../components/LanggananLembaga';
 import { arahSantri } from '../../lib/arahHafalan';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -28,6 +28,9 @@ export * from './SantriPage.logika';
 
 const SantriPage: React.FC = () => {
   const s = useSantriPageLogika();
+  // Paket 35: kuota santri aktif per paket; saat penuh, tombol Tambah membuka penjelasan
+  const langganan = useLanggananSaya();
+  const [kuotaBuka, setKuotaBuka] = useState(false);
   const { wajibNis, imporDilewati, studentId, navigate, handleWA, allSantri, santri, halaqah, setoranHarian, fetchData, loading, error, getOrgId, masterKelas, globalMarhalahs, masterMarhalahs, masterKelasRelasi, selectedAcademicYear, academicYears, isModalOpen, setIsModalOpen, isSubmitting, setIsSubmitting, editingPerson, setEditingPerson, detailSantri, setDetailSantri, studentEnrollmentHistory, setStudentEnrollmentHistory, formData, setFormData, filterMarhalah, setFilterMarhalah, filterKelas, setFilterKelas, filterSearch, setFilterSearch, filterStatus, setFilterStatus, filterUnenrolledOnly, setFilterUnenrolledOnly, sortConfig, setSortConfig, handleSort, getSortIcon, fileInputRef, currentPage, setCurrentPage, itemsPerPage, activeSantri, enrolledIdSet, unenrolledCount, openDetailTimeline, availableFilterKelas, availableFormKelas, filteredData, paginatedData, totalPages, openModal, handleSubmit, handleDelete, handleDownloadTemplate, handleImportCSV, handleExportPDF, handleExportExcel, pratinjauImpor, setPratinjauImpor, simpanImporSantri, KOLOM_SANTRI } = s;
 
 
@@ -87,7 +90,7 @@ const SantriPage: React.FC = () => {
                         </ActionDropdown>
 
                         <button
-                            onClick={() => openModal(null)}
+                            onClick={() => (langganan?.kuota_penuh ? setKuotaBuka(true) : openModal(null))}
                             className="btn btn-primary justify-center"
                         >
                             <Plus size={16}/> Tambah Santri
@@ -97,6 +100,7 @@ const SantriPage: React.FC = () => {
             />
 
             <PeringatanLangganan />
+            {langganan && <DialogKuotaPenuh l={langganan} isOpen={kuotaBuka} onClose={() => setKuotaBuka(false)} />}
 
             {/* Banner hanya bila ada santri aktif tanpa kelas */}
             {unenrolledCount > 0 && (

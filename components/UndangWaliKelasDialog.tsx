@@ -42,6 +42,7 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
               <input readOnly className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-2 text-xs" value={hasil.tautan} aria-label="Tautan undangan" />
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(hasil.tautan)}><Copy size={14} /> Salin</button>
             </div>
+            <p className="text-xs text-slate-600">Kirim tautan ini ke wali kelas. Akun baru membuat kata sandinya sendiri; akun yang sudah ada cukup masuk dengan kata sandinya.</p>
             {hasil.sandi && <p className="text-xs text-slate-600">Kata sandi sementara: <span className="font-mono">{hasil.sandi}</span></p>}
             <div className="flex justify-end"><button type="button" className="btn btn-primary" onClick={() => onTutup(true)}>Selesai</button></div>
           </div>

@@ -474,6 +474,18 @@ export function useSantriPageLogika() {
     const simpanImporSantri = async (baris: BarisImpor[], lapor: (n: number) => void) => {
         const orgId = await getOrgId();
         const tahun = selectedAcademicYear;
+        // Paket 35: santri baru dicek terhadap sisa kuota paket sebelum disimpan (tidak tersimpan sebagian)
+        const jumlahBaru = (baris as BarisImpor<DataSantriImpor>[]).filter((b) => b.data && !b.data.id).length;
+        if (jumlahBaru > 0 && orgId) {
+            const { data: kuota } = await (supabase as any).rpc('rpc_langganan_saya', { p_org: orgId });
+            const batas = kuota?.batas_santri;
+            if (batas != null) {
+                const sisa = Math.max(0, Number(batas) - Number(kuota.santri_aktif || 0));
+                if (jumlahBaru > sisa) {
+                    throw new Error(`Kuota paket ${kuota.nama_paket || ''} tidak cukup: impor berisi ${jumlahBaru} santri baru, sisa kuota ${sisa} dari ${batas}. Kurangi baris santri baru, nonaktifkan santri yang sudah lulus/keluar, atau hubungi pengelola untuk naik paket.`);
+                }
+            }
+        }
         const hasil = await simpanBertahap(baris as BarisImpor<DataSantriImpor>[], (b) => cobaSimpan(b.no, async () => {
             const d = b.data!;
             const isi: Record<string, unknown> = {

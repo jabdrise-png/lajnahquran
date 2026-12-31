@@ -4,6 +4,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-
 import PwaKontrol from './components/PwaKontrol';
 import PemberitahuanLayar from './components/ui/PemberitahuanLayar';
 import { aturPeranGalat } from './lib/laporGalat';
+import { tampilkanError } from './lib/pesanError';
 import StatusPendaftaran from './components/StatusPendaftaran';
 // Fase 7: semua halaman dimuat saat dibuka (code-splitting per rute)
 const Dashboard = lazyHalaman(() => import('./pages/Dashboard'));
@@ -78,6 +79,24 @@ import {
 } from './components/layouts/SaaSLayouts';
 import { LayarMuatAwal } from './components/ui/IndikatorMuat';
 
+/** Paket 35 · judul & isi layar tunggu sesuai alasan akses ditolak. */
+export const teksTunggu = (status: string): { judul: string; isi: string } => {
+  switch (status) {
+    case 'org_suspended':
+      return { judul: 'Lembaga sedang ditangguhkan', isi: 'Akses lembaga Anda sedang ditangguhkan oleh pengelola platform. Data tetap tersimpan utuh. Hubungi pengelola Lajnah Quran untuk informasi lebih lanjut.' };
+    case 'invited':
+      return { judul: 'Undangan belum diterima', isi: 'Akun Anda belum diaktifkan. Buka tautan undangan yang dikirim pengelola, lalu ikuti langkahnya untuk mengaktifkan akun.' };
+    case 'expired':
+      return { judul: 'Undangan kedaluwarsa', isi: 'Tautan undangan Anda sudah lewat masa berlakunya. Minta Admin lembaga mengirim ulang undangan.' };
+    case 'suspended':
+      return { judul: 'Akses ditangguhkan', isi: 'Akses Anda di lembaga ini sedang ditangguhkan oleh Admin lembaga.' };
+    case 'revoked':
+      return { judul: 'Akses dicabut', isi: 'Akses Anda di lembaga ini sudah dicabut. Hubungi Admin lembaga bila ini keliru.' };
+    default:
+      return { judul: 'Akun menunggu aktivasi', isi: 'Akun ini belum diaktifkan oleh Admin lembaga atau pengelola platform.' };
+  }
+};
+
 const App: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -96,6 +115,8 @@ const App: React.FC = () => {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   useEffect(() => { aturPeranGalat(userProfile?.role); }, [userProfile?.role]);
   const [isPending, setIsPending] = useState(false);
+  // Paket 35: alasan layar tunggu (undangan belum diterima, ditangguhkan, lembaga ditangguhkan)
+  const [statusTunggu, setStatusTunggu] = useState<string>('');
   // Fase 2: akun multi-peran
   const [availableRoles, setAvailableRoles] = useState<string[]>([]);
   const [needsRolePick, setNeedsRolePick] = useState(false);
@@ -133,6 +154,7 @@ const App: React.FC = () => {
         setIsSuperAdmin(true);
         setIsPending(false);
       } else if (!ctx.isAuthorized) {
+        setStatusTunggu(String(ctx.membershipStatus || ''));
         setIsPending(true);
         setIsSuperAdmin(false);
       } else {
@@ -245,8 +267,11 @@ const App: React.FC = () => {
         }
       );
 
-      if (endErr || endedOk === false) {
-        console.error('Gagal mengakhiri Support Access Session:', endErr);
+      // endedOk === false: sesi sudah diakhiri (mis. oleh Superadmin lain) -> cukup tutup di perangkat ini.
+      // Galat jaringan saat sesi masih berlaku: jangan tutup diam-diam, beri tahu Superadmin.
+      const sudahLewat = new Date(supportSession.expiresAt).getTime() <= Date.now();
+      if (endErr && !sudahLewat) {
+        tampilkanError(endErr, 'Gagal mengakhiri sesi bantuan');
         return;
       }
     }
@@ -269,10 +294,8 @@ const App: React.FC = () => {
           <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Lock size={32} className="text-yellow-600" />
           </div>
-          <h2 className="text-xl font-semibold text-slate-800 mb-2">Akun Menunggu Aktivasi / Ditangguhkan</h2>
-          <p className="text-slate-600 mb-6 text-sm leading-relaxed">
-            Akun ini belum diaktifkan atau akses keanggotaan Anda sedang ditangguhkan oleh Admin Lembaga.
-          </p>
+          <h2 className="text-xl font-semibold text-slate-800 mb-2">{teksTunggu(statusTunggu).judul}</h2>
+          <p className="text-slate-600 mb-6 text-sm leading-relaxed">{teksTunggu(statusTunggu).isi}</p>
           <StatusPendaftaran />
           <button
             onClick={handleLogout}

@@ -7,11 +7,8 @@ interface GlobalPinnedBannerProps {
     onNavigate?: (page: string) => void;
 }
 
-const stripHtml = (html: string) => {
-    const tmp = document.createElement("DIV");
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || "";
-};
+// Paket 35: DOMParser tidak menjalankan skrip/memuat gambar (innerHTML pada elemen bisa).
+const stripHtml = (html: string) => new DOMParser().parseFromString(html || '', 'text/html').body.textContent || '';
 
 export const GlobalPinnedBanner: React.FC<GlobalPinnedBannerProps> = ({ onNavigate }) => {
     const { activeSemesterDates, userProfile, loading } = useSupabaseData();

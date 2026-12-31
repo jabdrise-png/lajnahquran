@@ -1,0 +1,72 @@
+PAKET 35 + 36 — Keamanan & sistem + UI/UX Konsol Superadmin
+
+SYARAT: Paket 34 sudah terpasang (zip ini berisi file yang berubah sesudah Paket 34).
+
+CARA PASANG (urutannya penting)
+1. Ekstrak zip ini di folder repo (timpa file yang sama), lalu:
+   git add -A && git commit -m "paket35-36: keamanan undangan & akses, lembaga ditangguhkan, konsol superadmin" && git push
+2. Tunggu deploy Vercel sampai "Ready".
+3. Buka Supabase > SQL Editor, jalankan isi file:
+   database/migrations/2026_12_31_01_paket35_keamanan.sql
+   Hasil yang benar: selesai tanpa error (aman dijalankan ulang).
+4. Muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+Catatan: SQL boleh dijalankan sebelum atau sesudah push; paling aman sesudah deploy selesai.
+Pastikan SUPABASE_SERVICE_ROLE_KEY (tanpa VITE_) tetap ada di Vercel — undangan memakainya.
+
+YANG BERUBAH
+Keamanan & sistem (Paket 35)
+- Undangan mencari akun persis lewat email login; tidak pernah mengganti kata sandi, profil, atau lembaga
+  utama akun yang sudah ada (menutup celah pengambilalihan akun, termasuk akun Superadmin).
+- Akun baru membuat kata sandinya sendiri di tautan undangan; tidak ada lagi "kode verifikasi".
+  Akun lama menerima undangan dengan masuk memakai kata sandinya sendiri.
+- Akses yang sudah aktif tidak lagi ikut mati saat batas waktu undangan lewat. SQL juga memperbaiki semua
+  akses aktif yang masih membawa batas waktu — termasuk akun yang terkunci kemarin (langsung bisa masuk lagi).
+- Undangan yang belum diterima tidak bisa "dipulihkan" menjadi aktif; tombolnya menjadi "Kirim ulang undangan".
+- Tangguhkan/pulihkan/cabut tidak mengubah peran (Wali Kelas tetap Wali Kelas). Admin bisa membatalkan undangan Wali Kelas.
+- Lembaga yang ditangguhkan/diarsipkan benar-benar tidak bisa diakses (layar "Lembaga sedang ditangguhkan").
+  Status & paket lembaga diubah lewat fungsi database yang mencatat audit sendiri.
+- Hapus lembaga kosong menolak lembaga yang punya pembayaran, akun apa pun, nilai, raport, dll.; profil tidak ikut terhapus.
+- Sesi bantuan hanya lewat fungsi resmi; Superadmin bisa mengakhiri sesi Superadmin lain.
+- Log audit tidak bisa dipalsukan dari aplikasi dan tidak tercatat ganda; tombol "Muat lebih banyak".
+- Pengaturan platform disimpan di tabel konfigurasi (tidak hilang sendiri).
+- Tabel chat hanya untuk akun aktif; profil hanya boleh dihapus Superadmin; email profil tidak bisa diubah sendiri.
+- Pembersih HTML pengumuman memakai DOMPurify; pustaka exceljs (unzipper, uuid) diperbarui; gambar Halaman Depan maks 2 MB.
+
+Sesi bantuan (tambahan 31 Des)
+- Sesi "Hanya lihat" kini menampilkan semua data laporan seperti Admin: Analitik & Laporan absensi,
+  kehadiran, Progres Evaluasi, Raport, posisi hafalan, form periode (dulu kosong). Hak mengubah data tetap
+  hanya untuk Admin atau sesi "Bisa mengubah data".
+- Banner sesi bantuan satu baris kuning lembut: nama lembaga, "Hanya lihat", sisa waktu (merah < 5 menit),
+  tombol kecil "Ke konsol" & "Akhiri sesi". Di HP nama lembaga di baris kedua.
+- Selama "Hanya lihat", tombol yang mengubah data (Tambah, Simpan, Hapus, Impor, Terbitkan, dll.)
+  disembunyikan; bila tetap ditolak, pesannya: "Sesi bantuan ini hanya untuk melihat. Perubahan tidak disimpan."
+- Timer habis mengakhiri sesi di database (tercatat di audit) lalu kembali ke konsol.
+- Sesi yang sudah diakhiri Superadmin lain tidak membuat tombol "Akhiri sesi" macet.
+
+Paket & langganan (tambahan 31 Des)
+- Batas santri ditegakkan: santri AKTIF tidak bisa melebihi batas paket (tambah satu per satu, impor Excel,
+  mengaktifkan kembali santri nonaktif) — berlaku juga untuk Superadmin. Santri nonaktif tidak dihitung.
+  Saat kuota penuh, tombol "Tambah Santri" menampilkan penjelasan; impor dicek sisa kuota sebelum disimpan.
+- Turun paket ditolak bila santri aktif melebihi batas paket baru; menurunkan batas sebuah paket juga ditolak
+  bila ada lembaga yang pemakaiannya lebih besar (ubah harga/nama tetap boleh).
+- Membuat lembaga memakai daftar paket aktif (paket buatan sendiri tidak lagi berubah jadi "Standar").
+- Mencatat/membatalkan pembayaran tidak mengubah paket lembaga; pembayaran ganda ditolak.
+- Pengaturan platform > Rekening & kontak pembayaran: bisa beberapa rekening (maks. 5), WhatsApp, email.
+- Pengaturan > Langganan (Admin): masa berlaku "dari – sampai", perpanjangan berikutnya, santri aktif,
+  harga per bulan, rekening (tombol Salin) & tombol Konfirmasi via WhatsApp. Musammi'/Wali Kelas tidak melihat.
+- Konsol hanya memakai daftar paket dari database; tanggal selesai periode untuk tanggal mulai 29–31 benar.
+
+PENTING SETELAH SQL DIJALANKAN
+- Di data produksi ada 2 lembaga dengan paket Standar (batas 300) yang santri aktifnya sudah 511 dan 608.
+  Setelah SQL berjalan, keduanya TIDAK BISA menambah santri baru sampai paketnya dinaikkan.
+  Buka Konsol > Lembaga > (lembaga itu) > Ubah paket > pilih "Lembaga Besar" (tanpa batas).
+- Isi harga paket (menu Pendaftaran & langganan > Paket) — semua harga masih Rp0.
+- Isi rekening & kontak di Pengaturan platform > Rekening & kontak pembayaran.
+
+UI/UX Konsol Superadmin (Paket 36) — sesuai gambar pratinjau 01–08
+- Angka netral, keterangan kartu tampil, huruf biasa (tanpa huruf mesin ketik), label peran & riwayat terbaca.
+- Lembaga: tab di atas, filter seimbang, satu baris per lembaga. Detail: "Paket & pemakaian".
+- Sesi bantuan: pelaku benar, tombol merah lembut, kartu di HP. Audit & kesehatan: menu 3 bagian.
+- Pengaturan: satu kartu rata. Detail akun: setiap peran bisa dikelola sendiri-sendiri. HP: angka 2 kolom.
+
+DIUJI: semua tes lulus, pengecekan tipe bersih, build OK, SQL diuji di database latihan (dua kali).

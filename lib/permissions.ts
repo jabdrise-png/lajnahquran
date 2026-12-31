@@ -163,7 +163,7 @@ export interface ResolvedTenantContext {
   organizationLogo: string;
   fullName: string;
   effectiveRole: CanonicalRole | 'pending' | 'unknown';
-  membershipStatus: MembershipStatus | 'expired' | 'none';
+  membershipStatus: MembershipStatus | 'expired' | 'none' | 'org_suspended';
   supportSession: ActiveSupportSession | null;
   isSuperAdmin: boolean;
   isAuthorized: boolean;
@@ -492,6 +492,21 @@ export async function resolveTenantContextLangsung(
           isSuperAdmin: false,
           isAuthorized: false,
         };
+      }
+
+      // Paket 35: lembaga yang ditangguhkan/diarsipkan → akses diblokir (layar "Lembaga ditangguhkan").
+      if (targetGrant.organization_id && typeof supabaseClient?.rpc === 'function') {
+        try {
+          const { data: beroperasi, error: galatStatus } = await supabaseClient.rpc('fn_lembaga_beroperasi', { p_org: targetGrant.organization_id });
+          if (!galatStatus && beroperasi === false) {
+            return {
+              userId, email: userEmail, organizationId: null, organizationName: orgName, organizationLogo: orgLogo, fullName,
+              effectiveRole: 'pending', membershipStatus: 'org_suspended', supportSession: null, isSuperAdmin: false, isAuthorized: false,
+            };
+          }
+        } catch {
+          // fungsi belum dimigrasikan: lanjut seperti biasa
+        }
       }
 
       const canonical = normalizeRole(targetGrant.role);

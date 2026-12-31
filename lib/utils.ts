@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 
 import { NotificationStore } from './NotificationStore';
 import { format, eachMonthOfInterval, startOfMonth, endOfMonth } from 'date-fns';
@@ -131,39 +132,14 @@ export const getPredikat = (nilai: number | string | null | undefined, predikatL
  */
 export const sanitizeHtml = (dirtyHtml: string | null | undefined): string => {
     if (!dirtyHtml) return '';
+    // Paket 35: pustaka standar DOMPurify (pembersih buatan sendiri bisa dikelabui, mis. "java\tscript:").
     if (typeof window === 'undefined' || typeof DOMParser === 'undefined') {
-        return dirtyHtml
-            .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-            .replace(/on\w+\s*=\s*["'][^"']*["']/gi, '');
+        // Tanpa DOM (server/tes): buang semua tag; tampilan tetap aman sebagai teks.
+        return dirtyHtml.replace(/<[^>]*>/g, '');
     }
-
-    try {
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(dirtyHtml, 'text/html');
-        const forbiddenTags = ['script', 'iframe', 'object', 'embed', 'form', 'meta', 'link', 'style', 'base'];
-        forbiddenTags.forEach(tag => {
-            doc.querySelectorAll(tag).forEach(el => el.remove());
-        });
-
-        const allElements = doc.body.querySelectorAll('*');
-        allElements.forEach(el => {
-            Array.from(el.attributes).forEach(attr => {
-                const attrName = attr.name.toLowerCase();
-                const attrVal = (attr.value || '').trim().toLowerCase();
-                if (attrName.startsWith('on')) {
-                    el.removeAttribute(attr.name);
-                } else if (
-                    (attrName === 'href' || attrName === 'src' || attrName === 'xlink:href' || attrName === 'action') &&
-                    (attrVal.startsWith('javascript:') || attrVal.startsWith('vbscript:') || attrVal.startsWith('data:text/html'))
-                ) {
-                    el.removeAttribute(attr.name);
-                }
-            });
-        });
-
-        return doc.body.innerHTML;
-    } catch {
-        return '';
-    }
+    return DOMPurify.sanitize(dirtyHtml, {
+        FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'meta', 'link', 'style', 'base', 'svg', 'math'],
+        ALLOW_DATA_ATTR: false,
+    });
 };
 

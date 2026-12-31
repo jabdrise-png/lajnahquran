@@ -11,7 +11,7 @@ import { pesanErrorRamah } from '../../lib/ramahkanError';
 import { ConfirmDialog, EmptyState, LoadingState, Modal, StatusBadge, type BadgeTone } from '../../components/ui/SaaSPrimitives';
 import {
   type Paket, type RingkasanLangganan, type Pendaftaran, type Pembayaran,
-  LABEL_STATUS_LANGGANAN, rupiah, tanggalId, tambahBulan, hariIniJakarta, keAngka,
+  LABEL_STATUS_LANGGANAN, rupiah, tanggalId, tambahBulan, akhirPeriode, hariIniJakarta, keAngka,
 } from '../../lib/bisnis';
 import TabelUrut from '../../components/ui/TabelUrut';
 
@@ -76,7 +76,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
   const tampilPendaftaran = filterPendaftaran === 'menunggu' ? menunggu : pendaftaran;
   const hitung = useMemo(() => {
     const c: Record<string, number> = { aktif: 0, segera_habis: 0, lewat: 0, belum_bayar: 0 };
-    for (const r of ringkasan) if (r.status !== 'archived') c[r.status_langganan] = (c[r.status_langganan] || 0) + 1;
+    for (const r of ringkasan) if (r.status !== 'archived' && r.status !== 'provisioning') c[r.status_langganan] = (c[r.status_langganan] || 0) + 1;
     return c;
   }, [ringkasan]);
   const namaPaket = (id?: string | null) => paket.find((p) => p.id === id)?.nama || id || '-';
@@ -87,7 +87,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
     setFormBayar({ tanggal: hari, jumlah: '', mulai, bulan: '12', plan: r.plan_id || 'standard', catatan: '' });
     setBayarUntuk(r);
   };
-  const selesaiBayar = formBayar.mulai ? tambahBulan(formBayar.mulai, Number(formBayar.bulan) || 1, -1) : '';
+  const selesaiBayar = formBayar.mulai ? akhirPeriode(formBayar.mulai, Math.min(60, Math.max(1, Number(formBayar.bulan) || 1))) : '';
   const hargaSaran = useMemo(() => {
     const p = paket.find((x) => x.id === formBayar.plan);
     if (!p) return null;
@@ -262,17 +262,16 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
             onClick={async () => {
               const ok = await jalankan(() => (supabase as any).rpc('rpc_catat_pembayaran', {
                 p_org: bayarUntuk!.organization_id, p_tanggal: formBayar.tanggal, p_jumlah: keAngka(formBayar.jumlah),
-                p_mulai: formBayar.mulai, p_selesai: selesaiBayar, p_plan: formBayar.plan || null, p_catatan: formBayar.catatan,
+                p_mulai: formBayar.mulai, p_selesai: selesaiBayar, p_catatan: formBayar.catatan,
               }), 'Pembayaran tercatat.');
               if (ok) { setBayarUntuk(null); setRiwayat({}); }
             }}>{sibuk ? 'Menyimpan…' : 'Simpan pembayaran'}</button>
         </>}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label><span className="field-label">Tanggal transfer</span><input type="date" className="field" value={formBayar.tanggal} onChange={(e) => setFormBayar({ ...formBayar, tanggal: e.target.value })} /></label>
-          <label><span className="field-label">Paket</span>
-            <select className="field" value={formBayar.plan} onChange={(e) => setFormBayar({ ...formBayar, plan: e.target.value })}>
-              {paket.map((p) => <option key={p.id} value={p.id}>{p.nama}{p.aktif ? '' : ' (nonaktif)'}</option>)}
-            </select></label>
+          <div><span className="field-label">Paket</span>
+            <div className="field flex items-center bg-slate-50 text-slate-700">{namaPaket(formBayar.plan)}</div>
+            <p className="mt-1 text-xs text-slate-500">Ganti paket lewat “Ubah paket” di detail lembaga.</p></div>
           <label><span className="field-label">Mulai berlaku</span><input type="date" className="field" value={formBayar.mulai} onChange={(e) => setFormBayar({ ...formBayar, mulai: e.target.value })} /></label>
           <label><span className="field-label">Lama (bulan)</span><input type="number" min={1} max={60} className="field" value={formBayar.bulan} onChange={(e) => setFormBayar({ ...formBayar, bulan: e.target.value })} /></label>
           <label className="sm:col-span-2"><span className="field-label">Jumlah (Rp){hargaSaran ? ` · harga paket ${rupiah(hargaSaran)}` : ''}</span>
@@ -321,7 +320,7 @@ const BisnisPanel: React.FC<{ awal?: Sub }> = ({ awal = 'pendaftaran' }) => {
               <input className="field" disabled={paket.some((p) => p.id === editPaket.id) && Boolean(editPaket.id)} value={editPaket.id}
                 onChange={(e) => setEditPaket({ ...editPaket, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') })} /></label>
             <label><span className="field-label">Nama paket</span><input className="field" value={editPaket.nama} onChange={(e) => setEditPaket({ ...editPaket, nama: e.target.value })} /></label>
-            <label><span className="field-label">Batas santri (kosong = tanpa batas)</span>
+            <label><span className="field-label">Batas santri aktif (kosongkan = tanpa batas)</span>
               <input inputMode="numeric" className="field" value={editPaket.batas_santri ?? ''} onChange={(e) => setEditPaket({ ...editPaket, batas_santri: keAngka(e.target.value) })} /></label>
             <label><span className="field-label">Urutan tampil</span><input inputMode="numeric" className="field" value={editPaket.urutan} onChange={(e) => setEditPaket({ ...editPaket, urutan: keAngka(e.target.value) ?? 0 })} /></label>
             <label><span className="field-label">Harga per bulan (Rp)</span><input inputMode="numeric" className="field" value={editPaket.harga_bulanan || ''} onChange={(e) => setEditPaket({ ...editPaket, harga_bulanan: keAngka(e.target.value) ?? 0 })} /></label>

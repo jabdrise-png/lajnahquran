@@ -41,6 +41,9 @@ export const AcceptInvitePage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [hasActiveSession, setHasActiveSession] = useState(false);
+  // Paket 35: akun baru membuat kata sandinya sendiri; akun lama masuk dengan kata sandinya sendiri.
+  const [akunBaru, setAkunBaru] = useState<boolean | null>(null);
+  const bukanLegacy = Boolean(tokenParam);
 
   const inspectToken = useCallback(async () => {
     if (!tokenParam) {
@@ -83,6 +86,18 @@ export const AcceptInvitePage: React.FC = () => {
   useEffect(() => {
     inspectToken();
   }, [inspectToken]);
+
+  useEffect(() => {
+    if (tokenState !== 'pending' || !tokenParam) return;
+    fetch('/api/invitations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'periksa_undangan', token: tokenParam }),
+    })
+      .then((r) => r.json().catch(() => ({})))
+      .then((j) => setAkunBaru(Boolean(j?.akunBaru)))
+      .catch(() => setAkunBaru(false));
+  }, [tokenState, tokenParam]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -144,18 +159,19 @@ export const AcceptInvitePage: React.FC = () => {
       return;
     }
 
-    if (newPassword.length < 8) {
+    const perluSandiBaru = !bukanLegacy || akunBaru === true;
+    if (perluSandiBaru && newPassword.length < 8) {
       NotificationStore.addNotification('Kata sandi baru minimal 8 karakter.', 'error');
       return;
     }
-    if (newPassword.trim().toLowerCase() === 'mahad123!') {
+    if (perluSandiBaru && newPassword.trim().toLowerCase() === 'mahad123!') {
       NotificationStore.addNotification(
         'Demi keamanan, dilarang menggunakan kata sandi default Mahad123!.',
         'error'
       );
       return;
     }
-    if (newPassword !== confirmPassword) {
+    if (perluSandiBaru && newPassword !== confirmPassword) {
       NotificationStore.addNotification('Konfirmasi kata sandi baru tidak cocok.', 'error');
       return;
     }
@@ -178,9 +194,22 @@ export const AcceptInvitePage: React.FC = () => {
     try {
       let userId: string | undefined;
 
-      if (!hasActiveSession) {
+      if (bukanLegacy && akunBaru) {
+        // Akun baru: kata sandi dibuat di server dengan bukti token, lalu masuk dengan sandi itu.
+        const resp = await fetch('/api/invitations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'terima_sandi', token: tokenParam, password: newPassword }),
+        });
+        const j = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(j?.error || 'Gagal menyimpan kata sandi.');
+        if (hasActiveSession) await supabase.auth.signOut();
+        const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({ email: effectiveEmail, password: newPassword });
+        if (signInErr) throw signInErr;
+        userId = signInData.user?.id;
+      } else if (!hasActiveSession) {
         if (!currentPassword) {
-          throw new Error('Masukkan kode/sandi verifikasi undangan yang Anda terima.');
+          throw new Error(bukanLegacy ? 'Masukkan kata sandi akun Anda.' : 'Masukkan kode/sandi verifikasi undangan yang Anda terima.');
         }
         const { data: signInData, error: signInErr } = await supabase.auth.signInWithPassword({
           email: effectiveEmail,
@@ -203,11 +232,11 @@ export const AcceptInvitePage: React.FC = () => {
         throw new Error('Sesi pengguna tidak ditemukan.');
       }
 
-      // 1. Perbarui kata sandi pengguna secara permanen terlebih dahulu
-      const { error: updatePassErr } = await supabase.auth.updateUser({
-        password: newPassword,
-      });
-      if (updatePassErr) throw updatePassErr;
+      // 1. Undangan lama tanpa token: kata sandi sementara diganti kata sandi baru.
+      if (!bukanLegacy) {
+        const { error: updatePassErr } = await supabase.auth.updateUser({ password: newPassword });
+        if (updatePassErr) throw updatePassErr;
+      }
 
       // 2. Aktifkan status undangan di access_grants, tenant_invitations & organizations secara atomik via RPC
       const resolvedOrgId =
@@ -227,7 +256,7 @@ export const AcceptInvitePage: React.FC = () => {
       }
 
       NotificationStore.addNotification(
-        'Undangan berhasil dikonfirmasi! Akun Anda kini aktif dan kata sandi baru telah disimpan.',
+        'Undangan diterima. Akun Anda kini aktif.',
         'success'
       );
 
@@ -263,7 +292,9 @@ export const AcceptInvitePage: React.FC = () => {
               Aktivasi Undangan Akun
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Konfirmasi undangan resmi dan tetapkan kata sandi baru untuk ruang kerja Lajnah Al-Qur&apos;an Anda.
+              {akunBaru === false
+                ? 'Masuk dengan kata sandi akun Anda untuk menerima undangan ini.'
+                : 'Buat kata sandi untuk akun Anda, lalu undangan langsung aktif.'}
             </p>
           </div>
 
@@ -398,22 +429,26 @@ export const AcceptInvitePage: React.FC = () => {
                   />
                 </div>
 
-                {!hasActiveSession && (
+                {!hasActiveSession && !(bukanLegacy && akunBaru) && (
                   <div>
                     <label className="field-label">
-                      Kode Verifikasi / Sandi Sementara Undangan
+                      {bukanLegacy ? 'Kata sandi akun Anda' : 'Kode Verifikasi / Sandi Sementara Undangan'}
                     </label>
                     <input
                       type="password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       required
-                      placeholder="Masukkan sandi verifikasi dari Admin"
+                      placeholder={bukanLegacy ? 'Kata sandi yang biasa Anda pakai untuk masuk' : 'Masukkan sandi verifikasi dari Admin'}
                       className="field w-full"
                     />
+                    {bukanLegacy && (
+                      <p className="keterangan mt-1">Email ini sudah punya akun. <Link to="/login?lupa=1" className="text-blue-700 hover:underline">Lupa kata sandi?</Link></p>
+                    )}
                   </div>
                 )}
 
+                {(!bukanLegacy || akunBaru) && (<>
                 <div className="pt-2 border-t border-slate-100">
                   <label className="field-label">
                     Kata Sandi Baru (Minimal 8 Karakter)
@@ -443,10 +478,11 @@ export const AcceptInvitePage: React.FC = () => {
                     className="field w-full"
                   />
                 </div>
+                </>)}
 
                 <button
                   type="submit"
-                  disabled={loading || isSessionEmailMismatch}
+                  disabled={loading || isSessionEmailMismatch || (bukanLegacy && akunBaru === null)}
                   className="btn btn-primary w-full"
                 >
                   {loading ? (
@@ -454,7 +490,7 @@ export const AcceptInvitePage: React.FC = () => {
                       <i className="fas fa-spinner fa-spin mr-1.5"></i> Mengaktifkan Akun...
                     </span>
                   ) : (
-                    'Konfirmasi Undangan & Aktifkan Akun'
+                    akunBaru ? 'Simpan kata sandi & aktifkan akun' : 'Terima undangan'
                   )}
                 </button>
               </form>

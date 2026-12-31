@@ -28,6 +28,7 @@ import {
 } from '../../lib/permissions';
 import Modal from '../../components/Modal';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { pesanErrorRamah } from '../../lib/ramahkanError';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { usePlatformConsolePageLogikaBagian2 } from './PlatformConsolePage.logika-2';
@@ -43,7 +44,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 } = __props;
   const __bagian2 = usePlatformConsolePageLogikaBagian2(__props);
   const [tabLembaga, setTabLembaga] = useState<'aktif' | 'belum'>('aktif');
-  const { params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant } = __bagian2;
+  const { params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant , auditBatas, setAuditBatas } = __bagian2;
 
   // ---------- Paket 7: status turunan, kuota, hapus lembaga kosong ----------
   const handleHapusLembaga = (tenant: TenantItem) => {
@@ -108,21 +109,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       onExecute: async (reason: string) => {
         setIsSubmitting(true);
         try {
-          const { error: galat } = await (supabase as any)
-            .from('organizations')
-            .update({ status: nextStatus })
-            .eq('id', tenant.id);
-          if (galat) throw galat;
-
-          await recordPlatformAuditLog({
-            organizationId: tenant.id,
-            action: `tenant.status_changed.${nextStatus}`,
-            resourceType: 'organizations',
-            resourceId: tenant.id,
-            reason,
-            beforeState: { status: tenant.status },
-            afterState: { status: nextStatus },
+          // Paket 35: lewat fungsi database (aturan perpindahan status + catatan audit dari server)
+          const { error: galat } = await (supabase as any).rpc('rpc_ubah_status_lembaga', {
+            p_org: tenant.id,
+            p_status: nextStatus,
+            p_alasan: reason || null,
           });
+          if (galat) throw galat;
 
           setTenants((prev) =>
             prev.map((t) => (t.id === tenant.id ? { ...t, status: nextStatus } : t))
@@ -185,24 +178,14 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 
     setIsSubmitting(true);
     try {
-      const { error: updErr } = await (supabase as any)
-        .from('organizations')
-        .update({ plan_id: nextPlan })
-        .eq('id', tenant.id);
-
+      const { error: updErr } = await (supabase as any).rpc('rpc_ubah_paket_lembaga', {
+        p_org: tenant.id,
+        p_plan: nextPlan,
+        p_alasan: reason.trim(),
+      });
       if (updErr) {
         throw updErr;
       }
-
-      await recordPlatformAuditLog({
-        organizationId: tenant.id,
-        action: `tenant.plan_changed.${nextPlan}`,
-        resourceType: 'organizations',
-        resourceId: tenant.id,
-        reason: reason.trim(),
-        beforeState: { plan_id: tenant.plan_id },
-        afterState: { plan_id: nextPlan },
-      });
 
       setTenants((prev) =>
         prev.map((t) => (t.id === tenant.id ? { ...t, plan_id: nextPlan } : t))
@@ -214,7 +197,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       setPlanChangeModal(null);
       await fetchPlatformData();
     } catch (err: any) {
-      const msg = err.message || 'Gagal mengubah paket lembaga.';
+      const msg = err?.message ? pesanErrorRamah(err) : 'Gagal mengubah paket lembaga.';
       setPlanChangeModal((prev) => (prev ? { ...prev, error: msg } : null));
       NotificationStore.addNotification(msg, 'error');
     } finally {
@@ -291,24 +274,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
         throw new Error(resJson.error || 'Gagal membuat undangan akun di server.');
       }
 
-      await recordPlatformAuditLog({
-        organizationId:
-          inviteAccountForm.role === 'superadmin'
-            ? null
-            : inviteAccountForm.targetOrganizationId,
-        action: `account.invited.${inviteAccountForm.role}`,
-        resourceType: 'access_grants',
-        reason: `Undangan akun ${inviteAccountForm.role} untuk ${cleanName}`,
-        afterState: {
-          email: cleanEmail,
-          role: inviteAccountForm.role,
-          organization_id:
-            inviteAccountForm.role === 'superadmin'
-              ? null
-              : inviteAccountForm.targetOrganizationId || null,
-        },
-      });
-
+      // Catatan audit undangan ditulis server (/api/invitations), tidak dicatat dua kali.
       setLastIssuedInviteInfo({
         email: cleanEmail,
         role: inviteAccountForm.role,
@@ -344,12 +310,58 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
   const isOwnAccount = (account: PlatformAccountItem) =>
     Boolean(myUserId) && account.userId === myUserId;
 
+  // Paket 35: undangan yang belum diterima dikirim ulang (tautan baru), bukan "dipulihkan" menjadi aktif.
+  const kirimUlangUndangan = async (account: PlatformAccountItem) => {
+    if (!account.email) {
+      NotificationStore.addNotification('Email akun tidak diketahui; undang ulang lewat tombol Undang akun.', 'error');
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData?.session?.access_token;
+      const resp = await fetch('/api/invitations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          email: account.email,
+          fullName: account.fullName,
+          role: account.role,
+          targetOrganizationId: account.role === 'superadmin' ? null : account.organizationId,
+        }),
+      });
+      const j = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(j.error || 'Gagal mengirim ulang undangan.');
+      setLastIssuedInviteInfo({ email: account.email, role: account.role, invitePath: j.inviteAcceptPath || '/invite', temporaryPassword: null });
+      NotificationStore.addNotification(`Undangan baru untuk ${account.fullName} dibuat. Salin tautannya di bagian atas halaman.`, 'success');
+      await fetchPlatformData();
+    } catch (err: any) {
+      NotificationStore.addNotification(err?.message || 'Gagal mengirim ulang undangan.', 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleToggleAccountStatus = (account: PlatformAccountItem) => {
     if (isOwnAccount(account)) {
       NotificationStore.addNotification('Anda tidak dapat menangguhkan akses akun sendiri.', 'error');
       return;
     }
-    const isRestoring = account.status === 'suspended' || account.status === 'revoked';
+    const isRestoring = account.status === 'suspended' || account.status === 'revoked' || account.status === 'expired';
+    if ((isRestoring && account.belumDiterima) || account.status === 'invited' || account.status === 'expired') {
+      setConfirmAction({
+        isOpen: true,
+        title: `Kirim ulang undangan ${account.fullName}?`,
+        description: 'Undangan ini belum pernah diterima. Tautan undangan baru dibuat; tautan lama tidak berlaku lagi.',
+        tone: 'primary',
+        confirmLabel: 'Kirim ulang',
+        onExecute: async () => {
+          setConfirmAction(null);
+          await kirimUlangUndangan(account);
+        },
+      });
+      return;
+    }
     const nextStatus = isRestoring ? 'active' : 'suspended';
     setConfirmAction({
       isOpen: true,
@@ -385,15 +397,6 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             throw rpcErr;
           }
 
-          await recordPlatformAuditLog({
-            organizationId: account.organizationId,
-            action: `access_grant.${nextStatus}`,
-            resourceType: 'access_grants',
-            resourceId: account.grantId || account.userId,
-            reason,
-            beforeState: { status: account.status, role: targetRole },
-            afterState: { status: nextStatus, role: targetRole },
-          });
 
           setAccounts((prev) =>
             prev.map((a) =>
@@ -427,7 +430,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       NotificationStore.addNotification('Anda tidak dapat mencabut akses akun sendiri.', 'error');
       return;
     }
-    const isInvited = account.status === 'invited';
+    const isInvited = account.status === 'invited' || account.status === 'expired';
     setConfirmAction({
       isOpen: true,
       title: `${isInvited ? 'Batalkan undangan' : 'Cabut akses'}: ${account.fullName}`,
@@ -462,15 +465,6 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             if (rpcErr) throw rpcErr;
           }
 
-          await recordPlatformAuditLog({
-            organizationId: account.organizationId,
-            action: isInvited ? 'invitation.revoked' : 'access_grant.revoked',
-            resourceType: isInvited ? 'tenant_invitations' : 'access_grants',
-            resourceId: account.grantId || account.userId,
-            reason,
-            beforeState: { status: account.status },
-            afterState: { status: 'revoked' },
-          });
 
           setAccounts((prev) =>
             prev.map((a) =>
@@ -616,15 +610,6 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
             );
           }
 
-          await recordPlatformAuditLog({
-            organizationId: sessionItem.organization_id,
-            action: 'support_session.ended',
-            resourceType: 'support_access_sessions',
-            resourceId: sessionItem.id,
-            reason: reason || 'Diakhiri Superadmin',
-            beforeState: { ended_at: null, mode: sessionItem.mode },
-            afterState: { ended_at: new Date().toISOString(), mode: sessionItem.mode },
-          });
 
           const activeClientSession = SupportSessionStore.getSession();
           if (activeClientSession && activeClientSession.id === sessionItem.id) {
@@ -659,15 +644,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     setIsSavingSettings(true);
     setSettingsFeedback(null);
     try {
-      await recordPlatformAuditLog({
-        organizationId: null,
-        action: 'platform.settings.updated',
-        resourceType: 'platform_settings',
-        reason: 'Pembaruan parameter keamanan, provisioning, dan tata kelola undangan platform',
-        beforeState: savedPlatformConfig,
-        afterState: platformConfig,
-      });
-      setSavedPlatformConfig({ ...platformConfig });
+      // Paket 35: disimpan di platform_konfigurasi (dulu hanya di log audit sehingga bisa hilang sendiri)
+      const { data: tersimpan, error: galat } = await (supabase as any).rpc('rpc_simpan_pengaturan_platform', { p_nilai: platformConfig });
+      if (galat) throw galat;
+      // Nilai yang dirapikan server (mis. nomor rekening tanpa spasi/titik) menjadi acuan
+      const rapi = { ...platformConfig, pembayaran: tersimpan?.pembayaran || platformConfig.pembayaran };
+      setPlatformConfig(rapi);
+      setSavedPlatformConfig(rapi);
       setSettingsFeedback({
         type: 'success',
         message:
@@ -679,7 +662,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
       );
       await fetchPlatformData();
     } catch (err: any) {
-      const msg = err?.message || 'Gagal menyimpan kebijakan platform.';
+      const msg = err?.message ? pesanErrorRamah(err) : 'Gagal menyimpan kebijakan platform.';
       setSettingsFeedback({
         type: 'error',
         message: msg,
@@ -718,11 +701,13 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 
   const getPlanEntitlement = (planId?: string): SaaSPlanDefinition => {
     const clean = (planId || 'standard').toLowerCase();
-    const dasar = SAAS_PLANS.find((p) => p.id === clean) || SAAS_PLANS[1];
     const db = paketDb.find((p) => p.id === clean);
-    // Paket dari database (menu Paket) adalah acuan; 0 = tanpa batas. Musammi & halaqah tidak dibatasi paket.
-    if (db) return { ...dasar, id: db.id, name: db.nama, maxStudents: db.batas_santri ?? 0, maxMusammi: 0, maxHalaqah: 0 };
-    return { ...dasar, id: clean as SaaSPlanDefinition['id'], name: dasar.name, maxMusammi: 0, maxHalaqah: 0 };
+    // Paket 35: satu-satunya acuan adalah daftar paket di database (menu Paket); 0 = tanpa batas.
+    // Musammi' & halaqah tidak dibatasi paket.
+    return {
+      id: clean, name: db?.nama || clean, tagline: '', maxStudents: db?.batas_santri ?? 0,
+      maxMusammi: 0, maxHalaqah: 0, auditRetentionDays: 0, features: [],
+    };
   };
 
   const kuotaSantri = (t: TenantItem) => {
@@ -884,7 +869,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
     : tab === 'audit'
     ? 'Pemeriksaan kesehatan sistem dan riwayat tindakan di semua lembaga.'
     : 'Nilai bawaan untuk sesi bantuan, lembaga baru, dan undangan akun. Setiap perubahan tercatat di riwayat audit.';
-  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription, handleHapusLembaga, belumDisiapkanCount, kuotaSantri, tabLembaga, setTabLembaga };
+  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription, handleHapusLembaga, belumDisiapkanCount, kuotaSantri, tabLembaga, setTabLembaga, auditBatas, setAuditBatas };
 }
 
 export type PlatformConsolePageLogika = ReturnType<typeof usePlatformConsolePageLogika>;

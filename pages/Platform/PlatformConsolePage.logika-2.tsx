@@ -27,6 +27,7 @@ import {
 } from '../../lib/permissions';
 import Modal from '../../components/Modal';
 import { NotificationStore } from '../../lib/NotificationStore';
+import { pesanErrorRamah } from '../../lib/ramahkanError';
 import type { Page } from '../../types';
 import BisnisPanel from './BisnisPanel';
 import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
@@ -41,7 +42,7 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
   onNavigatePath,
 } = __props;
   const __bagian1 = usePlatformConsolePageLogikaBagian2Bagian1(__props);
-  const { params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData } = __bagian1;
+  const { params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData , auditBatas, setAuditBatas } = __bagian1;
 
   const runHealthDiagnostics = useCallback(async () => {
     setIsCheckingHealth(true);
@@ -394,75 +395,23 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
     setIsSubmitting(true);
     try {
       let createdOrg: { id: string; name: string } | null = null;
-      let loggedViaRpc = false;
 
-      // 1. Buat / lanjutkan tenant dalam status 'provisioning' via RPC SECURITY DEFINER (idempoten untuk retry)
-      try {
-        const { data: rpcOrg, error: rpcErr } = await (supabase as any).rpc(
-          'rpc_create_tenant_with_admin',
-          {
-            p_name: cleanName,
-            p_slug: slug,
-            p_timezone: provisionForm.timezone,
-            p_plan_id: provisionForm.planId,
-            p_status: 'provisioning',
-          }
-        );
-        if (!rpcErr && rpcOrg && rpcOrg.id) {
-          createdOrg = { id: rpcOrg.id, name: rpcOrg.name || cleanName };
-          loggedViaRpc = true;
+      // 1. Buat / lanjutkan tenant dalam status 'provisioning' lewat fungsi resmi (idempoten untuk retry;
+      //    audit dicatat server). Paket 35: galat tidak lagi disembunyikan dan tidak ada sisipan langsung ke tabel.
+      const { data: rpcOrg, error: rpcErr } = await (supabase as any).rpc(
+        'rpc_create_tenant_with_admin',
+        {
+          p_name: cleanName,
+          p_slug: slug,
+          p_timezone: provisionForm.timezone,
+          p_plan_id: provisionForm.planId,
+          p_status: 'provisioning',
         }
-      } catch {
-        // Fallback ke insert PostgREST jika RPC belum dimigrasikan
+      );
+      if (rpcErr || !rpcOrg?.id) {
+        throw rpcErr || new Error('Gagal membuat lembaga baru.');
       }
-
-      // 2. Fallback insert ke tabel organizations jika RPC belum tersedia
-      if (!createdOrg) {
-        const { data: v2Org, error: v2Err } = await (supabase as any)
-          .from('organizations')
-          .insert({
-            name: cleanName,
-            slug,
-            status: 'provisioning',
-            timezone: provisionForm.timezone,
-            plan_id: provisionForm.planId,
-          })
-          .select('id, name')
-          .single();
-
-        if (!v2Err && v2Org) {
-          createdOrg = v2Org;
-        } else {
-          const { data: legacyOrg, error: legacyErr } = await supabase
-            .from('organizations')
-            .insert({
-              name: cleanName,
-            })
-            .select('id, name')
-            .single();
-          if (legacyErr || !legacyOrg) {
-            throw legacyErr || new Error('Gagal membuat organisasi baru.');
-          }
-          createdOrg = legacyOrg;
-        }
-      }
-
-      if (!loggedViaRpc) {
-        await recordPlatformAuditLog({
-          organizationId: createdOrg.id,
-          action: 'tenant.provisioned',
-          resourceType: 'organizations',
-          resourceId: createdOrg.id,
-          reason: `Provisioning tenant baru (${provisionForm.planId})`,
-          afterState: {
-            name: createdOrg.name,
-            slug,
-            status: 'provisioning',
-            plan_id: provisionForm.planId,
-            timezone: provisionForm.timezone,
-          },
-        });
-      }
+      createdOrg = { id: rpcOrg.id, name: rpcOrg.name || cleanName };
 
       // 3. Kirim undangan Admin pertama (status grant = 'invited', token sekali pakai)
       const { data: sessionData } = await supabase.auth.getSession();
@@ -475,7 +424,6 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
         },
         body: JSON.stringify({
           email: cleanAdminEmail,
-          password: provisionForm.adminPassword.trim() || undefined,
           fullName: cleanAdminName,
           role: 'admin',
           targetOrganizationId: createdOrg.id,
@@ -534,12 +482,12 @@ export function usePlatformConsolePageLogikaBagian2(__props: PlatformConsolePage
       });
       await fetchPlatformData();
     } catch (err: any) {
-      const errMsg = err.message || 'Gagal membuat tenant';
+      const errMsg = err?.message ? pesanErrorRamah(err) : 'Gagal membuat lembaga baru.';
       setProvisionError(errMsg);
       NotificationStore.addNotification(errMsg, 'error');
     } finally {
       setIsSubmitting(false);
     }
   };
-  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant };
+  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, auditBatas, setAuditBatas };
 }

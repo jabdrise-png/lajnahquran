@@ -3,9 +3,14 @@
  * Tidak bergantung pada modul lain (dipakai juga oleh NotificationStore).
  */
 
+import { sesiHanyaLihatAktif, PESAN_HANYA_LIHAT } from './hanyaLihat';
+
 type AturanPesan = { cocok: RegExp; pesan: string | ((m: RegExpMatchArray) => string) };
 
 const ATURAN: AturanPesan[] = [
+  // Paket 35: pesan paket & langganan dari database (buang kode di depan)
+  { cocok: /(?:KUOTA_SANTRI_PENUH|TURUN_PAKET_DITOLAK|PEMBAYARAN_GANDA|PAKET_TIDAK_BERLAKU):\s*([^|]+)/, pesan: (m) => m[1].trim() },
+
   // Jaringan
   { cocok: /failed to fetch|networkerror|network request failed|load failed/i, pesan: 'Koneksi internet terputus. Periksa jaringan lalu coba lagi.' },
   { cocok: /timeout|timed out|statement_timeout|canceling statement/i, pesan: 'Server terlalu lama merespons. Coba lagi beberapa saat lagi.' },
@@ -55,6 +60,10 @@ function terlihatTeknis(teks: string): boolean {
 
 /** Terjemahkan teks error menjadi kalimat ramah. Pesan yang sudah ramah dikembalikan apa adanya. */
 export function ramahkanTeks(teks: string): string {
+  // Paket 35: sesi bantuan "Hanya lihat" — penolakan izin dijelaskan apa adanya
+  if (/row-level security|violates row-level|permission denied|42501|akses ditolak|forbidden|hanya admin/i.test(teks) && sesiHanyaLihatAktif()) {
+    return PESAN_HANYA_LIHAT;
+  }
   if (!teks) return 'Terjadi kesalahan. Coba lagi.';
   for (const aturan of ATURAN) {
     const m = teks.match(aturan.cocok);

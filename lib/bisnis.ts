@@ -58,9 +58,28 @@ export interface Pembayaran {
   alasan_batal: string | null;
 }
 
+export interface RekeningBayar {
+  bank: string;
+  no_rekening: string;
+  atas_nama: string;
+}
+
+/** Rekening & kontak pembayaran (Pengaturan platform › Rekening & kontak pembayaran). */
+export interface InfoPembayaran {
+  rekening?: RekeningBayar[];
+  whatsapp?: string;
+  email?: string;
+}
+
+export interface PeriodeBayar {
+  mulai: string;
+  selesai: string;
+}
+
 export interface LanggananSaya {
   plan_id: string;
   nama_paket: string | null;
+  nama_lembaga?: string | null;
   batas_santri: number | null;
   harga_bulanan: number;
   harga_tahunan: number;
@@ -68,6 +87,18 @@ export interface LanggananSaya {
   langganan_sampai: string | null;
   status_langganan: StatusLangganan;
   melebihi_kuota: boolean;
+  /** Santri aktif sudah mencapai batas paket (santri baru tidak bisa ditambahkan). */
+  kuota_penuh?: boolean;
+  periode_aktif?: PeriodeBayar | null;
+  periode_berikutnya?: PeriodeBayar | null;
+  info_pembayaran?: InfoPembayaran | null;
+}
+
+/** Harga yang ditampilkan ke Admin lembaga: selalu per bulan (harga tahunan dibagi 12 bila harga bulanan belum diatur). */
+export function hargaPerBulan(p: { harga_bulanan?: number | null; harga_tahunan?: number | null }): number | null {
+  if (p.harga_bulanan && p.harga_bulanan > 0) return Number(p.harga_bulanan);
+  if (p.harga_tahunan && p.harga_tahunan > 0) return Math.round(Number(p.harga_tahunan) / 12);
+  return null;
 }
 
 export const LABEL_STATUS_LANGGANAN: Record<StatusLangganan, string> = {
@@ -101,6 +132,29 @@ export function tambahBulan(iso: string, bulan: number, hari = 0): string {
   const akhir = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
   target.setUTCDate(Math.min(d, akhir) + hari);
   return target.toISOString().slice(0, 10);
+}
+
+/**
+ * Tanggal selesai periode langganan: mulai + n bulan − 1 hari.
+ * Bila tanggal mulai tidak ada di bulan tujuan (mis. 31 Jan + 1 bulan), periode berakhir di hari terakhir
+ * bulan tujuan (28/29 Feb), bukan dua hari lebih awal.
+ */
+export function akhirPeriode(mulai: string, bulan: number): string {
+  const [y, m, d] = mulai.slice(0, 10).split('-').map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + bulan, 1));
+  const akhirBulan = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  if (d > akhirBulan) {
+    target.setUTCDate(akhirBulan);
+  } else {
+    target.setUTCDate(d - 1);
+  }
+  return target.toISOString().slice(0, 10);
+}
+
+/** Nomor WhatsApp untuk tautan wa.me (0812… → 62812…). */
+export function nomorWa(no: string): string {
+  const d = String(no || '').replace(/\D/g, '');
+  return d.startsWith('0') ? '62' + d.slice(1) : d;
 }
 
 export const hariIniJakarta = (now: Date = new Date()) => new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);

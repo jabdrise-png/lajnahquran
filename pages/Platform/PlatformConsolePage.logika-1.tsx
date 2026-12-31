@@ -4,6 +4,7 @@ import { cekAlasan } from '../../lib/pesanError';
 import { ringkasStatusDb } from '../../lib/aksesPengguna';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
+import type { RekeningBayar } from '../../lib/bisnis';
 import {
   PageShell,
   PageHeader,
@@ -99,21 +100,44 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
     defaultSupportDurationMinutes: 30,
     defaultSupportMode: 'read_only' as 'read_only' | 'read_write',
     minSupportReasonChars: 10,
-    defaultTenantPlan: 'standard' as 'trial' | 'standard' | 'enterprise',
+    defaultTenantPlan: 'standard' as string,
     defaultTimezone: 'Asia/Jakarta',
-    inviteOnlyMode: true,
-    maintenanceBannerText: '',
+    pembayaran: { rekening: [] as RekeningBayar[], whatsapp: '', email: '' },
   });
   const [savedPlatformConfig, setSavedPlatformConfig] = useState({
     defaultSupportDurationMinutes: 30,
     defaultSupportMode: 'read_only' as 'read_only' | 'read_write',
     minSupportReasonChars: 10,
-    defaultTenantPlan: 'standard' as 'trial' | 'standard' | 'enterprise',
+    defaultTenantPlan: 'standard' as string,
     defaultTimezone: 'Asia/Jakarta',
-    inviteOnlyMode: true,
-    maintenanceBannerText: '',
+    pembayaran: { rekening: [] as RekeningBayar[], whatsapp: '', email: '' },
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  // Paket 35: pengaturan platform dibaca dari platform_konfigurasi (kunci 'pengaturan_platform')
+  useEffect(() => {
+    (supabase as any).from('platform_konfigurasi').select('nilai').eq('kunci', 'pengaturan_platform').maybeSingle()
+      .then(({ data }: any) => {
+        const v = data?.nilai;
+        if (!v) return;
+        const cfg = {
+          defaultSupportDurationMinutes: Number(v.defaultSupportDurationMinutes) || 30,
+          defaultSupportMode: v.defaultSupportMode === 'read_write' ? ('read_write' as const) : ('read_only' as const),
+          minSupportReasonChars: 10,
+          defaultTenantPlan: String(v.defaultTenantPlan || 'standard'),
+          defaultTimezone: String(v.defaultTimezone || 'Asia/Jakarta'),
+          pembayaran: {
+            rekening: Array.isArray(v.pembayaran?.rekening)
+              ? v.pembayaran.rekening.map((r: Partial<RekeningBayar>) => ({ bank: String(r?.bank || ''), no_rekening: String(r?.no_rekening || ''), atas_nama: String(r?.atas_nama || '') }))
+              : [],
+            whatsapp: String(v.pembayaran?.whatsapp || ''),
+            email: String(v.pembayaran?.email || ''),
+          },
+        };
+        setPlatformConfig(cfg);
+        setSavedPlatformConfig(cfg);
+      })
+      .catch(() => undefined);
+  }, []);
   const [settingsFeedback, setSettingsFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -130,7 +154,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
     name: '',
     slug: '',
     timezone: 'Asia/Jakarta',
-    planId: 'standard' as 'trial' | 'standard' | 'enterprise',
+    planId: 'standard' as string,
     status: 'provisioning' as 'provisioning' | 'trial' | 'active',
     adminFullName: '',
     adminEmail: '',
@@ -326,6 +350,8 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
     }
   };
 
+  // Paket 35: riwayat audit bisa dimuat lebih banyak (dulu hanya 80 terbaru)
+  const [auditBatas, setAuditBatas] = useState(100);
   const fetchPlatformData = useCallback(async () => {
     setLoading(true);
     try {
@@ -372,7 +398,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
           try {
             const { data: gData } = await (supabase as any)
               .from('access_grants')
-              .select('id, user_id, organization_id, role, status, created_at, expires_at');
+              .select('id, user_id, organization_id, role, status, created_at, expires_at, accepted_at, invited_email');
             if (gData) grantsList = gData;
           } catch {
             // Fallback ke profiles
@@ -521,6 +547,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
                     : 'Belum Terikat Organisasi',
                   createdAt: g.created_at,
                   expiresAt: g.expires_at,
+                  belumDiterima: !g.accepted_at && Boolean(g.invited_email),
                 };
               })
             : [
@@ -550,6 +577,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
         return {
           id: matchingGrant?.id || p.id,
           grantId: matchingGrant?.id || null,
+          belumDiterima: Boolean(matchingGrant && !matchingGrant.accepted_at && matchingGrant.invited_email),
           userId: p.id,
           fullName: p.full_name || latestInv?.full_name || 'Tanpa Nama',
           email: resolvedEmail,
@@ -608,7 +636,7 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
           .from('audit_logs')
           .select('*')
           .order('created_at', { ascending: false })
-          .limit(80);
+          .limit(auditBatas);
         if (aData) {
           const mappedLogs: AuditLogItem[] = aData.map((a) => ({
             ...a,
@@ -618,28 +646,6 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
           }));
           setAuditLogs(mappedLogs);
 
-          const latestSettingsLog = mappedLogs.find(
-            (l) => l.action === 'platform.settings.updated' && l.after_state
-          );
-          if (latestSettingsLog?.after_state) {
-            const s = latestSettingsLog.after_state;
-            const loadedCfg = {
-              defaultSupportDurationMinutes: Number(s.defaultSupportDurationMinutes) || 30,
-              defaultSupportMode:
-                s.defaultSupportMode === 'read_write'
-                  ? ('read_write' as const)
-                  : ('read_only' as const),
-              minSupportReasonChars: Number(s.minSupportReasonChars) || 10,
-              defaultTenantPlan: (['trial', 'standard', 'enterprise'].includes(s.defaultTenantPlan)
-                ? s.defaultTenantPlan
-                : 'standard') as 'trial' | 'standard' | 'enterprise',
-              defaultTimezone: String(s.defaultTimezone || 'Asia/Jakarta'),
-              inviteOnlyMode: s.inviteOnlyMode !== undefined ? Boolean(s.inviteOnlyMode) : true,
-              maintenanceBannerText: String(s.maintenanceBannerText || ''),
-            };
-            setPlatformConfig(loadedCfg);
-            setSavedPlatformConfig(loadedCfg);
-          }
         }
       } catch {
         // Tabel belum dimigrasikan
@@ -649,6 +655,6 @@ export function usePlatformConsolePageLogikaBagian2Bagian1({
     } finally {
       setLoading(false);
     }
-  }, []);
-  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData };
+  }, [auditBatas]);
+  return { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, auditBatas, setAuditBatas };
 }
