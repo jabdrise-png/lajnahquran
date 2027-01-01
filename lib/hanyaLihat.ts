@@ -28,6 +28,7 @@ const KATA_TULIS = [
   'kirim', 'setel', 'aktifkan', 'nonaktifkan', 'jadikan', 'ganti', 'reset', 'hitung', 'buat', 'isi',
   'input', 'tetapkan', 'proses', 'setujui', 'tolak', 'koreksi', 'perbaiki', 'salin ke',
   'tandai', 'kelola', 'buka kembali', 'tutup tahun', 'tutup semester', 'tutup sesi', 'mulai sesi', 'buka sesi', 'akhiri sesi halaqah', 'batalkan setoran', 'putuskan', 'lepas', 'sambungkan', 'remedial',
+  'atur format', 'batalkan undangan',
 ];
 // Tombol yang hanya membaca/mengekspor walau diawali kata di atas
 const KATA_BACA = /\b(pdf|excel|xlsx|csv|unduh|ekspor|export|cetak|pratinjau|lihat|gambar|png|filter|tampilan|salin tautan|dibaca)\b/i;
@@ -35,6 +36,7 @@ const KATA_BACA = /\b(pdf|excel|xlsx|csv|unduh|ekspor|export|cetak|pratinjau|lih
 /** Apakah label tombol menandakan aksi yang mengubah data? */
 export function apakahAksiTulis(label: string | null | undefined): boolean {
   const t = String(label || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (t.startsWith('impor dari')) return true; // "Impor dari Excel/CSV" mengubah data walau memuat kata Excel
   if (!t || KATA_BACA.test(t)) return false;
   return KATA_TULIS.some((k) => t === k || t.startsWith(k + ' '));
 }

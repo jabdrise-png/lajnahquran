@@ -5,19 +5,18 @@ import { TabResponsif } from '../../components/ui/HalamanBermenu';
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
 import Modal from '../../components/Modal';
-import ActionDropdown from '../../components/ActionDropdown';
+import ActionDropdown, { MenuLainnya } from '../../components/ActionDropdown';
+import { tanggalId } from '../../lib/bisnis';
 import SantriMultiSelect from '../../components/SantriMultiSelect';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
 import { halaqahAktif } from '../../lib/statusAktif';
-import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
+import { Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, ChevronDown, Hash, Check, ChevronRight, RefreshCw } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
-import { format } from 'date-fns';
-import { id as localeId } from 'date-fns/locale';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
-import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
+import { PageHeader, LoadingState } from '../../components/ui/SaaSPrimitives';
 import { BilahHalaman, TombolUrut } from '../../components/ui/TabelData';
 import { NotificationStore } from '../../lib/NotificationStore';
 import ArsipHalaqahDialog from '../../components/halaqah/ArsipHalaqahDialog';
@@ -52,12 +51,12 @@ const HalaqahPage: React.FC = () => {
                     )}
                     <label className="flex flex-wrap items-center gap-2">
                         <span className="field-label">Santri masuk mulai</span>
-                        <input type="date" className="rounded-lg border-slate-200 text-sm" value={tanggalImpor} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setTanggalImpor(e.target.value)} />
+                        <input type="date" className="field !w-auto" value={tanggalImpor} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setTanggalImpor(e.target.value)} />
                     </label>
                 </div>} />
             <PageHeader
                 title="Halaqah"
-                description="Kelola kelompok halaqah, penugasan Musammi', riwayat mutasi anggota, dan deteksi bentrok waktu sesi otomatis."
+                description="Kelompok halaqah, musammi', anggota, dan jadwalnya."
                 actions={!selectedHalaqah && activeViewTab === 'groups' ? (
                     <>
                         {selectedHalaqahIds.length > 0 && (
@@ -69,27 +68,18 @@ const HalaqahPage: React.FC = () => {
                                 <Trash size={16} strokeWidth={2.5}/> Arsipkan {selectedHalaqahIds.length} Terpilih
                             </button>
                         )}
-                        <ActionDropdown label="Ekspor" icon={<Download size={14}/>}>
-                            <button onClick={handleExportExcel} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel Lengkap
-                            </button>
-                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
-                                <FileText size={14} className="mr-2 text-red-600"/> Ekspor PDF Lengkap
-                            </button>
+                        <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
+                            <button type="button" onClick={handleExportExcel} className="menu-item"><FileSpreadsheet size={16} className="text-slate-500"/> Ekspor Excel</button>
+                            <button type="button" onClick={handleExportPDF} className="menu-item"><FileText size={16} className="text-slate-500"/> Ekspor PDF</button>
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="menu-item"><Upload size={16} className="text-slate-500"/> Impor dari Excel/CSV</button>
+                            <button type="button" onClick={handleDownloadTemplate} className="menu-item"><Download size={16} className="text-slate-500"/> Unduh templat impor</button>
                         </ActionDropdown>
-                        <ActionDropdown label="Impor" icon={<Upload size={14}/>}>
-                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Unggah File
-                            </button>
-                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
-                                <Download size={14} className="mr-2 text-blue-600"/> Unduh Templat
-                            </button>
-                        </ActionDropdown>
+
                         <button
-                            onClick={() => { setModalType('create'); setNewHalaqahName(''); setNoUrut(999); setSelectedSantriIds([]); setSelectedWaktu(globalWaktuHalaqah.slice(0, 1)); setSelectedMusammiId(''); }}
+                            onClick={() => { setModalType('create'); setNewHalaqahName(''); setNoUrut(Math.max(0, ...halaqah.map((h) => Number(h.no_urut) || 0).filter((n) => n < 900)) + 1); setSelectedSantriIds([]); setSelectedWaktu(globalWaktuHalaqah.slice(0, 1)); setSelectedMusammiId(''); }}
                             className="btn btn-primary justify-center"
                         >
-                            <Plus size={16} strokeWidth={2.5}/> Buat Baru
+                            <Plus size={16} strokeWidth={2.5}/> Buat halaqah
                         </button>
                     </>
                 ) : undefined}
@@ -97,10 +87,10 @@ const HalaqahPage: React.FC = () => {
 
             {!selectedHalaqah && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabResponsif label="Tampilan" aktif={activeViewTab} onPilih={(k) => setActiveViewTab(k as typeof activeViewTab)}
+                    <TabResponsif label="Tampilan" className="w-full sm:w-auto" aktif={activeViewTab} onPilih={(k) => setActiveViewTab(k as typeof activeViewTab)}
                         pilihan={[
-                            { k: 'groups', t: `Daftar Halaqah (${filteredHalaqah.length})` },
-                            { k: 'schedule', t: `Jadwal & Bentrok (${scheduleAnalysis.totalConflicts} Konflik)` },
+                            { k: 'groups', t: `Daftar (${filteredHalaqah.length})` },
+                            { k: 'schedule', t: scheduleAnalysis.totalConflicts > 0 ? `Jadwal (${scheduleAnalysis.totalConflicts} bentrok)` : 'Jadwal' },
                         ]} />
                     {scheduleAnalysis.totalConflicts > 0 && activeViewTab === 'groups' && (
                         <button
@@ -108,7 +98,7 @@ const HalaqahPage: React.FC = () => {
                             onClick={() => setActiveViewTab('schedule')}
                             className="btn btn-danger-soft btn-sm"
                         >
-                            Lihat {scheduleAnalysis.totalConflicts} Bentrok Waktu Sesi →
+                            Lihat {scheduleAnalysis.totalConflicts} bentrok waktu
                         </button>
                     )}
                 </div>
@@ -117,140 +107,92 @@ const HalaqahPage: React.FC = () => {
             {selectedHalaqah ? (
                 // DETAIL VIEW
                 <div className="space-y-6">
-                    <button onClick={() => setSelectedHalaqah(null)} className="btn btn-secondary btn-sm mb-2">
-                        <ArrowLeft size={16} className="mr-2" /> Kembali ke Daftar
-                    </button>
+                    <div className="!mb-0">
+                        <button type="button" onClick={() => setSelectedHalaqah(null)} className="btn btn-ghost btn-sm -ml-3">
+                            <ArrowLeft size={16} /> Semua halaqah
+                        </button>
+                    </div>
 
-                    {/* Detail Card ... standard card style */}
-                    <div className="card overflow-hidden">
-                        <div className="flex flex-col md:flex-row justify-between items-start px-6 py-5 border-b border-slate-100 bg-slate-50/30">
-                            <div>
-                                <h2 className="text-xl font-semibold text-slate-800">
+                    <section className="card !mt-3">
+                        <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
+                            <div className="min-w-0">
+                                <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold text-slate-900">
                                     {selectedHalaqah.nama}
-                                    {selectedHalaqah.is_active === false && (
-                                        <span className="ml-3 text-xs font-semibold bg-amber-100 text-amber-700 px-2 py-1 rounded-lg border border-amber-200 align-middle">Diarsipkan</span>
-                                    )}
+                                    {selectedHalaqah.is_active === false && <span className="badge badge-kuning">Diarsipkan</span>}
                                 </h2>
-                                <div className="flex items-center text-sm text-slate-500 mt-2 space-x-3 flex-wrap gap-y-2">
-                                    <span className="flex items-center font-mono text-xs bg-slate-200/50 px-2 rounded-lg">#{selectedHalaqah.id}</span>
-                                    <span className="flex items-center font-semibold text-slate-700"><Users size={14} className="mr-1.5"/> Utama: {selectedHalaqah.musammi.nama}</span>
-                                    {(selectedHalaqah.substitute_musammi || []).length > 0 && (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold">
-                                            Pengganti: {(selectedHalaqah.substitute_musammi || []).map((m) => m.nama).join(', ')}
-                                        </span>
-                                    )}
-                                    <span>•</span><span><MarhalahLabel text={selectedHalaqah.marhalah} id={selectedHalaqah.marhalah_id} /></span>
-                                    <span>•</span><span>{selectedHalaqah.jenis}</span>
-                                    <span>•</span><span>No. {selectedHalaqah.no_urut || '-'}</span>
-                                    <span>•</span><span className="flex items-center text-slate-600 font-medium bg-slate-100 px-2 py-0.5 rounded-lg"><Clock size={12} className="mr-1.5"/> {selectedHalaqah.waktu.join(', ')}</span>
-                                    {selectedHalaqah.created_at && (
-                                        <>
-                                            <span>•</span>
-                                            <span className="flex items-center text-slate-500 font-medium">
-                                                <Calendar size={12} className="mr-1.5" /> Dibuat: {format(new Date(selectedHalaqah.created_at), 'dd MMM yyyy', { locale: localeId })}
-                                            </span>
-                                        </>
-                                    )}
-                                    {selectedHalaqah.is_active === false && selectedHalaqah.updated_at && (
-                                        <>
-                                            <span>•</span>
-                                            <span className="flex items-center text-amber-600 font-medium">
-                                                <Calendar size={12} className="mr-1.5" /> Diarsipkan: {format(new Date(selectedHalaqah.updated_at), 'dd MMM yyyy', { locale: localeId })}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
+                                <p className="mt-1 text-sm text-slate-500"><MarhalahLabel text={selectedHalaqah.marhalah} id={selectedHalaqah.marhalah_id} /> · {selectedHalaqah.jenis} · {selectedHalaqah.waktu.join(', ')}</p>
                             </div>
-                            <div className="flex flex-wrap gap-2 mt-4 md:mt-0">
+                            <div className="flex shrink-0 items-center gap-2">
                                 {selectedHalaqah.is_active === false ? (
-                                    <button onClick={() => handleRestore(selectedHalaqah.id)} className="btn btn-secondary">
-                                        <RefreshCw size={14} className="mr-2" strokeWidth={2.5}/> Kembalikan Halaqah
-                                    </button>
+                                    <button type="button" onClick={() => handleRestore(selectedHalaqah.id)} className="btn btn-secondary"><RefreshCw size={16} /> Kembalikan</button>
                                 ) : (
                                     <>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setMusammiAssignType('substitute');
-                                                setMusammiAssignId('');
-                                                setMusammiValidFrom(new Date().toISOString().split('T')[0]);
-                                                setMusammiValidTo('');
-                                                setMusammiAssignNotes('');
-                                                setMusammiModalOpen(true);
-                                            }}
-                                            className="btn btn-soft"
-                                        >
-                                            <Users size={14} /> Penugasan Musammi (Utama / Pengganti)
-                                        </button>
-                                        <button onClick={() => handleDelete(selectedHalaqah.id)} className="btn btn-danger-soft">
-                                            <Trash size={14} className="mr-2" strokeWidth={2.5}/> Arsipkan Halaqah
-                                        </button>
-                                        <button onClick={openEditModal} className="btn btn-primary btn-sm">
-                                            <Edit size={14} strokeWidth={2.5} /> Edit Data
-                                        </button>
+                                        <button type="button" onClick={openEditModal} className="btn btn-secondary hidden sm:inline-flex"><Edit size={16} /> Ubah</button>
+                                        <MenuLainnya items={[
+                                            { label: 'Ubah data', ikon: <Edit size={16} />, onClick: openEditModal },
+                                            { label: 'Arsipkan halaqah', ikon: <Trash size={16} />, bahaya: true, onClick: () => handleDelete(selectedHalaqah.id) },
+                                        ]} />
                                     </>
                                 )}
                             </div>
                         </div>
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-200 p-4 text-sm sm:grid-cols-4 sm:p-5">
+                            <div><dt className="keterangan">Nomor urut</dt><dd className="mt-0.5 text-slate-900">{selectedHalaqah.no_urut || '-'}</dd></div>
+                            <div><dt className="keterangan">ID</dt><dd className="mt-0.5 text-slate-900">{selectedHalaqah.id}</dd></div>
+                            <div><dt className="keterangan">Dibuat</dt><dd className="mt-0.5 text-slate-900">{tanggalId(selectedHalaqah.created_at)}</dd></div>
+                            {selectedHalaqah.is_active === false && selectedHalaqah.updated_at
+                                ? <div><dt className="keterangan">Diarsipkan</dt><dd className="mt-0.5 text-slate-900">{tanggalId(selectedHalaqah.updated_at)}</dd></div>
+                                : <div><dt className="keterangan">Pencatatan</dt><dd className="mt-0.5 text-slate-900">{selectedHalaqah.recording_mode === 'rekap' ? 'Rekap per periode' : 'Harian'}</dd></div>}
+                        </dl>
+                    </section>
 
-                        {/* Panel Penugasan Musammi Kanonikal V2 (Primary & Substitute) */}
-                        {(selectedHalaqah.musammi_assignments || []).length > 0 && (
-                            <div className="px-6 py-3.5 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex flex-wrap items-center gap-2 text-xs">
-                                    <span className="font-semibold text-slate-600">Penugasan Musammi' V2:</span>
-                                    {(selectedHalaqah.musammi_assignments || [])
-                                        .filter((a) => a.is_active)
-                                        .map((a, idx) => (
-                                            <span
-                                                key={a.id || idx}
-                                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-semibold ${
-                                                    a.assignment_type === 'primary'
-                                                        ? 'bg-blue-50 text-blue-800 border-blue-200'
-                                                        : 'bg-blue-50 text-blue-800 border-blue-200'
-                                                }`}
-                                            >
-                                                <span>{a.assignment_type === 'primary' ? 'Utama' : 'Pengganti'}:</span>
-                                                <span className="font-semibold">{a.musammi?.nama || `#${a.musammi_id}`}</span>
-                                                <span className="font-mono text-xs opacity-75">
-                                                    ({a.valid_from}{a.valid_to ? ` s/d ${a.valid_to}` : ''})
-                                                </span>
-                                            </span>
-                                        ))}
-                                </div>
-                            </div>
-                        )}
+                    <section className="card">
+                        <div className="card-header">
+                            <h3 className="judul-bagian">Musammi'</h3>
+                            {selectedHalaqah.is_active !== false && (
+                                <button type="button" className="btn btn-secondary btn-sm"
+                                    onClick={() => {
+                                        setMusammiAssignType('substitute');
+                                        setMusammiAssignId('');
+                                        setMusammiValidFrom(new Date().toISOString().split('T')[0]);
+                                        setMusammiValidTo('');
+                                        setMusammiAssignNotes('');
+                                        setMusammiModalOpen(true);
+                                    }}>
+                                    <Users size={16} /> Ganti / badal
+                                </button>
+                            )}
+                        </div>
+                        <ul className="divide-y divide-slate-200 text-sm">
+                            {(selectedHalaqah.musammi_assignments || []).filter((a) => a.is_active).length > 0
+                                ? (selectedHalaqah.musammi_assignments || []).filter((a) => a.is_active).map((a, idx) => (
+                                    <li key={a.id || idx} className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                                        <span className="min-w-0">
+                                            <span className="block truncate font-medium text-slate-900">{a.musammi?.nama || (a.assignment_type === 'primary' ? selectedHalaqah.musammi.nama : musammi.find((m) => m.id === a.musammi_id)?.nama) || `ID ${a.musammi_id}`}</span>
+                                            <span className="block text-xs text-slate-500">Sejak {tanggalId(a.valid_from)}{a.valid_to ? ` sampai ${tanggalId(a.valid_to)}` : ''}</span>
+                                        </span>
+                                        <span className="badge badge-netral">{a.assignment_type === 'primary' ? 'Utama' : 'Pengganti'}</span>
+                                    </li>
+                                ))
+                                : <li className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"><span className="font-medium text-slate-900">{selectedHalaqah.musammi.nama}</span><span className="badge badge-netral">Utama</span></li>}
+                        </ul>
+                    </section>
 
-                        <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <h3 className="judul-bagian">
-                                    {rosterAsOfDate
-                                        ? `Rekonstruksi Roster Historis per Tanggal ${rosterAsOfDate}`
-                                        : `Anggota Aktif (${selectedHalaqah.active_santri?.length || selectedHalaqah.santri.length})`}
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                    Berdasarkan tanggal mulai & selesai keanggotaan santri di halaqah.
-                                </p>
-                            </div>
+                    <div className="card overflow-hidden">
+                        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                            <h3 className="judul-bagian">
+                                {rosterAsOfDate
+                                    ? `Anggota per ${tanggalId(rosterAsOfDate)}`
+                                    : `Anggota (${selectedHalaqah.active_santri?.length || selectedHalaqah.santri.length})`}
+                            </h3>
                             <div className="flex items-center gap-2">
-                                <label className="field-label">Tinjau Roster per Tanggal:</label>
-                                <input
-                                    type="date"
-                                    value={rosterAsOfDate}
-                                    onChange={(e) => setRosterAsOfDate(e.target.value)}
-                                    className="field w-auto"
-                                />
-                                {rosterAsOfDate && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setRosterAsOfDate('')}
-                                        className="btn btn-secondary btn-sm"
-                                    >
-                                        Reset ke Hari Ini
-                                    </button>
-                                )}
+                                <label className="kontrol-label sm:w-64"><span>Lihat per tanggal</span>
+                                    <input type="date" value={rosterAsOfDate} onChange={(e) => setRosterAsOfDate(e.target.value)} className="kontrol-dalam" />
+                                </label>
+                                {rosterAsOfDate && <button type="button" onClick={() => setRosterAsOfDate('')} className="btn btn-secondary shrink-0">Hari ini</button>}
                             </div>
                         </div>
-                        <div className="overflow-x-auto min-h-[300px]">
+                        <div className="overflow-x-auto">
                             {(() => {
                                 const displayMembers: Santri[] = rosterAsOfDate
                                     ? (selectedHalaqah.history || [])
@@ -268,11 +210,10 @@ const HalaqahPage: React.FC = () => {
 
                                 return (
                                     <table className="tabel">
-                                        <thead>
+                                        <thead className="hidden sm:table-header-group">
                                             <tr>
-                                                <th className="w-12 text-center">No.</th>
-                                                <th className="w-16 text-center">ID</th>
-                                                <th>Nama Santri</th>
+                                                <th className="w-12">No</th>
+                                                <th>Nama santri</th>
                                                 <th>Kelas</th>
                                                 <th className="text-right">Aksi</th>
                                             </tr>
@@ -280,18 +221,11 @@ const HalaqahPage: React.FC = () => {
                                         <tbody>
                                             {uniqueMembers.map((s, idx) => (
                                                 <tr key={s.id}>
-                                                    <td className="text-xs font-semibold text-slate-500 text-center">{idx + 1}</td>
-                                                    <td className="text-xs font-mono font-medium text-slate-400 text-center">#{s.id}</td>
-                                                    <td className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{s.nama}</td>
-                                                    <td className="text-sm font-semibold text-slate-600"><KelasLabel text={s.kelas} id={s.kelas_id} /></td>
-                                                    <td className="text-right">
-                                                        {!rosterAsOfDate && (
-                                                            <div className="flex justify-end">
-                                                                <button title="Mutasi / Keluarkan Santri" onClick={() => openManageStatusModal(s.id)} className="btn btn-secondary">
-                                                                    <RefreshCw size={14} strokeWidth={2.5}/> Kelola Status
-                                                                </button>
-                                                            </div>
-                                                        )}
+                                                    <td className="hidden tabular-nums !text-slate-500 sm:table-cell">{idx + 1}</td>
+                                                    <td><div className="font-medium">{s.nama}</div><div className="text-xs text-slate-500 sm:hidden"><KelasLabel text={s.kelas} id={s.kelas_id} /></div></td>
+                                                    <td className="hidden sm:table-cell"><KelasLabel text={s.kelas} id={s.kelas_id} /></td>
+                                                    <td className="w-px whitespace-nowrap text-right">
+                                                        {!rosterAsOfDate && <button type="button" onClick={() => openManageStatusModal(s.id)} className="btn btn-secondary btn-sm">Pindah / keluar</button>}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -299,7 +233,7 @@ const HalaqahPage: React.FC = () => {
                                                 <tr>
                                                     <td colSpan={5} className="text-center py-16 text-sm text-slate-500 font-medium">
                                                         {rosterAsOfDate
-                                                            ? `Tidak ada anggota halaqah yang tercatat aktif pada tanggal ${rosterAsOfDate}.`
+                                                            ? `Tidak ada anggota pada ${tanggalId(rosterAsOfDate)}.`
                                                             : 'Belum ada anggota aktif.'}
                                                     </td>
                                                 </tr>
@@ -309,12 +243,9 @@ const HalaqahPage: React.FC = () => {
                                 );
                             })()}
                             
-                            <div className="p-6 border-t border-slate-100">
-                                <button
-                                    onClick={() => setShowRiwayat(!showRiwayat)}
-                                    className="w-full py-2.5 rounded-lg border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors"
-                                >
-                                    {showRiwayat ? 'Tutup Riwayat Anggota' : `Lihat riwayat anggota keluar/mutasi (${(selectedHalaqah.history || []).filter(h => h.status !== 'Aktif').length})`}
+                            <div className="border-t border-slate-200 p-3">
+                                <button type="button" onClick={() => setShowRiwayat(!showRiwayat)} className="btn btn-ghost w-full">
+                                    {showRiwayat ? 'Tutup riwayat anggota' : `Lihat anggota yang pindah / keluar (${(selectedHalaqah.history || []).filter(h => h.status !== 'Aktif').length})`}
                                 </button>
                             </div>
 
@@ -324,8 +255,8 @@ const HalaqahPage: React.FC = () => {
                                         <tr>
                                             <th className="w-12 text-center">No.</th>
                                             <th>Nama Santri</th>
-                                            <th>Tgl Masuk (valid_from)</th>
-                                            <th>Tgl Keluar (valid_to)</th>
+                                            <th>Masuk</th>
+                                            <th>Keluar</th>
                                             <th>Status</th>
                                         </tr>
                                     </thead>
@@ -333,11 +264,11 @@ const HalaqahPage: React.FC = () => {
                                         {(selectedHalaqah.history || []).filter(h => h.status !== 'Aktif').sort((a,b) => new Date(b.end_date || '').getTime() - new Date(a.end_date || '').getTime()).map((h, idx) => (
                                             <tr key={`${h.santri_id}-${h.start_date}-${idx}`}>
                                                 <td className="text-xs font-semibold text-slate-500 text-center">{idx + 1}</td>
-                                                <td className="text-sm font-semibold text-slate-800">{h.santri?.nama || '-'}</td>
-                                                <td className="text-sm font-semibold text-slate-600">{h.start_date}</td>
-                                                <td className="text-sm font-semibold text-slate-600">{h.end_date || '-'}</td>
+                                                <td className="font-medium">{h.santri?.nama || '-'}</td>
+                                                <td>{tanggalId(h.start_date)}</td>
+                                                <td>{tanggalId(h.end_date)}</td>
                                                 <td className="text-sm font-semibold text-slate-500">
-                                                    <span className="bg-slate-100 px-2.5 py-1 rounded-lg">{h.status}</span>
+                                                    <span className="badge badge-netral">{h.status}</span>
                                                 </td>
                                             </tr>
                                         ))}
@@ -349,7 +280,7 @@ const HalaqahPage: React.FC = () => {
                     </div>
                     
                     {/* EDIT MODAL */}
-                    <Modal isOpen={modalType === 'edit'} onClose={() => setModalType(null)} title="Edit Data Halaqah">
+                    <Modal isOpen={modalType === 'edit'} onClose={() => setModalType(null)} title="Ubah halaqah">
                         {renderFormContent(true)}
                     </Modal>
 
@@ -357,20 +288,20 @@ const HalaqahPage: React.FC = () => {
                     <Modal
                         isOpen={musammiModalOpen}
                         onClose={() => setMusammiModalOpen(false)}
-                        title={`Penugasan Musammi Halaqah — ${selectedHalaqah.nama}`}
+                        title={`Ganti musammi' · ${selectedHalaqah.nama}`}
                     >
                         <form onSubmit={handleAssignMusammiSubmit} className="space-y-4">
                             <div>
                                 <label className="field-label">
-                                    Tipe Penugasan (assignment_type)
+                                    Jenis penugasan
                                 </label>
                                 <select
                                     value={musammiAssignType}
                                     onChange={(e) => setMusammiAssignType(e.target.value as 'primary' | 'substitute')}
-                                    className="field w-full"
+                                    className="field"
                                 >
-                                    <option value="primary">Musammi' Utama (Primary — Menggantikan Musammi' Utama Sebelumnya)</option>
-                                    <option value="substitute">Musammi' Pengganti / Badal (Substitute — Sementara)</option>
+                                    <option value="primary">Utama, menggantikan musammi' utama sekarang</option>
+                                    <option value="substitute">Pengganti sementara (badal)</option>
                                 </select>
                             </div>
 
@@ -383,39 +314,39 @@ const HalaqahPage: React.FC = () => {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="field-label">
-                                        Berlaku Mulai (valid_from) <span className="text-red-500">*</span>
+                                        Mulai <span className="text-red-500">*</span>
                                     </label>
                                     <input
                                         type="date"
                                         required
                                         value={musammiValidFrom}
                                         onChange={(e) => setMusammiValidFrom(e.target.value)}
-                                        className="field w-full"
+                                        className="field"
                                     />
                                 </div>
                                 <div>
                                     <label className="field-label">
-                                        Berlaku Sampai (valid_to)
+                                        Sampai (opsional)
                                     </label>
                                     <input
                                         type="date"
                                         value={musammiValidTo}
                                         onChange={(e) => setMusammiValidTo(e.target.value)}
-                                        className="field w-full"
+                                        className="field"
                                     />
                                 </div>
                             </div>
 
                             <div>
                                 <label className="field-label">
-                                    Catatan Penugasan
+                                    Catatan (opsional)
                                 </label>
                                 <input
                                     type="text"
-                                    placeholder="Contoh: Badal selama Musammi' utama bertugas keluar kota..."
+                                    placeholder="Contoh: musammi' utama sedang keluar kota"
                                     value={musammiAssignNotes}
                                     onChange={(e) => setMusammiAssignNotes(e.target.value)}
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
 
@@ -430,9 +361,9 @@ const HalaqahPage: React.FC = () => {
                                 <button
                                     type="submit"
                                     disabled={isSubmitting || !musammiAssignId}
-                                    className="btn btn-primary btn-sm"
+                                    className="btn btn-primary"
                                 >
-                                    {isSubmitting ? 'Menyimpan...' : 'Simpan Penugasan'}
+                                    {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                                 </button>
                             </div>
                         </form>
@@ -440,56 +371,22 @@ const HalaqahPage: React.FC = () => {
                 </div>
             ) : activeViewTab === 'schedule' ? (
                 <div className="space-y-4">
-                    {/* Panel Deteksi Bentrok Jadwal */}
-                    <div className={`p-5 rounded-xl border ${scheduleAnalysis.totalConflicts > 0 ? 'bg-red-50/70 border-red-200' : 'bg-emerald-50/60 border-emerald-200'}`}>
-                        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                            <div>
-                                <h3 className="judul-bagian">
-                                    Audit Deteksi Bentrok Jadwal Sesi Halaqah
-                                </h3>
-                                <p className="text-xs text-slate-600 mt-0.5">
-                                    Memeriksa apakah ada Musammi atau Santri yang terdaftar pada lebih dari 1 halaqah aktif di waktu sesi yang sama.
-                                </p>
-                            </div>
-                            <StatusBadge
-                                label={
-                                    scheduleAnalysis.totalConflicts > 0
-                                        ? `${scheduleAnalysis.totalConflicts} KONFLIK DITEMUKAN`
-                                        : '0 KONFLIK JADWAL'
-                                }
-                                tone={scheduleAnalysis.totalConflicts > 0 ? 'danger' : 'success'}
-                            />
-                        </div>
-
-                        {scheduleAnalysis.totalConflicts > 0 && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                                {scheduleAnalysis.musammiConflicts.map((c, idx) => (
-                                    <div key={`mc-${idx}`} className="p-3 rounded-lg bg-white border border-red-200 text-xs">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="font-semibold text-red-700">Bentrok Musammi • Waktu {c.waktu}</span>
-                                            <StatusBadge label="DOUBLE-BOOKED" tone="danger" />
-                                        </div>
-                                        <p className="text-slate-800 font-semibold">{c.musammiName}</p>
-                                        <p className="text-slate-500 mt-0.5">
-                                            Terdaftar di: <span className="font-medium text-slate-700">{c.halaqahNames.join(', ')}</span>
-                                        </p>
-                                    </div>
+                    {scheduleAnalysis.totalConflicts === 0 ? (
+                        <p className="flex items-center gap-2 text-sm text-slate-600"><Check size={16} className="shrink-0 text-emerald-600" /> Tidak ada musammi' atau santri yang bentrok waktu.</p>
+                    ) : (
+                        <section className="card">
+                            <div className="card-header"><h3 className="judul-bagian">{scheduleAnalysis.totalConflicts} bentrok waktu</h3></div>
+                            <ul className="divide-y divide-slate-200 text-sm">
+                                {[...scheduleAnalysis.musammiConflicts.map((c) => ({ nama: c.musammiName, jenis: "Musammi'", waktu: c.waktu, di: c.halaqahNames })),
+                                  ...scheduleAnalysis.santriConflicts.map((c) => ({ nama: c.santriName, jenis: 'Santri', waktu: c.waktu, di: c.halaqahNames }))].map((c, i) => (
+                                    <li key={i} className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
+                                        <span className="min-w-0"><span className="block font-medium text-slate-900">{c.nama}</span><span className="block text-xs text-slate-500">{c.jenis} · terdaftar di {c.di.join(', ')}</span></span>
+                                        <span className="badge badge-merah">{c.waktu}</span>
+                                    </li>
                                 ))}
-                                {scheduleAnalysis.santriConflicts.map((c, idx) => (
-                                    <div key={`sc-${idx}`} className="p-3 rounded-lg bg-white border border-amber-200 text-xs">
-                                        <div className="flex items-center justify-between mb-1">
-                                            <span className="font-semibold text-amber-800">Bentrok Santri • Waktu {c.waktu}</span>
-                                            <StatusBadge label="BENTROK ANGGOTA" tone="warning" />
-                                        </div>
-                                        <p className="text-slate-800 font-semibold">{c.santriName}</p>
-                                        <p className="text-slate-500 mt-0.5">
-                                            Terdaftar di: <span className="font-medium text-slate-700">{c.halaqahNames.join(', ')}</span>
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
+                            </ul>
+                        </section>
+                    )}
 
                     {/* Matriks Jadwal Harian per Waktu Sesi */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -497,33 +394,24 @@ const HalaqahPage: React.FC = () => {
                             const slotGroups = scheduleAnalysis.bySlot[slot] || [];
                             return (
                                 <div key={slot} className="card overflow-hidden flex flex-col">
-                                    <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                                        <span className="text-xs font-semibold text-slate-800">
-                                            Sesi {slot}
-                                        </span>
-                                        <StatusBadge label={`${slotGroups.length} HALAQAH`} tone="primary" />
+                                    <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                                        <span className="judul-bagian">{slot}</span>
+                                        <span className="keterangan">{slotGroups.length} halaqah</span>
                                     </div>
                                     <div className="divide-y divide-slate-200 flex-1">
                                         {slotGroups.map((g) => (
-                                            <div
-                                                key={g.id}
-                                                onClick={() => setSelectedHalaqah(g)}
-                                                className="px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors"
-                                            >
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-xs font-semibold text-slate-900">{g.nama}</span>
-                                                    <span className="text-xs font-medium text-slate-500">
-                                                        {(g.active_santri || g.santri || []).length} santri
-                                                    </span>
-                                                </div>
-                                                <div className="text-xs text-slate-600 mt-0.5">
-                                                    Musammi: <span className="font-semibold">{g.musammi?.nama || '-'}</span> • {g.marhalah}
-                                                </div>
-                                            </div>
+                                            <button type="button" key={g.id} onClick={() => setSelectedHalaqah(g)}
+                                                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
+                                                <span className="min-w-0">
+                                                    <span className="block truncate text-sm font-medium text-slate-900">{g.nama}</span>
+                                                    <span className="block truncate text-xs text-slate-500">{g.musammi?.nama || '-'} · {g.marhalah}</span>
+                                                </span>
+                                                <span className="shrink-0 text-xs text-slate-500">{(g.active_santri || g.santri || []).length} santri</span>
+                                            </button>
                                         ))}
                                         {slotGroups.length === 0 && (
                                             <div className="px-4 py-8 text-center text-xs text-slate-400">
-                                                Tidak ada halaqah terjadwal pada waktu {slot}.
+                                                Belum ada halaqah.
                                             </div>
                                         )}
                                     </div>
@@ -591,12 +479,8 @@ const HalaqahPage: React.FC = () => {
                                 <thead>
                                     <tr>
                                         <th className="w-12 text-center">
-                                            <button onClick={toggleSelectAll} className="btn-icon">
-                                                {selectedHalaqahIds.length === filteredHalaqah.length && filteredHalaqah.length > 0 
-                                                    ? <CheckSquare size={16} className="text-blue-600"/> 
-                                                    : <Square size={16}/>
-                                                }
-                                            </button>
+                                            <input type="checkbox" aria-label="Pilih semua" className="align-middle" onChange={toggleSelectAll}
+                                                checked={selectedHalaqahIds.length === filteredHalaqah.length && filteredHalaqah.length > 0} />
                                         </th>
                                         <th className="w-16 text-center"><TombolUrut t={tabel} kunci="no">No/ID</TombolUrut></th>
                                         <th><TombolUrut t={tabel} kunci="nama">Nama Halaqah</TombolUrut> <span className="font-normal text-slate-400">&</span> <TombolUrut t={tabel} kunci="jenis">Jenis</TombolUrut></th>
@@ -610,7 +494,7 @@ const HalaqahPage: React.FC = () => {
                                         return (
                                             <tr key={h.id} className={`hover:bg-blue-50/30 transition-colors cursor-pointer group ${isSelected ? 'bg-blue-50/50' : ''}`} onClick={() => { setSelectedHalaqah(h); setShowRiwayat(false); setRosterAsOfDate(''); }}>
                                                 <td className="text-center" onClick={(e) => { e.stopPropagation(); toggleSelectRow(h.id); }}>
-                                                    {isSelected ? <CheckSquare size={16} className="text-blue-600"/> : <Square size={16} className="text-slate-300 group-hover:text-slate-400"/>}
+                                                    <input type="checkbox" aria-label={`Pilih ${h.nama}`} className="align-middle" checked={isSelected} readOnly />
                                                 </td>
                                                 <td data-label="No/ID" className="text-center tabular-nums">
                                                     <div className="text-slate-700">{h.no_urut || '-'}</div>
@@ -649,22 +533,22 @@ const HalaqahPage: React.FC = () => {
                     </div>
 
                     {/* Create Modal */}
-                    <Modal isOpen={modalType === 'create'} onClose={() => setModalType(null)} title="Buat Halaqah Baru">
+                    <Modal isOpen={modalType === 'create'} onClose={() => setModalType(null)} title="Buat halaqah">
                         {renderFormContent(false)}
                     </Modal>
                 </>
             )}
 
             {/* Manage Status Modal */}
-            <Modal isOpen={manageStatusModalOpen} onClose={() => setManageStatusModalOpen(false)} title="Kelola Status Santri">
+            <Modal isOpen={manageStatusModalOpen} onClose={() => setManageStatusModalOpen(false)} title="Pindah / keluar halaqah">
                 <form onSubmit={handleManageStatusSubmit} className="space-y-4">
                     <div>
-                        <label className="field-label">Pilih Aksi</label>
+                        <label className="field-label">Tindakan</label>
                         <div className="relative">
                             <select 
                                 value={manageStatusType}
                                 onChange={(e) => setManageStatusType(e.target.value as 'mutasi' | 'keluar')}
-                                className="field w-full"
+                                className="field"
                             >
                                 <option value="mutasi">Pindah Halaqah</option>
                                 <option value="keluar">Keluar / Berhenti</option>
@@ -673,28 +557,28 @@ const HalaqahPage: React.FC = () => {
                     </div>
                     
                     <div>
-                        <label className="field-label">Tanggal Berubah <span className="text-red-500">*</span></label>
+                        <label className="field-label">Tanggal <span className="text-red-500">*</span></label>
                         <input 
                             type="date"
                             value={manageDate}
                             max={new Date().toISOString().slice(0, 10)}
                             onChange={(e) => setManageDate(e.target.value)}
-                            className="field w-full"
+                            className="field"
                             required
                         />
                     </div>
 
                     {manageStatusType === 'mutasi' && (
                         <div>
-                            <label className="field-label">Halaqah Tujuan <span className="text-red-500">*</span></label>
+                            <label className="field-label">Halaqah tujuan <span className="text-red-500">*</span></label>
                             <div className="relative">
                                 <select 
                                     value={manageTargetHalaqahId}
                                     onChange={(e) => setManageTargetHalaqahId(e.target.value)}
-                                    className="field w-full"
+                                    className="field"
                                     required={manageStatusType === 'mutasi'}
                                 >
-                                    <option value="" disabled>Pilih Halaqah Tujuan...</option>
+                                    <option value="" disabled>Pilih halaqah tujuan…</option>
                                     {halaqah.filter(h => h.id !== selectedHalaqah?.id && halaqahAktif(h)).map(h => (
                                         <option key={h.id} value={h.id}>{h.nama} - {h.jenis} ({h.musammi.nama})</option>
                                     ))}
@@ -706,7 +590,7 @@ const HalaqahPage: React.FC = () => {
                     <div className="kaki-dialog">
                         <button type="button" onClick={() => setManageStatusModalOpen(false)} className="btn btn-secondary">Batal</button>
                         <button type="submit" disabled={isSubmitting || (manageStatusType === 'mutasi' && !manageTargetHalaqahId)} className="btn btn-primary">
-                            {isSubmitting ? 'Menyimpan...' : 'Simpan Status'}
+                            {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                         </button>
                     </div>
                 </form>

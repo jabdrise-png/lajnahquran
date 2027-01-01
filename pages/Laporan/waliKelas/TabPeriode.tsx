@@ -2,6 +2,7 @@
  * Laporan Wali Kelas · Laporan periode: rentang tanggal bebas, pilih kelas, pratinjau & ubah pesan,
  * kirim ke Telegram wali kelas lewat antrian (tercatat di Notifikasi Telegram › Riwayat).
  */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Link2, Send } from 'lucide-react';
 import { Checkbox, EmptyState, LoadingState, StatusBadge } from '../../../components/ui/SaaSPrimitives';
@@ -105,12 +106,12 @@ const TabPeriode: React.FC<{ siap: boolean | null; sambungkan: (w: { id: number;
               <option value="pilih">Tanggal pilihan</option>
             </select>
           </label>
-          <label className="kontrol-label"><span>Marhalah</span>
+          <SaringHp><label className="kontrol-label"><span>Marhalah</span>
             <select className="kontrol-dalam" value={marhalah} onChange={(e) => setMarhalah(e.target.value)}>
               <option value="">Semua marhalah</option>
               {daftarMarhalah.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
-          </label>
+          </label></SaringHp>
         </div>
       </div>
 

@@ -12,7 +12,7 @@ const labelMenu = (p: string) => [...baca(p).matchAll(/label: '([^']+)'[^\n]*onC
 
 test('Paket 37 · menu ⋮: aksi yang mengubah data tersembunyi pada sesi Hanya lihat', () => {
   const santri = [...new Set(labelMenu('pages/DataMaster/SantriPage.tsx'))];
-  assert.deepEqual(santri, ['Profil capaian', 'Pindah kelas', 'Ubah data', 'Hapus']);
+  assert.deepEqual(santri, ['Atur format NIS', 'Profil capaian', 'Pindah kelas', 'Ubah data', 'Hapus']);
   assert.deepEqual(santri.filter((l) => !apakahAksiTulis(l)), ['Profil capaian']);
   for (const p of ['components/setoran/DaftarSetoran.tsx', 'components/evaluasi/IsianFormPanel.tsx', 'components/evaluasi/PeriodeEvaluasiPanel.tsx', 'pages/DataMaster/HalaqahPage.tsx']) {
     for (const l of labelMenu(p)) assert.ok(apakahAksiTulis(l) || /^(Lihat|Buka|Profil|Rincian|Detail|Riwayat)/.test(l), `${p}: ${l}`);

@@ -1,4 +1,5 @@
 /** Tab Riwayat: semua pesan (wali & grup), status, isi pesan, ulangi / batalkan. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import Modal from '../../../components/Modal';
@@ -104,7 +105,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
   return (
     <>
       <div className="panel-filter"><div className="grid-filter">
-        <select className="kontrol" value={jenis} onChange={(e) => setJenis(e.target.value)} aria-label="Jenis">
+        <SaringHp><select className="kontrol" value={jenis} onChange={(e) => setJenis(e.target.value)} aria-label="Jenis">
           <option value="">Semua jenis</option>{Object.entries(JENIS_LABEL).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
         </select>
         <select className="kontrol" value={hari} onChange={(e) => setHari(e.target.value)} aria-label="Rentang">
@@ -113,7 +114,7 @@ const TabRiwayat: React.FC<KonteksTab> = () => {
         <select className="kontrol" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Semua status</option><option value="terkirim">Terkirim</option><option value="menunggu">Menunggu</option>
           <option value="gagal">Gagal</option><option value="batal">Dibatalkan</option>
-        </select>
+        </select></SaringHp>
         <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} />
       </div></div>
       {baris === null ? <LoadingState rows={5} label="Memuat riwayat…" /> : tampil.length === 0

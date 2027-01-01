@@ -49,7 +49,7 @@ const RekapPerSantri: React.FC<{
       <table className="tabel tabel-kartu">
         <thead>
           <tr>
-            <th><TombolUrut t={t} kunci="nama">Nama</TombolUrut></th><th><TombolUrut t={t} kunci="kelas">Kelas · halaqah</TombolUrut></th>
+            <th className="min-w-[180px]"><TombolUrut t={t} kunci="nama">Nama</TombolUrut></th><th><TombolUrut t={t} kunci="kelas">Kelas · halaqah</TombolUrut></th>
             {KOLOM.map((x) => <th key={x.k} className="text-right"><TombolUrut t={t} kunci={x.k}>{x.l}</TombolUrut></th>)}
             <th className="w-48">Komposisi</th><th className="text-right"><TombolUrut t={t} kunci="persen">Kehadiran</TombolUrut></th>
           </tr>

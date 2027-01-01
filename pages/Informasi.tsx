@@ -1,3 +1,4 @@
+import { MenuLainnya } from '../components/ActionDropdown';
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import Card from '../components/Card';
@@ -521,29 +522,15 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                     {info.title}
                                 </h3>
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Diposting oleh {info.author_name} • {formatDistanceToNow(new Date(info.created_at), { addSuffix: true, locale: lokalId })}
+                                    Oleh {info.author_name} · {formatDistanceToNow(new Date(info.created_at), { addSuffix: true, locale: lokalId })}
                                 </p>
                             </div>
                             <div className="flex items-center gap-1 flex-shrink-0">
                                 {canManagePengumuman && (
-                                  <>
-                                    <button 
-                                        type="button"
-                                        onClick={() => openModal(info)} 
-                                        className="btn-icon hover:!text-blue-600" 
-                                        title="Edit Informasi"
-                                    >
-                                        <Edit size={15}/>
-                                    </button>
-                                    <button 
-                                        type="button"
-                                        onClick={() => handleDelete(info.id)} 
-                                        className="btn-icon hover:!text-red-600 hover:!bg-red-50" 
-                                        title="Hapus Informasi"
-                                    >
-                                        <Trash size={15}/>
-                                    </button>
-                                  </>
+                                  <MenuLainnya label={`Tindakan untuk ${info.title}`} items={[
+                                      { label: 'Ubah', ikon: <Edit size={16} />, onClick: () => openModal(info) },
+                                      { label: 'Hapus', ikon: <Trash size={16} />, bahaya: true, onClick: () => { handleDelete(info.id); } },
+                                  ]} />
                                 )}
                             </div>
                         </div>
@@ -668,7 +655,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 onClick={() => openModal(null)} 
                                 className="btn btn-primary"
                             >
-                                <Plus size={16} /> Buat Informasi Baru
+                                <Plus size={16} /> Buat pengumuman
                             </button>
                         ) : (
                             <button 
@@ -709,7 +696,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
 
             {/* MODAL 1: Buat/Edit Pengumuman (Admin & Super Admin) */}
             {canManagePengumuman && (
-                <Modal isOpen={isModalOpen} onClose={closeModal} title={editingInformasi ? 'Edit Informasi' : 'Buat Informasi Baru'}>
+                <Modal isOpen={isModalOpen} onClose={closeModal} title={editingInformasi ? 'Ubah pengumuman' : 'Buat pengumuman'}>
                     <div className="space-y-4">
                         <div>
                             <label htmlFor="title" className="block text-xs font-semibold text-slate-700 mb-1.5">Judul</label>
@@ -769,7 +756,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 disabled={isSubmitting} 
                                 className="btn btn-primary"
                             >
-                                {isSubmitting ? 'Menyimpan...' : 'Simpan'}
+                                {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                             </button>
                         </div>
                     </div>
@@ -873,7 +860,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                                 <select
                                                     value={item.category}
                                                     onChange={(e) => handleReleaseItemChange(idx, 'category', e.target.value as any)}
-                                                    className="field w-full"
+                                                    className="field"
                                                 >
                                                     <option value="Fitur Baru">Fitur Baru</option>
                                                     <option value="Peningkatan">Peningkatan</option>
@@ -897,7 +884,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                             value={item.title}
                                             onChange={(e) => handleReleaseItemChange(idx, 'title', e.target.value)}
                                             placeholder="Judul poin (contoh: Auto-Load Absensi Harian)"
-                                            className="field w-full"
+                                            className="field"
                                         />
 
                                         <textarea
@@ -905,7 +892,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                             value={item.description}
                                             onChange={(e) => handleReleaseItemChange(idx, 'description', e.target.value)}
                                             placeholder="Deskripsi penjelasan perubahan..."
-                                            className="field w-full"
+                                            className="field"
                                         />
                                     </div>
                                 ))}
@@ -926,7 +913,7 @@ const Informasi: React.FC<InformasiProps> = ({ userRole }) => {
                                 disabled={isSavingRelease} 
                                 className="btn btn-primary"
                             >
-                                {isSavingRelease ? 'Menyimpan...' : 'Simpan Catatan Rilis'}
+                                {isSavingRelease ? 'Menyimpan…' : 'Simpan Catatan Rilis'}
                             </button>
                         </div>
                     </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { bukaAsisten } from './ChatWidget';
 import type { Page } from '../types';
-import {
+import { CircleHelp, MessageCircle,
   UserRound,
   Home, CheckSquare, BookOpen, X, Megaphone, ChevronRight,
   Book, TrendingUp, ShieldCheck, ChevronDown, Database, LogOut, Check, Settings, Layout, Building2, FileCheck2,
@@ -26,6 +27,8 @@ interface SidebarProps {
   userName?: string;
   userRole?: string;
   onLogout?: () => void;
+  /** Paket 38: butir Asisten di menu HP (di laptop ada di bilah atas) */
+  asisten?: boolean;
   className?: string;
 }
 
@@ -41,7 +44,7 @@ interface NavItemConfig {
 
 const Sidebar: React.FC<SidebarProps> = ({
   currentPage, setPage, isOpen, setOpen, isCollapsed, isSuperAdmin,
-  userName, userRole, orgName, orgLogo, onLogout
+  userName, userRole, orgName, orgLogo, onLogout, asisten
 }) => {
   const canonicalRole = normalizeRole(isSuperAdmin ? 'superadmin' : userRole);
   const isPlatformSuperadmin = canonicalRole === 'superadmin';
@@ -444,6 +447,14 @@ const Sidebar: React.FC<SidebarProps> = ({
             <ul>
               {navStructure.map(item => renderNavItem(item))}
             </ul>
+            {asisten && (
+              <div className="mt-3 border-t border-slate-200 px-3 pt-3 sm:hidden">
+                <button type="button" onClick={() => { setOpen(false); bukaAsisten(); }}
+                  className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">
+                  <MessageCircle size={16} className="shrink-0" /> Asisten
+                </button>
+              </div>
+            )}
           </nav>
 
           {/* User Profile Footer: menampilkan peran & tahun ajaran aktif */}
@@ -483,23 +494,23 @@ const Sidebar: React.FC<SidebarProps> = ({
             </button>
 
             {isProfileMenuOpen && (
-              <div className="absolute bottom-full left-3 right-3 mb-2 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50">
-                <div className="p-4 border-b border-slate-200 bg-blue-50/60">
+              <div className="absolute bottom-full left-3 right-3 mb-2 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden z-50">
+                <div className="px-4 py-3 border-b border-slate-200">
                   <h3 className="text-sm font-semibold text-slate-900 truncate" title={displayOrgName}>
                     {isPlatformSuperadmin && !supportSession
                       ? 'Konsol Platform Global'
                       : displayOrgName}
                   </h3>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5 truncate">
-                    {userName || 'Administrator'} · {roleWithAcademicYear}
+                  <p className="mt-0.5 truncate text-xs text-slate-500">
+                    {userName || 'Administrator'} · {formatCanonicalRoleLabel(canonicalRole)}
                   </p>
                 </div>
 
                 {(!isPlatformSuperadmin || Boolean(supportSession)) ? (
                   <div className="p-2">
-                    <div className="px-3 pb-1.5 pt-2">
-                      <p className="text-xs text-slate-500 font-semibold">
-                        Tahun Ajaran Aktif
+                    <div className="px-3 pb-0.5 pt-1.5">
+                      <p className="text-xs text-slate-500">
+                        Tahun ajaran yang dibuka
                       </p>
                     </div>
                     <div className="max-h-48 overflow-y-auto custom-scrollbar my-1 space-y-0.5">
@@ -510,28 +521,19 @@ const Sidebar: React.FC<SidebarProps> = ({
                             type="button"
                             className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors flex items-center justify-between group ${
                               selectedAcademicYear?.id === ay.id
-                                ? 'bg-blue-50 text-blue-600 font-semibold'
-                                : 'text-slate-600 hover:bg-slate-100 font-medium'
+                                ? 'bg-slate-100 text-slate-900 font-medium'
+                                : 'text-slate-600 hover:bg-slate-50'
                             }`}
                             onClick={() => {
                               setSelectedAcademicYear(ay);
                               setProfileMenuOpen(false);
                             }}
                           >
-                            <div className="flex items-center">
-                              <span
-                                className={`w-4 flex justify-center mr-2 ${
-                                  selectedAcademicYear?.id === ay.id
-                                    ? 'opacity-100'
-                                    : 'opacity-0 group-hover:opacity-40'
-                                }`}
-                              >
-                                <Check size={14} />
-                              </span>
-                              <span>
-                                {ay.name} ({ay.active_semester})
-                              </span>
-                            </div>
+                            <span className="min-w-0">
+                              <span className="block truncate tabular-nums">{ay.name}</span>
+                              <span className="block text-xs font-normal text-slate-500">Semester {ay.active_semester}{ay.is_active ? ' · berjalan' : ''}</span>
+                            </span>
+                            {selectedAcademicYear?.id === ay.id && <Check size={16} className="ml-2 shrink-0 text-slate-700" />}
                           </button>
                         ))
                       ) : (
@@ -580,6 +582,10 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <UserRound size={16} className="mr-2" />
                     Profil saya
                   </button>
+                  <a href="/#faq" target="_blank" rel="noreferrer" className="menu-item" onClick={() => setProfileMenuOpen(false)}>
+                    <CircleHelp size={16} className="mr-2" />
+                    Bantuan
+                  </a>
                 </div>
                 {onLogout && (
                   <div className="p-2 border-t border-slate-200">
@@ -589,28 +595,21 @@ const Sidebar: React.FC<SidebarProps> = ({
                         onLogout();
                         setProfileMenuOpen(false);
                       }}
-                      className="menu-item text-red-600 hover:bg-red-50"
+                      className="menu-item"
                     >
                       <LogOut size={16} className="mr-2" />
                       Keluar
                     </button>
                   </div>
                 )}
+                {/* Paket 26: merek kecil Lajnah Quran (dimatikan untuk paket white-label) */}
+                {tampilkanMerek && (
+                  <a href="/" target="_blank" rel="noreferrer" className="flex items-center gap-1.5 border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-500 hover:text-slate-700">
+                    <img src={LOGO_PRODUK} alt="" className="h-3.5 w-3.5" /> Dibuat dengan {NAMA_PRODUK}
+                  </a>
+                )}
               </div>
             )}
-            {/* Paket 26: merek kecil Lajnah Quran (dimatikan untuk paket white-label) */}
-            {tampilkanMerek && (isCollapsed ? (
-              <a href="/" target="_blank" rel="noreferrer" title={NAMA_PRODUK} className="mt-2 flex justify-center opacity-80 hover:opacity-100">
-                <img src={LOGO_PRODUK} alt={NAMA_PRODUK} className="h-[18px] w-[18px]" />
-              </a>
-            ) : (
-              <div className="mt-1 flex items-center justify-between px-2 pt-1 text-xs text-slate-400">
-                <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-slate-700">
-                  <img src={LOGO_PRODUK} alt="" className="h-4 w-4" />{NAMA_PRODUK}
-                </a>
-                <a href="/#faq" target="_blank" rel="noreferrer" className="hover:text-slate-600">Bantuan</a>
-              </div>
-            ))}
           </div>
         </div>
       </aside>

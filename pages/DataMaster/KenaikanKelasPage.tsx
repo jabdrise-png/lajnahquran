@@ -1,3 +1,5 @@
+import SaringHp from '../../components/ui/SaringHp';
+import { tanggalId } from '../../lib/bisnis';
 import React, { useState, useEffect, useMemo } from 'react';
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Modal from '../../components/Modal';
@@ -5,7 +7,7 @@ import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { supabase } from '../../lib/supabaseClient';
 import { Marhalah, Santri } from '../../types';
-import { ArrowRight, Check, Search, AlertCircle, XCircle, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
+import { Check, Search, AlertCircle, XCircle, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import { PageHeader } from '../../components/ui/SaaSPrimitives';
 import { TombolUrut, useTabelData } from '../../components/ui/TabelData';
 
@@ -88,7 +90,7 @@ const KenaikanKelasPage: React.FC = () => {
 
             setTargetYearClasses(Array.from(mergedMap.values()));
         } catch (e: any) {
-            setNotification({ type: 'error', message: `Gagal memuat data enrollment tujuan: ${e.message}` });
+            setNotification({ type: 'error', message: `Gagal memuat kelas tujuan: ${e.message}` });
         }
     };
 
@@ -171,7 +173,7 @@ const KenaikanKelasPage: React.FC = () => {
             setSelectedStudentIds([]);
             setCurrentPage(1);
         } catch (e: any) {
-            setNotification({ type: 'error', message: `Gagal mengambil data enrollment tahun ajaran sumber: ${e.message}` });
+            setNotification({ type: 'error', message: `Gagal memuat kelas asal: ${e.message}` });
         } finally {
             setLoading(false);
         }
@@ -244,7 +246,7 @@ const KenaikanKelasPage: React.FC = () => {
         const finalTargetKelas = isCustomTargetKelas ? customTargetKelas.trim() : targetKelas;
         if (actionType === 'promoted') {
             if (!targetYearId) return setNotification({ type: 'error', message: 'Pilih Tahun Ajaran Tujuan!' });
-            if (!finalTargetKelas) return setNotification({ type: 'error', message: 'Pilih Kelas Tujuan!' });
+            if (!finalTargetKelas) return setNotification({ type: 'error', message: 'Pilih Kelas tujuan!' });
             if (sourceYearId && Number(sourceYearId) === Number(targetYearId)) {
                 return setNotification({ type: 'error', message: 'Tahun ajaran sumber dan tujuan tidak boleh sama untuk promosi kelas.' });
             }
@@ -356,13 +358,13 @@ const KenaikanKelasPage: React.FC = () => {
             <div className="panel-filter space-y-3">
                 <div className="grid-filter sm:grid-cols-2 lg:grid-cols-2">
                     <label className="kontrol-label">
-                        <span>TA Sumber</span>
+                        <span>Tahun ajaran asal</span>
                         <select
                             className="kontrol-dalam"
                             value={sourceYearId}
                             onChange={(e) => setSourceYearId(e.target.value ? Number(e.target.value) : '')}
                         >
-                            <option value="">Pilih Tahun Ajaran Sumber…</option>
+                            <option value="">Pilih tahun ajaran</option>
                             {academicYears.map((ay) => (
                                 <option key={ay.id} value={ay.id}>
                                     {ay.name} - {ay.active_semester} {ay.is_active ? '(Aktif)' : ''}
@@ -372,14 +374,14 @@ const KenaikanKelasPage: React.FC = () => {
                     </label>
                     <input
                         type="text"
-                        placeholder="Cari nama / kelas asal..."
+                        placeholder="Cari nama atau kelas…"
                         className="kontrol kontrol-cari"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         disabled={!sourceYearId}
                     />
                 </div>
-                <div className="grid-filter sm:grid-cols-3 lg:grid-cols-3">
+                <SaringHp><div className="grid-filter sm:grid-cols-3 lg:grid-cols-3">
                     <select
                         className="kontrol"
                         value={sourceMarhalah}
@@ -416,28 +418,27 @@ const KenaikanKelasPage: React.FC = () => {
                         onChange={(e) => setSourceStatus(e.target.value)}
                         disabled={!sourceYearId || !targetYearId}
                     >
-                        <option value="all">Semua Status Penempatan</option>
-                        <option value="unplotted">Belum Ditempatkan di TA Tujuan</option>
-                        <option value="plotted">Sudah Ditempatkan di TA Tujuan</option>
+                        <option value="all">Semua penempatan</option>
+                        <option value="unplotted">Belum ditempatkan</option>
+                        <option value="plotted">Sudah ditempatkan</option>
                     </select>
-                </div>
+                </div></SaringHp>
             </div>
 
-            <div className="wadah-tabel flex flex-col h-auto min-h-[420px]">
-                <div className="flex-1 overflow-auto p-0 min-h-[300px]">
+            <div className="wadah-tabel">
+                <div className="overflow-x-auto">
                     {!sourceYearId ? (
-                        <div className="h-full flex flex-col items-center justify-center text-slate-400 p-8 text-center min-h-[300px]">
-                            <AlertCircle size={40} className="mb-3 opacity-30" />
-                            <p className="text-sm font-medium">
-                                Pilih Tahun Ajaran Sumber terlebih dahulu untuk melihat riwayat kelas santri.
+                        <div className="h-full flex flex-col items-center justify-center text-slate-500 p-10 text-center">
+                                                        <p className="text-sm font-medium">
+                                Pilih tahun ajaran asal untuk menampilkan santri.
                             </p>
                         </div>
                     ) : loading ? (
-                        <div className="h-full flex items-center justify-center min-h-[300px]">
+                        <div className="flex items-center justify-center py-16">
                             <div className="animate-spin rounded-full h-8 w-8 border-2 border-blue-600 border-t-transparent"></div>
                         </div>
                     ) : filteredStudents.length === 0 ? (
-                        <div className="h-full flex items-center justify-center text-slate-400 min-h-[300px]">
+                        <div className="flex items-center justify-center py-16 text-slate-500">
                             <p className="text-sm font-medium">Tidak ada santri ditemukan pada filter ini.</p>
                         </div>
                     ) : (
@@ -456,8 +457,8 @@ const KenaikanKelasPage: React.FC = () => {
                                             />
                                         </th>
                                         <th><TombolUrut t={tabel} kunci="nama">Nama Santri</TombolUrut></th>
-                                        <th><TombolUrut t={tabel} kunci="kelas">Kelas Asal & Status Histori</TombolUrut></th>
-                                        <th><TombolUrut t={tabel} kunci="tujuan">Status kelas di TA tujuan</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="kelas">Kelas asal</TombolUrut></th>
+                                        <th><TombolUrut t={tabel} kunci="tujuan">Kelas tujuan</TombolUrut></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -486,7 +487,7 @@ const KenaikanKelasPage: React.FC = () => {
                                                     <div className="text-xs font-mono text-slate-400">NIS: {s.nis}</div>
                                                 )}
                                             </td>
-                                            <td data-label="Kelas Asal">
+                                            <td data-label="Kelas">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="badge badge-netral">
                                                         <KelasLabel text={s.kelas} id={s.kelas_id} />{' '}
@@ -496,20 +497,20 @@ const KenaikanKelasPage: React.FC = () => {
                                                     </span>
                                                     {renderSourceEnrollmentStatusBadge(s.source_enrollment_status)}
                                                     {s.source_left_at && (
-                                                        <span className="text-xs font-mono text-slate-400">
-                                                            ({s.source_left_at})
+                                                        <span className="text-xs text-slate-500">
+                                                            sampai {tanggalId(s.source_left_at)}
                                                         </span>
                                                     )}
                                                 </div>
                                             </td>
-                                            <td data-label="Status TA Tujuan">
+                                            <td data-label="Tujuan">
                                                 {targetYearClasses.some((tc) => tc.santri_id === s.id) ? (
                                                     <span className="badge badge-hijau">
-                                                        Terdaftar ({targetYearClasses.find((tc) => tc.santri_id === s.id)?.kelas})
+                                                        Kelas {targetYearClasses.find((tc) => tc.santri_id === s.id)?.kelas}
                                                     </span>
                                                 ) : (
-                                                    <span className="badge badge-merah">
-                                                        Belum Ditempatkan
+                                                    <span className="badge badge-kuning">
+                                                        Belum ditempatkan
                                                     </span>
                                                 )}
                                             </td>
@@ -556,33 +557,30 @@ const KenaikanKelasPage: React.FC = () => {
                             disabled={loading || selectedStudentIds.length === 0}
                             className="btn btn-primary w-full sm:w-auto justify-center"
                         >
-                            <ArrowRight size={16} strokeWidth={2.5} />
-                            Proses Kenaikan / Kelulusan
+                                                        Naikkan / luluskan
                         </button>
                     </div>
             </div>
 
             {/* Target Selection & Confirmation Modal */}
-            <Modal isOpen={confirmModalOpen} onClose={() => setConfirmModalOpen(false)} title="Proses Transisi Akademik Santri">
+            <Modal isOpen={confirmModalOpen} onClose={() => setConfirmModalOpen(false)} title={`Naikkan / luluskan ${selectedStudentIds.length} santri`}>
                 <div className="space-y-5">
-                    <p className="text-slate-600 text-xs">
-                        Anda akan memproses <span className="font-semibold text-slate-900">{selectedStudentIds.length} santri</span> dari Tahun Ajaran sumber. Riwayat kelas pada tahun ajaran lama tetap tersimpan.
-                    </p>
+                    <p className="text-sm text-slate-500">Riwayat kelas tahun lalu tetap tersimpan.</p>
 
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                    <div className="space-y-4">
                         <div>
                             <label className="field-label">
-                                Jenis Keputusan Akademik
+                                Keputusan
                             </label>
                             <select
-                                className="field font-medium"
+                                className="field"
                                 value={actionType}
                                 onChange={(e) => setActionType(e.target.value as PromotionActionType)}
                             >
-                                <option value="promoted">Naik Kelas / Penempatan ke Tahun Ajaran Baru</option>
-                                <option value="graduated">Lulus dari Lembaga</option>
-                                <option value="transferred">Pindah Lembaga / Mutasi Keluar</option>
-                                <option value="withdrawn">Berhenti / Mengundurkan Diri</option>
+                                <option value="promoted">Naik kelas</option>
+                                <option value="graduated">Lulus</option>
+                                <option value="transferred">Pindah lembaga</option>
+                                <option value="withdrawn">Berhenti</option>
                             </select>
                         </div>
 
@@ -590,14 +588,14 @@ const KenaikanKelasPage: React.FC = () => {
                             <>
                                 <div>
                                     <label className="field-label">
-                                        Tahun Ajaran Tujuan
+                                        Tahun ajaran tujuan
                                     </label>
                                     <select
-                                        className="field font-medium"
+                                        className="field"
                                         value={targetYearId}
                                         onChange={(e) => setTargetYearId(e.target.value ? Number(e.target.value) : '')}
                                     >
-                                        <option value="">-- Pilih Tahun Ajaran Tujuan --</option>
+                                        <option value="">Pilih tahun ajaran</option>
                                         {academicYears.map((ay) => (
                                             <option key={ay.id} value={ay.id}>
                                                 {ay.name} - {ay.active_semester} {ay.is_active ? '(Aktif)' : ''}
@@ -608,10 +606,10 @@ const KenaikanKelasPage: React.FC = () => {
 
                                 <div>
                                     <label className="field-label">
-                                        Marhalah Tujuan
+                                        Marhalah tujuan
                                     </label>
                                     <select
-                                        className="card w-full px-4 py-2.5 outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
+                                        className="field"
                                         value={targetMarhalah}
                                         onChange={(e) => {
                                             setTargetMarhalah(e.target.value as Marhalah);
@@ -628,11 +626,11 @@ const KenaikanKelasPage: React.FC = () => {
 
                                 <div>
                                     <label className="field-label">
-                                        Kelas Tujuan
+                                        Kelas tujuan
                                     </label>
                                     <div className="flex flex-col gap-3">
                                         <select
-                                            className="card w-full px-4 py-2.5 outline-none focus:border-blue-500 text-sm font-semibold text-slate-800 cursor-pointer"
+                                            className="field"
                                             value={isCustomTargetKelas ? 'NEW_CLASS' : targetKelas}
                                             onChange={(e) => {
                                                 if (e.target.value === 'NEW_CLASS') {
@@ -644,21 +642,21 @@ const KenaikanKelasPage: React.FC = () => {
                                                 }
                                             }}
                                         >
-                                            <option value="">-- Pilih Kelas --</option>
+                                            <option value="">Pilih kelas</option>
                                             {availableTargetKelas.map((k) => (
                                                 <option key={k} value={k}>
                                                     {k}
                                                 </option>
                                             ))}
                                             <option value="NEW_CLASS" className="font-semibold text-blue-600">
-                                                + Buat Kelas Baru
+                                                + Buat kelas baru
                                             </option>
                                         </select>
                                         {isCustomTargetKelas && (
                                             <input
                                                 type="text"
-                                                placeholder="Ketik nama kelas baru..."
-                                                className="w-full border border-blue-300 rounded-xl px-4 py-2.5 bg-blue-50/50 outline-none focus:border-blue-500 text-sm font-semibold text-blue-900"
+                                                placeholder="Nama kelas baru"
+                                                className="field"
                                                 value={customTargetKelas}
                                                 onChange={(e) => setCustomTargetKelas(e.target.value)}
                                                 autoFocus
@@ -668,31 +666,28 @@ const KenaikanKelasPage: React.FC = () => {
                                 </div>
 
                                 {sourceYearId === targetYearId && sourceYearId !== '' && (
-                                    <p className="text-xs font-semibold text-red-500 mt-1">
-                                        Tahun ajaran sumber dan tujuan tidak boleh sama.
+                                    <p className="text-sm text-red-600">
+                                        Tahun ajaran tujuan harus berbeda dari tahun asal.
                                     </p>
                                 )}
                             </>
                         ) : (
                             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
                                 <GraduationCap size={16} className="text-amber-700 mt-0.5 shrink-0" />
-                                <div>
-                                    Enrollment santri terpilih pada Tahun Ajaran sumber akan ditandai sebagai{' '}
-                                    <span className="font-semibold">{actionType}</span> dengan tanggal selesai hari ini, dan santri tidak akan di-enroll otomatis ke Tahun Ajaran baru.
-                                </div>
+                                <div>Kelas santri di tahun ajaran asal diakhiri hari ini, dan santri tidak masuk ke tahun ajaran baru.</div>
                             </div>
                         )}
 
                         <div>
                             <label className="field-label">
-                                Catatan Transisi Akademik (Opsional)
+                                Catatan (opsional)
                             </label>
                             <input
                                 type="text"
-                                placeholder="Contoh: Kenaikan kelas reguler akhir tahun ajaran..."
+                                placeholder="Contoh: kenaikan akhir tahun"
                                 value={actionNotes}
                                 onChange={(e) => setActionNotes(e.target.value)}
-                                className="card w-full px-4 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                                className="field"
                             />
                         </div>
                     </div>
@@ -723,7 +718,7 @@ const KenaikanKelasPage: React.FC = () => {
                                 </>
                             ) : (
                                 <>
-                                    <Check size={16} strokeWidth={2.5} /> Konfirmasi Eksekusi
+                                    {actionType === 'promoted' ? 'Naikkan' : 'Simpan'}
                                 </>
                             )}
                         </button>

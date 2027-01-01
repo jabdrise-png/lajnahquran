@@ -1,4 +1,5 @@
 /** Tab Wali & kode: kode unik per santri, status tertaut, undangan, buat ulang kode, putuskan, pesan uji. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Copy, Download, RefreshCw, Send, Unlink } from 'lucide-react';
 import Modal from '../../../components/Modal';
@@ -116,11 +117,11 @@ const TabWali: React.FC<KonteksTab> = ({ siap }) => {
         <div className="card card-body text-sm text-slate-600">Isi username bot di Pengaturan › Integrasi Telegram agar tautan undangan bisa dibuat.</div>
       )}
       <div className="panel-filter"><div className="grid-filter">
-        {fa.kontrol}
+        <input className="kontrol kontrol-cari" placeholder="Cari nama / NIS…" value={cari} onChange={(e) => setCari(e.target.value)} />
+        <SaringHp>{fa.kontrol}
         <select className="kontrol" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status wali">
           <option value="">Semua wali</option><option value="tertaut">Tertaut</option><option value="belum">Belum tertaut</option>
-        </select>
-        <input className="kontrol kontrol-cari" placeholder="Cari nama / NIS…" value={cari} onChange={(e) => setCari(e.target.value)} />
+        </select></SaringHp>
       </div></div>
       {tampil.length === 0 ? <EmptyState title="Tidak ada santri" description="Tidak ada santri aktif yang cocok dengan filter." /> : (
         <div className="wadah-tabel">

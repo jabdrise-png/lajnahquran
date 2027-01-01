@@ -1,12 +1,13 @@
 
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useState, useRef, useMemo, useEffect } from 'react'; 
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
 import Modal from '../../components/Modal';
-import ActionDropdown from '../../components/ActionDropdown';
+import ActionDropdown, { MenuLainnya } from '../../components/ActionDropdown';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { Marhalah, Musammi } from '../../types';
-import { Plus, Trash, Upload, Download, Search, Edit, FileSpreadsheet, FileText, ChevronRight } from 'lucide-react';
+import { ChevronRight, Download, Edit, FileSpreadsheet, FileText, Plus, Search, Trash, Upload, UserPlus } from 'lucide-react';
 import { parseSpreadsheet, exportToExcel, exportToPDF } from '../../lib/utils';
 import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatusBadge, LoadingState } from '../../components/ui/SaaSPrimitives';
@@ -423,36 +424,20 @@ const MusammiPage: React.FC = () => {
                                 <Trash size={16} strokeWidth={2.5}/> ({selectedIds.length})
                             </button>
                         )}
-                        <ActionDropdown label="Ekspor">
-                            <button onClick={handleExportExcel} className="menu-item">
-                                <FileSpreadsheet size={15} className="mr-2 text-emerald-600"/> Ekspor Excel
-                            </button>
-                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
-                                <FileText size={15} className="mr-2 text-red-600"/> Ekspor PDF
-                            </button>
+                        <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
+                            <button type="button" onClick={handleExportExcel} className="menu-item"><FileSpreadsheet size={16} className="text-slate-500"/> Ekspor Excel</button>
+                            <button type="button" onClick={handleExportPDF} className="menu-item"><FileText size={16} className="text-slate-500"/> Ekspor PDF</button>
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="menu-item"><Upload size={16} className="text-slate-500"/> Impor dari Excel/CSV</button>
+                            <button type="button" onClick={handleDownloadTemplate} className="menu-item"><Download size={16} className="text-slate-500"/> Unduh templat impor</button>
                         </ActionDropdown>
 
-                        <ActionDropdown label="Impor">
-                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
-                                <FileSpreadsheet size={15} className="mr-2 text-emerald-600"/> Unggah Excel/CSV
-                            </button>
-                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
-                                <Download size={15} className="mr-2 text-blue-600"/> Unduh Template
-                            </button>
-                        </ActionDropdown>
-
-                        <button
-                            onClick={() => openAccountModal(null)}
-                            className="btn btn-secondary"
-                        >
-                            Akun Musammi
-                        </button>
                         <button
                             onClick={() => openModal(null)}
-                            className="btn btn-primary justify-center"
+                            className="btn btn-primary"
                         >
-                            Tambah Data
+                            <Plus size={16}/> Tambah
                         </button>
+                        <MenuLainnya items={[{ label: "Buat akun musammi'", ikon: <UserPlus size={16} />, onClick: () => openAccountModal(null) }]} />
                     </>
                 }
             />
@@ -467,7 +452,7 @@ const MusammiPage: React.FC = () => {
                   onChange={e => setSearch(e.target.value)}
                   className="kontrol kontrol-cari"
                 />
-                <select
+                <SaringHp><select
                   value={filterMarhalah}
                   onChange={e => {setFilterMarhalah(e.target.value as any); setFilterKelas('all')}}
                   className="kontrol"
@@ -483,7 +468,7 @@ const MusammiPage: React.FC = () => {
                 >
                   <option value="all">Semua Kelas</option>
                   {filterMarhalah !== 'all' && availableFilterKelasList.map(k => <option key={k} value={k}>{k}</option>)}
-                </select>
+                </select></SaringHp>
               </div>
             </div>
             <div className="wadah-tabel">
@@ -527,7 +512,7 @@ const MusammiPage: React.FC = () => {
                                     <td data-label="No" className="text-center text-slate-400 tabular-nums">
                                         {tabel.nomor(index)}
                                     </td>
-                                    <td data-label="Musammi'">
+                                    <td>
                                         <div>
                                             <div className="font-medium text-slate-900">{namaRapi(m.nama)}</div>
                                             {m.santri_id && <div className="text-xs text-slate-500 tabular-nums">Santri senior · ID {m.santri_id}</div>}
@@ -549,19 +534,15 @@ const MusammiPage: React.FC = () => {
                                         ) : (
                                             <span className="inline-flex items-center gap-2">
                                                 <StatusBadge label="Belum ada akun" tone="neutral" />
-                                                <button type="button" onClick={() => openAccountModal(m)} className="text-xs font-medium text-blue-700 hover:underline">Buat akun</button>
                                             </span>
                                         )}
                                     </td>
                                     <td data-label="Aksi" className="text-right">
-                                        <div className="inline-flex items-center justify-end gap-1">
-                                            <button type="button" onClick={() => openModal(m)} className="btn-icon" aria-label="Ubah musammi'" title="Ubah">
-                                                <Edit size={16} />
-                                            </button>
-                                            <button type="button" onClick={() => handleDelete(m.id)} className="btn-icon btn-icon-bahaya" aria-label="Hapus musammi'" title="Hapus">
-                                                <Trash size={16} />
-                                            </button>
-                                        </div>
+                                        <MenuLainnya label={`Tindakan untuk ${m.nama}`} items={[
+                                            { label: 'Ubah data', ikon: <Edit size={16} />, onClick: () => openModal(m) },
+                                            ...(m.user_id ? [] : [{ label: 'Buat akun', ikon: <UserPlus size={16} />, onClick: () => openAccountModal(m) }]),
+                                            { label: 'Hapus', ikon: <Trash size={16} />, bahaya: true, onClick: () => { handleDelete(m.id); } },
+                                        ]} />
                                     </td>
                                 </tr>
                                 );
@@ -579,35 +560,29 @@ const MusammiPage: React.FC = () => {
 
                 <BilahHalaman t={tabel} />
             </div>
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingPerson ? "Edit Data Musammi'" : "Tambah Musammi' Baru"}>
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingPerson ? "Ubah musammi'" : "Tambah musammi'"}>
                 <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="field-label">Marhalah</label>
-                            <select className="kontrol" value={modalMarhalah} onChange={e => setModalMarhalah(e.target.value as any)}>
-                                <option value="all">Semua</option>
+                    <div>
+                        <label className="field-label">Musammi' ini santri?</label>
+                        <div className="grid grid-cols-2 gap-2 pb-2">
+                            <select aria-label="Saring marhalah" className="field" value={modalMarhalah} onChange={e => setModalMarhalah(e.target.value as any)}>
+                                <option value="all">Semua marhalah</option>
                                 {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map(m => <option key={m} value={m}>{m}</option>)}
                             </select>
-                        </div>
-                        <div>
-                            <label className="field-label">Kelas</label>
-                            <select className="kontrol" value={modalKelas} onChange={e => setModalKelas(e.target.value)}>
-                                <option value="all">Semua</option>
+                            <select aria-label="Saring kelas" className="field" value={modalKelas} onChange={e => setModalKelas(e.target.value)}>
+                                <option value="all">Semua kelas</option>
                                 {modalMarhalah !== 'all' && availableModalFilterKelasList.map(k => <option key={k} value={k}>{k}</option>)}
                             </select>
                         </div>
-                    </div>
-                    <div>
-                        <label className="field-label">Pilih Santri (Tautkan Data)</label>
-                        <select className="field" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
-                            <option value="null" className="font-semibold text-blue-600">Bukan Santri (Input Manual / Independen)</option>
-                            <option value="" disabled>-- Pilih Santri --</option>
+                        <select aria-label="Santri" className="field" value={formData.santriId} onChange={e => handleSantriSelect(e.target.value)}>
+                            <option value="null">Bukan santri, isi sendiri</option>
+                            <option value="" disabled>Pilih santri</option>
                             {filteredSantri.map(s => <option key={s.id} value={s.id}>{s.nama} ({s.kelas})</option>)}
                         </select>
-                        {editingPerson && <p className="text-xs text-amber-600 mt-1">Jika Musammi' ini adalah Santri, pastikan data Santrinya dipilih di atas agar rekap absen terintegrasi.</p>}
+                        <p className="field-bantuan">Bila santri, pilih namanya agar rekap absensinya menyatu.</p>
                     </div>
                     <div>
-                        <label className="field-label">Nama Lengkap</label>
+                        <label className="field-label">Nama lengkap</label>
                         <input type="text" placeholder="Nama Lengkap" className="field" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null'} />
                     </div>
                     
@@ -623,7 +598,7 @@ const MusammiPage: React.FC = () => {
                                         setIsCustomKelas(false);
                                     }}
                                 >
-                                    <option value="">-- Pilih --</option>
+                                    <option value="">Pilih</option>
                                     {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map(m => <option key={m} value={m}>{m}</option>)}
                                     <option value="Lainnya">Lainnya...</option>
                                 </select>
@@ -633,7 +608,7 @@ const MusammiPage: React.FC = () => {
                                 {isCustomKelas ? (
                                     <input 
                                         type="text" 
-                                        placeholder="Ketik Kelas..." 
+                                        placeholder="Ketik kelas" 
                                         className="field" 
                                         value={customKelas} 
                                         onChange={e => setCustomKelas(e.target.value)} 
@@ -651,9 +626,9 @@ const MusammiPage: React.FC = () => {
                                             }
                                         }}
                                     >
-                                        <option value="">-- Pilih --</option>
+                                        <option value="">Pilih</option>
                                         {masterKelas.filter(m => formData.marhalah && m.marhalah === formData.marhalah).map(k => <option key={k.nama_kelas} value={k.nama_kelas}>{k.nama_kelas}</option>)}
-                                        <option value="custom">-- Ketik Manual --</option>
+                                        <option value="custom">Ketik sendiri</option>
                                     </select>
                                 )}
                             </div>
@@ -665,24 +640,24 @@ const MusammiPage: React.FC = () => {
                         <input type="text" placeholder="08..." className="field" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} disabled={!editingPerson && formData.santriId !== 'null' && formData.no_hp !== ''} />
                     </div>
                     <div>
-                        <label className="field-label">Akun Login Terkait (Opsional)</label>
+                        <label className="field-label">Akun masuk (opsional)</label>
                         <select className="field" value={formData.user_id || ''} onChange={e => setFormData({...formData, user_id: e.target.value || null})}>
-                            <option value="">-- Tidak dikaitkan --</option>
+                            <option value="">Belum ada</option>
                             {authProfiles.map(p => <option key={p.id} value={p.id}>{p.full_name} ({p.email})</option>)}
                         </select>
-                        <p className="text-xs text-slate-400 mt-1">Mengaitkan profil musammi' dengan akun pengguna akan membatasi akses tampilan mereka sesuai dengan kelompok halaqah yang mereka pandu.</p>
+                        <p className="text-xs text-slate-400 mt-1">Akun ini hanya melihat halaqah yang diampunya.</p>
                     </div>
                     <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
-                        <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">{isSubmitting ? 'Menyimpan...' : 'Simpan'}</button>
+                        <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">{isSubmitting ? 'Menyimpan…' : 'Simpan'}</button>
                     </div>
                 </div>
             </Modal>
             
-            <Modal isOpen={isAccountModalOpen} onClose={() => setIsAccountModalOpen(false)} title="Buat Akun Akses Musammi'">
+            <Modal isOpen={isAccountModalOpen} onClose={() => setIsAccountModalOpen(false)} title="Buat akun musammi'">
                 <div className="space-y-4">
                     <p className="text-sm text-slate-500 mb-2">
-                        Akun ini digunakan oleh musammi untuk masuk ke aplikasi, melihat daftar halaqah mereka, dan memberikan evaluasi hafalan ke santri.
+                        Akun untuk masuk ke aplikasi, mencatat absensi dan setoran halaqahnya.
                     </p>
                     <div>
                         <label className="field-label">Email <span className="text-red-500">*</span></label>
@@ -695,7 +670,7 @@ const MusammiPage: React.FC = () => {
                         />
                     </div>
                     <div>
-                        <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>
+                        <label className="field-label">Nama lengkap <span className="text-red-500">*</span></label>
                         <input
                             type="text"
                             className="field"
@@ -704,13 +679,13 @@ const MusammiPage: React.FC = () => {
                         />
                     </div>
                     <div className="pt-2">
-                        <label className="field-label">Kaitkan dengan Profil Musammi'</label>
+                        <label className="field-label">Data musammi'</label>
                         <select
                             className="field"
                             value={accountData.musammi_id}
                             onChange={(e) => setAccountData({ ...accountData, musammi_id: e.target.value })}
                         >
-                            <option value="">-- Buat akun saja (bisa dikaitkan nanti) --</option>
+                            <option value="">Tautkan nanti</option>
                             {musammi.map((m) => (
                                 <option key={m.id} value={m.id}>
                                     {m.nama} - {m.marhalah}
@@ -726,7 +701,7 @@ const MusammiPage: React.FC = () => {
 
                     <div className="kaki-dialog">
                         <button onClick={() => setIsAccountModalOpen(false)} className="btn btn-secondary">Batal</button>
-                        <button onClick={handleCreateAccount} disabled={isCreatingAccount} className="btn btn-primary">{isCreatingAccount ? 'Membuat Akun...' : 'Buat Akun'}</button>
+                        <button onClick={handleCreateAccount} disabled={isCreatingAccount} className="btn btn-primary">{isCreatingAccount ? 'Membuat…' : 'Buat akun'}</button>
                     </div>
                 </div>
             </Modal>

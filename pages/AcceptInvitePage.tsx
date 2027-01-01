@@ -283,15 +283,13 @@ export const AcceptInvitePage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-xl rounded-xl border border-slate-200/80 sm:px-8">
-          <div className="text-center mb-6">
-            <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-3">
-              <i className="fas fa-user-check text-xl"></i>
-            </div>
+        <div className="card px-5 py-6 sm:px-8 sm:py-8">
+          <div className="mb-6">
+            <img src="/icons/icon-192.png" alt="" className="mb-4 h-9 w-9" />
             <h1 className="text-xl font-semibold text-slate-900">
-              Aktivasi Undangan Akun
+              Terima undangan
             </h1>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="mt-1 text-sm text-slate-500">
               {akunBaru === false
                 ? 'Masuk dengan kata sandi akun Anda untuk menerima undangan ini.'
                 : 'Buat kata sandi untuk akun Anda, lalu undangan langsung aktif.'}
@@ -300,8 +298,7 @@ export const AcceptInvitePage: React.FC = () => {
 
           {tokenState === 'loading' && (
             <div className="py-8 text-center text-xs text-slate-500 space-y-2">
-              <i className="fas fa-circle-notch fa-spin text-blue-600 text-base"></i>
-              <p>Memverifikasi keabsahan token undangan...</p>
+              <p>Memeriksa undangan…</p>
             </div>
           )}
 
@@ -311,13 +308,7 @@ export const AcceptInvitePage: React.FC = () => {
             tokenState === 'invalid') && (
             <div
               data-testid={`invitation-state-${tokenState}`}
-              className={`p-4 rounded-xl border mb-6 ${
-                tokenState === 'accepted'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : tokenState === 'expired'
-                  ? 'bg-amber-50 border-amber-200 text-amber-900'
-                  : 'bg-red-50 border-red-200 text-red-900'
-              }`}
+              className="mb-2"
             >
               <div className="flex items-start gap-3">
                 <i
@@ -329,20 +320,20 @@ export const AcceptInvitePage: React.FC = () => {
                       : 'fa-ban text-red-600'
                   } text-base mt-0.5`}
                 ></i>
-                <div className="text-xs space-y-1.5">
-                  <p className="font-semibold">
-                    {tokenState === 'accepted' && 'Undangan Sudah Digunakan (Sekali Pakai)'}
-                    {tokenState === 'expired' && 'Undangan Kedaluwarsa (Expired)'}
-                    {tokenState === 'revoked' && 'Undangan Dibatalkan (Revoked)'}
-                    {tokenState === 'invalid' && 'Token Undangan Tidak Sah (Invalid)'}
+                <div className="space-y-1 text-sm text-slate-600">
+                  <p className="font-medium text-slate-900">
+                    {tokenState === 'accepted' && 'Undangan sudah dipakai'}
+                    {tokenState === 'expired' && 'Undangan kedaluwarsa'}
+                    {tokenState === 'revoked' && 'Undangan dibatalkan'}
+                    {tokenState === 'invalid' && 'Undangan tidak ditemukan'}
                   </p>
                   <p className="leading-relaxed">
                     {inspectedInvite?.message ||
-                      'Tautan undangan ini tidak dapat digunakan untuk mengaktifkan akun.'}
+                      'Minta admin lembaga mengirim tautan undangan yang baru.'}
                   </p>
                   {inspectedInvite?.email && (
                     <p className="text-xs opacity-80">
-                      Target: <span className="font-semibold">{inspectedInvite.email}</span>
+                      Untuk <span className="font-semibold">{inspectedInvite.email}</span>
                       {inspectedInvite.organization_name
                         ? ` • ${inspectedInvite.organization_name}`
                         : ''}
@@ -350,12 +341,12 @@ export const AcceptInvitePage: React.FC = () => {
                   )}
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-black/10 flex justify-end">
+              <div className="mt-4">
                 <Link
                   to="/login"
-                  className="px-3.5 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg hover:bg-slate-800"
+                  className="btn btn-primary w-full"
                 >
-                  Ke Halaman Login
+                  Ke halaman masuk
                 </Link>
               </div>
             </div>
@@ -364,10 +355,10 @@ export const AcceptInvitePage: React.FC = () => {
           {(tokenState === 'pending' || tokenState === 'legacy_no_token') && (
             <>
               {inspectedInvite && tokenState === 'pending' && (
-                <div className="mb-5 p-3.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-xs text-slate-700 space-y-1">
+                <div className="mb-5 space-y-1 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-600">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-blue-900">Detail Undangan Resmi</span>
-                    <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold text-xs">
+                    <span className="font-medium text-slate-900">Undangan untuk Anda</span>
+                    <span className="badge badge-biru">
                       {formatCanonicalRoleLabel(inspectedInvite.role)}
                     </span>
                   </div>
@@ -393,7 +384,7 @@ export const AcceptInvitePage: React.FC = () => {
               {isSessionEmailMismatch && (
                 <div className="mb-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2.5">
                   <p className="font-semibold">
-                    Peringatan: Sesi Akun Saat Ini Berbeda dengan Email Undangan
+                    Anda sedang masuk dengan akun lain
                   </p>
                   <p className="leading-relaxed">
                     Anda sedang login sebagai{' '}
@@ -406,7 +397,7 @@ export const AcceptInvitePage: React.FC = () => {
                     type="button"
                     onClick={handleSignOutCurrentSession}
                     disabled={loading}
-                    className="w-full py-2 px-3 bg-amber-800 hover:bg-amber-900 text-white font-semibold rounded-lg transition-colors cursor-pointer"
+                    className="btn btn-secondary w-full"
                   >
                     Keluar dari {sessionEmail} &amp; Lanjutkan Aktivasi
                   </button>
@@ -416,7 +407,7 @@ export const AcceptInvitePage: React.FC = () => {
               <form onSubmit={handleActivate} className="space-y-4">
                 <div>
                   <label className="field-label">
-                    Alamat Email Undangan
+                    Email
                   </label>
                   <input
                     type="email"
@@ -425,7 +416,7 @@ export const AcceptInvitePage: React.FC = () => {
                     disabled={hasActiveSession || Boolean(inspectedInvite?.email) || Boolean(emailParam)}
                     required
                     placeholder="nama@lembaga.id"
-                    className="field w-full"
+                    className="field"
                   />
                 </div>
 
@@ -440,7 +431,7 @@ export const AcceptInvitePage: React.FC = () => {
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       required
                       placeholder={bukanLegacy ? 'Kata sandi yang biasa Anda pakai untuk masuk' : 'Masukkan sandi verifikasi dari Admin'}
-                      className="field w-full"
+                      className="field"
                     />
                     {bukanLegacy && (
                       <p className="keterangan mt-1">Email ini sudah punya akun. <Link to="/login?lupa=1" className="text-blue-700 hover:underline">Lupa kata sandi?</Link></p>
@@ -449,9 +440,9 @@ export const AcceptInvitePage: React.FC = () => {
                 )}
 
                 {(!bukanLegacy || akunBaru) && (<>
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-0">
                   <label className="field-label">
-                    Kata Sandi Baru (Minimal 8 Karakter)
+                    Kata sandi baru (minimal 8 karakter)
                   </label>
                   <input
                     type="password"
@@ -460,13 +451,13 @@ export const AcceptInvitePage: React.FC = () => {
                     required
                     minLength={8}
                     placeholder="Buat kata sandi baru yang kuat"
-                    className="field w-full"
+                    className="field"
                   />
                 </div>
 
                 <div>
                   <label className="field-label">
-                    Konfirmasi Kata Sandi Baru
+                    Ulangi kata sandi baru
                   </label>
                   <input
                     type="password"
@@ -475,7 +466,7 @@ export const AcceptInvitePage: React.FC = () => {
                     required
                     minLength={8}
                     placeholder="Ulangi kata sandi baru"
-                    className="field w-full"
+                    className="field"
                   />
                 </div>
                 </>)}
@@ -487,7 +478,7 @@ export const AcceptInvitePage: React.FC = () => {
                 >
                   {loading ? (
                     <span>
-                      <i className="fas fa-spinner fa-spin mr-1.5"></i> Mengaktifkan Akun...
+                      Mengaktifkan…
                     </span>
                   ) : (
                     akunBaru ? 'Simpan kata sandi & aktifkan akun' : 'Terima undangan'
@@ -498,11 +489,11 @@ export const AcceptInvitePage: React.FC = () => {
           )}
 
           <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <Link to="/login" className="font-semibold text-blue-700 hover:underline">
-              &larr; Kembali ke Halaman Login
+            <Link to="/login" className="font-medium text-blue-700 hover:underline">
+              Halaman masuk
             </Link>
             <Link to="/verify" className="text-slate-500 hover:text-slate-700">
-              Verifikasi Raport
+              Cek raport
             </Link>
           </div>
         </div>

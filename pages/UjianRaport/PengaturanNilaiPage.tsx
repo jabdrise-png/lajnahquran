@@ -97,24 +97,25 @@ const PengaturanNilaiPage: React.FC = () => {
   const kartuRubrik = (
       <Kartu judul="Rubrik Penilaian Ujian" ket={`Versi aktif: v${rubrikAktif.version_no ?? '-'} ${rubrikAktif.name ? `· ${rubrikAktif.name}` : ''}. Nilai juz = nilai awal − kabir × pengurang kabir − shoghir × pengurang shoghir (tidak di bawah nilai minimum).`}
         kaki={<button type="button" disabled={simpanRubrikBusy} onClick={simpanRubrik} className="btn btn-primary"><Save size={16} /> Simpan rubrik</button>}>
-        <div className="max-w-2xl divide-y divide-slate-200">
+        <div className="divide-y divide-slate-200">
           {/* Aturan nilai */}
           <div className="space-y-3 pb-6">
             <h3 className="text-sm font-semibold text-slate-800">Aturan nilai</h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
               {([['initial_score', 'Nilai awal / juz', ''], ['min_score', 'Nilai minimum / juz', ''], ['deduction_major', 'Pengurang kabir', 'per kesalahan'], ['deduction_minor', 'Pengurang shoghir', 'per kesalahan']] as const).map(([k, l, ket]) => (
                 <label key={k} className="block"><span className="field-label">{l}</span>
                   <input type="number" step="any" min={0} max={100} className={inputCls} value={rubrik[k]} onChange={(e) => setRubrik({ ...rubrik, [k]: Number(e.target.value) })} />
                   {ket && <span className="mt-1 block text-xs text-slate-500">{ket}</span>}
                 </label>
               ))}
+              <label className="block"><span className="field-label">KKM (lulus)</span>
+                <input type="number" step="any" min={0} max={100} className={inputCls} value={rubrik.passing_score} onChange={(e) => setRubrik({ ...rubrik, passing_score: Number(e.target.value) })} />
+              </label>
             </div>
-            <label className="block"><span className="field-label">KKM (lulus)</span>
-              <input type="number" step="any" min={0} max={100} className={inputCls} value={rubrik.passing_score} onChange={(e) => setRubrik({ ...rubrik, passing_score: Number(e.target.value) })} />
-            </label>
           </div>
+          <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           {/* Skala predikat */}
-          <div className="space-y-2 py-6">
+          <div className="space-y-2 py-6 lg:pb-0 lg:pr-6">
             <h3 className="text-sm font-semibold text-slate-800">Skala predikat</h3>
             <div className="grid grid-cols-[1fr_6rem_2rem] gap-2 text-xs text-slate-500"><span>Predikat</span><span className="text-right">Nilai min.</span><span /></div>
             {[...rubrik.predicates].sort((a, b) => b.minScore - a.minScore).map((p) => (
@@ -134,7 +135,7 @@ const PengaturanNilaiPage: React.FC = () => {
             <p className="text-xs text-slate-500">Dipakai di ujian bulanan, ujian semester, dan raport.</p>
           </div>
           {/* Simulasi */}
-          <div className="space-y-3 pt-6">
+          <div className="space-y-3 pt-6 lg:pl-6">
             <h3 className="text-sm font-semibold text-slate-800">Simulasi</h3>
             <div className="grid grid-cols-2 gap-3">
               <label className="block"><span className="field-label">Kabir</span><input type="number" min={0} className={inputCls} value={sim.kabir} onChange={(e) => setSim({ ...sim, kabir: Number(e.target.value) || 0 })} /></label>
@@ -149,6 +150,7 @@ const PengaturanNilaiPage: React.FC = () => {
             <label className="block"><span className="field-label">Catatan versi (opsional)</span>
               <input className={inputCls} value={catatanVersi} onChange={(e) => setCatatanVersi(e.target.value)} placeholder="mis. Pengurang shoghir dinaikkan" />
             </label>
+          </div>
           </div>
         </div>
       </Kartu>

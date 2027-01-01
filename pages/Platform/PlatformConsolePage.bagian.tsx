@@ -10,7 +10,6 @@ import {
   StatCard,
   StatusBadge,
   EmptyState,
-  FilterBar,
   useUrlFilterParam,
   FormField,
   ConfirmDialog,
@@ -45,7 +44,7 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           setProvisionError(null);
           setProvisionModalOpen(false);
         }}
-        title="Buat Lembaga Baru"
+        title="Buat lembaga"
         subtitle="Siapkan lembaga baru beserta undangan Admin Lembaga pertama."
       >
         <form onSubmit={handleProvisionTenant} className="space-y-4">
@@ -59,8 +58,8 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Nama Lembaga / Ma&apos;had <span className="text-red-600">*</span>
+            <label className="field-label">
+              Nama lembaga <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
@@ -71,13 +70,13 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setProvisionForm({ ...provisionForm, name: e.target.value });
               }}
               placeholder="Contoh: Ma'had Al-Ikhlas Putri"
-              className="w-full h-10 border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              className="field"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Slug Lembaga (Unik)
+              <label className="field-label">
+                Alamat singkat
               </label>
               <input
                 type="text"
@@ -95,14 +94,14 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                         .replace(/^-|-$/g, '')
                     : 'otomatis-dari-nama'
                 }
-                className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="field"
               />
               <p className="mt-1 text-xs text-slate-500">
                 Huruf kecil, angka, tanda hubung (-).
               </p>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="field-label">
                 Paket
               </label>
               <select
@@ -113,7 +112,7 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     planId: e.target.value as typeof provisionForm.planId,
                   })
                 }
-                className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="field"
               >
                 {!paketDb.some((p) => p.id === provisionForm.planId) && (
                   <option value={provisionForm.planId}>{getPlanEntitlement(provisionForm.planId).name}</option>
@@ -124,11 +123,11 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">Zona Waktu</label>
+              <label className="field-label">Zona waktu</label>
               <select
                 value={provisionForm.timezone}
                 onChange={(e) => setProvisionForm({ ...provisionForm, timezone: e.target.value })}
-                className="w-full h-10 border border-slate-300 rounded-xl px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="field"
               >
                 <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
                 <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
@@ -140,17 +139,13 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           <div className="pt-3.5 border-t border-slate-200 space-y-3">
             <div>
               <h4 className="text-xs font-semibold text-slate-900">
-                Undangan Admin Lembaga Pertama (Wajib)
+                Admin pertama
               </h4>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Sistem akan menerbitkan hak akses peran{' '}
-                <span className="font-semibold text-slate-700">admin</span> dan token
-                undangan sekali pakai.
-              </p>
+              <p className="text-xs text-slate-500 mt-0.5">Menerima tautan undangan sekali pakai.</p>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Nama Lengkap Admin <span className="text-red-600">*</span>
+              <label className="field-label">
+                Nama lengkap <span className="text-red-600">*</span>
               </label>
               <input
                 type="text"
@@ -161,13 +156,13 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   setProvisionForm({ ...provisionForm, adminFullName: e.target.value });
                 }}
                 placeholder="Contoh: Ustadz Ahmad Fauzi"
-                className="w-full h-10 border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="field"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Email Login Admin <span className="text-red-600">*</span>
+                <label className="field-label">
+                  Email <span className="text-red-600">*</span>
                 </label>
                 <input
                   type="email"
@@ -178,13 +173,13 @@ export const Bagian10: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     setProvisionForm({ ...provisionForm, adminEmail: e.target.value });
                   }}
                   placeholder="admin@mahad.id"
-                  className="w-full h-10 border border-slate-300 rounded-xl px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  className="field"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <div className="kaki-dialog !-mx-5 !-mb-5 !px-5">
             <button
               type="button"
               onClick={() => {
@@ -219,7 +214,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           setInviteError(null);
           setInviteAccountModalOpen(false);
         }}
-        title="Undang Akun & Terbitkan Hak Akses"
+        title="Undang akun"
         subtitle="Undangan dikirim melalui tautan aktivasi sekali pakai."
       >
         <form onSubmit={handleInvitePlatformOrTenantAccount} className="space-y-4">
@@ -233,8 +228,8 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Nama Lengkap Pengguna <span className="text-red-600">*</span>
+            <label className="field-label">
+              Nama lengkap <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
@@ -245,13 +240,13 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setInviteAccountForm({ ...inviteAccountForm, fullName: e.target.value });
               }}
               placeholder="Contoh: Ustadz Ibrahim"
-              className="w-full h-10 border border-slate-200 rounded-lg px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+              className="field"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Alamat Email Login <span className="text-red-600">*</span>
+            <label className="field-label">
+              Email <span className="text-red-600">*</span>
             </label>
             <input
               type="email"
@@ -262,14 +257,14 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setInviteAccountForm({ ...inviteAccountForm, email: e.target.value });
               }}
               placeholder="nama@lembaga.id"
-              className="w-full h-10 border border-slate-200 rounded-lg px-3.5 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+              className="field"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Peran (3-Peran) <span className="text-red-600">*</span>
+              <label className="field-label">
+                Peran <span className="text-red-600">*</span>
               </label>
               <select
                 value={inviteAccountForm.role}
@@ -280,7 +275,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     role: e.target.value as 'superadmin' | 'admin' | 'musammi',
                   });
                 }}
-                className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="field"
               >
                 <option value="admin">Admin</option>
                 <option value="musammi">Musammi'</option>
@@ -290,8 +285,8 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
             {inviteAccountForm.role !== 'superadmin' ? (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Lembaga Target <span className="text-red-600">*</span>
+                <label className="field-label">
+                  Lembaga <span className="text-red-600">*</span>
                 </label>
                 <select
                   required
@@ -303,9 +298,9 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                       targetOrganizationId: e.target.value,
                     });
                   }}
-                  className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                  className="field"
                 >
-                  <option value="">-- Pilih Lembaga --</option>
+                  <option value="">Pilih lembaga</option>
                   {tenants.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
@@ -315,7 +310,7 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               </div>
             ) : (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="field-label">
                   Cakupan akses
                 </label>
                 <div className="h-10 px-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center text-xs font-semibold text-slate-600">
@@ -325,16 +320,9 @@ export const Bagian11: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             )}
           </div>
 
-          <div className="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 space-y-1 leading-relaxed">
-            <div className="font-semibold text-blue-600">Informasi Akses & Keamanan Undangan</div>
-            <p>
-              Sistem tidak membuat akun dengan password default statis. Server (`/api/invitations`)
-              akan menerbitkan akses berstatus <span className="font-semibold">diundang</span>{' '}
-              beserta tautan token aktivasi sekali pakai yang wajib dikonfirmasi oleh penerima.
-            </p>
-          </div>
+          <p className="field-bantuan">Penerima membuat kata sandinya sendiri lewat tautan undangan.</p>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <div className="kaki-dialog !-mx-5 !-mb-5 !px-5">
             <button
               type="button"
               onClick={() => {
@@ -370,7 +358,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           setSupportAcknowledge(false);
           setSupportModalOpen(false);
         }}
-        title={`Mulai Sesi Bantuan${
+        title={`Mulai sesi bantuan${
           selectedTenantForSupport ? `: ${selectedTenantForSupport.name}` : ''
         }`}
         subtitle="Akses bantuan terkontrol berbatas waktu dengan pencatatan audit penuh."
@@ -387,8 +375,8 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
           {!selectedTenantForSupport ? (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Lembaga Target <span className="text-red-600">*</span>
+              <label className="field-label">
+                Lembaga <span className="text-red-600">*</span>
               </label>
               <select
                 required
@@ -397,9 +385,9 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   setSupportError(null);
                   setSupportForm({ ...supportForm, organizationId: e.target.value });
                 }}
-                className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="field"
               >
-                <option value="">-- Pilih Lembaga Target --</option>
+                <option value="">Pilih lembaga</option>
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} ({t.slug})
@@ -416,8 +404,8 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Mode Akses <span className="text-red-600">*</span>
+              <label className="field-label">
+                Mode <span className="text-red-600">*</span>
               </label>
               <select
                 value={supportForm.mode}
@@ -428,15 +416,15 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     mode: e.target.value as 'read_only' | 'read_write',
                   });
                 }}
-                className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="field"
               >
                 <option value="read_only">Hanya lihat (aman untuk memeriksa)</option>
                 <option value="read_write">Boleh ubah terbatas (untuk perbaikan)</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Durasi Sesi <span className="text-red-600">*</span>
+              <label className="field-label">
+                Durasi <span className="text-red-600">*</span>
               </label>
               <select
                 value={supportForm.durationMinutes}
@@ -444,7 +432,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   setSupportError(null);
                   setSupportForm({ ...supportForm, durationMinutes: Number(e.target.value) });
                 }}
-                className="w-full h-10 border border-slate-200 rounded-lg px-3 text-sm text-slate-900 bg-white focus:outline-none focus:border-blue-600"
+                className="field"
               >
                 <option value={15}>15 Menit</option>
                 <option value={30}>30 Menit (Standar)</option>
@@ -460,22 +448,19 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 Perhatian: mode Boleh ubah terbatas
               </div>
               <p>
-                Mode ini mengizinkan modifikasi terbatas pada data operasional lembaga selama sesi
-                berlangsung. Setiap perubahan menulis jejak `before_state` dan `after_state` ke
-                riwayat audit lembaga dan platform. Pilih Hanya lihat bila hanya ingin memeriksa.
+                Anda bisa mengubah data lembaga selama sesi. Setiap perubahan dicatat. Pilih Hanya lihat bila cukup memeriksa.
               </p>
             </div>
           ) : (
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 leading-relaxed">
-              <span className="font-semibold">Mode Hanya lihat:</span> Anda hanya dapat menginspeksi
-              konfigurasi dan data lembaga tanpa dapat mengubah data akademik, nilai, atau raport.
+              Data lembaga hanya bisa dilihat, tidak bisa diubah.
             </div>
           )}
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-slate-700">
-                Alasan Operasional / Nomor Tiket <span className="text-red-600">*</span>
+              <label className="field-label mb-0">
+                Alasan <span className="text-red-600">*</span>
               </label>
               <span className="text-xs text-slate-500">
                 Min. {Math.max(5, platformConfig.minSupportReasonChars || 10)} karakter (
@@ -490,8 +475,8 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 setSupportError(null);
                 setSupportForm({ ...supportForm, reason: e.target.value });
               }}
-              placeholder="Tuliskan nomor tiket bantuan dan alasan teknis pembukaan sesi bantuan..."
-              className="w-full border border-slate-200 rounded-lg px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:border-blue-600"
+              placeholder="Contoh: admin minta bantuan impor data santri"
+              className="field"
             />
           </div>
 
@@ -506,13 +491,11 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               className="mt-0.5 rounded border-slate-300 text-blue-600"
             />
             <span className="leading-relaxed">
-              <strong className="text-slate-900">Acknowledgement:</strong> Saya menyatakan sesi
-              support ini memiliki otorisasi operasional yang sah, terikat ke scope lembaga yang
-              dipilih, otomatis berakhir sesuai durasi, dan seluruh aktivitas diaudit.
+              Saya berwenang membuka data lembaga ini. Semua tindakan selama sesi dicatat.
             </span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <div className="kaki-dialog !-mx-5 !-mb-5 !px-5">
             <button
               type="button"
               onClick={() => {
@@ -529,7 +512,7 @@ export const Bagian12: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               disabled={isSubmitting}
               className="btn btn-primary"
             >
-              {isSubmitting ? 'Mengotorisasi Sesi...' : 'Mulai Sesi Bantuan'}
+              {isSubmitting ? 'Membuka…' : 'Mulai sesi'}
             </button>
           </div>
         </form>

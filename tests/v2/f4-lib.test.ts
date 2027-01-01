@@ -54,6 +54,8 @@ const ambil = async () => {
 
 test('Mode Harian & Mode Rekap sama-sama menghasilkan rekap; adaptor = angka rekap (satuan lama)', async () => {
   await db.exec(`update public.halaqah set recording_mode = 'harian' where id = ${ID.halaqah}`);
+  // Bila hari ini berada di dalam periode uji, ganti mode mengunci mode lama pada formnya (aturan aplikasi); uji ini mulai dari kosong
+  await db.exec('delete from public.period_forms');
   await as(db, ID.admin, async () => {
     await submit(ID.santri1, '2027-01-04', 'ziyadah', 78, 1, 78, 40);
     await submit(ID.santri1, '2027-01-06', 'ziyadah', 79, 1, 79, 46);

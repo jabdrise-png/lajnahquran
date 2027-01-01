@@ -79,8 +79,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
   const keLogin = () => { if (onLoginClick) onLoginClick(); else window.location.href = "/login"; };
 
   const Logo = ({ kecil }: { kecil?: boolean }) => (
-    <button type="button" onClick={() => setActiveCustomPageSlug(null)} className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap font-bold text-slate-900 ${kecil ? "text-[16px]" : "text-[18px]"}`}>
-      <img src={logoAplikasi(config.theme.logoUrl)} alt="" className={kecil ? "h-7 w-7 object-contain" : "h-[34px] w-[34px] object-contain"} />
+    <button type="button" onClick={() => setActiveCustomPageSlug(null)} className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap font-semibold text-slate-900 ${kecil ? "text-[15px]" : "text-[16px]"}`}>
+      <img src={logoAplikasi(config.theme.logoUrl)} alt="" className={kecil ? "h-6 w-6 object-contain" : "h-7 w-7 object-contain"} />
       {config.theme.appName}
     </button>
   );
@@ -92,15 +92,49 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
         .text-primary { color: var(--primary-color) !important; }
         .border-primary { border-color: var(--primary-color) !important; }
         .bg-primary-soft { background-color: color-mix(in srgb, var(--primary-color) 10%, white) !important; }
+        /* Ukuran mengikuti lebar wadah (bukan jendela) supaya pratinjau HP/laptop di editor tetap benar. */
+        .lq-c { container-type: inline-size; }
+        .lq-h1 { font-size: 38px; line-height: 1.08; letter-spacing: -0.032em; font-weight: 600; text-wrap: balance; }
+        .lq-h2 { font-size: 28px; line-height: 1.15; letter-spacing: -0.024em; font-weight: 600; text-wrap: balance; }
+        .lq-seksi { display: flex; flex-direction: column; gap: 36px; padding-top: 64px; padding-bottom: 64px; }
+        .lq-hero { padding-top: 48px; }
+        .lq-2, .lq-3, .lq-4, .lq-kotak { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+        .lq-garis { gap: 0; } .lq-garis > * { border-top: 1px solid #e5e5e5; padding: 20px 0; }
+        .lq-garis-gelap > * { border-color: rgb(255 255 255 / .14); }
+        .lq-panggung { position: relative; margin-top: 40px; height: 400px; overflow: hidden; display: flex; justify-content: center; }
+        .lq-layar { display: none; } .lq-ponsel { max-width: 100%; }
+        .lq-nav-lebar { display: none; }
+        .lq-fitur { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid #e5e5e5; border-radius: 14px; background: #fff; }
+        .lq-fitur-teks { display: flex; flex-direction: column; gap: 10px; padding: 24px; }
+        .lq-fitur-gambar { flex: 1; display: flex; flex-direction: column; justify-content: center; background: #fafafa; border-top: 1px solid #e5e5e5; padding: 24px; }
+        @container (min-width: 620px) {
+          .lq-4, .lq-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lq-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+          .lq-garis { column-gap: 32px; }
+        }
+        @container (min-width: 900px) {
+          .lq-nav-lebar { display: flex; } .lq-nav-hp { display: none; }
+          .lq-h1 { font-size: 60px; line-height: 1.04; } .lq-h2 { font-size: 38px; }
+          .lq-seksi { gap: 48px; padding-top: 88px; padding-bottom: 88px; }
+          .lq-hero { padding-top: 72px; }
+          .lq-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+          .lq-kotak { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .lq-panggung { display: block; margin-top: 56px; height: 540px; overflow: visible; }
+          .lq-layar { display: block; width: 100%; box-shadow: 0 24px 60px -24px rgb(0 0 0 / .18); border-radius: 12px; }
+          .lq-ponsel { position: absolute; right: 28px; bottom: -56px; transform: scale(.84); transform-origin: bottom right; filter: drop-shadow(0 20px 36px rgb(0 0 0 / .2)); }
+          .lq-fitur-lebar { grid-column: 1 / -1; flex-direction: row; }
+          .lq-fitur-lebar .lq-fitur-teks { flex: 1 1 50%; justify-content: center; padding: 40px; }
+          .lq-fitur-lebar .lq-fitur-gambar { flex: 1 1 50%; border-top: 0; border-left: 1px solid #e5e5e5; }
+          .lq-faq { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 64px; align-items: start; }
+        }
         .lq-blok-edit { cursor: pointer; position: relative; }
         .lq-blok-edit:hover { outline: 3px dashed color-mix(in srgb, var(--primary-color) 45%, white); outline-offset: -3px; }
         .lq-blok-aktif { outline: 4px solid var(--primary-color) !important; outline-offset: -4px; }
       `}</style>
 
-      <header className={`${isEmbeddedPreview ? "relative" : "sticky top-0"} z-40 border-b border-slate-200 bg-white/95 backdrop-blur`}>
-        <nav className="mx-auto flex max-w-[1180px] items-center gap-6 px-6 py-4">
+      <header className={`lq-c ${isEmbeddedPreview ? "relative" : "sticky top-0"} z-40 border-b border-slate-200 bg-white/95 backdrop-blur`}>
+        <nav className="mx-auto flex max-w-[1120px] items-center gap-6 px-5 py-2.5 sm:px-6">
           <Logo />
-          <div className="hidden min-w-0 flex-1 flex-nowrap items-center justify-center gap-6 text-[15px] md:flex">
+          <div className="lq-nav-lebar min-w-0 flex-1 flex-nowrap items-center justify-center gap-6 text-[14px]">
             {menu.map((m) => <button key={m.id} type="button" onClick={() => keBlok(m.id)} className="whitespace-nowrap text-slate-600 hover:text-slate-900">{m.label}</button>)}
             {halamanTambahan.length === 1 && halamanTambahan.map((p) => (
               <button key={p.id} type="button" onClick={() => setActiveCustomPageSlug(p.slug)} className={`whitespace-nowrap ${activeCustomPageSlug === p.slug ? "text-primary" : "text-slate-600 hover:text-slate-900"}`}>{p.menuTitle || p.title}</button>
@@ -125,18 +159,18 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
               </div>
             )}
           </div>
-          <div className="ml-auto hidden shrink-0 gap-3 md:flex">
-            <button type="button" onClick={keLogin} className="whitespace-nowrap rounded-[10px] border border-slate-300 px-4 py-2.5 text-[15px] font-medium text-slate-900 hover:bg-slate-50">Masuk</button>
+          <div className="lq-nav-lebar ml-auto shrink-0 gap-1.5">
+            <button type="button" onClick={keLogin} className="h-9 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-medium text-slate-700 hover:bg-slate-100">Masuk</button>
             {config.theme.navCta !== '' && (
-              <button type="button" onClick={() => aksi(tautanUtama)} className="bg-primary whitespace-nowrap rounded-[10px] px-4 py-2.5 text-[15px] font-semibold text-white">{config.theme.navCta || "Jadwalkan demo"}</button>
+              <button type="button" onClick={() => aksi(tautanUtama)} className="bg-primary h-9 whitespace-nowrap rounded-lg px-3.5 text-[14px] font-medium text-white hover:opacity-90">{config.theme.navCta || "Jadwalkan demo"}</button>
             )}
           </div>
-          <button type="button" className="ml-auto p-2 text-slate-600 md:hidden" aria-label="Menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+          <button type="button" className="lq-nav-hp ml-auto p-2 text-slate-600" aria-label="Menu" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
         </nav>
         {mobileMenuOpen && (
-          <div className="flex flex-col gap-1 border-t border-slate-200 bg-white px-6 py-4 md:hidden">
+          <div className="lq-nav-hp"><div className="flex flex-col gap-1 border-t border-slate-200 bg-white px-5 py-4 sm:px-6">
             {menu.map((m) => <button key={m.id} type="button" onClick={() => keBlok(m.id)} className="border-b border-slate-100 py-2.5 text-left text-[15px] font-medium text-slate-700">{m.label}</button>)}
             {(config.customPages || []).map((p) => (
               <button key={p.id} type="button" onClick={() => { setActiveCustomPageSlug(p.slug); setMobileMenuOpen(false); }} className="border-b border-slate-100 py-2.5 text-left text-[15px] font-medium text-slate-700">{p.menuTitle || p.title}</button>
@@ -145,7 +179,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
               <button type="button" onClick={keLogin} className="rounded-[10px] border border-slate-300 py-2.5 text-[15px] font-medium">Masuk</button>
               <button type="button" onClick={() => { setMobileMenuOpen(false); aksi(tautanUtama); }} className="bg-primary rounded-[10px] py-2.5 text-[15px] font-semibold text-white">{config.theme.navCta || "Jadwalkan demo"}</button>
             </div>
-          </div>
+          </div></div>
         )}
       </header>
 
@@ -208,20 +242,20 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
          );
       })() : (
         tampil.map((sec, i) => (
-          <div key={sec.id} id={sec.id} data-blok={sec.id} className={`scroll-mt-20 ${pilihBlok ? `lq-blok-edit ${blokAktif === sec.id ? "lq-blok-aktif" : ""}` : ""}`}
+          <div key={sec.id} id={sec.id} data-blok={sec.id} className={`lq-c scroll-mt-14 ${pilihBlok ? `lq-blok-edit ${blokAktif === sec.id ? "lq-blok-aktif" : ""}` : ""}`}
             onClickCapture={pilihBlok ? (e) => { e.preventDefault(); e.stopPropagation(); pilihBlok(sec.id); } : undefined}>
             <BlokLanding sec={sec} aksi={aksi} sebelumnya={tampil[i - 1]?.type} sesudahnya={tampil[i + 1]?.type} />
           </div>
         ))
       )}
 
-      <footer className="border-t border-slate-200 bg-slate-50">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-10 px-6 py-12">
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-10 px-6 py-12">
           <div className="flex max-w-[340px] flex-col gap-2.5">
             <Logo kecil />
             <p className="text-[15px] leading-[1.6] text-slate-500">{config.footer.description}</p>
           </div>
-          <div className="flex flex-wrap gap-14 text-[15px]">
+          <div className="flex flex-wrap gap-16 text-[14px]">
             {menu.length > 0 && (
               <div className="flex flex-col gap-2">
                 <span className="font-semibold text-slate-900">Produk</span>
@@ -236,7 +270,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick, configOverrides
             </div>
           </div>
         </div>
-        <div className="mx-auto max-w-[1180px] px-6 pb-8 text-[13px] text-slate-400">© {new Date().getFullYear()} {config.theme.appName} · lajnahquran.web.id</div>
+        <div className="mx-auto max-w-[1120px] px-6 pb-8 text-[13px] text-slate-400">© {new Date().getFullYear()} {config.theme.appName} · lajnahquran.web.id</div>
       </footer>
     </div>
   );

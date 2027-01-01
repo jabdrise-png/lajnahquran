@@ -2,6 +2,7 @@
 import { labelStatus } from './PlatformConsolePage.tipe';
 import { labelAksiAudit, labelDataAudit } from './PlatformConsolePage.tipe';
 import PanelKesiapan from './PanelKesiapan';
+import SaringHp from '../../components/ui/SaringHp';
 import { MenuDaftar } from '../../components/ui/HalamanBermenu';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { cekAlasan } from '../../lib/pesanError';
@@ -14,7 +15,6 @@ import {
   StatCard,
   StatusBadge,
   EmptyState,
-  FilterBar,
   useUrlFilterParam,
   FormField,
   ConfirmDialog,
@@ -193,60 +193,55 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           )}
 
           {/* 5C. Filter Riwayat Sesi bantuan */}
-          <FilterBar
-            onReset={() => {
-              setFilterSupportTenant('all');
-              setFilterSupportMode('all');
-              setFilterSupportStatus('all');
-              setFilterSupportDate('');
-            }}
-          >
-            <FormField label="Lembaga">
+          <div className="panel-filter space-y-3">
+            <SaringHp><div className="grid-filter">
               <select
                 value={filterSupportTenant}
                 onChange={(e) => setFilterSupportTenant(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Lembaga</option>
+                <option value="all">Semua lembaga</option>
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
               </select>
-            </FormField>
-            <FormField label="Mode akses">
               <select
                 value={filterSupportMode}
                 onChange={(e) => setFilterSupportMode(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Mode</option>
+                <option value="all">Semua mode</option>
                 <option value="read_only">Hanya lihat</option>
                 <option value="read_write">Boleh ubah terbatas</option>
               </select>
-            </FormField>
-            <FormField label="Status sesi">
               <select
                 value={filterSupportStatus}
                 onChange={(e) => setFilterSupportStatus(e.target.value)}
                 className="kontrol"
               >
-                <option value="all">Semua Status</option>
+                <option value="all">Semua status</option>
                 <option value="active">Aktif</option>
-                <option value="ended">DIAKHIRI</option>
-                <option value="expired">KEDALUWARSA</option>
+                <option value="ended">Diakhiri</option>
+                <option value="expired">Kedaluwarsa</option>
               </select>
-            </FormField>
-            <FormField label="Tanggal Mulai">
+            <label className="kontrol-label kontrol-sebaris"><span>Tanggal</span>
               <input
                 type="date"
                 value={filterSupportDate}
                 onChange={(e) => setFilterSupportDate(e.target.value)}
-                className="kontrol"
+                className="kontrol-dalam"
               />
-            </FormField>
-          </FilterBar>
+            </label>
+            </div></SaringHp>
+            {(filterSupportTenant !== 'all' || filterSupportMode !== 'all' || filterSupportStatus !== 'all' || Boolean(filterSupportDate)) && <div className="-mt-1"><button type="button" className="btn btn-ghost btn-sm -ml-3" onClick={() => {
+              setFilterSupportTenant('all');
+              setFilterSupportMode('all');
+              setFilterSupportStatus('all');
+              setFilterSupportDate('');
+            }}>Atur ulang filter</button></div>}
+          </div>
 
           {/* 5D. Tabel Riwayat Sesi bantuan */}
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -266,7 +261,7 @@ export const Bagian5: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
               <EmptyState
                 title="Belum ada sesi bantuan"
                 description="Belum ada sesi bantuan yang tercatat atau sesuai filter. Klik 'Mulai Sesi Bantuan' untuk membuka akses bantuan teraudit."
-                actionLabel="Mulai Sesi Bantuan"
+                actionLabel="Mulai sesi bantuan"
                 onAction={() => {
                   setSupportError(null);
                   setSupportAcknowledge(false);
@@ -395,14 +390,16 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
   const MENU_AUDIT = [
     { k: 'riwayat', t: 'Riwayat audit', ket: 'Semua tindakan di platform & lembaga', isi: () => null },
     { k: 'kesehatan', t: 'Kesehatan sistem', ket: 'Database, tabel penting, dan server', isi: () => null },
-    { k: 'kesiapan', t: 'Kesiapan produksi', ket: 'Migrasi, galat aplikasi, asisten AI', isi: () => null },
+    { k: 'galat', t: 'Galat aplikasi', ket: 'Kesalahan yang dialami pengguna', isi: () => null },
+    { k: 'migrasi', t: 'Migrasi database', ket: 'Berkas SQL yang sudah & belum jalan', isi: () => null },
+    { k: 'ai', t: 'Asisten AI', ket: 'Pemakaian, kuota, dan panduan', isi: () => null },
   ];
   const { activeTab, activeSection, onNavigate, onNavigatePath, params, navigate, resolvedInitialTab, tab, setTab, selectedTenantId, setSelectedTenantId, myUserId, setMyUserId, searchTenant, setSearchTenant, filterStatus, setFilterStatus, filterPlan, setFilterPlan, searchAccount, setSearchAccount, filterAccountOrg, setFilterAccountOrg, filterAccountRole, setFilterAccountRole, filterAccountStatus, setFilterAccountStatus, selectedAccountDetail, setSelectedAccountDetail, filterSupportTenant, setFilterSupportTenant, filterSupportMode, setFilterSupportMode, filterSupportStatus, setFilterSupportStatus, filterSupportDate, setFilterSupportDate, nowTick, setNowTick, searchAudit, setSearchAudit, filterAuditTenant, setFilterAuditTenant, filterAuditRole, setFilterAuditRole, filterAuditAction, setFilterAuditAction, filterAuditDate, setFilterAuditDate, tenants, setTenants, paketDb, setPaketDb, accounts, setAccounts, supportSessions, setSupportSessions, auditLogs, setAuditLogs, healthChecks, setHealthChecks, lastHealthCheckAt, setLastHealthCheckAt, healthCheckError, setHealthCheckError, isCheckingHealth, setIsCheckingHealth, loading, setLoading, platformConfig, setPlatformConfig, savedPlatformConfig, setSavedPlatformConfig, isSavingSettings, setIsSavingSettings, settingsFeedback, setSettingsFeedback, isSettingsDirty, isProvisionModalOpen, setProvisionModalOpen, provisionError, setProvisionError, provisionForm, setProvisionForm, lastIssuedInviteInfo, setLastIssuedInviteInfo, isSubmitting, setIsSubmitting, isInviteAccountModalOpen, setInviteAccountModalOpen, inviteError, setInviteError, inviteAccountForm, setInviteAccountForm, planChangeModal, setPlanChangeModal, isSupportModalOpen, setSupportModalOpen, supportError, setSupportError, supportAcknowledge, setSupportAcknowledge, selectedTenantForSupport, setSelectedTenantForSupport, supportForm, setSupportForm, selectedAuditLog, setSelectedAuditLog, confirmAction, setConfirmAction, performNavigation, navigateToSection, openTenantDetail, closeTenantDetail, recordPlatformAuditLog, fetchPlatformData, runHealthDiagnostics, selectedTenant, filteredTenants, filteredAccounts, filteredSupportSessions, availableAuditActions, filteredAuditLogs, handleProvisionTenant, handleUpdateTenantLifecycle, handleUpdateTenantPlan, handleConfirmPlanChange, handleInvitePlatformOrTenantAccount, isOwnAccount, handleToggleAccountStatus, handleRevokeAccountAccess, handleStartSupportSession, handleRevokeSupportSession, handleSavePlatformSettings, totalAdmins, totalMusammi, totalSantriGlobal, activeTenantsCount, trialTenantsCount, provisioningTenantsCount, activeSupportSession, activeDbSupportSessions, activeDbSupportCount, effectiveActiveSupportCount, healthyProbesCount, attentionProbesCount, getPlanEntitlement, formatRemainingTime, focusTodayItems, statusTone, dynamicPageTitle, dynamicPageDescription } = s;
   return (
     <>
       {!selectedTenant && tab === 'audit' && (
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]"><div className="lg:sticky lg:top-4"><MenuDaftar items={MENU_AUDIT} aktif={bagianAudit} onPilih={setBagianAudit} /></div><div className="min-w-0 space-y-6">
-          {bagianAudit === 'kesiapan' && <PanelKesiapan />}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8"><div className="hidden lg:sticky lg:top-4 lg:block"><MenuDaftar items={MENU_AUDIT} aktif={bagianAudit} onPilih={setBagianAudit} /></div><select className="field lg:hidden" aria-label="Bagian" value={bagianAudit} onChange={(e) => setBagianAudit(e.target.value)}>{MENU_AUDIT.map((m) => <option key={m.k} value={m.k}>{m.t}</option>)}</select><div className="min-w-0 space-y-6">
+          {(bagianAudit === 'galat' || bagianAudit === 'migrasi' || bagianAudit === 'ai') && <PanelKesiapan bagian={bagianAudit} />}
           {bagianAudit === 'kesehatan' && (<>
           {/* 6A. Health Summary (4 KPI Aktual) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -532,16 +529,8 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
           </>)}
           {bagianAudit === 'riwayat' && (<>
           {/* 6C. Filter & Tabel Audit Events */}
-          <FilterBar
-            onReset={() => {
-              setSearchAudit('');
-              setFilterAuditTenant('all');
-              setFilterAuditRole('all');
-              setFilterAuditAction('all');
-              setFilterAuditDate('');
-            }}
-          >
-            <FormField label="Cari">
+          <div className="panel-filter space-y-3">
+            <div className="flex items-center gap-2"><div className="min-w-0 flex-1">
               <input
                 type="text"
                 value={searchAudit}
@@ -549,8 +538,14 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 placeholder="Aksi, data, lembaga, atau alasan…"
                 className="kontrol kontrol-cari"
               />
-            </FormField>
-            <FormField label="Lembaga">
+            </div>{(Boolean(searchAudit) || filterAuditTenant !== 'all' || filterAuditRole !== 'all' || filterAuditAction !== 'all' || Boolean(filterAuditDate)) && <button type="button" className="btn btn-ghost btn-sm shrink-0" onClick={() => {
+              setSearchAudit('');
+              setFilterAuditTenant('all');
+              setFilterAuditRole('all');
+              setFilterAuditAction('all');
+              setFilterAuditDate('');
+            }}>Atur ulang</button>}</div>
+            <SaringHp><div className="grid-filter lg:grid-cols-[1fr_1fr_1fr_1.45fr]">
               <select
                 value={filterAuditTenant}
                 onChange={(e) => setFilterAuditTenant(e.target.value)}
@@ -564,8 +559,6 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   </option>
                 ))}
               </select>
-            </FormField>
-            <FormField label="Peran">
               <select
                 value={filterAuditRole}
                 onChange={(e) => setFilterAuditRole(e.target.value)}
@@ -576,8 +569,6 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                 <option value="admin">Admin lembaga</option>
                 <option value="musammi">Musammi'</option>
               </select>
-            </FormField>
-            <FormField label="Aksi">
               <select
                 value={filterAuditAction}
                 onChange={(e) => setFilterAuditAction(e.target.value)}
@@ -590,16 +581,16 @@ export const Bagian6: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                   </option>
                 ))}
               </select>
-            </FormField>
-            <FormField label="Tanggal">
+            <label className="kontrol-label kontrol-sebaris"><span>Tanggal</span>
               <input
                 type="date"
                 value={filterAuditDate}
                 onChange={(e) => setFilterAuditDate(e.target.value)}
-                className="kontrol"
+                className="kontrol-dalam"
               />
-            </FormField>
-          </FilterBar>
+            </label>
+            </div></SaringHp>
+          </div>
 
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">

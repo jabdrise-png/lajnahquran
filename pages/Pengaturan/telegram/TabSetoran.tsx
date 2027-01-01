@@ -1,4 +1,5 @@
 /** Tab Setoran: pesan otomatis per setoran (Mode Harian), status kirim per hari, kirim ulang yang gagal. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Checkbox, EmptyState, LoadingState, Switch } from '../../../components/ui/SaaSPrimitives';
@@ -73,12 +74,12 @@ const TabSetoran: React.FC<KonteksTab> = ({ set, simpanSet }) => {
         <label className="kontrol-label"><span>Tanggal</span>
           <input type="date" className="kontrol-dalam" value={tanggal} max={tglLokal()} onChange={(e) => e.target.value && setTanggal(e.target.value)} />
         </label>
-        <select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
+        <SaringHp><select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
           <option value="">Semua halaqah</option>{unik((baris || []).map(hNama)).map((h) => <option key={h}>{h}</option>)}
         </select>
         <select className="kontrol" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Semua status</option><option value="terkirim">Terkirim</option><option value="menunggu">Menunggu</option><option value="gagal">Gagal</option>
-        </select>
+        </select></SaringHp>
         <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} />
       </div></div>
       {baris === null ? <LoadingState rows={4} label="Memuat pesan setoran…" /> : tampil.length === 0

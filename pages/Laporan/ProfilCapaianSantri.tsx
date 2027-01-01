@@ -69,7 +69,7 @@ export const ProfilCapaianSantri: React.FC<{
   // halaqah sekarang: keanggotaan terbuka di halaqah yang masih aktif (boleh lebih dari satu, jenis berbeda)
   const hSekarang = halaqahRiw.filter((m) => !m.valid_to).map((m) => hMap.get(Number(m.halaqah_id))).filter((x): x is NonNullable<typeof x> => !!x && x.is_active !== false);
   const identitas = [s.marhalah, s.kelas && `Kelas ${s.kelas}`,
-    hSekarang.length === 1 ? `Halaqah ${hSekarang[0].nama}${hSekarang[0].musammi?.nama ? ` (${hSekarang[0].musammi.nama})` : ''}` : hSekarang.length ? `Halaqah ${hSekarang.map((x) => x.nama).join(', ')}` : null,
+    hSekarang.length === 1 ? `${/^halaqah/i.test(hSekarang[0].nama) ? '' : 'Halaqah '}${hSekarang[0].nama}${hSekarang[0].musammi?.nama ? ` (${hSekarang[0].musammi.nama})` : ''}` : hSekarang.length ? `Halaqah ${hSekarang.map((x) => x.nama).join(', ')}` : null,
   ].filter(Boolean).join(' · ');
   const targetMj = prof ? targetMurojaahSantri(s.marhalah, prof.total_juz, bacaAturanMurojaah(data.aturanMurojaah ?? undefined)) : null;
   const adaKel = !!prof?.riwayat.some((b) => b.kelancaran);
@@ -277,7 +277,7 @@ export const ProfilCapaianSantri: React.FC<{
           {!riwayatGabung.length ? <p className="text-sm text-slate-500">Belum ada riwayat.</p> : (
             <ul className="space-y-2 text-sm">
               {riwayatGabung.map((r) => (
-                <li key={`${r.jenis}-${r.nama}-${r.mulai}`} className="flex justify-between gap-3"><span>{r.jenis} {r.nama}</span><span className="shrink-0 text-slate-500">{tg(r.mulai)} – {r.sampai ? tg(r.sampai) : 'sekarang'}</span></li>
+                <li key={`${r.jenis}-${r.nama}-${r.mulai}`} className="flex justify-between gap-3"><span>{r.nama.toLowerCase().startsWith(r.jenis.toLowerCase()) ? r.nama : `${r.jenis} ${r.nama}`}</span><span className="shrink-0 text-slate-500">{tg(r.mulai)} – {r.sampai ? tg(r.sampai) : 'sekarang'}</span></li>
               ))}
             </ul>
           )}

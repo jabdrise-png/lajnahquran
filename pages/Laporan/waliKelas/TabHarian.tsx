@@ -88,30 +88,30 @@ const TabHarian: React.FC<{
             <p className="keterangan mt-0.5">Pesan dibuat saat absensi disimpan, tanpa jadwal terpisah. Berlaku untuk semua jenis halaqah.</p>
           </div>
         </div>
-        <div className="p-4 sm:p-5 space-y-5">
-          <Switch checked={set.wk_harian_aktif} onChange={(v) => simpan({ wk_harian_aktif: v }, v ? 'Laporan harian wali kelas aktif.' : 'Laporan harian wali kelas dimatikan.')}
+        <div className="divide-y divide-slate-200 px-4 sm:px-5">
+          <div className="py-4"><Switch checked={set.wk_harian_aktif} onChange={(v) => simpan({ wk_harian_aktif: v }, v ? 'Laporan harian wali kelas aktif.' : 'Laporan harian wali kelas dimatikan.')}
             label="Kirim laporan harian ke wali kelas" disabled={siap === false}
-            description={siap === false ? 'Atur token bot Telegram dulu di Pengaturan › Integrasi Telegram.' : `Hanya ke wali kelas yang sudah tersambung ke Telegram (${tersambung} dari ${(status || []).length}).`} />
+            description={siap === false ? 'Atur token bot Telegram dulu di Pengaturan › Integrasi Telegram.' : `Hanya ke wali kelas yang sudah tersambung ke Telegram (${tersambung} dari ${(status || []).length}).`} /></div>
 
-          <div>
-            <p className="field-label">Kapan dikirim</p>
+          <div className="baris-atur">
+            <p className="text-sm font-medium text-slate-900">Kapan dikirim</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {([['sesi', 'Setiap sesi selesai diabsen', 'Satu pesan per sesi, setelah semua santri kelas itu pada sesi tersebut diabsen'],
                 ['pagi', 'Rekap pagi, pukul 06.00', 'Satu ringkasan kehadiran kemarin. Sesi yang belum lengkap diabsen tetap ditandai di pesan.']] as const).map(([k, judul, ket]) => (
-                <label key={k} className={`cursor-pointer rounded-lg border p-3 ${set.wk_harian_mode === k ? 'border-blue-600 ring-2 ring-blue-600/15' : 'border-slate-200'}`}>
-                  <span className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <label key={k} className={`cursor-pointer rounded-lg border p-3 ${set.wk_harian_mode === k ? 'border-slate-400 bg-slate-50' : 'border-slate-200 hover:bg-slate-50/60'}`}>
+                  <span className="flex items-center gap-2 text-sm font-medium text-slate-900">
                     <input type="radio" name="wk-mode" checked={set.wk_harian_mode === k} onChange={() => simpan({ wk_harian_mode: k }, 'Pengaturan disimpan.')} />{judul}
                   </span>
-                  <span className="keterangan block mt-1 pl-5">{ket}</span>
+                  <span className="keterangan mt-1 block pl-6">{ket}</span>
                 </label>
               ))}
             </div>
           </div>
 
           {set.wk_harian_mode === 'sesi' && (
-            <div>
-              <p className="field-label">Sesi yang dikirim</p>
-              <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <div className="baris-atur">
+              <p className="text-sm font-medium text-slate-900">Sesi yang dikirim</p>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-4">
                 {sesi.map((s) => {
                   const semua = !set.wk_harian_sesi || set.wk_harian_sesi.length === 0;
                   const on = semua || set.wk_harian_sesi!.includes(s.code);
@@ -128,9 +128,9 @@ const TabHarian: React.FC<{
             </div>
           )}
 
-          <div>
-            <p className="field-label">Isi pesan</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="baris-atur">
+            <p className="text-sm font-medium text-slate-900">Isi pesan</p>
+            <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
               {OPSI.map((o) => (
                 <Checkbox key={o.k} checked={opsi(o.k, o.bawaan)} label={o.t}
                   onChange={(v) => simpan({ wk_harian_opsi: { ...set.wk_harian_opsi, [o.k]: v } }, 'Pengaturan disimpan.')} />

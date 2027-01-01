@@ -199,6 +199,8 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
   const [tab, setTab] = useState<Tab>('konten');
   const [perangkat, setPerangkat] = useState<Perangkat>('laptop');
   const [aktif, setAktif] = useState<string | null>(null);
+  /** Paket 38: di HP satu bagian editor tampil bergantian (blok / isian / pratinjau) */
+  const [hpBagian, setHpBagian] = useState<'daftar' | 'isian' | 'lihat'>('daftar');
   const [pustaka, setPustaka] = useState(false);
   const [riwayat, setRiwayat] = useState(false);
   const [lihatVersi, setLihatVersi] = useState<LandingPageConfig | null>(null);
@@ -292,9 +294,9 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
         {isDirty ? <StatusBadge label="Ada perubahan belum disimpan" tone="warning" dot />
           : hasDraftChanges ? <StatusBadge label={`${jumlahBerubah || ''} perubahan belum terbit`.trim()} tone="warning" dot />
           : <StatusBadge label="Sama dengan yang tayang" tone="success" dot />}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 lg:ml-auto lg:w-auto">
           {tab === 'konten' && (
-            <div className="tabs">
+            <div className="tabs hidden lg:inline-flex">
               {([['laptop', Laptop], ['tablet', Tablet], ['hp', Smartphone]] as const).map(([k, I]) => (
                 <button key={k} type="button" aria-label={k} className={`tab ${perangkat === k ? 'tab-aktif' : ''}`} onClick={() => setPerangkat(k)}><I size={15} /></button>
               ))}
@@ -313,9 +315,18 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
       </header>
 
       {tab === 'konten' && (
+        <div className="border-b border-slate-200 bg-white px-4 py-2 lg:hidden">
+          <div className="tabs w-full">
+            {([['daftar', 'Blok'], ['isian', 'Isian'], ['lihat', 'Pratinjau']] as const).map(([k, t]) => (
+              <button key={k} type="button" className={`tab flex-1 ${hpBagian === k ? 'tab-aktif' : ''}`} onClick={() => setHpBagian(k)}>{t}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {tab === 'konten' && (
         <div className="flex shrink-0 overflow-hidden" style={{ height: 'calc(100vh - 8.5rem)', minHeight: 520 }}>
           {/* Daftar blok */}
-          <aside className="flex w-[260px] shrink-0 flex-col border-r border-slate-200 bg-white">
+          <aside className={`${hpBagian === 'daftar' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-r border-slate-200 bg-white lg:flex lg:w-[260px]`}>
             <div className="border-b border-slate-200 p-3">
               <button type="button" className="btn btn-primary btn-sm w-full justify-center" onClick={() => setPustaka(true)}><Plus size={15} /> Tambah blok</button>
             </div>
@@ -325,7 +336,7 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
                 <li key={x.id} draggable onDragStart={() => setSeret(i)} onDragOver={(e) => e.preventDefault()} onDrop={() => { if (seret !== null) pindah(seret, i); setSeret(null); }}
                   className={`relative flex items-center gap-2 rounded-lg px-2 py-2 text-sm ${aktif === x.id ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200' : 'text-slate-700 hover:bg-slate-50'}`}>
                   <GripVertical size={14} className="cursor-grab text-slate-300" />
-                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setAktif(x.id)}>
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => { setAktif(x.id); setHpBagian('isian'); }}>
                     <span className={x.isVisible ? 'text-slate-500' : 'text-slate-300'}><IkonBlok jenis={x.type} /></span>
                     <span className={`truncate ${x.isVisible ? '' : 'text-slate-400 line-through'}`}>{namaBlok(x, sections)}</span>
                   </button>
@@ -353,10 +364,10 @@ export const EditorV2: React.FC<{ s: WebsiteEditorPageLogika }> = ({ s }) => {
             </div>
           </aside>
 
-          <Pratinjau cfg={cfg} perangkat={perangkat} aktif={aktif} pilih={(id) => setAktif(id)} />
+          <div className={`${hpBagian === 'lihat' ? 'flex' : 'hidden'} min-w-0 flex-1 lg:flex`}><Pratinjau cfg={cfg} perangkat={perangkat} aktif={aktif} pilih={(id) => { setAktif(id); setHpBagian('isian'); }} /></div>
 
           {/* Isian blok */}
-          <aside className="flex w-[380px] shrink-0 flex-col border-l border-slate-200 bg-white">
+          <aside className={`${hpBagian === 'isian' ? 'flex' : 'hidden'} w-full shrink-0 flex-col border-l border-slate-200 bg-white lg:flex lg:w-[380px]`}>
             {sec && sk ? (
               <>
                 <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">

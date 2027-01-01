@@ -328,7 +328,7 @@ export const PengaturanEvaluasiPage: React.FC = () => {
                             className="btn btn-primary"
                         >
                             <Save size={15} />
-                            <span>{isSavingTargets ? 'Menyimpan...' : 'Terbitkan versi target'}</span>
+                            <span>{isSavingTargets ? 'Menyimpan…' : 'Terbitkan versi target'}</span>
                         </button>
                     </div>
                 </div>

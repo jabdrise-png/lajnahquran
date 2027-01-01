@@ -3,7 +3,7 @@
  * Undangan berupa tautan sekali pakai (sama seperti undangan Musammi'); admin menyalin & mengirimkannya.
  * Wali kelas yang masuk hanya melihat "Kelas Saya" (santri kelasnya, hanya lihat).
  */
-import { createPortal } from 'react-dom';
+import Modal from './Modal';
 import React, { useState } from 'react';
 import { Copy } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
@@ -30,40 +30,32 @@ export const UndangWaliKelasDialog: React.FC<{ waliKelasId: number; nama: string
     } catch (e) { setGalat(e instanceof Error ? e.message : String(e)); } finally { setSibuk(false); }
   };
 
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/40 p-3 sm:items-center">
-      <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-        <h2 className="text-base font-semibold text-slate-900">Buat akun wali kelas</h2>
-        <p className="mt-1 text-sm text-slate-600">{nama} · Kelas {kelas}</p>
-        {hasil ? (
-          <div className="mt-4 space-y-3 text-sm">
-            <p className="text-slate-700">Undangan dibuat. Kirimkan tautan ini ke {nama} (mis. lewat WhatsApp). Tautan berlaku 7 hari.</p>
-            <div className="flex gap-2">
-              <input readOnly className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs" value={hasil.tautan} aria-label="Tautan undangan" />
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigator.clipboard?.writeText(hasil.tautan)}><Copy size={14} /> Salin</button>
-            </div>
-            <p className="text-xs text-slate-600">Kirim tautan ini ke wali kelas. Akun baru membuat kata sandinya sendiri; akun yang sudah ada cukup masuk dengan kata sandinya.</p>
-            {hasil.sandi && <p className="text-xs text-slate-600">Kata sandi sementara: <span className="font-mono">{hasil.sandi}</span></p>}
-            <div className="flex justify-end"><button type="button" className="btn btn-primary" onClick={() => onTutup(true)}>Selesai</button></div>
+  return (
+    <Modal isOpen onClose={() => onTutup(Boolean(hasil))} title="Buat akun wali kelas" maxWidth="md">
+      <div className="space-y-4 text-sm">
+        <p className="text-slate-500">{nama} · Kelas {kelas}</p>
+        {hasil ? (<>
+          <p className="text-slate-700">Undangan dibuat. Kirim tautan ini ke {nama}, misalnya lewat WhatsApp. Berlaku 7 hari.</p>
+          <div className="flex gap-2">
+            <input readOnly className="field" value={hasil.tautan} aria-label="Tautan undangan" />
+            <button type="button" className="btn btn-secondary shrink-0" onClick={() => navigator.clipboard?.writeText(hasil.tautan)}><Copy size={16} /> Salin</button>
           </div>
-        ) : (<>
-          <label className="field-label mt-4 block">Email
-            <input type="email" className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@contoh.com" />
+          <p className="field-bantuan">Akun baru membuat kata sandinya sendiri. Akun yang sudah ada cukup masuk dengan kata sandinya.</p>
+          {hasil.sandi && <p className="field-bantuan">Kata sandi sementara: <span className="font-mono">{hasil.sandi}</span></p>}
+          <div className="kaki-dialog"><button type="button" className="btn btn-primary" onClick={() => onTutup(true)}>Selesai</button></div>
+        </>) : (<>
+          <label className="block"><span className="field-label">Email</span>
+            <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@contoh.com" />
           </label>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-slate-600">
-            <li>Wali kelas membuat kata sandi sendiri lewat tautan undangan (atau masuk dengan Google).</li>
-            <li>Hanya bisa melihat santri kelas {kelas}. Tidak bisa mengubah data.</li>
-            <li>Akses bisa ditangguhkan kapan saja dari halaman Pengguna.</li>
-          </ul>
-          {galat && <p className="mt-3 text-sm text-red-700">{galat}</p>}
-          <div className="mt-5 flex justify-end gap-2">
+          <p className="field-bantuan">Wali kelas membuat kata sandinya sendiri, dan hanya bisa melihat santri kelas {kelas}.</p>
+          {galat && <p className="text-red-700" role="alert">{galat}</p>}
+          <div className="kaki-dialog">
             <button type="button" className="btn btn-secondary" onClick={() => onTutup(false)}>Batal</button>
             <button type="button" className="btn btn-primary" disabled={!sah || sibuk} onClick={kirim}>{sibuk ? 'Membuat…' : 'Buat undangan'}</button>
           </div>
         </>)}
       </div>
-    </div>,
-    document.body
+    </Modal>
   );
 };
 

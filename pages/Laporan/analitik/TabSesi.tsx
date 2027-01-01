@@ -37,7 +37,7 @@ const TabSesi: React.FC<{ d: DataAnalitik; f: FilterAnalitik; keBuku?: (nama?: s
 
   return (
     <div className="space-y-4">
-      <div className={`grid grid-cols-1 gap-3 ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4'][Math.min(4, sesi.length)]}`}>
+      <div className={`grid gap-3 ${sesi.length === 3 ? 'grid-cols-3' : 'grid-cols-2'} ${['', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4'][Math.min(4, sesi.length)]}`}>
         {sesi.map((s, i) => {
           const sel = s.total_lalu > 0 ? Math.round(10 * (nilai[i] - persen(s.hadir_lalu, s.total_lalu))) / 10 : null;
           const tanda = sesi.length > 1 && nilai[i] === min ? 'Terendah' : sesi.length > 1 && nilai[i] === maks ? 'Tertinggi' : '';

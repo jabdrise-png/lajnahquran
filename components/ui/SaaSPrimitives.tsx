@@ -433,8 +433,8 @@ export const PageHeader: React.FC<{
   breadcrumbs?: string[];
   actions?: React.ReactNode;
 }> = ({ title, description, kicker, actions }) => (
-  <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
-    <div className="min-w-0">
+  <div className="kepala-halaman flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4">
+    <div className="hidden min-w-0 sm:block">
       {kicker && (
         <p className="mb-1 text-xs text-slate-500">{kicker}</p>
       )}
@@ -446,7 +446,7 @@ export const PageHeader: React.FC<{
         <p className="deskripsi-halaman hidden sm:block mt-0 md:mt-1">{description}</p>
       )}
     </div>
-    {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+    {actions && <div className="kepala-aksi flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
   </div>
 );
 
@@ -689,29 +689,6 @@ export function useUrlFilterParam(key: string, defaultValue: string = ''): [stri
   return [value, updateValue];
 }
 
-export const FilterBar: React.FC<{
-  children: React.ReactNode;
-  onReset?: () => void;
-  className?: string;
-}> = ({ children, onReset, className = '' }) => (
-  <div
-    className={`w-full bg-white rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-end justify-between gap-3 ${className}`}
-  >
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 items-end gap-3 w-full flex-1 [&>*]:min-w-0 [&_input]:w-full [&_select]:w-full">
-      {children}
-    </div>
-    {onReset && (
-      <button
-        type="button"
-        onClick={onReset}
-        className="btn btn-secondary w-full lg:w-auto shrink-0"
-      >
-        Atur ulang
-      </button>
-    )}
-  </div>
-);
-
 // ============================================================================
 // 9. FORM FIELD & GENERIC DATA TABLE
 // ============================================================================
@@ -816,7 +793,7 @@ export const EmptyState: React.FC<{
   onAction?: () => void;
   icon?: React.ReactNode;
 }> = ({ title, description, actionLabel, onAction, icon }) => (
-  <div className="card p-8 sm:p-10 text-center max-w-lg mx-auto my-4">
+  <div className="card p-8 sm:p-10 text-center">
     {icon && (
       <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3 [&>svg]:h-5 [&>svg]:w-5">
         {icon}

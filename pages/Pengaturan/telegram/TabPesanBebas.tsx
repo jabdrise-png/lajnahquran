@@ -1,4 +1,5 @@
 /** Tab Pesan bebas: pengumuman ke wali terpilih, dengan variabel nama santri. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useMemo, useRef, useState } from 'react';
 import { Send } from 'lucide-react';
 import { Checkbox, EmptyState } from '../../../components/ui/SaaSPrimitives';
@@ -87,7 +88,7 @@ const TabPesanBebas: React.FC<KonteksTab> = ({ siap }) => {
         </div>
       </div>
       <div className="panel-filter"><div className="grid-filter">
-        <select className="kontrol" value={kelas} onChange={(e) => setKelas(e.target.value)} aria-label="Kelas">
+        <SaringHp><select className="kontrol" value={kelas} onChange={(e) => setKelas(e.target.value)} aria-label="Kelas">
           <option value="">Semua kelas</option>{unik(santri.map((s) => s.kelas)).map((k) => <option key={k}>{k}</option>)}
         </select>
         <select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
@@ -95,7 +96,7 @@ const TabPesanBebas: React.FC<KonteksTab> = ({ siap }) => {
         </select>
         <select className="kontrol" value={taut} onChange={(e) => setTaut(e.target.value)} aria-label="Wali">
           <option value="tertaut">Wali tertaut</option><option value="">Semua wali</option><option value="belum">Belum tertaut</option>
-        </select>
+        </select></SaringHp>
         <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} />
       </div></div>
       {tampil.length === 0 ? <EmptyState title="Tidak ada santri" description="Tidak ada santri yang cocok dengan filter." /> : (

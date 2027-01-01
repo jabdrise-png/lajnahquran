@@ -1,4 +1,5 @@
 /** Tab Progres periode: laporan rinci sesuai form musammi', dikirim manual ke wali terpilih. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Send } from 'lucide-react';
 import { Checkbox, EmptyState, LoadingState, StatusBadge } from '../../../components/ui/SaaSPrimitives';
@@ -82,12 +83,12 @@ const TabPeriode: React.FC<KonteksTab> = ({ set }) => {
             {periode.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
-        <select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
+        <SaringHp><select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
           <option value="">Semua halaqah</option>{unik((baris || []).map((b) => b.halaqah)).map((k) => <option key={k}>{k}</option>)}
         </select>
         <select className="kontrol" value={rekap} onChange={(e) => setRekap(e.target.value)} aria-label="Status rekap">
           <option value="">Semua status rekap</option><option value="lengkap">Lengkap</option><option value="belum">Belum diisi</option>
-        </select>
+        </select></SaringHp>
         <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} />
       </div></div>
       {baris === null ? <LoadingState rows={5} label="Memuat rekap periode…" /> : tampil.length === 0

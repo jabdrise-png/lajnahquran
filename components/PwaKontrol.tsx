@@ -93,7 +93,7 @@ const PwaKontrol: React.FC = () => {
         <div role="alert" className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-4 sm:w-96 z-[100000] rounded-xl bg-slate-900 text-white shadow-xl p-3.5 print:hidden flex items-center gap-3">
           <RefreshCw size={18} className="shrink-0 text-blue-300" />
           <div className="text-sm flex-1">Versi baru aplikasi tersedia.</div>
-          <button type="button" onClick={() => updateServiceWorker(true)} className="px-3 py-2 rounded-lg bg-blue-600 text-sm font-semibold">Muat ulang</button>
+          <button type="button" onClick={() => updateServiceWorker(true)} className="btn btn-primary">Muat ulang</button>
           <button type="button" aria-label="Nanti saja" onClick={() => setPerluMuat(false)} className="p-2 text-slate-300"><X size={16} /></button>
         </div>
       )}
@@ -116,9 +116,9 @@ const PwaKontrol: React.FC = () => {
           </div>
           {!petunjukIos && (
             <div className="mt-3 flex justify-end gap-2">
-              <button type="button" onClick={tutupAjakan} className="px-3 py-2 rounded-lg text-sm font-semibold text-slate-600">Nanti</button>
+              <button type="button" onClick={tutupAjakan} className="btn btn-ghost">Nanti</button>
               <button type="button" onClick={async () => { const r = await pasang(); if (r === 'ios') setPetunjukIos(true); else tutupAjakan(); }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold">
+                className="btn btn-primary">
                 <Download size={15} /> {modeIos ? 'Cara pasang' : 'Pasang aplikasi'}
               </button>
             </div>

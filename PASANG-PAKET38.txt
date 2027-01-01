@@ -1,0 +1,24 @@
+PAKET 38 — Kerapian halaman, dialog, dan HP
+
+SYARAT: Paket 37b sudah terpasang dan sudah di-push (zip ini hanya berisi file yang berubah sesudahnya).
+TIDAK ADA SQL di paket ini. Database, rumus, dan hak akses tidak diubah.
+
+CARA PASANG
+1. Ekstrak zip ini di folder repo (timpa file yang sama), lalu:
+   git add -A && git commit -m "paket38: kerapian halaman, dialog, dan HP" && git push
+2. Tunggu deploy Vercel sampai "Ready".
+3. Muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+
+YANG BERUBAH
+- Ganti semester dan tutup semester kini bertanya dulu.
+- Asisten (chat) pindah ke bilah atas (laptop) dan menu (HP), tidak lagi menutupi tombol lain.
+- Form catat / koreksi setoran: tombol simpan selalu tampak.
+- HP: tabel menjadi baris ringkas, filter dilipat, menu Impor tidak terpotong, tab Santri di Sesi Halaqah rapi.
+- Detail halaqah, Jadwal, Cetak Buku Fisik, Kenaikan Kelas, undangan akun, dialog wali kelas, dan dialog konsol bergaya baru.
+- Musammi', Wali Kelas, Musyrif, Halaqah: satu tombol "Impor / Ekspor"; Ubah dan Hapus di menu titik tiga.
+- Editor website di HP: Blok, Isian, Pratinjau bergantian.
+- Kata-kata teknis diganti bahasa sehari-hari; tanggal tampil seperti "31 Des 2026".
+- Perbaikan: logo cadangan di halaman wali kelas, sumbu grafik Analitik per kelas, tulisan "Halaqah Halaqah".
+- Sesi bantuan "Hanya lihat": Impor, Atur format NIS, dan Batalkan undangan ikut disembunyikan.
+
+BILA INGIN KEMBALI: git revert HEAD && git push (tidak ada perubahan database).

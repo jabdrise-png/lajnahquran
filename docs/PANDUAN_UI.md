@@ -121,3 +121,23 @@ Palet `blue` di `tailwind.config.js` sudah diganti ke biru merek, jadi cukup tul
 - **Sakelar:** pilihan aktif/nonaktif memakai `<input type="checkbox" className="sakelar">`; kotak centang untuk memilih banyak.
 - **Nomor halaman:** `BilahHalaman` atau `NomorHalaman` (`components/ui/TabelData.tsx`).
 - **Baris ringkas HP:** `<tr className="baris-ringkas">` dan `data-hp` di tiap `<td>` (a, b, c, d, menu, bawah, sembunyi).
+
+## 9. Paket 38
+
+- **Asisten (chat):** dibuka lewat `bukaAsisten()` dari bilah atas (laptop) atau menu (HP). Tidak ada lagi tombol mengambang, jadi bilah simpan tidak perlu `pr-20`.
+- **`tabel-kartu` di HP = baris ringkas:** sel pertama menjadi judul baris, sel lain mengalir kecil di bawahnya dengan `data-label` sebagai keterangan, `data-label="Aksi"` berisi menu ⋮ menempel di kanan. `baris-ringkas` + `data-hp` (Paket 37b) tetap berlaku untuk tata letak khusus.
+- **Kepala halaman:** data master memakai satu `ActionDropdown` "Impor / Ekspor", satu tombol utama "Tambah", sisanya di `MenuLainnya`.
+- **Kaki dialog:** `kaki-dialog`, Batal di kiri dan tombol utama di kanan. Formulir panjang juga memakainya agar Simpan selalu tampak.
+- **Tanggal:** selalu `tanggalId()` (`lib/bisnis.ts`), mis. "31 Des 2026". Jangan menampilkan `2026-12-31`.
+- **Kata:** "Ubah" (bukan Edit), "templat" (bukan template), "musammi' utama / pengganti". Judul dialog pendek, huruf besar hanya di awal.
+- **Konfirmasi:** ganti semester dan tutup semester lewat `konfirmasi()`.
+
+## 10. Paket 38b
+
+- **Lebar penuh:** isi halaman pengaturan mengikuti lebar kartu, tanpa `max-w-*`. Isian pendek disusun berdampingan dengan grid.
+- **Baris pengaturan:** `baris-atur` = judul di kiri (220px), isian di kanan; di HP bertumpuk. Dipakai di Laporan Wali Kelas dan Pengaturan platform.
+- **Tombol di dalam tabel:** tetap tulis `btn btn-secondary btn-sm`. Di laptop otomatis tampil tenang (tanpa bingkai), di HP tetap berbingkai.
+- **Centang dan pilihan bulat:** biru kalem `#5580C6` dari `index.css`. Tombol utama dan sakelar tetap `#2F6FE4`.
+- **Filter:** `panel-filter` + `grid-filter` + `SaringHp`. Tanggal sebaris memakai `kontrol-label kontrol-sebaris`. "Atur ulang" hanya muncul saat ada filter aktif. `FilterBar` sudah dihapus.
+- **Merek dan Bantuan:** ada di menu profil, bukan di bawah sidebar.
+- **Landing page:** ukuran memakai kelas `lq-*` yang mengikuti lebar wadah (`@container`), bukan jendela, supaya pratinjau HP di Editor Website tetap benar. Jangan memakai `md:`/`lg:` di dalam blok.

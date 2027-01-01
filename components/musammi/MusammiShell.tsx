@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { bukaAsisten } from '../ChatWidget';
 import TarikSegarkan from '../ui/TarikSegarkan';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -8,6 +9,7 @@ import {
   TrendingUp,
   LayoutGrid,
   Bell,
+  MessageCircle,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
@@ -371,7 +373,10 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
           </nav>
 
           {/* Kanan: Notifikasi & Profil Musammi' */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            <button type="button" onClick={bukaAsisten} className="btn-icon" aria-label="Asisten" title="Asisten">
+              <MessageCircle size={18} />
+            </button>
             <button
               type="button"
               onClick={() => goPath('/app/announcements')}
@@ -563,6 +568,15 @@ const MusammiShell: React.FC<MusammiShellProps> = ({
 
             {/* Kartu Akun & Keluar */}
             <div className="card divide-y divide-slate-100 overflow-hidden">
+              <button type="button" onClick={bukaAsisten}
+                className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors">
+                <span className="inline-flex items-center gap-3 text-sm text-slate-800">
+                  <MessageCircle size={17} className="text-slate-500 shrink-0" />
+                  <span>Asisten</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+
               <button
                 type="button"
                 onClick={() => goPath('/app/profile')}

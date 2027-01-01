@@ -11,7 +11,6 @@ import {
   StatCard,
   StatusBadge,
   EmptyState,
-  FilterBar,
   useUrlFilterParam,
   FormField,
   ConfirmDialog,
@@ -41,12 +40,12 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
   return (
     <>
       {!selectedTenant && tab === 'settings' && (
-        <div className="max-w-3xl space-y-4">
+        <div className="space-y-4">
           <form
             onSubmit={handleSavePlatformSettings}
-            className="card space-y-6 p-5 sm:p-6"
+            className="card divide-y divide-slate-200 px-4 sm:px-5"
           >
-            <div className="border-b border-slate-200 pb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="py-4 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">
                   Nilai bawaan platform
@@ -76,7 +75,7 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             )}
 
             {/* Kelompok 1: Support Defaults */}
-            <div className="space-y-4 border-t border-slate-100 pt-5">
+            <div className="baris-atur">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Sesi bantuan</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -128,7 +127,7 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </div>
 
             {/* Kelompok 2: Tenant Provisioning */}
-            <div className="space-y-4 border-t border-slate-100 pt-5">
+            <div className="baris-atur">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Lembaga baru</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -181,11 +180,12 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
             </div>
 
             {/* Kelompok 3: Rekening & kontak pembayaran (Paket 35) */}
-            <div className="space-y-4 border-t border-slate-100 pt-5">
+            <div className="baris-atur">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900">Rekening & kontak pembayaran</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Ditampilkan ke Admin lembaga di Pengaturan › Langganan.</p>
               </div>
+              <div className="min-w-0 space-y-4">
               {platformConfig.pembayaran.rekening.map((r, i) => {
                 const ubahRek = (kolom: 'bank' | 'no_rekening' | 'atas_nama', nilai: string) => {
                   setSettingsFeedback(null);
@@ -237,9 +237,10 @@ export const Bagian7: React.FC<{ s: PlatformConsolePageLogika }> = ({ s }) => {
                     onChange={(e) => { setSettingsFeedback(null); setPlatformConfig({ ...platformConfig, pembayaran: { ...platformConfig.pembayaran, email: e.target.value } }); }} />
                 </FormField>
               </div>
+              </div>
             </div>
 
-            <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div className="py-4 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={!isSettingsDirty || isSavingSettings}

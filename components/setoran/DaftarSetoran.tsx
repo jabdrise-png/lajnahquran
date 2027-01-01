@@ -2,6 +2,7 @@
  * Fase 3 · daftar setoran (sudah sah) dengan aksi Admin: koreksi (alasan), batalkan (alasan), riwayat revisi.
  * Tidak ada lagi tombol validasi.
  */
+import { tanggalId } from '../../lib/bisnis';
 import React, { useState } from 'react';
 import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
 import { MenuLainnya, type ItemMenu } from '../ActionDropdown';
@@ -110,7 +111,7 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
         title="Batalkan setoran"
         danger
         busy={busy}
-        description={batal ? <>Setoran <b>{nama(batal.santri_id)}</b> ({rentang(batal)}, {batal.tanggal}) dibatalkan dan tidak dihitung lagi. Tindakan ini tercatat di riwayat.</> : null}
+        description={batal ? <>Setoran <b>{nama(batal.santri_id)}</b> ({rentang(batal)}, {tanggalId(batal.tanggal)}) dibatalkan dan tidak dihitung lagi. Tindakan ini tercatat di riwayat.</> : null}
         confirmLabel="Batalkan setoran"
         onCancel={() => setBatal(null)}
         onConfirm={async (alasan) => {

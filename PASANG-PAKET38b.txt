@@ -1,0 +1,26 @@
+PAKET 38b — Tata letak penuh, tombol tabel tenang, landing page baru
+
+Zip ini SUDAH MENCAKUP Paket 38. Cukup pasang yang ini.
+SYARAT: Paket 37b sudah terpasang dan sudah di-push. Aman juga bila Paket 38 sudah Anda terapkan.
+TIDAK ADA SQL di paket ini. Database, rumus, dan hak akses tidak diubah.
+
+CARA PASANG
+1. Ekstrak zip ini di folder repo (timpa file yang sama), lalu:
+   git add -A && git commit -m "paket38b: tata letak penuh, tombol tabel tenang, landing page baru" && git push
+2. Tunggu deploy Vercel sampai "Ready".
+3. Muat ulang aplikasi (Ctrl+Shift+R / tutup-buka di HP).
+
+YANG BERUBAH (38b)
+- Form Evaluasi: total hafalan pindah ke kotak Posisi Hafalan.
+- Pengaturan Nilai, blok tanda tangan, dan Pengaturan platform selebar kartu.
+- Laporan Wali Kelas: judul di kiri, pilihan di kanan.
+- Centang dan pilihan bulat: biru lebih kalem. Tombol utama dan sakelar tetap.
+- Tombol di dalam tabel tanpa bingkai di laptop; di HP tetap berbingkai.
+- Kenaikan Kelas: jarak filter diperbaiki.
+- Sidebar: "Bantuan" dan merek Lajnah Quran pindah ke menu profil.
+- Superadmin: filter Sesi bantuan dan Riwayat audit dirapikan; Galat aplikasi, Migrasi database, dan Asisten AI menjadi menu kiri.
+- Landing page baru. Isi tetap dari Editor Website; teks dan harga tidak diubah.
+
+YANG BERUBAH (38): lihat PASANG-PAKET38.txt.
+
+BILA INGIN KEMBALI: git revert HEAD && git push (tidak ada perubahan database).

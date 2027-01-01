@@ -151,7 +151,7 @@ function DaftarEdit<T, D extends Baris>(p: {
               onClick={async () => { if (await p.hapus!(t)) tutup(); }}>Hapus</button>
           )}
         </span>
-        <div className="flex gap-2">
+        <div className="ml-auto flex gap-2">
           <button type="button" className="btn btn-secondary" onClick={tutup} disabled={p.busy}>Batal</button>
           <button type="button" className="btn btn-primary" disabled={p.busy || !sah(draf)}
             onClick={async () => { if (draf && (await p.simpan(draf, t)) !== false) tutup(); }}>{p.busy ? 'Menyimpan…' : 'Simpan'}</button>
@@ -175,7 +175,7 @@ function DaftarEdit<T, D extends Baris>(p: {
                     <p className="text-sm font-medium text-slate-900">{p.nama(t)}{p.bawaan?.(t) && <Bawaan />}</p>
                     <div className="mt-1 flex flex-wrap gap-1.5">{p.label(t)}</div>
                   </div>
-                  {bisa && !terbuka && <button type="button" className="btn btn-secondary btn-sm" disabled={p.busy} onClick={() => bukaForm(t)}>Edit</button>}
+                  {bisa && !terbuka && <button type="button" className="btn btn-secondary btn-sm" disabled={p.busy} onClick={() => bukaForm(t)}>Ubah</button>}
                 </div>
                 {terbuka && form(t)}
               </li>

@@ -17,7 +17,7 @@ import type { FieldOption, FieldType, PeriodFormField } from '../../lib/rekapAda
 import { konfirmasiHapus } from '../ui/Konfirmasi';
 import { supabase } from '../../lib/supabaseClient';
 
-const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
+const inputCls = 'field';
 const JENIS: Record<Exclude<FieldType, 'system'>, string> = { number: 'Angka', choice: 'Pilihan', boolean: 'Ya / Tidak', text: 'Teks' };
 
 interface Draf { id?: string; scope: 'santri' | 'kegiatan'; label: string; field_type: Exclude<FieldType, 'system'>; optionsText: string; description: string; sort_order: number }

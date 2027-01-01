@@ -241,7 +241,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
           >
             {allowed ? <Suspense fallback={<MemuatHalaman />}><Outlet /></Suspense> : <Navigate to="/app/dashboard" replace />}
             <div className="print:hidden">
-              <ChatWidget tampilHpDi={['/app/dashboard']} />
+              <ChatWidget />
             </div>
           </MusammiShell>
           </Suspense>
@@ -260,6 +260,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
             orgName={supportSession?.organizationName || orgName}
             orgLogo={orgLogo}
             onLogout={onLogout}
+            asisten
             className="print:hidden"
           />
           <div className="flex-1 flex flex-col overflow-hidden relative isolate print:overflow-visible print:bg-white">
@@ -286,6 +287,7 @@ export const TenantLayout: React.FC<ShellCommonProps> = ({
               userName={userName}
               userRole={isSuperAdmin ? 'superadmin' : userRole}
               onNavigate={handleSetPage}
+              asisten
               className="print:hidden"
               availableRoles={isSuperAdmin ? undefined : availableRoles}
               onSwitchRole={onSwitchRole}

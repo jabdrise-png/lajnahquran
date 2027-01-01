@@ -43,13 +43,13 @@ export const WaktuDropdown = ({ selected, options, onChange }: { selected: strin
 
     return (
         <div className="relative" ref={containerRef}>
-            <label className="field-label">Waktu Halaqah</label>
+            <label className="field-label">Waktu</label>
             <button 
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
                 className="btn btn-secondary w-full justify-between"
             >
-                <span className={selected.length === 0 ? "text-slate-400" : "font-medium"}>{displayValue}</span>
+                <span className={selected.length === 0 ? "text-slate-400" : "font-normal"}>{displayValue}</span>
                 <ChevronDown size={16} className={`text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}/>
             </button>
 
@@ -122,7 +122,7 @@ export const SearchableMusammiSelect = ({
 
     return (
         <div className="relative" ref={containerRef}>
-            <label className="field-label">Pilih Musammi'</label>
+            <label className="field-label">Musammi'</label>
             <div className="relative">
                 <input
                     type="text"
@@ -151,7 +151,7 @@ export const SearchableMusammiSelect = ({
                             className={`px-4 py-2.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between border-b border-slate-50 last:border-0 ${String(m.id) === selectedId ? 'bg-blue-50' : ''}`}
                         >
                             <div>
-                                <p className="text-sm font-medium text-slate-800">{m.nama}</p>
+                                <p className="text-sm font-normal text-slate-800">{m.nama}</p>
                                 <p className="text-xs text-slate-500"><MarhalahLabel text={m.marhalah} id={m.marhalah_id} /></p>
                             </div>
                             {String(m.id) === selectedId && <Check size={16} className="text-secondary"/>}

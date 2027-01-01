@@ -1,3 +1,4 @@
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
@@ -210,32 +211,21 @@ const MusyrifDataPage: React.FC = () => {
 
             <PageHeader
                 title="Musyrif Asrama"
-                description="Nama musyrif pendamping per marhalah/santri (hanya data, bukan akun login)."
+                description="Nama musyrif pendamping per marhalah/santri (hanya data, tanpa akun masuk)."
                 actions={
                     <>
-                        <ActionDropdown label="Impor data" icon={<Upload size={16}/>}>
-                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Unggah file Excel/CSV
-                            </button>
-                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
-                                <Download size={14} className="mr-2 text-blue-600"/> Unduh template
-                            </button>
-                        </ActionDropdown>
-
-                        <ActionDropdown label="Ekspor data" icon={<Download size={16}/>}>
-                            <button onClick={handleExportExcel} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel
-                            </button>
-                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
-                                <FileText size={14} className="mr-2 text-red-600"/> Ekspor PDF
-                            </button>
+                        <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
+                            <button type="button" onClick={handleExportExcel} className="menu-item"><FileSpreadsheet size={16} className="text-slate-500"/> Ekspor Excel</button>
+                            <button type="button" onClick={handleExportPDF} className="menu-item"><FileText size={16} className="text-slate-500"/> Ekspor PDF</button>
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="menu-item"><Upload size={16} className="text-slate-500"/> Impor dari Excel/CSV</button>
+                            <button type="button" onClick={handleDownloadTemplate} className="menu-item"><Download size={16} className="text-slate-500"/> Unduh templat impor</button>
                         </ActionDropdown>
 
                         <button
                             onClick={() => openModal(null)}
                             className="btn btn-primary justify-center"
                         >
-                            <Plus size={16} strokeWidth={2.5}/> Tambah Baru
+                            <Plus size={16}/> Tambah
                         </button>
                     </>
                 }
@@ -250,23 +240,23 @@ const MusyrifDataPage: React.FC = () => {
                   onChange={e => setSearch(e.target.value)}
                   className="kontrol kontrol-cari"
                 />
-                <select
+                <SaringHp><select
                   value={filterMarhalah}
                   onChange={e => setFilterMarhalah(e.target.value)}
                   className="kontrol"
                 >
                   <option value="all">Semua Marhalah</option>
                   {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
+                </select></SaringHp>
               </div>
             </div>
-            <div className="wadah-tabel flex flex-col h-auto min-h-[500px]">
-                <div className="flex-1 overflow-auto p-0 min-h-[300px]">
+            <div className="wadah-tabel">
+                <div className="overflow-x-auto">
                     <table className="tabel tabel-kartu">
                         <thead className="sticky top-0 z-10">
                             <tr>
                                 <th><TombolUrut t={tabel} kunci="nama">Nama Musyrif</TombolUrut></th>
-                                <th><TombolUrut t={tabel} kunci="marhalah">Marhalah (Yang Diampu)</TombolUrut></th>
+                                <th><TombolUrut t={tabel} kunci="marhalah">Marhalah yang diampu</TombolUrut></th>
                                 <th><TombolUrut t={tabel} kunci="hp">No HP</TombolUrut></th>
                                 <th className="text-right">Aksi</th>
                             </tr>
@@ -275,14 +265,17 @@ const MusyrifDataPage: React.FC = () => {
                             {paginatedData.map(w => (
                                 <tr key={w.id}>
                                     <td className="font-medium text-slate-900">{w.nama}</td>
-                                    <td data-label="Marhalah" className="text-slate-700">
+                                    <td data-label="Marhalah">
                                         <span>
                                             <MarhalahLabel text={w.marhalah} id={(w as any).marhalah_id} />
                                         </span>
                                     </td>
-                                    <td data-label="No HP" className="whitespace-nowrap tabular-nums">{w.no_hp || '-'}</td>
+                                    <td data-label="No HP" className="tabular-nums">{w.no_hp || '-'}</td>
                                     <td data-label="Aksi" className="text-right">
-                                        <MenuLainnya label={`Tindakan untuk ${w.nama}`} items={[{ label: 'Ubah data', onClick: () => openModal(w) }, { label: 'Hapus', bahaya: true, onClick: () => { handleDelete(w.id); } }]} />
+                                        <MenuLainnya label={`Tindakan untuk ${w.nama}`} items={[
+                                            { label: 'Ubah data', ikon: <Edit size={16} />, onClick: () => openModal(w) },
+                                            { label: 'Hapus', ikon: <Trash size={16} />, bahaya: true, onClick: () => { handleDelete(w.id); } },
+                                        ]} />
                                     </td>
                                 </tr>
                             ))}
@@ -304,25 +297,25 @@ const MusyrifDataPage: React.FC = () => {
                 <BilahHalaman t={tabel} />
             </div>
 
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingMusyrif ? "Edit Musyrif" : "Tambah Musyrif"}>
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingMusyrif ? "Ubah musyrif" : "Tambah musyrif"}>
                 <div className="space-y-5 mt-2">
                     <div>
                         <label className="field-label">Nama <span className="text-red-500">*</span></label>
-                        <input type="text" placeholder="Masukkan nama musyrif..." className="field w-full" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                        <input type="text" placeholder="Nama musyrif" className="field" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
                     </div>
                     <div>
                         <label className="field-label">No HP</label>
-                        <input type="text" placeholder="Contoh: 08123456789" className="field w-full" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
+                        <input type="text" placeholder="Contoh: 08123456789" className="field" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
                     </div>
                     <div>
                         <label className="field-label">Marhalah yang Diampu <span className="text-red-500">*</span></label>
-                        <select className="field w-full" value={formData.marhalah} onChange={e => setFormData({...formData, marhalah: e.target.value})}>
+                        <select className="field" value={formData.marhalah} onChange={e => setFormData({...formData, marhalah: e.target.value})}>
                             {masterMarhalahs?.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>) || globalMarhalahs.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
                     </div>
                     <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
-                        <button onClick={handleSubmit} disabled={menyimpan} className="btn btn-primary justify-center min-w-[120px]">{menyimpan ? 'Menyimpan…' : 'Simpan data'}</button>
+                        <button onClick={handleSubmit} disabled={menyimpan} className="btn btn-primary justify-center min-w-[120px]">{menyimpan ? 'Menyimpan…' : 'Simpan'}</button>
                     </div>
                 </div>
             </Modal>

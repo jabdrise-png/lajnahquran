@@ -360,7 +360,7 @@ const AnalisisPerKelasPage: React.FC<AnalisisPerKelasPageProps> = ({
                                 ) : (
                                     <WhatsAppIcon className="w-4 h-4 flex-shrink-0 fill-current" />
                                 )}
-                                <span>{isGenerating ? 'Memproses...' : `Kirim WA (${selectedClassKeys.length})`}</span>
+                                <span>{isGenerating ? 'Memproses…' : `Kirim WA (${selectedClassKeys.length})`}</span>
                             </button>
                         )}
                     </div>

@@ -2,16 +2,15 @@
 import { denganMerek } from '../lib/merek';
 import React, { useState, useMemo, useEffect } from 'react'; 
 import { MarhalahLabel, KelasLabel } from '../components/Labels';
-import Card from '../components/Card';
 import { useSupabaseData, useRiwayat } from '../hooks/useSupabaseData';
 import { HalaqahType, Marhalah, Waktu, Peran } from '../types';
 // Removed globalJenisHalaqah import
-import { Printer, Calendar, Filter, Clock, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
 import { addDays, format } from 'date-fns';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { NotificationStore } from '../lib/NotificationStore';
-import { LoadingState } from '../components/ui/SaaSPrimitives';
+import { PageHeader, LoadingState } from '../components/ui/SaaSPrimitives';
 
 interface AttendanceBookProps {
     onNavigate?: (page: any) => void;
@@ -432,131 +431,73 @@ const AttendanceBook: React.FC<AttendanceBookProps> = ({ onNavigate }) => {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Format Cetak Fisik Buku Absensi</h1>
-                    <p className="text-sm text-slate-500 mt-1">Generate lembar absensi mingguan per halaqah dalam format PDF untuk pencatatan manual.</p>
-                </div>
-                {onNavigate && (
-                    <button
-                        onClick={() => onNavigate('Buku Absensi')}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
-                    >
-                        <ArrowLeft size={16} />
-                        Kembali ke Buku Absensi
-                    </button>
-                )}
+            {onNavigate && (
+                <button type="button" onClick={() => onNavigate('Buku Absensi')} className="btn btn-ghost btn-sm -ml-3 !mb-0">
+                    <ArrowLeft size={16} /> Buku Absensi
+                </button>
+            )}
+            <div className="!mt-2">
+                <PageHeader title="Cetak Buku Fisik" description="Lembar absensi mingguan per halaqah dalam PDF, untuk diisi dengan tangan."
+                    actions={<button type="button" onClick={handleDownloadPDF} disabled={filteredHalaqah.length === 0} className="btn btn-primary hidden sm:inline-flex"><Download size={16} /> Unduh PDF</button>} />
             </div>
 
-            <Card title="Pengaturan Cetak Buku Absensi">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">
-                            <Calendar size={16} className="inline mr-1"/> Mulai Tanggal (Senin)
-                        </label>
-                        <input 
-                            type="date" 
-                            value={startDate} 
-                            onChange={e => setStartDate(e.target.value)} 
-                            className="block w-full border-slate-300 rounded-md shadow-sm focus:ring-secondary focus:border-secondary sm:text-sm"
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">
-                            <Clock size={16} className="inline mr-1"/> Durasi Buku
-                        </label>
-                        <select 
-                            value={durationWeeks} 
-                            onChange={e => setDurationWeeks(parseInt(e.target.value))}
-                            className="block w-full border-slate-300 rounded-md shadow-sm focus:ring-secondary focus:border-secondary sm:text-sm"
-                        >
-                            <option value={1}>1 Minggu</option>
-                            <option value={2}>2 Minggu</option>
-                            <option value={3}>3 Minggu</option>
-                            <option value={4}>4 Minggu (1 Bulan)</option>
+            <section className="card">
+                <div className="grid grid-cols-2 gap-4 p-4 sm:p-5 lg:grid-cols-5">
+                    <label className="col-span-2 block lg:col-span-1">
+                        <span className="field-label">Mulai tanggal (Senin)</span>
+                        <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="field" />
+                    </label>
+                    <label className="block">
+                        <span className="field-label">Durasi</span>
+                        <select value={durationWeeks} onChange={(e) => setDurationWeeks(parseInt(e.target.value))} className="field">
+                            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} minggu</option>)}
                         </select>
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">
-                            Halaqah per Halaman
-                        </label>
-                        <select 
-                            value={maxPerPage} 
-                            onChange={e => setMaxPerPage(parseInt(e.target.value))}
-                            className="block w-full border-slate-300 rounded-md shadow-sm focus:ring-secondary focus:border-secondary sm:text-sm"
-                        >
-                            <option value={1}>1 Halaqah</option>
-                            <option value={2}>2 Halaqah</option>
-                            <option value={3}>3 Halaqah</option>
-                            <option value={4}>4 Halaqah</option>
-                            <option value={5}>5 Halaqah</option>
+                    </label>
+                    <label className="block">
+                        <span className="field-label">Halaqah per halaman</span>
+                        <select value={maxPerPage} onChange={(e) => setMaxPerPage(parseInt(e.target.value))} className="field">
+                            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} halaqah</option>)}
                         </select>
-                    </div>
-
-                    <div>
-                         <label className="block text-sm font-medium text-slate-700 mb-1">
-                            <Filter size={16} className="inline mr-1"/> Jenis Halaqah
-                        </label>
-                        <select 
-                            value={selectedType} 
-                            onChange={e => setSelectedType(e.target.value as HalaqahType)} 
-                            className="block w-full border-slate-300 rounded-md shadow-sm focus:ring-secondary focus:border-secondary sm:text-sm"
-                        >
-                            {/* Uses Dynamic availableTypes */}
-                            {availableTypes.map(t => <option key={t} value={t}>{t}</option>)}
+                    </label>
+                    <label className="block">
+                        <span className="field-label">Jenis halaqah</span>
+                        <select value={selectedType} onChange={(e) => setSelectedType(e.target.value as HalaqahType)} className="field">
+                            {availableTypes.map((t) => <option key={t} value={t}>{t}</option>)}
                         </select>
-                    </div>
-
-                    <div>
-                         <label className="block text-sm font-medium text-slate-700 mb-1">
-                            Marhalah
-                        </label>
-                        <select 
-                            value={selectedMarhalah} 
-                            onChange={e => setSelectedMarhalah(e.target.value as Marhalah | 'all')} 
-                            className="block w-full border-slate-300 rounded-md shadow-sm focus:ring-secondary focus:border-secondary sm:text-sm"
-                        >
-                            <option value="all">Semua Marhalah</option>
-                            {globalMarhalahs.map(m => <option key={m} value={m}>{m}</option>)}
+                    </label>
+                    <label className="block">
+                        <span className="field-label">Marhalah</span>
+                        <select value={selectedMarhalah} onChange={(e) => setSelectedMarhalah(e.target.value as Marhalah | 'all')} className="field">
+                            <option value="all">Semua marhalah</option>
+                            {globalMarhalahs.map((m) => <option key={m} value={m}>{m}</option>)}
                         </select>
-                    </div>
+                    </label>
                 </div>
-
-                <div className="flex justify-between items-center border-t border-slate-100 pt-4">
-                     <div className="text-sm text-slate-500">
-                        {filteredHalaqah.length > 0 
-                            ? `Siap mencetak ${filteredHalaqah.length} halaqah (Max ${maxPerPage}/halaman). Total ${durationWeeks} Minggu.` 
-                            : 'Tidak ada data halaqah.'}
-                    </div>
-                    <button 
-                        onClick={handleDownloadPDF} 
-                        disabled={filteredHalaqah.length === 0}
-                        className="bg-secondary text-white font-bold py-2.5 px-6 rounded-lg hover:bg-accent transition-colors flex items-center shadow-sm disabled:bg-slate-400 disabled:cursor-not-allowed"
-                    >
-                        <Printer size={20} className="mr-2" />
-                        Download PDF
-                    </button>
+                <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3 sm:px-5">
+                    <p className="text-sm text-slate-500">
+                        {filteredHalaqah.length > 0
+                            ? `${filteredHalaqah.length} halaqah, ${maxPerPage} per halaman, untuk ${durationWeeks} minggu.`
+                            : 'Tidak ada halaqah pada pilihan ini.'}
+                    </p>
+                    <button type="button" onClick={handleDownloadPDF} disabled={filteredHalaqah.length === 0} className="btn btn-primary w-full sm:hidden"><Download size={16} /> Unduh PDF</button>
                 </div>
-            </Card>
+            </section>
 
-            {/* Live Preview Section */}
-            <div className="bg-slate-200 p-4 rounded-xl border border-slate-300">
-                <div className="flex justify-between items-center mb-2">
-                    <h3 className="font-bold text-slate-700">Pratinjau</h3>
-                    {!previewUrl && <span className="text-sm text-slate-500 italic">Menyiapkan preview...</span>}
+            <section className="card overflow-hidden">
+                <div className="card-header">
+                    <h2 className="judul-bagian">Pratinjau</h2>
+                    {!previewUrl && filteredHalaqah.length > 0 && <span className="keterangan">Menyiapkan pratinjau…</span>}
                 </div>
-                <div className="w-full h-[750px] bg-white rounded shadow-lg overflow-hidden relative">
+                <div className="h-[60vh] bg-slate-100 sm:h-[750px]">
                     {previewUrl ? (
-                        <iframe src={previewUrl} className="w-full h-full" title="PDF Preview"></iframe>
+                        <iframe src={previewUrl} className="h-full w-full" title="Pratinjau PDF"></iframe>
                     ) : (
-                         <div className="flex h-full items-center justify-center text-slate-400">
-                            {filteredHalaqah.length === 0 ? "Tidak ada data untuk ditampilkan." : "Memuat..."}
+                        <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                            {filteredHalaqah.length === 0 ? 'Tidak ada data untuk ditampilkan.' : 'Memuat…'}
                         </div>
                     )}
                 </div>
-            </div>
+            </section>
         </div>
     );
 };

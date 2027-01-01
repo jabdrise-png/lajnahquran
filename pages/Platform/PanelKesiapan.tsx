@@ -102,10 +102,10 @@ const TabMigrasi: React.FC = () => {
           <thead className="sticky top-0 bg-white"><tr><th className="text-left">File migrasi</th><th className="text-left">Status</th><th className="text-left">Dijalankan</th><th /></tr></thead>
           <tbody>{baris.map((b) => (
             <tr key={b.nama} className={b.status === 'belum' ? 'bg-red-50/40' : b.status === 'tidak_terdeteksi' ? 'bg-amber-50/40' : ''}>
-              <td className="font-mono text-xs text-slate-700">{b.nama}</td>
+              <td className="!whitespace-normal break-all font-mono text-xs text-slate-700">{b.nama}</td>
               <td><span className={`badge ${LABEL_MIGRASI[b.status].kelas}`}>{LABEL_MIGRASI[b.status].label}</span></td>
               <td className="text-xs text-slate-500">{b.dijalankan_pada ? `${waktu(b.dijalankan_pada)}${b.cara === 'manual' ? ' · manual' : ''}` : b.status === 'terdeteksi' ? 'Sebelum pencatatan otomatis' : '–'}</td>
-              <td className="text-right">{(b.status === 'tidak_terdeteksi' || b.status === 'belum') && <button type="button" className="btn btn-ghost btn-sm" onClick={() => tandai(b.nama)}>Tandai sudah</button>}</td>
+              <td className="whitespace-nowrap text-right">{(b.status === 'tidak_terdeteksi' || b.status === 'belum') && <button type="button" className="btn btn-ghost btn-sm" onClick={() => tandai(b.nama)}>Tandai sudah</button>}</td>
             </tr>
           ))}</tbody>
         </TabelUrut>
@@ -281,18 +281,12 @@ const TabAi: React.FC = () => {
   );
 };
 
-const PanelKesiapan: React.FC = () => {
-  const [tab, setTab] = useState<Tab>('migrasi');
-  const TABS: [Tab, string, typeof Database][] = [['migrasi', 'Migrasi database', Database], ['galat', 'Galat aplikasi', Bug], ['ai', 'Asisten AI', Bot]];
-  return (
-    <div className="card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-        <div className="flex items-center gap-2"><CircleHelp size={18} className="text-slate-400" /><h2 className="text-base font-semibold text-slate-900">Kesiapan produksi</h2></div>
-        <div className="tabs">{TABS.map(([k, l, I]) => <button key={k} type="button" className={`tab inline-flex items-center gap-1.5 ${tab === k ? 'tab-aktif' : ''}`} onClick={() => setTab(k)}><I size={14} /> {l}</button>)}</div>
-      </div>
-      <div className="p-5">{tab === 'migrasi' ? <TabMigrasi /> : tab === 'galat' ? <TabGalat /> : <TabAi />}</div>
-    </div>
-  );
-};
+const JUDUL: Record<Tab, string> = { migrasi: 'Migrasi database', galat: 'Galat aplikasi', ai: 'Asisten AI' };
+const PanelKesiapan: React.FC<{ bagian: Tab }> = ({ bagian }) => (
+  <div className="card">
+    <div className="card-header"><h2 className="judul-bagian">{JUDUL[bagian]}</h2></div>
+    <div className="p-4 sm:p-5">{bagian === 'migrasi' ? <TabMigrasi /> : bagian === 'galat' ? <TabGalat /> : <TabAi />}</div>
+  </div>
+);
 
 export default PanelKesiapan;

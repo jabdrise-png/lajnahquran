@@ -2,6 +2,7 @@
  * Tab Ringkasan harian (fitur v1): ringkasan kehadiran per sesi ke grup Telegram (chat ID grup),
  * otomatis setelah absensi semua halaqah pada sesi itu disimpan.
  */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, RefreshCw, Send } from 'lucide-react';
 import { Checkbox, EmptyState, LoadingState, StatusBadge, Switch } from '../../../components/ui/SaaSPrimitives';
@@ -157,7 +158,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
         <label className="kontrol-label"><span>Tanggal</span>
           <input type="date" className="kontrol-dalam" value={tanggal} max={tglLokal()} onChange={(e) => e.target.value && setTanggal(e.target.value)} />
         </label>
-        <select className="kontrol" value={sesi} onChange={(e) => setSesi(e.target.value)} aria-label="Sesi">
+        <SaringHp><select className="kontrol" value={sesi} onChange={(e) => setSesi(e.target.value)} aria-label="Sesi">
           <option value="">Semua sesi</option>{unik((baris || []).map((b) => b.slot)).map((s) => <option key={s} value={s}>{namaSesi(s)}</option>)}
         </select>
         <select className="kontrol" value={marhalah} onChange={(e) => setMarhalah(e.target.value)} aria-label="Marhalah">
@@ -165,7 +166,7 @@ const TabHarian: React.FC<KonteksTab> = ({ set, simpanSet, siap }) => {
         </select>
         <select className="kontrol" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
           <option value="">Semua status</option><option value="terkirim">Terkirim</option><option value="gagal">Gagal</option><option value="belum">Belum dikirim</option>
-        </select>
+        </select></SaringHp>
       </div></div>
 
       {baris === null ? <LoadingState rows={4} label="Memuat ringkasan…" /> : tampil.length === 0

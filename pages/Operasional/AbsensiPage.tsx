@@ -5,6 +5,7 @@
  * Waktu yang bisa dipilih mengikuti jadwal halaqah (BUG-11). Sesi tercatat saat absensi pertama disimpan.
  * Fase 8c: tata letak sama dengan Sesi Halaqah (KPI -> filter penuh -> kartu dengan dropdown status).
  */
+import { tanggalId } from '../../lib/bisnis';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Save, RefreshCw } from 'lucide-react';
@@ -242,7 +243,7 @@ const AbsensiPage: React.FC = () => {
       )}
 
       {visible.length > 0 && (
-        <div className="card bilah-simpan pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="card bilah-simpan px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <span className="hidden sm:block text-xs text-slate-500">
             {totalBerubah > 0
               ? `${totalBerubah} perubahan di ${kartuBerubah} halaqah belum disimpan.`
@@ -267,7 +268,7 @@ const AbsensiPage: React.FC = () => {
 
       <AlasanDialog
         isOpen={mintaAlasan}
-        title={`Koreksi absensi ${date}`}
+        title={`Koreksi absensi ${tanggalId(date)}`}
         description={<>Anda mengubah absensi yang sudah tersimpan pada tanggal yang sudah lewat ({slot}). Alasan dicatat di log audit.</>}
         confirmLabel="Simpan koreksi"
         busy={menyimpan}

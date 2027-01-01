@@ -9,6 +9,7 @@
  * Fase 8c: urutan KPI -> filter -> tab; filter penuh (nama, marhalah, jenis halaqah, halaqah, tanggal, waktu,
  * "Tandai semua hadir"); status kehadiran berupa dropdown; tab Setoran berupa daftar santri.
  */
+import { tanggalId } from '../../lib/bisnis';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useSupabaseData, useRiwayat } from '../../hooks/useSupabaseData';
@@ -165,7 +166,7 @@ const SesiHalaqahPage: React.FC = () => {
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Santri" value={roster.length} />
         <StatCard label="Hadir" value={`${hadirSesi}/${sesiAbsen.length || 0}`} tone={sesiAbsen.length ? 'success' : 'neutral'} />
-        <StatCard label="Setoran" value={`${santriPerSesi}/${roster.length}`} tone="primary" />
+        <StatCard label="Setoran" value={`${santriPerSesi}/${roster.length}`} />
       </div>
 
       <FilterSesi
@@ -229,15 +230,17 @@ const SesiHalaqahPage: React.FC = () => {
       {active && tab === 'santri' && (
         <div className="card divide-y divide-slate-100">
           {progresSantri.filter((p) => cocokNama(p.santri)).map((p) => (
-            <div key={p.santri.id} className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div key={p.santri.id} className="px-4 py-3 sm:flex sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-slate-800">{p.santri.nama}</div>
-                <div className="text-sm sm:text-xs text-slate-500">{labelArah((p.santri as any).arah_hafalan)} · posisi terakhir: {p.posisi}</div>
+                <div className="truncate text-sm font-medium text-slate-900">{p.santri.nama}</div>
+                <div className="text-xs text-slate-500">{labelArah((p.santri as any).arah_hafalan)}{p.posisi && p.posisi !== '-' ? ` · terakhir ${p.posisi}` : ''}</div>
               </div>
-              <div className="text-sm sm:text-xs text-slate-700">Ziyadah <b>{p.ziyadah}</b> hal</div>
-              <div className="text-sm sm:text-xs text-slate-700">Murojaah <b>{p.murojaah}</b> hal</div>
-              {p.ulang > 0 && <div className="text-sm sm:text-xs text-red-700">{p.ulang}× ulang</div>}
-              <div className="text-sm sm:text-xs text-slate-700">Hadir <b>{p.kehadiran === null ? '-' : `${p.kehadiran}%`}</b></div>
+              <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 tabular-nums sm:mt-0 sm:shrink-0 sm:justify-end sm:text-sm">
+                <span>Ziyadah <b className="font-medium text-slate-900">{p.ziyadah}</b> hal</span>
+                <span>Murojaah <b className="font-medium text-slate-900">{p.murojaah}</b> hal</span>
+                <span>Hadir <b className="font-medium text-slate-900">{p.kehadiran === null ? '-' : `${p.kehadiran}%`}</b></span>
+                {p.ulang > 0 && <span className="text-red-700">{p.ulang}× ulang</span>}
+              </div>
             </div>
           ))}
           {progresSantri.length === 0 && <p className="px-4 py-3 text-sm sm:text-xs text-slate-500">Belum ada santri.</p>}
@@ -249,8 +252,8 @@ const SesiHalaqahPage: React.FC = () => {
           {riwayatSesi.length === 0 && <p className="px-4 py-3 text-sm sm:text-xs text-slate-500">Belum ada sesi tercatat pada tahun ajaran ini.</p>}
           {riwayatSesi.map((r) => (
             <button key={`${r.date}-${r.slot}`} type="button" onClick={() => { setDate(r.date); setSlot(r.slot); setTab('absensi'); }}
-              className="menu-item justify-between">
-              <span className="text-sm font-medium text-slate-800">{r.date} · {r.slot}</span>
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50">
+              <span className="text-sm font-medium text-slate-800">{tanggalId(r.date)} · {r.slot}</span>
               <span className="text-sm sm:text-xs text-slate-600">Hadir {r.hadir}/{r.total} · {r.setoran} setoran</span>
             </button>
           ))}

@@ -1,3 +1,4 @@
+import { MenuLainnya } from '../components/ActionDropdown';
 import React, { useState, useEffect } from 'react';
 import Modal from '../components/Modal';
 import { supabase } from '../lib/supabaseClient';
@@ -538,7 +539,7 @@ const Users: React.FC = () => {
                             onClick={openAddModal}
                             className="btn btn-primary"
                         >
-                            <Plus size={16} /> Undang Pengguna Baru
+                            <Plus size={16} /> Undang pengguna
                         </button>
                     ) : undefined
                 }
@@ -547,7 +548,7 @@ const Users: React.FC = () => {
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="space-y-1">
                         <div className="font-semibold text-blue-950">
-                            Tautan Aktivasi Undangan Sekali Pakai ({lastIssuedInvite.email})
+                            Tautan undangan ({lastIssuedInvite.email})
                         </div>
                         <div className="font-mono text-xs text-blue-900 break-all">
                             {window.location.origin}{lastIssuedInvite.invitePath}
@@ -563,7 +564,7 @@ const Users: React.FC = () => {
                             }}
                             className="btn btn-primary btn-sm"
                         >
-                            Salin Tautan /invite
+                            Salin tautan
                         </button>
                         <button
                             type="button"
@@ -626,17 +627,17 @@ const Users: React.FC = () => {
                                                 </span>
                                             ) : user.role === 'pending' ? (
                                                 <span className="badge badge-kuning">
-                                                    Menunggu Aktivasi
+                                                    Menunggu aktivasi
                                                 </span>
                                             ) : (
-                                                <span className={`badge ${user.role === 'admin' ? 'badge-biru' : 'badge-hijau'}`}>
+                                                <span className={`badge ${'badge-netral'}`}>
                                                     {LABEL_PERAN[user.role] || user.role}
                                                 </span>
                                             )}
                                             {(user.grants || [])
                                                 .filter(g => g.status === 'active' && g.role !== 'superadmin' && g.role !== user.role)
                                                 .map(g => (
-                                                    <span key={g.id} className="badge badge-hijau">
+                                                    <span key={g.id} className="badge badge-netral">
                                                         + {LABEL_PERAN[g.role] || g.role}
                                                     </span>
                                                 ))}
@@ -701,25 +702,10 @@ const Users: React.FC = () => {
                                                 </button>
                                             )}
                                             
-                                            {(canManageGrant(user) || user.id === currentUser?.id) && (
-                                                <button 
-                                                    onClick={() => openEditModal(user)}
-                                                    className="btn-icon hover:!text-blue-600"
-                                                    title={user.id === currentUser?.id ? 'Edit Nama Saya' : 'Edit Pengguna'}
-                                                >
-                                                    <Edit size={15} />
-                                                </button>
-                                            )}
-                                            
-                                            {canManageGrant(user) && user.role !== 'super_admin' && user.role !== 'superadmin' && user.grant_status !== 'revoked' && (
-                                                <button 
-                                                    onClick={() => handleDeleteUser(user)}
-                                                    className="btn-icon hover:!text-red-600 hover:!bg-red-50"
-                                                    title="Cabut Akses / Batalkan Undangan (Non-Destruktif)"
-                                                >
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            )}
+                                            <MenuLainnya label={`Tindakan untuk ${user.full_name || user.email}`} items={[
+                                                ...(canManageGrant(user) || user.id === currentUser?.id ? [{ label: user.id === currentUser?.id ? 'Ubah nama saya' : 'Ubah pengguna', ikon: <Edit size={16} />, onClick: () => openEditModal(user) }] : []),
+                                                ...(canManageGrant(user) && user.role !== 'super_admin' && user.role !== 'superadmin' && user.grant_status !== 'revoked' ? [{ label: user.grant_status === 'invited' ? 'Batalkan undangan' : 'Cabut akses', ikon: <Trash2 size={16} />, bahaya: true, onClick: () => { handleDeleteUser(user); } }] : []),
+                                            ]} />
                                         </div>
                                     </td>
                                 </tr>
@@ -733,7 +719,7 @@ const Users: React.FC = () => {
             <Modal 
                 isOpen={isModalOpen} 
                 onClose={() => setIsModalOpen(false)} 
-                title={modalMode === 'add' ? "Tambah User Baru" : "Edit Data User"}
+                title={modalMode === 'add' ? "Undang pengguna" : "Ubah pengguna"}
             >
                 <div className="space-y-4">
                     {/* --- ADD MODE ONLY FIELDS --- */}
@@ -812,28 +798,19 @@ const Users: React.FC = () => {
                                         </div>
                                     )}
                                 </div>
-                            ) : (
-                                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
-                                    <label className="field-label">Tujuan Organisasi</label>
-                                    <div className="text-sm text-slate-600 font-medium">
-                                        <Building size={14} className="inline mr-2 text-slate-400" />
-                                        {currentUser?.organizations?.name || 'Ma\'had Anda'}
-                                    </div>
-                                </div>
-                            )}
+                            ) : null}
                         </>
                     )}
 
                     {/* --- EDIT MODE DISPLAY --- */}
                     {modalMode === 'edit' && (
                         <>
-                            <div className="mb-2">
-                                <label className="block text-xs font-semibold text-slate-400 mb-1">Email Akun</label>
-                                <div className="p-2 bg-slate-100 rounded text-slate-600 text-sm">{formData.email}</div>
-                            </div>
-                            
-                            {/* Org Name Editing is only allowed here, not switching orgs */}
                             <div>
+                                <span className="field-label">Email</span>
+                                <p className="text-sm text-slate-600">{formData.email || 'Belum ada email'}</p>
+                            </div>
+                            {/* Nama lembaga hanya bisa diubah superadmin */}
+                            <div className={currentUser?.role !== 'super_admin' ? 'hidden' : ''}>
                                 <label className="field-label">Nama Ma'had</label>
                                 <div className="relative">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Building size={16} className="text-slate-400"/></div>
@@ -851,7 +828,7 @@ const Users: React.FC = () => {
 
                     {/* --- COMMON FIELDS --- */}
                     <div>
-                        <label className="field-label">Nama Lengkap Pengguna</label>
+                        <label className="field-label">Nama lengkap</label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><User size={16} className="text-slate-400"/></div>
                             <input 
@@ -865,13 +842,13 @@ const Users: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="field-label">{modalMode === 'edit' ? 'Peran' : 'Role Kanonik (3-Role SaaS)'}</label>
+                        <label className="field-label">{'Peran'}</label>
                         {modalMode === 'edit' && formData.role !== 'super_admin' && formData.role !== 'superadmin' ? (
                             <div className="space-y-2 rounded-lg border border-slate-200 p-3">
                                 {[
                                     { role: 'admin', label: 'Admin Lembaga' },
-                                    { role: 'musammi', label: "Musammi' (Pengampu Halaqah)" },
-                                    { role: 'wali_kelas', label: 'Wali Kelas (melihat capaian santri kelasnya)' },
+                                    { role: 'musammi', label: "Musammi'" },
+                                    { role: 'wali_kelas', label: 'Wali Kelas' },
                                 ].map(opt => {
                                     const isSelf = currentUserId === currentUser?.id;
                                     const callerIsSuper = currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin';
@@ -908,9 +885,9 @@ const Users: React.FC = () => {
                               (modalMode === 'edit' && currentUserId === currentUser?.id && formData.role === 'admin')) && (
                                 <option value="admin">Admin Lembaga</option>
                             )}
-                            <option value="musammi">Musammi' (Pengampu Halaqah)</option>
+                            <option value="musammi">Musammi'</option>
                             {!(currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin') && modalMode === 'add' && (
-                                <option value="wali_kelas">Wali Kelas (melihat capaian santri kelasnya)</option>
+                                <option value="wali_kelas">Wali Kelas</option>
                             )}
                             {(currentUser?.role === 'super_admin' || currentUser?.role === 'superadmin') && (
                                 <option value="super_admin">Superadmin Platform</option>
@@ -922,7 +899,7 @@ const Users: React.FC = () => {
                                 onUbah={(id, nama) => { setTautId(id); if (nama && !formData.fullName) setFormData({ ...formData, fullName: nama }); }} />
                         )}
                         <p className="text-xs text-slate-400 mt-1">
-                            Admin Lembaga dapat membuat akun Musammi' dan Wali Kelas. Penunjukan Admin Lembaga hanya dilakukan oleh Superadmin Platform.
+                            Admin Lembaga ditunjuk oleh pengelola aplikasi.
                         </p>
                     </div>
 
@@ -938,7 +915,7 @@ const Users: React.FC = () => {
                             disabled={isSubmitting}
                             className="btn btn-primary"
                         >
-                            {isSubmitting ? 'Menyimpan...' : (modalMode === 'add' ? 'Buat User' : 'Simpan Perubahan')}
+                            {isSubmitting ? 'Menyimpan…' : (modalMode === 'add' ? 'Buat undangan' : 'Simpan')}
                         </button>
                     </div>
                 </div>

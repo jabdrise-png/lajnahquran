@@ -33,7 +33,7 @@ test('U1/U3/U4: bilah aksi absensi, kartu 2 kolom, menu ⋯ Nilai & Raport di HP
 
 test('U2/U5/U6/U7/U8: kelas tombol bersama, label filter di atas, warna token, label Indonesia', () => {
   const css = read('index.css');
-  for (const k of ['.btn-icon-kecil', '.btn-tautan', '.panel-filter .kontrol-label:has(> span:first-child)']) assert.ok(css.includes(k), k);
+  for (const k of ['.btn-icon-kecil', '.btn-tautan', '.panel-filter .kontrol-label:not(.kontrol-sebaris):has(> span:first-child)']) assert.ok(css.includes(k), k);
   for (const f of fs.readdirSync('pages').filter((x) => x.startsWith('WebsiteEditorPage'))) {
     assert.doesNotMatch(read(`pages/${f}`), /-\[#[0-9a-fA-F]{6}\]/, f);
   }

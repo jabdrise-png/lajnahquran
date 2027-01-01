@@ -23,7 +23,7 @@ test('Paket 34 · biru merek lebih lembut dan palet grafik lembut', () => {
 test('Paket 34 · satu informasi per baris (Kop, Telegram templat)', () => {
   const kop = baca('components/PengaturanKopLaporan.tsx');
   assert.doesNotMatch(kop, /lg:grid-cols-2/);
-  assert.doesNotMatch(kop, /md:grid-cols-3/);
+  assert.match(kop, /grid grid-cols-1 gap-3 md:grid-cols-3/); // Paket 38b: penanda tangan berdampingan, selebar kartu
   assert.doesNotMatch(baca('pages/Pengaturan/telegram/TabPengaturan.tsx'), /lg:grid-cols-2|lg:col-span-2/);
 });
 

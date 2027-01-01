@@ -31,7 +31,7 @@ const TabKelas: React.FC<{ d: DataAnalitik; satuMarhalah: boolean }> = ({ d, sat
           <ResponsiveContainer>
             <BarChart data={baris.map((b) => b.grafik)} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barCategoryGap={8}>
               <CartesianGrid horizontal={false} stroke="#eef2f7" />
-              <XAxis type="number" domain={[0, 100]} unit="%" tick={AXIS} tickLine={false} axisLine={false} />
+              <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} allowDataOverflow unit="%" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis type="category" dataKey="label" tick={{ ...AXIS, fontWeight: 600 }} tickLine={false} axisLine={false} width={satuMarhalah ? 56 : 130} />
               <Tooltip formatter={(v: number, k: string) => [fPersen(v), namaStatus(k)]} />
               {kodeStatus.map((s, i) => (

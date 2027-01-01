@@ -1,4 +1,5 @@
 /** Tab Kehadiran mingguan: kirim manual ke wali terpilih, isi pesan bisa diubah per santri. */
+import SaringHp from '../../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Eye, Send } from 'lucide-react';
 import { Checkbox, EmptyState, LoadingState } from '../../../components/ui/SaaSPrimitives';
@@ -95,12 +96,12 @@ const TabMingguan: React.FC<KonteksTab> = ({ set }) => {
             {minggu.map((m) => <option key={m.nilai} value={m.nilai}>{m.label}</option>)}
           </select>
         </label>
-        <select className="kontrol" value={kelas} onChange={(e) => setKelas(e.target.value)} aria-label="Kelas">
+        <SaringHp><select className="kontrol" value={kelas} onChange={(e) => setKelas(e.target.value)} aria-label="Kelas">
           <option value="">Semua kelas</option>{kelasOpsi.map((k) => <option key={k}>{k}</option>)}
         </select>
         <select className="kontrol" value={halaqah} onChange={(e) => setHalaqah(e.target.value)} aria-label="Halaqah">
           <option value="">Semua halaqah</option>{halaqahOpsi.map((k) => <option key={k}>{k}</option>)}
-        </select>
+        </select></SaringHp>
         <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} />
       </div></div>
       {baris === null ? <LoadingState rows={5} label="Memuat rekap kehadiran…" /> : tampil.length === 0

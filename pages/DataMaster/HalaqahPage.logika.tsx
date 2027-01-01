@@ -11,7 +11,7 @@ import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { HalaqahType, Marhalah, Waktu, Halaqah, Santri } from '../../types';
 import { samaJenis, waktuDariTeks, kunciJenisHalaqah } from '../../lib/referensiHalaqah';
 import { halaqahAktif } from '../../lib/statusAktif';
-import {   Plus, Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, Save, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
+import { Trash, Users, Edit, ArrowLeft, X, Search, Upload, Download, FileSpreadsheet, FileText, CheckSquare, Square, Clock, ChevronDown, Hash, Check, ChevronRight, RefreshCw , Calendar  } from 'lucide-react';
 import { useLocation, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { id as localeId } from 'date-fns/locale';
@@ -699,19 +699,19 @@ export function useHalaqahPageLogika() {
                 <div className="space-y-4">
                     {/* No Urut (Small) & Nama Halaqah (Wide) */}
                     <div className="md:col-span-3">
-                        <label className="field-label">No. Urut</label>
+                        <label className="field-label">Nomor urut</label>
                         <div className="relative">
                             <input type="number" placeholder="999" className="field" value={noUrut} onChange={e => setNoUrut(parseInt(e.target.value))} />
                         </div>
                     </div>
                     <div className="md:col-span-9">
-                        <label className="field-label">Nama Halaqah <span className="text-red-500">*</span></label>
+                        <label className="field-label">Nama halaqah <span className="text-red-500">*</span></label>
                         <input type="text" placeholder="Contoh: Halaqah Abu Bakar" className="field" value={newHalaqahName} onChange={e => setNewHalaqahName(e.target.value)} />
                     </div>
 
                     {/* Row 2: Jenis, Marhalah, Waktu */}
                     <div className="md:col-span-4">
-                        <label className="field-label">Jenis Halaqah</label>
+                        <label className="field-label">Jenis halaqah</label>
                         {isCustomJenis ? (
                             <div className="flex gap-2">
                                 <input type="text" placeholder="Jenis Baru..." className="field" value={customJenisName} onChange={e => setCustomJenisName(e.target.value)} autoFocus />
@@ -743,7 +743,7 @@ export function useHalaqahPageLogika() {
                         />
                     </div>
                     <div className="md:col-span-4">
-                        <label className="field-label">Mode Pencatatan</label>
+                        <label className="field-label">Cara mencatat</label>
                         <select className="field" value={selectedMode} onChange={e => setSelectedMode(e.target.value === 'rekap' ? 'rekap' : 'harian')}>
                             <option value="harian">Harian (setoran dicatat tiap hari)</option>
                             <option value="rekap">Rekap (diisi sekali per periode)</option>
@@ -776,7 +776,7 @@ export function useHalaqahPageLogika() {
                     disabled={isSubmitting} 
                     className="btn btn-primary"
                 >
-                    {isSubmitting ? 'Menyimpan...' : (isEdit ? <><Save size={16} className="mr-2"/> Simpan Perubahan</> : <><Plus size={16} className="mr-2"/> Buat Halaqah</>)}
+                    {isSubmitting ? 'Menyimpan…' : (isEdit ? 'Simpan' : 'Buat halaqah')}
                 </button>
             </div>
         </div>

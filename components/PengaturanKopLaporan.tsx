@@ -260,11 +260,11 @@ export const PengaturanKopLaporan: React.FC<{ namaLembaga: string; logoLembaga?:
             </div>
             {data.ttd.aktif && (
               <div className="space-y-3">
-                <label className="block max-w-xs">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3"><label className="block">
                   <span className="field-label">Kota</span>
                   <input className="field" value={data.ttd.kota} placeholder="Contoh: Banyumas" onChange={(e) => ubahTtd({ kota: e.target.value })} />
-                </label>
-                <div className="max-w-xl space-y-3">
+                </label></div>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                   {data.ttd.penanda.map((p, i) => (
                     <div key={i} className="space-y-2.5 rounded-xl border border-slate-200 p-3">
                       <div className="flex items-center justify-between">

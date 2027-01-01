@@ -64,7 +64,7 @@ export const ProgresHalaqahTab: React.FC<{
       <div className="wadah-tabel overflow-x-auto">
         <TabelUrut className="tabel tabel-kartu">
           <thead><tr>
-            <th>Halaqah</th><th>Musammi'</th><th className="text-right">Santri</th><th className="text-right">Ziyadah</th>
+            <th className="min-w-[180px]">Halaqah</th><th>Musammi'</th><th className="text-right">Santri</th><th className="text-right">Ziyadah</th>
             <th className="text-right">Murojaah</th><th className="text-right">Kehadiran</th><th className="text-right">Setoran</th><th>Form</th>
             {pertanyaan.map((q) => <th key={q.id} className="min-w-40">{q.pertanyaan}</th>)}
           </tr></thead>

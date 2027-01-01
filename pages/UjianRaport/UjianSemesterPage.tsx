@@ -33,7 +33,7 @@ import PilihJenisUjian from '../../components/musammi/PilihJenisUjian';
 
 type Mode = 'baru' | 'remedial' | 'koreksi';
 type Tab = 'nilai' | 'remedial' | 'catatan';
-const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-2 sm:py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60 disabled:bg-slate-50';
+const inputCls = 'field';
 
 const UjianSemesterPage: React.FC = () => {
   const {

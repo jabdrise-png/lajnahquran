@@ -441,7 +441,7 @@ const UjianBulananPage: React.FC = () => {
       </div>
 
       {periodId && (
-        <div className={`fixed left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
+        <div className={`fixed left-0 right-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
           style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
           <span className="mr-auto min-w-0 truncate text-xs text-slate-500">{isiDraf.length || isiMateri.length
             ? `${[isiDraf.length ? `${isiDraf.length} nilai` : '', isiMateri.length ? `${isiMateri.length} materi` : ''].filter(Boolean).join(' · ')} belum disimpan`

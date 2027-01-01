@@ -1,3 +1,4 @@
+import { tanggalId } from '../../lib/bisnis';
 import { NomorHalaman } from '../../components/ui/TabelData';
 import SaringHp from '../../components/ui/SaringHp';
 import { tampilKode } from '../../lib/telegramPesan';
@@ -75,16 +76,15 @@ const SantriPage: React.FC = () => {
                 description="Identitas santri dan kelasnya pada tahun ajaran ini. Klik nama santri untuk melihat progres & riwayat kelas."
                 actions={
                     <>
-                        <button type="button" className="btn btn-secondary" onClick={() => setBukaNis(true)}>Format NIS</button>
                         <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
                             <button onClick={handleExportExcel} className="menu-item">
-                                <FileSpreadsheet size={16} className="text-emerald-600"/> Ekspor Excel
+                                <FileSpreadsheet size={16} className="text-slate-500"/> Ekspor Excel
                             </button>
                             <button onClick={handleExportPDF} className="menu-item">
-                                <FileText size={16} className="text-red-600"/> Ekspor PDF
+                                <FileText size={16} className="text-slate-500"/> Ekspor PDF
                             </button>
-                            <button onClick={() => fileInputRef.current?.click()} className="menu-item border-t border-slate-100">
-                                <Upload size={16} className="text-blue-600"/> Impor dari Excel/CSV
+                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
+                                <Upload size={16} className="text-slate-500"/> Impor dari Excel/CSV
                             </button>
                             <button onClick={handleDownloadTemplate} className="menu-item">
                                 <Download size={16} className="text-slate-500"/> Unduh templat impor
@@ -95,8 +95,9 @@ const SantriPage: React.FC = () => {
                             onClick={() => (langganan?.kuota_penuh ? setKuotaBuka(true) : openModal(null))}
                             className="btn btn-primary justify-center"
                         >
-                            <Plus size={16}/> Tambah Santri
+                            <Plus size={16}/> Tambah
                         </button>
+                        <MenuLainnya items={[{ label: 'Atur format NIS', onClick: () => setBukaNis(true) }]} />
                     </>
                 }
             />
@@ -279,27 +280,27 @@ const SantriPage: React.FC = () => {
                     <div className="space-y-4">
                         <div>
                             <label className="field-label">NIS {wajibNis ? <span className="text-red-500">*</span> : <span className="font-normal text-slate-400">(opsional)</span>}</label>
-                            <input type="text" placeholder={wajibNis ? 'Masukkan NIS' : 'Kosongkan bila lembaga belum memakai NIS'} className="field w-full" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
+                            <input type="text" placeholder={wajibNis ? 'Masukkan NIS' : 'Kosongkan bila lembaga belum memakai NIS'} className="field" value={formData.kode} onChange={e => setFormData({...formData, kode: e.target.value})} />
                         </div>
                         <div>
                             <label className="field-label">Nama Lengkap <span className="text-red-500">*</span></label>
-                            <input type="text" placeholder="Nama Lengkap" className="field w-full" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                            <input type="text" placeholder="Nama Lengkap" className="field" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
                         </div>
                         <div className="space-y-4">
                             <div>
                                 <label className="field-label">Tanggal Lahir</label>
-                                <input type="date" max={new Date().toISOString().slice(0, 10)} className="field w-full" value={formData.tanggal_lahir} onChange={e => setFormData({...formData, tanggal_lahir: e.target.value})} />
+                                <input type="date" max={new Date().toISOString().slice(0, 10)} className="field" value={formData.tanggal_lahir} onChange={e => setFormData({...formData, tanggal_lahir: e.target.value})} />
                             </div>
                             <div>
                                 <label className="field-label">Asal</label>
-                                <input type="text" placeholder="Kota/kabupaten asal" className="field w-full" value={formData.asal} onChange={e => setFormData({...formData, asal: e.target.value})} />
+                                <input type="text" placeholder="Kota/kabupaten asal" className="field" value={formData.asal} onChange={e => setFormData({...formData, asal: e.target.value})} />
                             </div>
                         </div>
                         <div className="space-y-4">
                             <div>
                                 <label className="field-label">Marhalah <span className="text-red-500">*</span></label>
                                 <select 
-                                    className="field w-full" 
+                                    className="field" 
                                     value={formData.marhalah} 
                                     onChange={e => {
                                         const newMarhalah = e.target.value;
@@ -323,7 +324,7 @@ const SantriPage: React.FC = () => {
                             <div className="flex flex-col">
                                 <label className="field-label">Kelas <span className="text-red-500">*</span></label>
                                 <select 
-                                    className="field w-full" 
+                                    className="field" 
                                     value={formData.kelas} 
                                     onChange={e => setFormData({...formData, kelas: e.target.value})}
                                 >
@@ -340,16 +341,16 @@ const SantriPage: React.FC = () => {
                         </div>
                         <div>
                             <label className="field-label">Nama Wali</label>
-                            <input type="text" placeholder="Nama Wali Santri" className="field w-full" value={formData.nama_wali} onChange={e => setFormData({...formData, nama_wali: e.target.value})} />
+                            <input type="text" placeholder="Nama Wali Santri" className="field" value={formData.nama_wali} onChange={e => setFormData({...formData, nama_wali: e.target.value})} />
                         </div>
                         <div>
                             <label className="field-label">No HP / WhatsApp</label>
-                            <input type="text" placeholder="08xxxxxxxxxx" className="field w-full" value={formData.no_hp_wali} onChange={e => setFormData({...formData, no_hp_wali: e.target.value})} />
+                            <input type="text" placeholder="08xxxxxxxxxx" className="field" value={formData.no_hp_wali} onChange={e => setFormData({...formData, no_hp_wali: e.target.value})} />
                         </div>
 
                         <div>
                             <label className="field-label">Telegram Chat ID <span className="normal-case font-medium text-slate-400">(terisi otomatis saat wali mengirim kode ke bot)</span></label>
-                            <input type="text" placeholder="Contoh: 123456789" className="field w-full" value={formData.telegram_chat_id} onChange={e => setFormData({...formData, telegram_chat_id: e.target.value})} />
+                            <input type="text" placeholder="Contoh: 123456789" className="field" value={formData.telegram_chat_id} onChange={e => setFormData({...formData, telegram_chat_id: e.target.value})} />
                         </div>
                     </div>
 
@@ -359,7 +360,7 @@ const SantriPage: React.FC = () => {
                         </div>
                         <div>
                             <label className="field-label">Status <span className="text-red-500">*</span></label>
-                            <select className="field w-full" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})}>
+                            <select className="field" value={formData.status} onChange={e => setFormData({...formData, status: e.target.value as any})}>
                                 <option value="active">Aktif</option>
                                 <option value="inactive">Tidak Aktif</option>
                             </select>
@@ -418,7 +419,7 @@ const SantriPage: React.FC = () => {
                                     return (
                                         <div key={row.id || row.academic_year_id} className="flex justify-between gap-3 px-4 py-2.5">
                                             <dt className="text-slate-900">{(academicYears || []).find((a) => a.id === row.academic_year_id)?.name || `Tahun ${row.academic_year_id}`}
-                                                <span className="block text-xs text-slate-500">{row.enrolled_at || '-'} {row.left_at ? `s/d ${row.left_at}` : 's/d sekarang'}</span></dt>
+                                                <span className="block text-xs text-slate-500">{tanggalId(row.enrolled_at)} sampai {row.left_at ? tanggalId(row.left_at) : 'sekarang'}</span></dt>
                                             <dd className="text-right text-slate-900">{row.kelas} {row.marhalah}
                                                 <span className="block text-xs text-slate-500">{({ active: 'Aktif', promoted: 'Naik kelas', graduated: 'Lulus' } as Record<string, string>)[st] || st}</span></dd>
                                         </div>
@@ -447,6 +448,16 @@ const SantriPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => {
+                                    setDetailSantri(null);
+                                    if (studentId) navigate('/app/students', { replace: true });
+                                }}
+                                className="btn btn-secondary"
+                            >
+                                Tutup
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
                                     const target = detailSantri;
                                     setDetailSantri(null);
                                     if (studentId) navigate('/app/students', { replace: true });
@@ -455,16 +466,6 @@ const SantriPage: React.FC = () => {
                                 className="btn btn-primary"
                             >
                                 Ubah data
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setDetailSantri(null);
-                                    if (studentId) navigate('/app/students', { replace: true });
-                                }}
-                                className="btn btn-secondary"
-                            >
-                                Tutup
                             </button>
                         </div>
                     </div>

@@ -55,7 +55,7 @@ export const MenuDaftar: React.FC<{ items: BagianMenu[]; aktif?: string; onPilih
                       className={`relative flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors lg:min-h-0 lg:rounded-lg lg:px-3 lg:py-2 ${on ? 'bg-slate-100' : 'hover:bg-slate-50'}`}>
                       <span className="min-w-0 flex-1">
                         <span className={`block text-sm font-medium ${on ? 'text-slate-900' : 'text-slate-700'}`}>{it.t}</span>
-                        <span className="mt-0.5 block truncate text-xs text-slate-500">{it.ket}</span>
+                        <span className="mt-0.5 block text-xs text-slate-500">{it.ket}</span>
                       </span>
                       <ChevronRight size={18} className="shrink-0 text-slate-400 lg:hidden" />
                     </button>

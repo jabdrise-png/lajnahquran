@@ -28,16 +28,16 @@ const TahunAjaranPage: React.FC = () => {
                 title={activeSection === 'structure' ? 'Marhalah & Kelas' : 'Tahun Ajaran'}
                 description={activeSection === 'structure'
                     ? 'Jenjang dan kelas lembaga. Dipakai Santri, Halaqah, Target, dan Raport.'
-                    : 'Kelola tahun ajaran & semester, pemeriksaan prasyarat penutupan tahun ajaran, dan arsip historis.'}
+                    : 'Tahun ajaran, semester, dan arsip tahun lalu.'}
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
                         {activeSection === 'years' && (
                             <button
                                 type="button"
                                 onClick={() => openModal(null)}
-                                className="btn btn-primary btn-sm"
+                                className="btn btn-primary"
                             >
-                                <Plus size={15} /> Tambah Tahun Ajaran
+                                <Plus size={16} /> Tambah tahun ajaran
                             </button>
                         )}
                         {activeSection === 'structure' && (
@@ -45,16 +45,16 @@ const TahunAjaranPage: React.FC = () => {
                                 <button
                                     type="button"
                                     onClick={() => openMarhalahModal(null)}
-                                    className="btn btn-secondary btn-sm"
+                                    className="btn btn-secondary"
                                 >
-                                    <Plus size={14} /> Tambah Marhalah
+                                    <Plus size={14} /> Tambah marhalah
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => openKelasModal(null)}
-                                    className="btn btn-primary btn-sm"
+                                    className="btn btn-primary"
                                 >
-                                    <Plus size={15} /> Tambah Kelas & Wali
+                                    <Plus size={16} /> Tambah kelas
                                 </button>
                             </>
                         )}
@@ -98,7 +98,7 @@ const TahunAjaranPage: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => openMarhalahModal(null)}
-                                className="btn btn-primary btn-sm"
+                                className="btn btn-primary"
                             >
                                 <Plus size={14} /> Buat Marhalah Pertama
                             </button>
@@ -114,7 +114,7 @@ const TahunAjaranPage: React.FC = () => {
                                                 <div>
                                                     <h3 className="judul-bagian">{m.nama}</h3>
                                                     <p className="text-xs text-slate-500">
-                                                        {classesForM.length} rombongan belajar terdaftar
+                                                        {classesForM.length} kelas
                                                     </p>
                                                 </div>
                                             </div>
@@ -137,8 +137,8 @@ const TahunAjaranPage: React.FC = () => {
                                                         <th className="w-16">Urutan</th>
                                                         <th>Nama Kelas</th>
                                                         <th>Wali Kelas</th>
-                                                        <th>Kontak Wali Kelas</th>
-                                                        <th>Musyrif Pembina</th>
+                                                        <th>No HP</th>
+                                                        <th>Musyrif</th>
                                                         <th data-urut="tidak" className="w-16"><span className="sr-only">Aksi</span></th>
                                                     </tr>
                                                 </thead>
@@ -188,35 +188,34 @@ const TahunAjaranPage: React.FC = () => {
             ) : (
                 <>
                     {/* Ringkasan Kesiapan Tahun Ajaran Terpilih */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
                         <StatCard
-                            label="Total Tahun Ajaran"
+                            label="Tahun ajaran"
                             value={localAcademicYears.length}
-                            meta="Maks. 1 Tahun Ajaran Aktif"
+                            meta="satu yang aktif"
                             tone="neutral"
                         />
                         <StatCard
-                            label="Santri punya kelas (TA terpilih)"
+                            label="Santri punya kelas"
                             value={enrollmentReadiness.enrolledSantri}
-                            meta={`Dari ${enrollmentReadiness.totalMasterSantri} biodata induk santri aktif`}
+                            meta={`dari ${enrollmentReadiness.totalMasterSantri} santri aktif`}
                             tone="success"
                         />
                         <StatCard
-                            label="Belum ditempatkan di kelas"
+                            label="Belum punya kelas"
                             value={enrollmentReadiness.unassignedCount}
                             meta={
                                 enrollmentReadiness.unassignedCount === 0
-                                    ? 'Seluruh santri telah memiliki kelas'
-                                    : 'Tidak masuk daftar operasional kelas'
+                                    ? 'semua sudah punya kelas'
+                                    : 'belum muncul di daftar kelas'
                             }
                             tone={enrollmentReadiness.unassignedCount === 0 ? 'success' : 'warning'}
                         />
                         <StatCard
-                            label="Kelompok Halaqah Aktif"
+                            label="Halaqah aktif"
                             value={enrollmentReadiness.activeHalaqahCount}
-                            meta="Pada tahun ajaran terpilih"
-                            tone="primary"
-                        />
+                            meta="tahun ajaran ini"
+                            />
                     </div>
 
                     {enrollmentReadiness.unassignedCount > 0 && (
@@ -233,7 +232,7 @@ const TahunAjaranPage: React.FC = () => {
                     )}
 
                     <div className="wadah-tabel">
-                            <TabelUrut className="tabel">
+                            <TabelUrut className="tabel tabel-kartu">
                                 <thead>
                                     <tr>
                                         <th>Tahun ajaran</th>
@@ -276,17 +275,17 @@ const TahunAjaranPage: React.FC = () => {
                                                         <div className="text-xs text-slate-500">Ditutup {new Date(ay.closed_at).toLocaleDateString('id-ID')}</div>
                                                     )}
                                                 </td>
-                                                <td>Semester {ay.active_semester}</td>
-                                                <td className="whitespace-nowrap tabular-nums">
+                                                <td data-label="Waktu">Semester {ay.active_semester}</td>
+                                                <td data-label="Tanggal" className="whitespace-nowrap tabular-nums">
                                                     {getSemesterDateDisplay(ay) || <span className="text-slate-400">Belum diatur</span>}
                                                 </td>
-                                                <td>
+                                                <td data-label="Status">
                                                     <span className="inline-flex flex-wrap items-center gap-1.5">
                                                         <StatusBadge label={badgeMeta.label} tone={badgeMeta.tone} />
                                                         {isCurrentlyViewed && <StatusBadge label="Sedang ditinjau" tone="info" />}
                                                     </span>
                                                 </td>
-                                                <td className="text-right">
+                                                <td data-label="Aksi" className="text-right">
                                                     <div className="inline-flex items-center justify-end gap-2 whitespace-nowrap">
                                                         {tombol.map((x) => (
                                                             <button key={x.label} type="button" onClick={x.onClick} className="btn btn-secondary btn-sm">{x.ikon}{x.label}</button>
@@ -314,29 +313,29 @@ const TahunAjaranPage: React.FC = () => {
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={editingId ? 'Edit Tahun Ajaran & Semester' : 'Tambah Tahun Ajaran Baru'}
+                title={editingId ? 'Ubah tahun ajaran' : 'Tambah tahun ajaran'}
             >
                 <form onSubmit={handleSubmit} className="space-y-4 mt-2">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label className="field-label">
-                                Nama Tahun Ajaran <span className="text-red-600">*</span>
+                                Nama <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="text"
                                 required
                                 placeholder="Contoh: 2026/2027"
-                                className="field w-full"
+                                className="field"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                             />
                         </div>
                         <div>
                             <label className="field-label">
-                                Status Siklus (Lifecycle)
+                                Status
                             </label>
                             <select
-                                className="field w-full"
+                                className="field"
                                 value={formData.status}
                                 onChange={(e) =>
                                     setFormData({
@@ -345,20 +344,20 @@ const TahunAjaranPage: React.FC = () => {
                                     })
                                 }
                             >
-                                <option value="draft">Draft (Perencanaan)</option>
+                                <option value="draft">Rencana</option>
                                 <option value="setup">Persiapan kelas & halaqah</option>
-                                <option value="active">Active (Berjalan)</option>
-                                <option value="closing">Closing (Rekonsiliasi Akhir Tahun)</option>
+                                <option value="active">Berjalan</option>
+                                <option value="closing">Penutupan akhir tahun</option>
                             </select>
                         </div>
                     </div>
 
                     <div>
                         <label className="field-label">
-                            Semester Aktif <span className="text-red-600">*</span>
+                            Semester aktif <span className="text-red-600">*</span>
                         </label>
                         <select
-                            className="field w-full"
+                            className="field"
                             value={formData.active_semester}
                             onChange={(e) => setFormData({ ...formData, active_semester: e.target.value })}
                         >
@@ -367,17 +366,17 @@ const TahunAjaranPage: React.FC = () => {
                         </select>
                     </div>
 
-                    <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/60 space-y-3">
+                    <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-slate-800">Periode Semester Ganjil</h4>
+                            <h4 className="text-sm font-semibold text-slate-900">Semester Ganjil</h4>
                             {formData.active_semester === 'Ganjil' && (
-                                <StatusBadge label="SEMESTER AKTIF" tone="primary" />
+                                <span className="badge badge-biru">Aktif</span>
                             )}
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="field-label">
-                                    Tanggal Mulai
+                                    Mulai
                                 </label>
                                 <input
                                     type="date"
@@ -385,12 +384,12 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, ganjil_start_date: e.target.value })
                                     }
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                             <div>
                                 <label className="field-label">
-                                    Tanggal Berakhir
+                                    Selesai
                                 </label>
                                 <input
                                     type="date"
@@ -398,23 +397,23 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, ganjil_end_date: e.target.value })
                                     }
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                         </div>
                     </div>
 
-                    <div className="border border-slate-200 rounded-lg p-3.5 bg-slate-50/60 space-y-3">
+                    <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-semibold text-slate-800">Periode Semester Genap</h4>
+                            <h4 className="text-sm font-semibold text-slate-900">Semester Genap</h4>
                             {formData.active_semester === 'Genap' && (
-                                <StatusBadge label="SEMESTER AKTIF" tone="primary" />
+                                <span className="badge badge-biru">Aktif</span>
                             )}
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="field-label">
-                                    Tanggal Mulai
+                                    Mulai
                                 </label>
                                 <input
                                     type="date"
@@ -422,12 +421,12 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, genap_start_date: e.target.value })
                                     }
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                             <div>
                                 <label className="field-label">
-                                    Tanggal Berakhir
+                                    Selesai
                                 </label>
                                 <input
                                     type="date"
@@ -435,7 +434,7 @@ const TahunAjaranPage: React.FC = () => {
                                     onChange={(e) =>
                                         setFormData({ ...formData, genap_end_date: e.target.value })
                                     }
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                         </div>
@@ -452,9 +451,9 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary"
                         >
-                            {isSubmitting ? 'Menyimpan...' : 'Simpan Konfigurasi'}
+                            {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                         </button>
                     </div>
                 </form>
@@ -464,13 +463,13 @@ const TahunAjaranPage: React.FC = () => {
             <Modal
                 isOpen={isClosingModalOpen}
                 onClose={() => setIsClosingModalOpen(false)}
-                title={`Verifikasi Prasyarat & Penutupan Tahun Ajaran ${closingTargetYear?.name || ''}`}
+                title={`Tutup tahun ajaran ${closingTargetYear?.name || ''}`}
             >
                 <form onSubmit={handleConfirmCloseAcademicYear} className="space-y-4">
-                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div className="rounded-lg border border-slate-200 p-3.5 space-y-2">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold text-slate-800">
-                                Daftar 6 Prasyarat Penutupan Tahun Ajaran (Server-Side Gate)
+                                Yang harus selesai dulu
                             </span>
                             {closingTargetYear && (
                                 <button
@@ -479,25 +478,21 @@ const TahunAjaranPage: React.FC = () => {
                                     disabled={checkingReadiness}
                                     className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
                                 >
-                                    <RefreshCw size={11} className={checkingReadiness ? 'animate-spin' : ''} /> Periksa Ulang
+                                    <RefreshCw size={11} className={checkingReadiness ? 'animate-spin' : ''} /> Periksa ulang
                                 </button>
                             )}
                         </div>
 
                         {checkingReadiness ? (
                             <div className="py-4 text-center text-xs text-slate-500">
-                                Memeriksa 6 prasyarat penutupan pada server...
+                                Memeriksa…
                             </div>
                         ) : closingReadiness ? (
-                            <div className="space-y-2">
+                            <div className="divide-y divide-slate-200">
                                 {(closingReadiness.prerequisites || []).map((item) => (
                                     <div
                                         key={item.key}
-                                        className={`flex items-center justify-between px-3 py-2 rounded-lg border text-xs ${
-                                            item.passed
-                                                ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                                                : 'bg-red-50 border-red-200 text-red-900'
-                                        }`}
+                                        className="flex items-center justify-between gap-3 py-2 text-sm"
                                     >
                                         <div className="flex items-center gap-2">
                                             {item.passed ? (
@@ -507,28 +502,28 @@ const TahunAjaranPage: React.FC = () => {
                                             )}
                                             <span className="font-medium">{item.label}</span>
                                         </div>
-                                        <span className="font-semibold">
-                                            {item.passed ? '0 (Tuntas)' : `${item.count} Belum Selesai`}
+                                        <span className={item.passed ? 'text-slate-500' : 'font-medium text-red-700'}>
+                                            {item.passed ? 'Selesai' : `${item.count} belum selesai`}
                                         </span>
                                     </div>
                                 ))}
 
                                 {!closingReadiness.can_close && (
-                                    <div className="p-2.5 rounded-lg bg-red-100/80 border border-red-300 text-xs text-red-900 font-medium">
-                                        Penutupan Tahun Ajaran dikunci oleh server hingga seluruh prasyarat di atas bernilai 0.
+                                    <div className="pt-2 text-sm text-red-700">
+                                        Tahun ajaran baru bisa ditutup setelah semuanya selesai.
                                     </div>
                                 )}
                             </div>
                         ) : (
                             <div className="py-3 text-xs text-red-600">
-                                Tidak dapat memverifikasi prasyarat penutupan tahun ajaran.
+                                Pemeriksaan gagal dimuat. Coba periksa ulang.
                             </div>
                         )}
                     </div>
 
                     <div>
                         <label className="field-label">
-                            Catatan Berita Acara Penutupan Tahun Ajaran <span className="text-red-600">*</span>
+                            Catatan penutupan <span className="text-red-600">*</span>
                         </label>
                         <textarea
                             required
@@ -536,7 +531,7 @@ const TahunAjaranPage: React.FC = () => {
                             value={closingReason}
                             onChange={(e) => setClosingReason(e.target.value)}
                             placeholder="Contoh: Seluruh sesi, ujian, remedial, publikasi raport, dan penempatan kelas telah tuntas."
-                            className="field w-full"
+                            className="field"
                         />
                     </div>
 
@@ -556,9 +551,9 @@ const TahunAjaranPage: React.FC = () => {
                                 !closingReason.trim() ||
                                 (closingReadiness !== null && !closingReadiness.can_close)
                             }
-                            className="btn btn-danger btn-sm"
+                            className="btn btn-danger"
                         >
-                            {isSubmitting ? 'Memproses Penutupan...' : 'Kunci & Tutup Tahun Ajaran'}
+                            {isSubmitting ? 'Menutup…' : 'Tutup tahun ajaran'}
                         </button>
                     </div>
                 </form>
@@ -568,12 +563,12 @@ const TahunAjaranPage: React.FC = () => {
             <Modal
                 isOpen={isMarhalahModalOpen}
                 onClose={() => setIsMarhalahModalOpen(false)}
-                title={editingMarhalah ? 'Edit Jenjang Marhalah' : 'Tambah Jenjang Marhalah'}
+                title={editingMarhalah ? 'Ubah marhalah' : 'Tambah marhalah'}
             >
                 <form onSubmit={handleSaveMarhalah} className="space-y-4">
                     <div>
                         <label className="field-label">
-                            Nama Marhalah <span className="text-red-600">*</span>
+                            Nama <span className="text-red-600">*</span>
                         </label>
                         <input
                             type="text"
@@ -581,19 +576,19 @@ const TahunAjaranPage: React.FC = () => {
                             placeholder="Contoh: Mutawassithah / Aliyah / Jamiah"
                             value={marhalahForm.nama}
                             onChange={(e) => setMarhalahForm({ ...marhalahForm, nama: e.target.value })}
-                            className="field w-full"
+                            className="field"
                         />
                     </div>
                     <div>
                         <label className="field-label">
-                            Urutan Jenjang
+                            Urutan
                         </label>
                         <input
                             type="number"
                             min={1}
                             value={marhalahForm.urutan}
                             onChange={(e) => setMarhalahForm({ ...marhalahForm, urutan: Number(e.target.value) })}
-                            className="field w-full"
+                            className="field"
                         />
                     </div>
                     <div className="kaki-dialog">
@@ -607,9 +602,9 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary"
                         >
-                            {isSubmitting ? 'Menyimpan...' : 'Simpan Marhalah'}
+                            {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                         </button>
                     </div>
                 </form>
@@ -619,7 +614,7 @@ const TahunAjaranPage: React.FC = () => {
             <Modal
                 isOpen={isKelasModalOpen}
                 onClose={() => setIsKelasModalOpen(false)}
-                title={editingKelas ? 'Edit Kelas & Atribut Wali Kelas/Musyrif' : 'Tambah Kelas & Atribut Administratif'}
+                title={editingKelas ? 'Ubah kelas' : 'Tambah kelas'}
             >
                 <form onSubmit={handleSaveKelas} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -631,9 +626,9 @@ const TahunAjaranPage: React.FC = () => {
                                 required
                                 value={kelasForm.marhalah_id}
                                 onChange={(e) => setKelasForm({ ...kelasForm, marhalah_id: e.target.value })}
-                                className="field w-full"
+                                className="field"
                             >
-                                <option value="">-- Pilih Marhalah --</option>
+                                <option value="">Pilih marhalah</option>
                                 {(masterMarhalahs || []).map((m) => (
                                     <option key={m.id} value={m.id}>
                                         {m.nama}
@@ -643,7 +638,7 @@ const TahunAjaranPage: React.FC = () => {
                         </div>
                         <div>
                             <label className="field-label">
-                                Nama Kelas <span className="text-red-600">*</span>
+                                Nama kelas <span className="text-red-600">*</span>
                             </label>
                             <input
                                 type="text"
@@ -651,53 +646,47 @@ const TahunAjaranPage: React.FC = () => {
                                 placeholder="Contoh: 1A / 10-IPA"
                                 value={kelasForm.nama_kelas}
                                 onChange={(e) => setKelasForm({ ...kelasForm, nama_kelas: e.target.value })}
-                                className="field w-full"
+                                className="field"
                             />
                         </div>
                     </div>
 
-                    <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-700">
-                                Atribut Administratif Kelas (Non-Login)
-                            </span>
-                            <StatusBadge label="ARSITEKTUR 3-ROLE" tone="primary" />
-                        </div>
+                    <div className="space-y-4">
                         <div>
                             <label className="field-label">
-                                Nama Wali Kelas (Tercetak di Raport)
+                                Nama wali kelas (tercetak di raport)
                             </label>
                             <input
                                 type="text"
                                 placeholder="Contoh: Ustadz Ahmad Fauzi, Lc."
                                 value={kelasForm.wali_kelas_name}
                                 onChange={(e) => setKelasForm({ ...kelasForm, wali_kelas_name: e.target.value })}
-                                className="field w-full"
+                                className="field"
                             />
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="field-label">
-                                    No. WhatsApp Wali Kelas
+                                    No. WhatsApp wali kelas
                                 </label>
                                 <input
                                     type="text"
                                     placeholder="0812xxxxxxxx"
                                     value={kelasForm.wali_kelas_phone}
                                     onChange={(e) => setKelasForm({ ...kelasForm, wali_kelas_phone: e.target.value })}
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                             <div>
                                 <label className="field-label">
-                                    Nama Musyrif Pembina
+                                    Nama musyrif
                                 </label>
                                 <input
                                     type="text"
                                     placeholder="Contoh: Ustadz Zaid"
                                     value={kelasForm.musyrif_name}
                                     onChange={(e) => setKelasForm({ ...kelasForm, musyrif_name: e.target.value })}
-                                    className="field w-full"
+                                    className="field"
                                 />
                             </div>
                         </div>
@@ -714,9 +703,9 @@ const TahunAjaranPage: React.FC = () => {
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="btn btn-primary btn-sm"
+                            className="btn btn-primary"
                         >
-                            {isSubmitting ? 'Menyimpan...' : 'Simpan Kelas & Atribut'}
+                            {isSubmitting ? 'Menyimpan…' : 'Simpan'}
                         </button>
                     </div>
                 </form>

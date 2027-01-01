@@ -11,7 +11,7 @@ import { useAcademicYear } from '../../lib/AcademicYearContext';
 import { PageShell, PageHeader, StatCard, StatusBadge, ConfirmDialog } from '../../components/ui/SaaSPrimitives';
 import { NotificationStore } from '../../lib/NotificationStore';
 import { statusSantriAktif } from '../../lib/statusAktif';
-import { konfirmasiHapus } from '../../components/ui/Konfirmasi';
+import { konfirmasi, konfirmasiHapus } from '../../components/ui/Konfirmasi';
 
 
 export type AcademicYearLifecycleStatus = 'draft' | 'setup' | 'active' | 'closing' | 'closed';
@@ -307,7 +307,7 @@ export function useTahunAjaranPageLogika() {
             await fetchAcademicYears();
             await refreshAcademicYears();
             if (fetchData) await fetchData();
-            NotificationStore.addNotification('Tahun Ajaran aktif berhasil diperbarui secara atomik.', 'success');
+            NotificationStore.addNotification('Tahun Ajaran aktif berhasil diperbarui.', 'success');
         } catch (error: any) {
             NotificationStore.addNotification(error.message || 'Gagal mengaktifkan Tahun Ajaran.', 'error');
         }
@@ -320,6 +320,11 @@ export function useTahunAjaranPageLogika() {
             return;
         }
         const newSemester = ay.active_semester === 'Ganjil' ? 'Genap' : 'Ganjil';
+        if (!(await konfirmasi({
+            title: `Aktifkan semester ${newSemester}?`,
+            description: `Semester aktif tahun ajaran ${ay.name} berpindah dari ${ay.active_semester} ke ${newSemester}. Data semester ${ay.active_semester} tetap tersimpan, dan semester aktif bisa dikembalikan kapan saja.`,
+            confirmLabel: `Aktifkan ${newSemester}`, tone: 'primary',
+        }))) return;
         try {
             const { error: rpcErr } = await (supabase as any).rpc('rpc_set_active_semester', {
                 p_academic_year_id: ay.id,
@@ -330,13 +335,18 @@ export function useTahunAjaranPageLogika() {
             await fetchAcademicYears();
             await refreshAcademicYears();
             if (fetchData) await fetchData();
-            NotificationStore.addNotification(`Semester aktif berhasil diubah ke ${newSemester} secara atomik.`, 'success');
+            NotificationStore.addNotification(`Semester aktif berhasil diubah ke ${newSemester}.`, 'success');
         } catch (error: any) {
             NotificationStore.addNotification(error.message || 'Gagal mengubah semester.', 'error');
         }
     };
 
     const handleCloseSemester = async (ay: AcademicYear & { status?: AcademicYearLifecycleStatus }, semesterName: string) => {
+        if (!(await konfirmasi({
+            title: `Tutup semester ${semesterName}?`,
+            description: `Semester ${semesterName} tahun ajaran ${ay.name} akan ditandai selesai. Pastikan semua setoran, absensi, dan nilai ujian sudah lengkap.`,
+            confirmLabel: 'Tutup semester', tone: 'danger',
+        }))) return;
         try {
             const { error: rpcErr } = await (supabase as any).rpc('rpc_close_semester', {
                 p_academic_year_id: ay.id,

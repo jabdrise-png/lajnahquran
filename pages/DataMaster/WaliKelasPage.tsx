@@ -1,4 +1,5 @@
 
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { MarhalahLabel, KelasLabel } from '../../components/Labels';
 import Card from '../../components/Card';
@@ -307,29 +308,18 @@ const WaliKelasPage: React.FC = () => {
                 description="Nama wali kelas per kelas, dipakai di dokumen kelas & raport."
                 actions={
                     <>
-                        <ActionDropdown label="Impor Excel" icon={<Upload size={16}/>}>
-                            <button onClick={() => fileInputRef.current?.click()} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Unggah File Excel
-                            </button>
-                            <button onClick={handleDownloadTemplate} className="menu-item border-t border-slate-100">
-                                <Download size={14} className="mr-2 text-blue-600"/> Unduh template
-                            </button>
-                        </ActionDropdown>
-
-                        <ActionDropdown label="Ekspor data" icon={<Download size={16}/>}>
-                            <button onClick={handleExportExcel} className="menu-item">
-                                <FileSpreadsheet size={14} className="mr-2 text-emerald-600"/> Ekspor Excel
-                            </button>
-                            <button onClick={handleExportPDF} className="menu-item border-t border-slate-100">
-                                <FileText size={14} className="mr-2 text-red-600"/> Ekspor PDF
-                            </button>
+                        <ActionDropdown label="Impor / Ekspor" icon={<Download size={16}/>}>
+                            <button type="button" onClick={handleExportExcel} className="menu-item"><FileSpreadsheet size={16} className="text-slate-500"/> Ekspor Excel</button>
+                            <button type="button" onClick={handleExportPDF} className="menu-item"><FileText size={16} className="text-slate-500"/> Ekspor PDF</button>
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="menu-item"><Upload size={16} className="text-slate-500"/> Impor dari Excel/CSV</button>
+                            <button type="button" onClick={handleDownloadTemplate} className="menu-item"><Download size={16} className="text-slate-500"/> Unduh templat impor</button>
                         </ActionDropdown>
 
                         <button
                             onClick={() => openModal(null)}
                             className="btn btn-primary justify-center"
                         >
-                            <Plus size={16} strokeWidth={2.5}/> Tambah Baru
+                            <Plus size={16}/> Tambah
                         </button>
                     </>
                 }
@@ -344,7 +334,7 @@ const WaliKelasPage: React.FC = () => {
                   onChange={e => setSearch(e.target.value)}
                   className="kontrol kontrol-cari"
                 />
-                <select
+                <SaringHp><select
                   value={filterMarhalah}
                   onChange={e => {setFilterMarhalah(e.target.value as any); setFilterKelas('all')}}
                   className="kontrol"
@@ -360,11 +350,11 @@ const WaliKelasPage: React.FC = () => {
                 >
                   <option value="all">Semua Kelas</option>
                   {filterMarhalah !== 'all' && availableFilterKelas.map(k => <option key={k} value={k}>{k}</option>)}
-                </select>
+                </select></SaringHp>
               </div>
             </div>
-            <div className="wadah-tabel flex flex-col h-auto min-h-[500px]">
-                <div className="flex-1 overflow-auto p-0 min-h-[300px]">
+            <div className="wadah-tabel">
+                <div className="overflow-x-auto">
                     <table className="tabel tabel-kartu">
                         <thead className="sticky top-0 z-10">
                             <tr>
@@ -441,20 +431,20 @@ const WaliKelasPage: React.FC = () => {
                 <BilahHalaman t={tabel} />
             </div>
 
-            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingWali ? "Edit Wali Kelas" : "Tambah Wali Kelas"}>
+            <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingWali ? "Ubah wali kelas" : "Tambah wali kelas"}>
                 <div className="space-y-5 mt-2">
                     <div>
                         <label className="field-label">Nama <span className="text-red-500">*</span></label>
-                        <input type="text" placeholder="Masukkan nama wali kelas..." className="field w-full" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
+                        <input type="text" placeholder="Nama wali kelas" className="field" value={formData.nama} onChange={e => setFormData({...formData, nama: e.target.value})} />
                     </div>
                     <div>
                         <label className="field-label">No HP</label>
-                        <input type="text" placeholder="Contoh: 08123456789" className="field w-full" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
+                        <input type="text" placeholder="Contoh: 08123456789" className="field" value={formData.no_hp} onChange={e => setFormData({...formData, no_hp: e.target.value})} />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="field-label">Marhalah <span className="text-red-500">*</span></label>
-                            <select className="field w-full" value={formData.marhalah} onChange={e => {
+                            <select className="field" value={formData.marhalah} onChange={e => {
                                 const newMarhalah = e.target.value;
                                 const availableForNew = masterKelasRelasi.filter((k) => k.marhalah_id === masterMarhalahs.find((m) => m.nama === newMarhalah)?.id).map((k) => k.nama_kelas);
                                 setFormData({...formData, marhalah: newMarhalah, kelas: availableForNew[0] || ''});
@@ -463,9 +453,9 @@ const WaliKelasPage: React.FC = () => {
                                 {masterMarhalahs.map((m) => <option key={m.id} value={m.nama}>{m.nama}</option>)}
                             </select>
                         </div>
-                        <div className="flex flex-col gap-2">
+                        <div>
                              <label className="field-label">Kelas <span className="text-red-500">*</span></label>
-                            <select className="field w-full" value={isCustomKelas ? 'NEW_CLASS' : formData.kelas} onChange={e => {
+                            <select className="field" value={isCustomKelas ? 'NEW_CLASS' : formData.kelas} onChange={e => {
                                 if (e.target.value === 'NEW_CLASS') {
                                     setIsCustomKelas(true);
                                     setFormData({...formData, kelas: ''});
@@ -480,8 +470,8 @@ const WaliKelasPage: React.FC = () => {
                             {isCustomKelas && (
                                 <input 
                                     type="text" 
-                                    placeholder="Ketik nama kelas baru..." 
-                                    className="w-full border border-blue-300 rounded-xl px-4 py-2 bg-blue-50/50 outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm font-semibold text-blue-900 placeholder:text-blue-400" 
+                                    placeholder="Nama kelas baru" 
+                                    className="field mt-2" 
                                     value={customKelas} 
                                     onChange={e => setCustomKelas(e.target.value)} 
                                     autoFocus
@@ -490,12 +480,10 @@ const WaliKelasPage: React.FC = () => {
                         </div>
                     </div>
                      
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                        Nama Wali Kelas ini otomatis disinkronkan ke struktur <span className="font-semibold text-slate-800">master_kelas_relasi</span> dan atribut santri pada kelas terkait untuk keperluan cetak raport.
-                    </div>
+                    <p className="field-bantuan">Nama ini ikut tercetak di raport santri kelasnya.</p>
                     <div className="kaki-dialog">
                         <button onClick={() => setIsModalOpen(false)} className="btn btn-secondary">Batal</button>
-                        <button onClick={handleSubmit} className="btn btn-primary justify-center min-w-[120px]">Simpan Data</button>
+                        <button onClick={handleSubmit} className="btn btn-primary justify-center min-w-[120px]">Simpan</button>
                     </div>
                 </div>
             </Modal>

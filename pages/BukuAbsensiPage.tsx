@@ -1,3 +1,4 @@
+import { tanggalId } from '../lib/bisnis';
 import SaringHp from '../components/ui/SaringHp';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useHp } from '../hooks/useHp';
@@ -643,38 +644,38 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
       <Modal
         isOpen={Boolean(correctionTarget)}
         onClose={() => setCorrectionTarget(null)}
-        title="Koreksi Kehadiran Buku Absensi (Teraudit)"
+        title="Koreksi kehadiran"
       >
         {correctionTarget && (
           <div className="space-y-4">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1.5">
               <div className="flex justify-between">
-                <span className="text-slate-500">Peserta:</span>
+                <span className="text-slate-500">Nama</span>
                 <span className="font-semibold text-slate-900">
                   {correctionTarget.student.nama} ({correctionTarget.student.peran})
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Halaqah:</span>
+                <span className="text-slate-500">Halaqah</span>
                 <span className="font-medium text-slate-800">{correctionTarget.student.halaqahNama}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Tanggal & Sesi:</span>
+                <span className="text-slate-500">Waktu</span>
                 <span className="font-semibold text-slate-800">
-                  {correctionTarget.dateStr} — {correctionTarget.session}
+                  {tanggalId(correctionTarget.dateStr)} · {correctionTarget.session}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Status Saat Ini:</span>
+                <span className="text-slate-500">Status sekarang</span>
                 <span className="font-semibold text-slate-700">
-                  {correctionTarget.currentStatus || 'Belum diisi (-)'}
+                  {correctionTarget.currentStatus || 'Belum diisi'}
                 </span>
               </div>
             </div>
 
             <div>
               <label className="field-label">
-                Status Kehadiran Baru
+                Status baru
               </label>
               <select
                 value={correctionTarget.newStatus}
@@ -696,7 +697,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
 
             <div>
               <label className="field-label">
-                Alasan Koreksi (Wajib untuk Audit Log) <span className="text-red-500">*</span>
+                Alasan <span className="text-red-500">*</span>
               </label>
               <textarea
                 rows={3}
@@ -723,7 +724,7 @@ export const BukuAbsensiPage: React.FC<BukuAbsensiPageProps> = (props) => {
                 onClick={handleSaveCorrection}
                 className="btn btn-primary btn-sm"
               >
-                {isSavingCorrection ? 'Menyimpan...' : 'Simpan Koreksi & Catat Audit'}
+                {isSavingCorrection ? 'Menyimpan…' : 'Simpan'}
               </button>
             </div>
           </div>

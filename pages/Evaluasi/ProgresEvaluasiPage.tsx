@@ -345,7 +345,7 @@ const ProgresEvaluasiPage: React.FC = () => {
             <TabelUrut className="tabel tabel-kartu">
               <thead>
                 <tr>
-                  <th className="text-left">Santri</th>
+                  <th className="min-w-[180px] text-left">Santri</th>
                   <th className="text-left">Halaqah</th>
                   <th className="text-right">{label.ziyadah}</th>
                   <th className="text-right">{label.murojaah}</th>

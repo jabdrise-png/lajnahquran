@@ -80,7 +80,7 @@ test('Paket 33 UI · referensi: baris ringkas + Edit, aturan bisnis tetap', () =
   }
   assert.doesNotMatch(r, /type="checkbox"/, 'tidak ada lagi kotak centang tanpa label');
   assert.doesNotMatch(r, /gridTemplateColumns/, 'tidak ada kolom berukuran tetap');
-  assert.match(r, />Edit<\/button>/);
+  assert.match(r, />Ubah<\/button>/);
   assert.match(r, /tanpa_rentang: true, adds_memorization: false, counts_as_murojaah: false/);
   assert.match(r, /beda\(/, 'hanya kolom yang berubah yang dikirim');
   assert.match(r, /const form = \(t: T \| null\)/, 'formulir dirender sebagai fungsi (fokus tidak hilang saat mengetik)');
@@ -97,11 +97,11 @@ test('Paket 33 UI · judul tidak berulang, modal di atas sidebar, logo kop, rubr
   // Paket 37: Pindah kelas memakai Modal bersama (portal, z-[100])
   assert.match(baca('components/PindahKelasDialog.tsx'), /<Modal isOpen/);
   assert.match(baca('components/Modal.tsx'), /createPortal\([\s\S]*z-\[100\]/);
-  assert.match(baca('components/UndangWaliKelasDialog.tsx'), /createPortal\(/);
+  assert.match(baca('components/UndangWaliKelasDialog.tsx'), /<Modal isOpen/);
   const kop = baca('components/PengaturanKopLaporan.tsx');
   assert.match(kop, /if \(kecil\) return \(/);
   assert.match(kop, /Pakai tautan/);
   const n = baca('pages/UjianRaport/PengaturanNilaiPage.tsx');
   assert.doesNotMatch(n, /lg:grid-cols-3 lg:gap-0 lg:divide-x/);
-  assert.match(n, /max-w-2xl divide-y divide-slate-200/);
+  assert.doesNotMatch(n, /max-w-2xl/); // Paket 38b: selebar kartu
 });

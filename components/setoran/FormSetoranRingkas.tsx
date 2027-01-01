@@ -12,7 +12,7 @@
  * Server menghitung ulang halaman & predikat; nilai di layar hanya pratinjau.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Minus, Plus, Save } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { SpinnerRing } from '../ui/IndikatorMuat';
 import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
@@ -512,16 +512,16 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
             </div>
           )}
 
-          <div className="space-y-2 border-t border-slate-100 pt-4">
-            <button type="button" disabled={saving || tersimpan || !santriBolehSetor || !slot} onClick={() => simpan()}
-              className={`btn btn-lg w-full justify-center ${tersimpan ? 'border-emerald-600 bg-emerald-600 text-white disabled:opacity-100' : 'btn-primary'}`}>
-              {tersimpan ? <><Check size={18} /> Tersimpan</>
-                : saving ? <><SpinnerRing size="sm" className="text-white" /> Menyimpan…</>
-                : <><Save size={18} /> {isEdit ? 'Simpan koreksi' : santriTetap ? 'Simpan setoran' : 'Simpan & santri berikutnya'}</>}
-            </button>
+          <div className="kaki-dialog !-mb-4 !mt-5 sm:!-mb-5">
             {isEdit && bolehBatal && (
-              <button type="button" disabled={saving} onClick={batalkan} className="btn btn-ghost w-full justify-center text-red-600">Batalkan setoran</button>
+              <button type="button" disabled={saving} onClick={batalkan} className="btn btn-danger-soft mr-auto">Batalkan setoran</button>
             )}
+            <button type="button" disabled={saving || tersimpan || !santriBolehSetor || !slot} onClick={() => simpan()}
+              className={`btn ${isEdit ? '' : 'w-full sm:w-auto'} ${tersimpan ? 'border-emerald-600 bg-emerald-600 text-white disabled:opacity-100' : 'btn-primary'}`}>
+              {tersimpan ? <><Check size={16} /> Tersimpan</>
+                : saving ? <><SpinnerRing size="sm" className="text-white" /> Menyimpan…</>
+                : isEdit ? 'Simpan koreksi' : santriTetap ? 'Simpan setoran' : 'Simpan & santri berikutnya'}
+            </button>
           </div>
         </>
       )}

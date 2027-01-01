@@ -6,6 +6,7 @@
  *  - tidak ada kunci sesi; mengubah catatan tanggal yang sudah lewat = koreksi Admin beralasan
  *  - tercatat siapa yang terakhir mengubah
  */
+import { tanggalId } from '../../lib/bisnis';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDrafHp } from '../../lib/drafHp';
 import { Save, RefreshCw } from 'lucide-react';
@@ -300,7 +301,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
           })}
 
           {!massal && (
-          <footer className="bilah-simpan bg-white pl-4 pr-20 py-3 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200">
+          <footer className="bilah-simpan bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-slate-200">
             <span className="hidden sm:block text-xs text-slate-500">
               {isPast ? 'Tanggal sudah lewat: perubahan catatan tersimpan = koreksi Admin dengan alasan.' : 'Perubahan hari ini bisa diperbarui Admin maupun Musammi\'.'}
             </span>
@@ -328,7 +329,7 @@ const AbsensiHalaqahCard: React.FC<Props> = ({
       {!massal && (
       <AlasanDialog
         isOpen={askReason}
-        title={`Koreksi absensi ${date}`}
+        title={`Koreksi absensi ${tanggalId(date)}`}
         description={<>Anda mengubah absensi <b>{halaqah.nama}</b> ({slot}) yang sudah tersimpan pada tanggal yang sudah lewat. Alasan dicatat di log audit.</>}
         confirmLabel="Simpan koreksi"
         busy={saving}

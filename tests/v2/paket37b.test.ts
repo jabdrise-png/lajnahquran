@@ -37,7 +37,7 @@ test('Paket 37b · tidak ada isian berwarna garis tanpa garis', () => {
 
 test('Paket 37b · menu ⋮ baru: aksi yang mengubah data tersembunyi pada sesi Hanya lihat', () => {
   for (const p of ['pages/DataMaster/WaliKelasPage.tsx', 'pages/DataMaster/MusyrifDataPage.tsx', 'pages/DataMaster/TahunAjaranPage.tsx', 'pages/UjianRaport/UjianBulananPage.tsx', 'pages/UjianRaport/UjianSemesterPage.tsx']) {
-    const label = baca(p).split('\n').flatMap((b) => [...b.matchAll(/\{ label: '([^']+)'[^{}]*onClick/g)].map((m) => m[1]));
+    const label = baca(p).split('\n').flatMap((b) => [...b.matchAll(/\{ label: '([^']+)'[^\n]*?onClick/g)].map((m) => m[1]));
     assert.ok(label.length > 0, p);
     for (const l of label) assert.ok(apakahAksiTulis(l) || /^(Lihat|Buka|Riwayat|Profil)/.test(l), `${p}: ${l}`);
   }

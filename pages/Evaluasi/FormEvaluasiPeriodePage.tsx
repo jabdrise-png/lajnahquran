@@ -581,7 +581,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                   </div>
 
                   {/* Isian sistem */}
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-5">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-4">
                     <label className="text-sm font-medium text-slate-900">{label.ziyadah}
                       {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-1.5`} value={d.ziyadah} onChange={(e) => ubah(r.santri_id, { ziyadah: e.target.value })} />
                         : <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(r.ziyadah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
@@ -590,13 +590,6 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                       {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-1.5`} value={d.murojaah} onChange={(e) => ubah(r.santri_id, { murojaah: e.target.value })} />
                         : <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(r.murojaah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
-                    <div className="text-sm font-medium text-slate-900">Total hafalan
-                      {edit && !posMaju[0] && !posMundur[0] ? (
-                        <input type="number" min={0} max={30} step="any" className={`${inputCls} mt-1.5`} placeholder="juz" value={d.totalJuz} onChange={(e) => ubah(r.santri_id, { totalJuz: e.target.value })} />
-                      ) : (
-                        <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(total?.juz ?? r.total_juz)} <span className="text-sm sm:text-xs font-normal text-slate-400">juz</span></div>
-                      )}
-                    </div>
                     <label className="text-sm font-medium text-slate-900">{label.kelancaran}
                       {edit ? (
                         <select className={`${inputCls} mt-1.5`} value={d.kelancaran} onChange={(e) => ubah(r.santri_id, { kelancaran: e.target.value })}>
@@ -605,10 +598,19 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                         </select>
                       ) : <div className="mt-1.5 text-sm font-semibold text-slate-800">{r.kelancaran || '-'}</div>}
                     </label>
-                    <div className="order-last col-span-2 grid grid-cols-1 gap-x-3 gap-y-4 text-sm font-medium text-slate-900 md:col-span-5 md:grid-cols-2">
-                      {!edit && <span>{label.posisi}</span>}
+                    <div className="order-last col-span-2 grid grid-cols-1 gap-x-3 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-sm font-medium text-slate-900 md:col-span-4 md:grid-cols-2">
+                      <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3 md:col-span-2">
+                        <span>{label.posisi}</span>
+                        {edit && !posMaju[0] && !posMundur[0] ? (
+                          <label className="flex items-center gap-2 font-normal text-slate-500">Total hafalan
+                            <input type="number" min={0} max={30} step="any" className={`${inputCls} !w-20`} placeholder="juz" value={d.totalJuz} onChange={(e) => ubah(r.santri_id, { totalJuz: e.target.value })} />
+                          </label>
+                        ) : (
+                          <span className="font-normal text-slate-500">Total hafalan <span className="font-semibold tabular-nums text-slate-900">{angkaId(total?.juz ?? r.total_juz)} juz</span></span>
+                        )}
+                      </div>
                       {edit ? (
-                        <div>{label.posisi} <span className="font-normal text-slate-500">{dua ? 'dari depan (Al-Fatihah), sampai' : maju ? 'dari Al-Fatihah, sampai' : 'dari An-Nas, sampai'}</span><div className="mt-1.5 flex gap-2">
+                        <div className={dua ? '' : 'md:col-span-2'}><span className="font-normal text-slate-500">{dua ? 'Dari depan (Al-Fatihah), sampai' : maju ? 'Dari Al-Fatihah, sampai' : 'Dari An-Nas, sampai'}</span><div className="mt-1.5 flex gap-2">
                           <select className={inputCls} value={d.surah} onChange={(e) => ubah(r.santri_id, { surah: e.target.value, ayah: e.target.value ? String(SURAHS_DATA[Number(e.target.value) - 1]?.totalAyah || 1) : '' })}>
                             <option value="">— surat —</option>
                             {(maju ? SURAHS_DATA : [...SURAHS_DATA].reverse()).map((s) => <option key={s.id} value={s.id}>{s.id}. {s.name}</option>)}
@@ -619,7 +621,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                       ) : null}
                       {edit && dua ? (
                         <div>
-                          {label.posisi} <span className="font-normal text-slate-500">dari belakang (An-Nas), sampai</span>
+                          <span className="font-normal text-slate-500">Dari belakang (An-Nas), sampai</span>
                           <div className="mt-1.5 flex gap-2">
                             <select className={inputCls} value={d.surah2} onChange={(e) => ubah(r.santri_id, { surah2: e.target.value, ayah2: e.target.value ? String(SURAHS_DATA[Number(e.target.value) - 1]?.totalAyah || 1) : '' })}>
                               <option value="">— surat —</option>
@@ -630,9 +632,9 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                           </div>
                         </div>
                       ) : null}
-                      {!edit && <div className="mt-1.5 text-sm text-slate-800">{teksPosisi(r) || '-'}</div>}
+                      {!edit && <div className="text-sm font-normal text-slate-800 md:col-span-2">{teksPosisi(r) || '-'}</div>}
                       {edit && sebelum && (sebelum.posisi_maju_surah || sebelum.posisi_mundur_surah) && (
-                        <div className="-mt-2 text-xs font-normal text-slate-500 md:col-span-2">Sebelumnya ({sebelum.nama_periode}): {teksPosisi(sebelum as any)}</div>
+                        <div className="-mt-1 text-xs font-normal text-slate-500 md:col-span-2">Sebelumnya ({sebelum.nama_periode}): {teksPosisi(sebelum as any)}</div>
                       )}
                     </div>
                     <div className="text-sm font-medium text-slate-900" title="Dihitung otomatis dari absensi">{label.kehadiran}
@@ -685,7 +687,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
           )}
 
           {bolehUbah && (
-            <div className={`fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 sm:pr-20 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
+            <div className={`fixed left-0 right-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur px-4 py-3 flex items-center justify-end gap-2 ${isMusammi ? '' : 'lg:pl-72'}`}
               style={{ bottom: 'var(--tinggi-nav-bawah, 0px)' }}>
               <span className="mr-auto min-w-0 truncate text-xs text-slate-500">
                 {adaPerubahan ? `${kotor.size ? `${kotor.size} santri diubah` : 'Isian kegiatan diubah'} · draf boleh belum lengkap` : 'Tidak ada perubahan'}

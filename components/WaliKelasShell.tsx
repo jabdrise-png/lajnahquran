@@ -24,7 +24,7 @@ const WaliKelasShell: React.FC<{
   <div className="min-h-screen bg-slate-100 text-slate-900 print:bg-white">
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5">
-        <img src={orgLogo || logoAplikasi} alt="" className="h-8 w-8 rounded-lg object-contain" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+        <img src={orgLogo || logoAplikasi(null)} alt="" className="h-8 w-8 rounded-lg object-contain" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
         <Link to="/app/kelas-saya" className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-slate-900">{orgName || 'Lembaga'}</div>
           <div className="truncate text-xs text-slate-500">Wali Kelas · {userName || '-'}</div>
@@ -32,7 +32,7 @@ const WaliKelasShell: React.FC<{
         {/* layar lebar: tombol terlihat; HP: satu menu */}
         <div className="hidden items-center gap-2 sm:flex">
           {availableRoles.length > 1 && onSwitchRole && (
-            <select className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm" aria-label="Ganti peran" value="wali_kelas" onChange={(e) => onSwitchRole(e.target.value)}>
+            <select className="field !w-auto" aria-label="Ganti peran" value="wali_kelas" onChange={(e) => onSwitchRole(e.target.value)}>
               {availableRoles.map((r) => <option key={r} value={r}>{labelPeran(r)}</option>)}
             </select>
           )}

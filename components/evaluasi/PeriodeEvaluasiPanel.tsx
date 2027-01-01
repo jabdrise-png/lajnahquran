@@ -19,7 +19,7 @@ import { buatPola, cekNama, namaOtomatis, periksaPeriode, tambahHari, type Calon
 import { konfirmasiHapus } from '../ui/Konfirmasi';
 import TabelUrut from '../ui/TabelUrut';
 
-const inputCls = 'w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60';
+const inputCls = 'field';
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tg = (d: string) => { const t = new Date(`${d}T12:00:00`); return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}`; };
 
@@ -201,9 +201,9 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
           {bentrok && <p className="sm:col-span-4 text-xs text-red-700">Tumpang tindih dengan &quot;{bentrok.name}&quot; ({tg(bentrok.start_date)} – {tg(bentrok.end_date)}).</p>}
           {!bentrok && galatNama && draf.name.trim() && <p className="sm:col-span-4 text-xs text-red-700">{galatNama}</p>}
           <div className="sm:col-span-4 flex flex-wrap items-center justify-end gap-2">
-            {!draf.id && <button type="button" className="mr-auto text-sm text-blue-700 underline" onClick={bukaPembuat}>Buat sekaligus untuk satu semester</button>}
-            <button type="button" onClick={() => setDraf(null)} className="btn btn-secondary btn-sm">Batal</button>
-            <button type="button" disabled={busy || Boolean(bentrok) || Boolean(galatNama)} onClick={simpan} className="btn btn-primary btn-sm">{busy ? 'Menyimpan…' : 'Simpan'}</button>
+            {!draf.id && <button type="button" className="mr-auto text-sm font-medium text-blue-700 hover:underline max-sm:w-full max-sm:text-left" onClick={bukaPembuat}>Buat sekaligus untuk satu semester</button>}
+            <button type="button" onClick={() => setDraf(null)} className="btn btn-secondary">Batal</button>
+            <button type="button" disabled={busy || Boolean(bentrok) || Boolean(galatNama)} onClick={simpan} className="btn btn-primary">{busy ? 'Menyimpan…' : 'Simpan'}</button>
           </div>
         </div>
       )}
@@ -242,8 +242,8 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
             </>
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" onClick={() => setPembuat(null)} className="btn btn-secondary btn-sm">Batal</button>
-            <button type="button" disabled={busy || !dipakai.length} onClick={simpanPembuat} className="btn btn-primary btn-sm">{busy ? 'Menyimpan…' : `Buat ${dipakai.length} periode`}</button>
+            <button type="button" onClick={() => setPembuat(null)} className="btn btn-secondary">Batal</button>
+            <button type="button" disabled={busy || !dipakai.length} onClick={simpanPembuat} className="btn btn-primary">{busy ? 'Menyimpan…' : `Buat ${dipakai.length} periode`}</button>
           </div>
         </div>
       )}
@@ -255,8 +255,8 @@ const PeriodeEvaluasiPanel: React.FC<{ tanpaJudul?: boolean }> = ({ tanpaJudul }
             {rapikan.map((r) => <li key={r.id}><span className="text-slate-500">{r.lama}</span> → <span className="font-medium text-slate-900">{r.baru}</span></li>)}
           </ul>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setRapikan(null)} className="btn btn-secondary btn-sm">Batal</button>
-            <button type="button" disabled={busy || !rapikan.some((r) => r.pakai)} onClick={simpanRapikan} className="btn btn-primary btn-sm">{busy ? 'Menyimpan…' : `Ganti ${rapikan.length} nama`}</button>
+            <button type="button" onClick={() => setRapikan(null)} className="btn btn-secondary">Batal</button>
+            <button type="button" disabled={busy || !rapikan.some((r) => r.pakai)} onClick={simpanRapikan} className="btn btn-primary">{busy ? 'Menyimpan…' : `Ganti ${rapikan.length} nama`}</button>
           </div>
         </div>
       )}

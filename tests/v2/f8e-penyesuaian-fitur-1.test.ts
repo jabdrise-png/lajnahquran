@@ -41,7 +41,7 @@ test('Mode pencatatan pindah ke Data Halaqah sebagai dropdown', () => {
   const logika = read('pages/DataMaster/HalaqahPage.logika.tsx');
   const peng = read('pages/PengaturanEvaluasiPage.tsx');
   const mutasi = read('hooks/useSupabaseData.mutasi.tsx');
-  assert.ok(logika.includes('Mode Pencatatan') && logika.includes('setModeHalaqah(selectedHalaqah.id, selectedMode)'));
+  assert.ok(logika.includes('Cara mencatat') && logika.includes('setModeHalaqah(selectedHalaqah.id, selectedMode)'));
   assert.ok(logika.includes('recording_mode: selectedMode'));
   assert.ok(mutasi.includes("recording_mode: recording_mode === 'rekap'"));
   assert.ok(!peng.includes('ModePencatatanPanel'));

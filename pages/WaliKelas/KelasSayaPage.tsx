@@ -3,8 +3,9 @@
  * Semua data dari rpc_kelas_saya (server memeriksa akun ↔ wali kelas ↔ riwayat kelas bertanggal),
  * bukan dari pemuat data aplikasi — wali kelas tidak mengunduh data lembaga.
  */
+import { tanggalId } from '../../lib/bisnis';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Download, Search } from 'lucide-react';
+import { ChevronRight, Download } from 'lucide-react';
 import { useHp } from '../../hooks/useHp';
 import { StatusBadge } from '../../components/ui/SaaSPrimitives';
 import { supabase } from '../../lib/supabaseClient';
@@ -96,7 +97,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
       <PageHeader title={`Kelas ${[d.wali?.marhalah, d.wali?.kelas].filter(Boolean).join(' ')}`}
         description={`Wali kelas: ${d.wali?.nama || '-'} · ${data.tahunNama}${rekapTerakhir ? ` · rekap terakhir: ${rekapTerakhir}` : ''}`}
         actions={a ? <button type="button" className="btn btn-secondary" onClick={unduhPdf} disabled={sibukPdf}><Download size={16} /> {sibukPdf ? 'Membuat PDF…' : 'PDF kelas'}</button> : undefined} />
-      <div className="-mx-1 flex gap-1 overflow-x-auto px-1 sm:gap-2" role="tablist" aria-label="Rentang">
+      <div className="tabs" role="tablist" aria-label="Rentang">
         {(['Ganjil', 'Genap', 'Tahun'] as PilihanRentang[]).map((p) => (
           <button key={p} type="button" role="tab" aria-selected={rentang === p} className={`tab shrink-0 ${rentang === p ? 'tab-aktif' : ''}`} onClick={() => setPilihan(p)}>{LABEL_RENTANG[p]}</button>
         ))}
@@ -137,11 +138,10 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
           seri={[SERI_TREN.hafalan, SERI_TREN.ziyadah, { ...SERI_TREN.murojaah, rujukan: targetMj ? { nilai: targetMj, label: 'target' } : null }, SERI_TREN.hadir]} />
         <section className="card">
           <div className="sticky top-[57px] z-20 flex flex-col gap-2 rounded-t-xl border-b border-slate-100 bg-white/95 p-3 backdrop-blur sm:top-[61px] sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
-            <div className="flex items-center gap-2 sm:w-72">
-              <Search size={16} className="shrink-0 text-slate-400" />
-              <input className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
+            <div className="sm:w-72">
+              <input className="kontrol kontrol-cari" placeholder="Cari nama santri…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari santri" />
             </div>
-            <div className="flex gap-2">
+            <div className="tabs self-start">
               <button type="button" className={`tab ${saring === 'semua' ? 'tab-aktif' : ''}`} onClick={() => setSaring('semua')}>Semua ({semua.length})</button>
               <button type="button" className={`tab ${saring === 'perhatian' ? 'tab-aktif' : ''}`} onClick={() => setSaring('perhatian')}>Perlu perhatian ({perhatian.length})</button>
             </div>
@@ -163,7 +163,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
                         {x.kehadiran !== null && ` · hadir ${fmtA(x.kehadiran, '%')}`}
                       </div>
                       {murojaahKurang(x) && <div className="text-xs text-amber-700">Murojaah di bawah target ({fmtA(x.target_murojaah)} juz/bln)</div>}
-                      {pindahKeluar.has(x.santri_id) && <div className="text-xs text-slate-500">Pindah kelas sejak {pindahKeluar.get(x.santri_id)}</div>}
+                      {pindahKeluar.has(x.santri_id) && <div className="text-xs text-slate-500">Pindah kelas sejak {tanggalId(pindahKeluar.get(x.santri_id))}</div>}
                     </div>
                     <ChevronRight size={16} className="shrink-0 text-slate-300" />
                   </button>
@@ -179,7 +179,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
                     <tr key={x.santri_id} className="cursor-pointer hover:bg-slate-50" onClick={() => setBuka(x.santri_id)}>
                       <td className="font-medium text-slate-900">
                         {x.nama}
-                        <div className="text-xs font-normal text-slate-500">{x.halaqah}{pindahKeluar.has(x.santri_id) ? ` · pindah kelas sejak ${pindahKeluar.get(x.santri_id)}` : ''}</div>
+                        <div className="text-xs font-normal text-slate-500">{x.halaqah}{pindahKeluar.has(x.santri_id) ? ` · pindah kelas sejak ${tanggalId(pindahKeluar.get(x.santri_id))}` : ''}</div>
                       </td>
                       <td className="text-right tabular-nums">{x.total_juz === null ? '-' : `${fmtA(x.total_juz)}${x.target_hafalan ? ` / ${fmtA(x.target_hafalan)}` : ''} juz`}</td>
                       <td className="text-right tabular-nums">{x.ziyadah_per_bulan === null ? '-' : `${fmtA(x.ziyadah_per_bulan)} hal`}</td>

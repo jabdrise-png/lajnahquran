@@ -241,7 +241,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                             <select
                                 value={selectedPeriod}
                                 onChange={e => onPeriodChange(e.target.value)}
-                                className="field w-auto"
+                                className="field !w-auto"
                                 title="Pilih Periode Evaluasi"
                             >
                                 {periods.map(p => (
@@ -552,7 +552,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <select
                             value={tablePeriodFilter}
                             onChange={e => setTablePeriodFilter(e.target.value)}
-                            className="field w-auto"
+                            className="field !w-auto"
                             title="Filter Periode"
                         >
                             <option value="all">Semua Periode</option>
@@ -565,7 +565,7 @@ export const SantriDetailProgressView: React.FC<SantriDetailProgressViewProps> =
                         <select
                             value={tableSkemaFilter}
                             onChange={e => setTableSkemaFilter(e.target.value)}
-                            className="field w-auto"
+                            className="field !w-auto"
                             title="Filter Skema"
                         >
                             <option value="all">Semua Skema</option>

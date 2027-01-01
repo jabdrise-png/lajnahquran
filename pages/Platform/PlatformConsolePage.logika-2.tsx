@@ -10,7 +10,6 @@ import {
   StatCard,
   StatusBadge,
   EmptyState,
-  FilterBar,
   useUrlFilterParam,
   FormField,
   ConfirmDialog,

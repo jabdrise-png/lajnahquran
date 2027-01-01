@@ -18,7 +18,7 @@
   :where(button, a, [role="button"], input[type="checkbox"], input[type="radio"], summary):focus-visible {
     @apply outline-none ring-[3px] ring-slate-300/80;
   }
-  input[type="checkbox"], input[type="radio"] { accent-color: #2F6FE4; }
+  input[type="checkbox"], input[type="radio"] { accent-color: #5580C6; }
 }
 
 @layer components {
@@ -83,7 +83,7 @@
 
   /* ---- Tab ---- */
   .tabs { @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-[3px]; }
-  .tab { @apply inline-flex h-9 sm:h-[30px] items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900; }
+  .tab { @apply inline-flex h-9 sm:h-[30px] items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900; }
   .tab svg { @apply h-4 w-4 shrink-0; }
   .tab-aktif { @apply bg-white text-slate-900; box-shadow: 0 1px 3px rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); }
   /* Paket 29 (C3): batang gulir baris tab disembunyikan; bayangan kanan menandakan masih bisa digeser */
@@ -95,6 +95,10 @@
 
   /* ---- Filter: satu kartu putih di atas tabel ---- */
   .panel-filter { @apply relative z-20 print:hidden; }
+  .panel-filter.space-y-3 { @apply grid grid-cols-1 gap-3 space-y-0; }
+  .panel-filter.space-y-3 > * { margin-top: 0 !important; }
+  /* Baris pengaturan: judul di kiri, isian di kanan, selebar kartu */
+  .baris-atur { @apply grid grid-cols-1 items-start gap-x-8 gap-y-3 py-5 lg:grid-cols-[220px_minmax(0,1fr)]; }
   .grid-filter { @apply grid grid-cols-1 items-center gap-3 sm:grid-cols-2 lg:grid-cols-4; }
   .kontrol { @apply h-10 sm:h-9 w-full min-w-0 truncate rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400; }
   select.kontrol { @apply cursor-pointer appearance-none pr-9;
@@ -110,11 +114,11 @@
   .kontrol-label > span:first-child::after { content: ":"; }
   .kontrol-dalam { @apply h-full min-w-0 flex-1 truncate bg-transparent pr-3 text-sm text-slate-900 outline-none placeholder:text-slate-400; }
   /* Paket 27 (U5): di panel filter, label berada DI ATAS kotak (bukan "Marhalah: Semua" di dalam kotak) */
-  .panel-filter .kontrol-label:has(> span:first-child) { @apply h-auto flex-col items-stretch gap-1 rounded-none border-0 bg-transparent p-0 focus-within:ring-0; }
-  .panel-filter .kontrol-label:has(> span:first-child) > span:first-child { @apply text-xs font-medium text-slate-600; }
-  .panel-filter .kontrol-label:has(> span:first-child) > span:first-child::after { content: none; }
-  .panel-filter .kontrol-label:has(> span:first-child) > .kontrol-dalam { @apply h-10 sm:h-9 w-full flex-none rounded-lg border border-slate-200 bg-white pl-3 focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60; }
-  .panel-filter .grid-filter:has(.kontrol-label > span:first-child) { @apply items-end; }
+  .panel-filter .kontrol-label:not(.kontrol-sebaris):has(> span:first-child) { @apply h-auto flex-col items-stretch gap-1 rounded-none border-0 bg-transparent p-0 focus-within:ring-0; }
+  .panel-filter .kontrol-label:not(.kontrol-sebaris):has(> span:first-child) > span:first-child { @apply text-xs font-medium text-slate-600; }
+  .panel-filter .kontrol-label:not(.kontrol-sebaris):has(> span:first-child) > span:first-child::after { content: none; }
+  .panel-filter .kontrol-label:not(.kontrol-sebaris):has(> span:first-child) > .kontrol-dalam { @apply h-10 sm:h-9 w-full flex-none rounded-lg border border-slate-200 bg-white pl-3 focus:border-slate-400 focus:ring-[3px] focus:ring-slate-300/60; }
+  .panel-filter .grid-filter:has(.kontrol-label:not(.kontrol-sebaris) > span:first-child) { @apply items-end; }
   select.kontrol-dalam { @apply cursor-pointer appearance-none pr-9;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1a1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 16px; }
@@ -126,8 +130,8 @@
   .pilih-status.st-hadir { @apply border-emerald-200 bg-emerald-50/60 text-emerald-800; }
   .pilih-status.st-alpa { @apply border-red-200 bg-red-50 text-red-700; }
   .pilih-status.st-lain { @apply border-amber-200 bg-amber-50 text-amber-800; }
-  /* Bilah simpan yang menempel ke tepi bawah layar; sisakan ruang kanan untuk tombol obrolan */
-  .bilah-simpan { @apply sticky z-10 -bottom-4 pr-20 sm:-bottom-6 lg:-bottom-8; }
+  /* Bilah simpan yang menempel ke tepi bawah layar */
+  .bilah-simpan { @apply sticky z-10 -bottom-4 sm:-bottom-6 lg:-bottom-8; }
 
   /* ---- Tabel: kartu putih, kepala abu muda, garis baris halus ---- */
   /* Paket 29: tabel lebar bisa digeser ke samping (sebelumnya terpotong di tablet/HP) */
@@ -267,7 +271,7 @@ body {
 
 /* Custom UI Standard Classes */
 input[type="checkbox"]:not(.sakelar) { appearance: none; border: 1px solid #c9c9c9; border-radius: 4px; background: #fff center/12px no-repeat; box-shadow: 0 1px 2px rgb(0 0 0 / .04); cursor: pointer; flex-shrink: 0; }
-input[type="checkbox"]:not(.sakelar):checked { background-color: #2F6FE4; border-color: #2F6FE4; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+input[type="checkbox"]:not(.sakelar):checked { background-color: #5580C6; border-color: #5580C6; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 input[type="checkbox"].sakelar { appearance: none; width: 34px; height: 20px; border-radius: 9999px; background: #e0e0e0 radial-gradient(circle at center, #fff 0 8px, transparent 8.5px) -7px 0 / 34px 20px no-repeat; transition: background-position .15s, background-color .15s; cursor: pointer; flex-shrink: 0; }
 input[type="checkbox"].sakelar:checked { background-color: #2F6FE4; background-position: 7px 0; }
 /* Daftar pilihan bersudut bulat (peramban yang mendukung, hanya laptop) */
@@ -404,22 +408,48 @@ input[type="checkbox"].sakelar:checked { background-color: #2F6FE4; background-p
 /* Fase 7 · tabel jadi kartu di HP (< 640 px): tiap baris = kartu, tiap sel diberi label dari data-label.
    Pakai: <table className="... tabel-kartu"> dan <td data-label="Nilai">. */
 @media (max-width: 639px) {
+  /* Paket 38: baris ringkas — nama di baris pertama, keterangan kecil mengalir di bawahnya, menu ⋮ di kanan */
   .tabel-kartu thead { display: none; }
-  .tabel-kartu tbody td { border: 0 !important; }
   .tabel-kartu .kolom-beku { box-shadow: none; }
-  .tabel-kartu, .tabel-kartu tbody, .tabel-kartu tr, .tabel-kartu td { display: block; width: 100%; min-width: 0 !important; }
-  .tabel-kartu td[data-label="No"], .tabel-kartu td[data-label="ID"], .tabel-kartu td[data-label="No/ID"] { display: none !important; }
+  .tabel-kartu, .tabel-kartu tbody { display: block; width: 100%; min-width: 0 !important; }
+  .tabel-kartu tbody tr:not(.baris-ringkas) { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; padding: 12px 16px; border-bottom: 0; }
   .tabel-kartu tbody tr + tr { border-top: 1px solid #e5e5e5; }
-  .tabel-kartu tr { padding: 0.75rem 0.875rem; }
-  .tabel-kartu td { padding: 0.25rem 0 !important; text-align: left !important; white-space: normal !important; font-size: 0.875rem; }
-  .tabel-kartu td[data-label] { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 0.5rem; }
-  .tabel-kartu td[data-label]::before { content: attr(data-label); flex-shrink: 0; margin-right: auto; color: #737373; font-size: 0.875rem; }
-  .tabel-kartu td[data-label] > * { text-align: right; }
-  .tabel-kartu td[data-label] input { max-width: 60%; }
-  .tabel-kartu td[data-label="Aksi"]::before, .tabel-kartu td[data-label="Raport"]::before { content: none; }
-  .tabel-kartu td[data-label="Aksi"] { justify-content: flex-end; flex-wrap: wrap; }
-  .tabel-kartu td button { min-height: 40px; font-size: 0.875rem; }
-  .tabel-kartu .text-xs { font-size: 0.875rem; }
+  .tabel-kartu tr:not(.baris-ringkas) > td { display: block; width: auto !important; min-width: 0 !important; max-width: 100%; border: 0 !important; padding: 0 !important; text-align: left !important; white-space: normal !important; font-size: 12px; line-height: 18px; color: #525252; }
+  .tabel-kartu tr:not(.baris-ringkas) > td .text-sm, .tabel-kartu tr:not(.baris-ringkas) > td .text-xs { font-size: 12px; line-height: 18px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label="No"], .tabel-kartu tr:not(.baris-ringkas) > td[data-label="ID"], .tabel-kartu tr:not(.baris-ringkas) > td[data-label="No/ID"], .tabel-kartu tr:not(.baris-ringkas) > td[data-label="#"] { display: none !important; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label]:not([data-label="Aksi"]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label]::before { content: attr(data-label); color: #737373; }
+  .tabel-kartu tr:not(.baris-ringkas) > :is(td[data-label="Aksi"], td[data-label="Raport"], td[data-label="Marhalah"], td[data-label="Kelas"], td[data-label="Halaqah"], td[data-label="Status"], td[data-label="Peran"], td[data-label="Lembaga"], td[data-label="Jenis"], td[data-label="Waktu"], td[data-label="Tanggal"], td[data-label="Pengguna"])::before { content: none; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label="No HP"]::before { content: "HP"; }
+  .tabel-kartu tr:not(.baris-ringkas) > td div:not([role]) { display: inline; }
+  .tabel-kartu tr:not(.baris-ringkas) > td [role="progressbar"] { display: none; }
+  /* judul baris: sel pertama yang bukan nomor / kotak centang */
+  .tabel-kartu tbody tr:not(.baris-ringkas) > :nth-child(1 of td:not([data-label="No"], [data-label="ID"], [data-label="No/ID"], [data-label="#"], [data-label="Aksi"], [data-label=""], [colspan], :has(> input[type="checkbox"]))) { display: block; flex: 0 0 100%; font-size: 14px; line-height: 20px; font-weight: 500; color: #171717; }
+  .tabel-kartu tbody tr:not(.baris-ringkas) > :nth-child(1 of td:not([data-label="No"], [data-label="ID"], [data-label="No/ID"], [data-label="#"], [data-label="Aksi"], [data-label=""], [colspan], :has(> input[type="checkbox"])))::before { content: none; }
+  .tabel-kartu tbody tr:not(.baris-ringkas) > :nth-child(1 of td:not([data-label="No"], [data-label="ID"], [data-label="No/ID"], [data-label="#"], [data-label="Aksi"], [data-label=""], [colspan], :has(> input[type="checkbox"]))) :is(div, span):not(.text-xs, .badge) { font-size: 14px; line-height: 20px; }
+  .tabel-kartu tbody tr:not(.baris-ringkas) > :nth-child(1 of td:not([data-label="No"], [data-label="ID"], [data-label="No/ID"], [data-label="#"], [data-label="Aksi"], [data-label=""], [colspan], :has(> input[type="checkbox"]))) div { display: block; }
+  /* kotak centang di kiri */
+  .tabel-kartu tbody tr:not(.baris-ringkas):has(> td > input[type="checkbox"], > td[data-label=""]) { padding-left: 52px; }
+  .tabel-kartu tbody tr:not(.baris-ringkas) > td:is(:has(> input[type="checkbox"]), [data-label=""]) { position: absolute; left: 16px; top: 12px; }
+  /* menu ⋮ di kanan; tombol bertulisan turun ke baris sendiri */
+  .tabel-kartu tbody tr:not(.baris-ringkas):has(> td[data-label="Aksi"] .btn-icon) { padding-right: 56px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label="Aksi"]:has(.btn-icon):not(:has(.btn)) { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label="Aksi"]:not(:has(.btn-icon)):has(button, a), .tabel-kartu tr:not(.baris-ringkas) > td[data-label="Aksi"]:has(.btn) { flex: 0 0 100%; margin-top: 6px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label="Aksi"] > div { display: flex; justify-content: flex-start; gap: 8px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td .btn { height: 36px; font-size: 13px; }
+  /* sel berisi isian: label di kiri, kotak isian di kanan, satu baris penuh */
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label]:has(input:not([type="checkbox"]), select, textarea) { display: flex; flex: 0 0 100%; flex-wrap: nowrap; justify-content: space-between; gap: 12px; margin-top: 4px; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label]:has(input:not([type="checkbox"]), select, textarea)::before { font-size: 14px; flex-shrink: 0; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[data-label] input:not([type="checkbox"]) { max-width: 60%; }
+  .tabel-kartu tr:not(.baris-ringkas) > td[colspan] { flex: 0 0 100%; padding: 24px 0 !important; text-align: center !important; font-size: 14px; }
+}
+/* Paket 38: isian berkas tersembunyi tidak memberi jarak di atas kepala halaman */
+input[type="file"] ~ .kepala-halaman { margin-top: 0 !important; }
+/* Paket 38: di HP judul & keterangan halaman tidak tampil, jadi kepala tanpa tombol tidak menyisakan ruang kosong */
+@media (max-width: 639px) {
+  .kepala-halaman:not(:has(.kepala-aksi)) { display: none; }
+  .kepala-halaman:not(:has(.kepala-aksi)) + * { margin-top: 0 !important; }
+  .tabel-kartu td[data-label="Komposisi"] { display: none !important; }
 }
 
 /* Paket 37b · baris ringkas di HP: <tr className="baris-ringkas">, posisi tiap sel lewat data-hp
@@ -512,4 +542,16 @@ input[type="checkbox"].sakelar:checked { background-color: #2F6FE4; background-p
 }
 @media (min-width: 640px) {
   input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; }
+}
+
+/* Paket 38: editor pengumuman mengikuti sudut & garis isian lain */
+.ql-toolbar.ql-snow { border-color: #e5e5e5 !important; border-radius: 10px 10px 0 0; font-family: inherit !important; }
+.ql-container.ql-snow { border-color: #e5e5e5 !important; border-radius: 0 0 10px 10px; font-family: inherit !important; font-size: 14px; }
+
+/* Tombol di dalam tabel: tenang (tanpa bingkai) di laptop, baru berlatar saat disentuh kursor. */
+@media (min-width: 640px) {
+  .tabel td .btn.btn-sm.btn-secondary { border-color: transparent; background: transparent; box-shadow: none; font-weight: 400; color: #525252; }
+  .tabel td .btn.btn-sm.btn-secondary svg { color: #a3a3a3; }
+  .tabel td .btn.btn-sm.btn-secondary:hover { background: #f0f0f0; color: #171717; }
+  .tabel td:not(.text-right) > .btn.btn-sm.btn-secondary:first-child { margin-left: -12px; }
 }

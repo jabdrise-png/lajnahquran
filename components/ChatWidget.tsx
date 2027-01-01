@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, MessageCircle, X, AlertCircle, RotateCcw } from 'lucide-react';
+import { Send, X, AlertCircle, RotateCcw } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useLocation } from 'react-router-dom';
 import { SAAS_ROUTE_MAP } from '../lib/rute';
@@ -67,7 +67,7 @@ const ChatMessageContent: React.FC<{ content: string; isUser: boolean }> = ({ co
     const lines = content.split('\n');
 
     return (
-        <div className="space-y-1 text-xs leading-relaxed break-words">
+        <div className="space-y-1 text-sm leading-relaxed break-words">
             {lines.map((line, idx) => {
                 const trimmed = line.trim();
                 if (!trimmed) {
@@ -145,16 +145,21 @@ const INITIAL_MESSAGE: ChatMessage = {
     created_at: new Date().toISOString()
 };
 
-interface ChatWidgetProps {
-    /** Di HP, tombol chat hanya tampil pada halaman ini (mis. Beranda musammi') agar tidak menutupi isian. */
-    tampilHpDi?: string[];
-}
+/** Paket 38: asisten dibuka dari bilah atas / menu, tidak lagi dari tombol mengambang yang menutupi isi halaman. */
+const ACARA_BUKA = 'lq:buka-asisten';
+export const bukaAsisten = () => window.dispatchEvent(new Event(ACARA_BUKA));
 
-const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
+const ChatWidget: React.FC = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState<ChatMessage[]>(bacaPercakapan);
     const location = useLocation();
-    const sembunyiDiHp = Boolean(tampilHpDi) && !isOpen && !tampilHpDi!.includes(location.pathname);
+    useEffect(() => {
+        const alihkan = () => setIsOpen((v) => !v);
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
+        window.addEventListener(ACARA_BUKA, alihkan);
+        window.addEventListener('keydown', esc);
+        return () => { window.removeEventListener(ACARA_BUKA, alihkan); window.removeEventListener('keydown', esc); };
+    }, []);
     useEffect(() => { if (messages.length) simpanPercakapan(messages); }, [messages]);
     const [newMessage, setNewMessage] = useState('');
     const [loading, setLoading] = useState(false);
@@ -249,34 +254,24 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
         sendMessageText(newMessage);
     };
 
+    if (!isOpen) return null;
     return (
-        <div className={`fixed right-4 sm:right-6 z-40 flex-col items-end ${sembunyiDiHp ? 'hidden lg:flex' : 'flex'}`}
-            style={{ bottom: 'calc(1rem + var(--tinggi-nav-bawah, 0px) + var(--tinggi-bilah-aksi, 0px))' }}>
-            {isOpen && (
-                <div className="mb-4 w-80 sm:w-[410px] h-[520px] max-h-[82vh] bg-white rounded-xl shadow-xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-10 duration-200">
-                    {/* Header */}
-                    <div className="bg-secondary px-4 py-3.5 flex justify-between items-center text-white shrink-0">
-                        <h3 className="font-semibold text-sm">Asisten Lajnah Quran</h3>
-                        <div className="flex items-center space-x-1">
-                            <button
-                                onClick={handleClearChat}
-                                title="Mulai sesi baru (bersihkan percakapan)"
-                                className="text-white/80 hover:text-white hover:bg-white/20 rounded-full p-1.5 transition-colors"
-                            >
-                                <RotateCcw size={15} />
+        <div role="dialog" aria-label="Asisten Lajnah Quran"
+            className="fixed inset-x-0 bottom-0 z-[90] flex h-[80vh] flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-xl sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-16 sm:h-[560px] sm:max-h-[calc(100vh-5rem)] sm:w-[400px] sm:rounded-xl">
+                    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200 px-4 py-2">
+                        <h3 className="judul-bagian">Asisten</h3>
+                        <div className="flex items-center">
+                            <button type="button" onClick={handleClearChat} className="btn-icon" aria-label="Mulai percakapan baru" title="Mulai percakapan baru">
+                                <RotateCcw size={16} />
                             </button>
-                            <button
-                                onClick={() => setIsOpen(false)}
-                                title="Tutup asisten"
-                                className="text-white/80 hover:text-white hover:bg-white/20 rounded-full p-1.5 transition-colors"
-                            >
-                                <X size={17} />
+                            <button type="button" onClick={() => setIsOpen(false)} className="btn-icon -mr-2" aria-label="Tutup asisten" title="Tutup">
+                                <X size={18} />
                             </button>
                         </div>
                     </div>
 
                     {/* Messages Body */}
-                    <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 bg-slate-50">
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
                         {messages.map((msg) => {
                             const isMe = msg.role === 'user';
                             return (
@@ -284,8 +279,8 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
                                     <div className={`flex max-w-[88%] flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                                         <div className={`relative px-3.5 py-2.5 rounded-xl ${
                                             isMe 
-                                            ? 'bg-secondary text-white rounded-tr-none' 
-                                            : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none'
+                                            ? 'bg-blue-600 text-white' 
+                                            : 'bg-slate-100 text-slate-900'
                                         }`}>
                                             <ChatMessageContent content={msg.content} isUser={isMe} />
                                         </div>
@@ -321,36 +316,13 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ tampilHpDi }) => {
                     </div>
 
                     {/* Input Bar */}
-                    <div className="p-2.5 bg-white border-t border-slate-100 shrink-0">
-                        <form onSubmit={handleSendMessage} className="flex gap-2 items-center">
-                            <input
-                                type="text"
-                                value={newMessage}
-                                onChange={(e) => setNewMessage(e.target.value)}
-                                placeholder="Tanyakan seputar aplikasi Tahfidz..."
-                                disabled={loading}
-                                className="flex-1 bg-slate-100 border-none rounded-full px-4 py-2 text-xs focus:outline-none focus:ring-1.5 focus:ring-secondary text-slate-800 disabled:opacity-50 placeholder:text-slate-400"
-                            />
-                            <button 
-                                type="submit" 
-                                disabled={!newMessage.trim() || loading}
-                                className="bg-secondary text-white p-2 rounded-full hover:bg-accent disabled:opacity-40 disabled:hover:bg-secondary transition-colors shrink-0"
-                            >
-                                <Send size={15} />
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* Toggle Floating Button */}
-            <button
-                onClick={() => setIsOpen(!isOpen)}
-                className={`relative p-2.5 sm:p-4 rounded-full shadow-lg transition-all duration-300 transform ${isOpen ? 'bg-slate-700 rotate-90' : 'bg-secondary'} text-white`}
-                title="Buka Asisten Lajnah Quran"
-            >
-                {isOpen ? <X size={20} /> : <MessageCircle size={20} />}
-            </button>
+                    <form onSubmit={handleSendMessage} className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white p-3">
+                        <input type="text" value={newMessage} onChange={(e) => setNewMessage(e.target.value)} disabled={loading}
+                            placeholder="Tanyakan cara memakai aplikasi…" aria-label="Pertanyaan" className="field min-w-0 flex-1" />
+                        <button type="submit" disabled={!newMessage.trim() || loading} className="btn btn-primary px-3" aria-label="Kirim">
+                            <Send size={16} />
+                        </button>
+                    </form>
         </div>
     );
 };

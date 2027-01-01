@@ -7,6 +7,7 @@
  *  - Terbit = snapshot immutable + kode verifikasi; revisi lewat amandemen beralasan (dijaga server).
  *  - Cetak: tanda tangan digital Ketua Lajnah + ruang tanda tangan wali; raport terbit dicetak dari snapshot.
  */
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Download, Eye, FileCheck2, Printer, RefreshCw } from 'lucide-react';
@@ -431,7 +432,7 @@ const RekapNilaiPage: React.FC = () => {
 
         {tab === 'analitik' ? (
           <>
-            <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-4">{fa.kontrol}</div></div>
+            <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-4"><SaringHp>{fa.kontrol}</SaringHp></div></div>
             {analitik && <AnalitikNilai h={analitik} kkm={Number(rubrikAktif.passing_score)} />}
           </>
         ) : (<>
@@ -458,15 +459,15 @@ const RekapNilaiPage: React.FC = () => {
         </div>
 
         <div className="panel-filter"><div className="grid-filter sm:grid-cols-3 lg:grid-cols-4">
-          {fa.kontrol}
+          <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
+          <SaringHp>{fa.kontrol}
           <label className="kontrol-label"><span>Status</span><select className="kontrol-dalam" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value as any)}>
               <option value="semua">Semua</option>
               <option value="kurang">Belum lengkap</option>
               <option value="lengkap">Siap terbit</option>
               <option value="terbit">Sudah terbit</option>
               <option value="berubah">Terbit tapi nilai berubah</option>
-            </select></label>
-          <label className="kontrol-label"><span>Cari</span><input className="kontrol-dalam" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Nama santri…" /></label>
+            </select></label></SaringHp>
         </div></div>
 
         {memuat && !Object.keys(komponen).length ? <LoadingState rows={4} label="Menghitung komponen raport…" /> : baris.length === 0 ? (

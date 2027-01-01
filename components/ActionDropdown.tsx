@@ -13,6 +13,7 @@ interface ActionDropdownProps {
 
 const ActionDropdown: React.FC<ActionDropdownProps> = ({ label, icon, children, variant = 'outline', className = '' }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const [kiri, setKiri] = useState(false); // Paket 38: rata kiri bila di HP menu akan keluar tepi kiri layar
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -37,7 +38,11 @@ const ActionDropdown: React.FC<ActionDropdownProps> = ({ label, icon, children, 
         <div className="relative inline-block" ref={dropdownRef}>
             <button 
                 type="button"
-                onClick={() => setIsOpen(!isOpen)} 
+                onClick={() => {
+                    const r = dropdownRef.current?.getBoundingClientRect();
+                    setKiri(Boolean(r) && r!.right - 224 < 8);
+                    setIsOpen(!isOpen);
+                }}
                 className={buttonClass}
             >
                 {icon && <span className="flex items-center">{icon}</span>}
@@ -46,7 +51,7 @@ const ActionDropdown: React.FC<ActionDropdownProps> = ({ label, icon, children, 
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-1.5 w-56 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden">
+                <div className={`absolute ${kiri ? 'left-0' : 'right-0'} mt-1.5 w-56 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden`}>
                     <div className="py-1" onClick={() => setIsOpen(false)}>
                         {children}
                     </div>
@@ -93,7 +98,7 @@ export const MenuLainnya: React.FC<{ items: ItemMenu[]; label?: string }> = ({ i
         const r = ref.current?.getBoundingClientRect();
         if (!r) return;
         const tinggi = items.length * 40 + 12;
-        const kanan = Math.max(8, window.innerWidth - r.right);
+        const kanan = Math.min(Math.max(8, window.innerWidth - r.right), Math.max(8, window.innerWidth - 224 - 8));
         setPos(window.innerHeight - r.bottom < tinggi && r.top > tinggi
             ? { bottom: window.innerHeight - r.top + 4, right: kanan }
             : { top: r.bottom + 4, right: kanan });

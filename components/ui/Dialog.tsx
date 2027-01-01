@@ -1,4 +1,5 @@
 // Dipisah dari SaaSPrimitives.tsx (Fase 8 bagian 2).
+import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import React, { useEffect, useState, useCallback } from 'react';
 import { SupportSessionStore, ActiveSupportSession, CanonicalRole } from '../../lib/permissions';
@@ -62,7 +63,7 @@ export const Modal: React.FC<{
             aria-label="Tutup dialog"
             className="btn-icon -mr-1.5 -mt-1"
           >
-            ✕
+            <X size={18} />
           </button>
         </div>
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
@@ -168,7 +169,7 @@ export const ConfirmDialog: React.FC<{
   cancelLabel = 'Batal',
   tone = 'primary',
   requireReason = false,
-  reasonLabel = 'Alasan Tindakan (Tercatat di Audit Log)',
+  reasonLabel = 'Alasan',
   reasonPlaceholder = 'Tuliskan alasan tindakan ini...',
   isSubmitting = false,
   onCancel,

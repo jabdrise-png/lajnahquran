@@ -3,6 +3,7 @@
  * Semua angka dihitung di server (rpc_analitik_absensi). Koreksi data dilakukan di Buku Absensi;
  * kirim ke wali lewat Laporan & Wali.
  */
+import SaringHp from '../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
@@ -123,7 +124,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
               <option value="pilih">Pilih tanggal</option>
             </select>
           </label>
-          <label className="kontrol-label"><span>Marhalah</span>
+          <SaringHp><label className="kontrol-label"><span>Marhalah</span>
             <select className="kontrol-dalam" value={marhalah} onChange={(e) => { setMarhalah(e.target.value); setKelas(''); }}>
               <option value="">Semua marhalah</option>
               {daftarMarhalah.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -154,7 +155,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
               <label className="kontrol-label"><span>Dari</span><input type="date" className="kontrol-dalam" value={dari} max={sampai} onChange={(e) => setDari(e.target.value)} /></label>
               <label className="kontrol-label"><span>Sampai</span><input type="date" className="kontrol-dalam" value={sampai} min={dari} max={tglLokal()} onChange={(e) => setSampai(e.target.value)} /></label>
             </>
-          )}
+          )}</SaringHp>
         </div>
       </div>
 

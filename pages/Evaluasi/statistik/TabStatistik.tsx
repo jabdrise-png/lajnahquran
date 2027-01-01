@@ -312,7 +312,7 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
         <KartuGrafik judul={`Perbandingan halaqah · ${titikAktif?.label || ''}`}
           sub={`Urut dari tertinggi${uk.lembaga !== null ? ` · garis putus = lembaga ${fmt(uk.lembaga)}${uk.satuan}` : ''}`}
           aksi={(
-            <select className="kontrol h-8 w-48 text-xs" aria-label="Ukuran perbandingan halaqah" value={uk.kunci} onChange={(e) => setUkuranHalaqah(e.target.value)}>
+            <select className="kontrol !w-48" aria-label="Ukuran perbandingan halaqah" value={uk.kunci} onChange={(e) => setUkuranHalaqah(e.target.value)}>
               {UKURAN.map((u) => <option key={u.kunci} value={u.kunci}>{u.nama}</option>)}
             </select>
           )}>

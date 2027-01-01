@@ -69,7 +69,7 @@ test('layar musammi: setoran kedua, penjaga perubahan, chat & bilah di atas navi
   assert.match(shell, /mintaPindah\(/);
   assert.match(shell, /getComputedStyle\(el\)\.display !== 'none'/); // elemen fixed: offsetParent selalu null
   assert.doesNotMatch(shell, /1 baru/);
-  assert.match(read('components/ChatWidget.tsx'), /--tinggi-nav-bawah/);
+  assert.match(shell, /bukaAsisten/); // Paket 38: asisten di bilah atas & menu Lainnya, bukan tombol mengambang
   const beranda = read('components/musammi/MusammiBeranda.tsx');
   assert.match(beranda, /exam_type === 'monthly'/);
   assert.doesNotMatch(beranda, /'bulanan'/);

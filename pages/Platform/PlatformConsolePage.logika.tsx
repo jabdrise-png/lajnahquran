@@ -11,7 +11,6 @@ import {
   StatCard,
   StatusBadge,
   EmptyState,
-  FilterBar,
   useUrlFilterParam,
   FormField,
   ConfirmDialog,
@@ -521,7 +520,7 @@ export function usePlatformConsolePageLogika(__props: PlatformConsolePageProps) 
 
     if (!supportAcknowledge) {
       const msg =
-        'Anda wajib mencentang pernyataan pengakuan tanggung jawab audit (Break-Glass Acknowledgement) sebelum membuka sesi.';
+        'Anda wajib mencentang pernyataan pengakuan tanggung jawab audit sebelum membuka sesi.';
       setSupportError(msg);
       NotificationStore.addNotification(msg, 'error');
       return;

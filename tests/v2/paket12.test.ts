@@ -50,9 +50,9 @@ test('Sesi Halaqah & Analitik tertutup untuk musammi\'', () => {
   }
 });
 
-test('Peringatan tanggal semester hanya untuk Admin; chat HP hanya di Beranda musammi\'', () => {
+test('Peringatan tanggal semester hanya untuk Admin; asisten HP tidak menutupi isian', () => {
   assert.match(read('components/GlobalPinnedBanner.tsx'), /const isMissingDates = canManageSettings &&/);
-  assert.match(read('components/layouts/SaaSLayouts.tsx'), /<ChatWidget tampilHpDi=\{\['\/app\/dashboard'\]\} \/>/);
+  assert.match(read('components/layouts/SaaSLayouts.tsx'), /<ChatWidget \/>/);
 });
 
 test('iPhone: navigasi bawah memberi ruang garis home', () => {

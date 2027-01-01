@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { bukaAsisten } from './ChatWidget';
 import { useJudulLayar } from '../lib/judulLayar';
 import type { Page } from '../types';
-import { Menu, Search, Bell, CheckCircle, XCircle, Info, Trash2, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Menu, Search, Bell, CheckCircle, XCircle, Info, Trash2, PanelLeftClose, PanelLeftOpen, MessageCircle } from 'lucide-react';
 import { NotificationStore, AppNotification } from '../lib/NotificationStore';
 import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -23,6 +24,8 @@ interface HeaderProps {
   /** Fase 2: peran aktif lain yang bisa dipilih (akun multi-peran) */
   availableRoles?: string[];
   onSwitchRole?: (role: string) => void;
+  /** Paket 38: tampilkan tombol Asisten (di HP ada di menu samping) */
+  asisten?: boolean;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -34,7 +37,8 @@ const Header: React.FC<HeaderProps> = ({
   userName,
   userRole,
   availableRoles,
-  onSwitchRole
+  onSwitchRole,
+  asisten
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -170,14 +174,14 @@ const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right: Quick Search + Notification + Superadmin Role Badge */}
-        <div className="flex items-center space-x-2.5 sm:space-x-3 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           {/* Fase 2: ganti peran untuk akun dengan lebih dari satu peran */}
           {availableRoles && availableRoles.length > 1 && onSwitchRole && (
             <label className="flex items-center gap-1.5 text-xs text-slate-600" title="Ganti peran">
               <span className="hidden md:inline">Masuk sebagai</span>
               <select
                 aria-label="Ganti peran"
-                className="field w-auto"
+                className="field !w-auto"
                 value={normalizeRole(userRole)}
                 onChange={(e) => onSwitchRole(e.target.value)}
               >
@@ -243,6 +247,9 @@ const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
+          {asisten && <button type="button" onClick={bukaAsisten} className="btn-icon hidden sm:inline-flex" aria-label="Asisten" title="Asisten">
+              <MessageCircle size={18} />
+            </button>}
           {/* Notification Trigger */}
           <div className="relative" ref={notifRef}>
             <button

@@ -89,31 +89,31 @@ export const AuditLembagaPage: React.FC = () => {
             type="button"
             onClick={loadData}
             disabled={loading}
-            className="btn btn-secondary btn-sm"
+            className="btn btn-secondary"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            Muat Ulang
+            Muat ulang
           </button>
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <StatCard
-          label="Total Jejak Audit Lembaga"
+          label="Catatan"
           value={auditLogs.length}
-          meta="Log mutasi sensitif & koreksi"
-          tone="primary"
+          meta="perubahan data"
+          
         />
         <StatCard
-          label="Raport diterbitkan"
+          label="Raport terbit"
           value={reportCards.filter((r) => r.status === 'published').length}
-          meta="Raport terbit yang tersimpan"
+          meta="tersimpan"
           tone="success"
         />
         <StatCard
-          label="Riwayat Revisi Raport"
+          label="Raport direvisi"
           value={reportCards.filter((r) => (Number(r.version_no) || 1) > 1 || r.status === 'amended').length}
-          meta="Revisi pasca-terbit beralasan"
+          meta="setelah terbit"
           tone="warning"
         />
       </div>
@@ -125,7 +125,7 @@ export const AuditLembagaPage: React.FC = () => {
             onClick={() => setActiveTab('audit')}
             className={`tab ${activeTab === 'audit' ? 'tab-aktif' : ''}`}
           >
-            Log Aktivitas & Koreksi ({filteredLogs.length})
+            Aktivitas ({filteredLogs.length})
           </button>
           <button
             type="button"
@@ -141,7 +141,7 @@ export const AuditLembagaPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari aksi, santri, atau alasan audit..."
+            placeholder="Cari aksi atau alasan…"
             className="kontrol kontrol-cari"
           />
         </div>
@@ -149,10 +149,10 @@ export const AuditLembagaPage: React.FC = () => {
 
       {activeTab === 'audit' ? (
         filteredLogs.length === 0 ? (
-          <div className="card">
+          <div>
             <EmptyState
-              title="Belum Ada Log Audit"
-              description="Setiap perubahan nilai ujian, koreksi absensi pasca-simpan, review setoran, dan publikasi versi target/rubrik akan tercatat otomatis di sini."
+              title="Belum ada catatan"
+              description="Koreksi nilai, absensi, setoran, dan target tercatat otomatis di sini."
             />
           </div>
         ) : (
@@ -162,7 +162,7 @@ export const AuditLembagaPage: React.FC = () => {
                 <tr>
                   <th>Waktu</th>
                   <th>Aksi</th>
-                  <th>Entitas</th>
+                  <th>Data</th>
                   <th>Alasan / Keterangan</th>
                   <th className="text-right">Detail</th>
                 </tr>
@@ -182,17 +182,17 @@ export const AuditLembagaPage: React.FC = () => {
                       <td data-label="Waktu" className="text-slate-500 tabular-nums whitespace-nowrap">
                         {log.created_at ? new Date(log.created_at).toLocaleString('id-ID') : '-'}
                       </td>
-                      <td data-label="Aksi">
-                        <StatusBadge label={String(log.action || 'MUTASI').toUpperCase()} tone="primary" />
+                      <td>
+                        <StatusBadge label={String(log.action || 'Perubahan')} tone="neutral" />
                       </td>
-                      <td data-label="Entitas" className="font-mono text-slate-700">
+                      <td data-label="Data" className="font-mono text-slate-700">
                         {resType}
                         {resId ? <span className="text-slate-400 ml-1">({String(resId).slice(0, 16)})</span> : null}
                       </td>
                       <td data-label="Alasan" className="text-slate-700 max-w-md truncate">
                         {reasonText}
                       </td>
-                      <td data-label="Detail" className="text-right">
+                      <td data-label="Aksi" className="text-right">
                         <button
                           type="button"
                           onClick={() => setSelectedAuditLog(log)}
@@ -210,7 +210,7 @@ export const AuditLembagaPage: React.FC = () => {
         )
       ) : (
         filteredReportCards.length === 0 ? (
-          <div className="card">
+          <div>
             <EmptyState
               title="Belum ada raport diterbitkan"
               description="Raport yang diterbitkan dari halaman Rekap Nilai & Raport akan tercatat di sini."
@@ -226,8 +226,8 @@ export const AuditLembagaPage: React.FC = () => {
                   <th>Versi</th>
                   <th>Nilai Akhir & Predikat</th>
                   <th>Status</th>
-                  <th>Catatan Revisi</th>
-                  <th className="text-right">Arsip Terbit</th>
+                  <th>Catatan</th>
+                  <th className="text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -242,7 +242,7 @@ export const AuditLembagaPage: React.FC = () => {
                       <td data-label="Santri" className="font-semibold text-slate-900">
                         <div>{student?.nama || snap.santri_nama || `Santri #${sId}`}</div>
                         <div className="text-xs font-normal text-slate-500">
-                          {snap.marhalah || student?.marhalah || '-'} • Kelas {snap.kelas || student?.kelas || '-'}
+                          {snap.marhalah || student?.marhalah || '-'} · Kelas {snap.kelas || student?.kelas || '-'}
                         </div>
                       </td>
                       <td data-label="Semester" className="font-medium text-slate-700">
@@ -263,13 +263,13 @@ export const AuditLembagaPage: React.FC = () => {
                       <td data-label="Catatan" className="text-slate-600 max-w-xs truncate">
                         {rc.amendment_reason || 'Terbit awal'}
                       </td>
-                      <td data-label="Arsip" className="text-right">
+                      <td data-label="Aksi" className="text-right">
                         <button
                           type="button"
                           onClick={() => setSelectedSnapshot(rc)}
                           className="btn btn-secondary btn-sm"
                         >
-                          <Eye size={13} /> Lihat Data
+                          <Eye size={13} /> Lihat
                         </button>
                       </td>
                     </tr>
