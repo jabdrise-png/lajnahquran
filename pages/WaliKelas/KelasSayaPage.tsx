@@ -12,6 +12,7 @@ import { supabase } from '../../lib/supabaseClient';
 import { PageHeader, StatCard, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
 import { fmtA } from '../../lib/analisisMudir';
 import { dataDariKelasSaya, keadaanKelas, murojaahKurang, perluPerhatian, rataTargetMurojaah, sebaranStatus, LABEL_RENTANG, type Analisis, type DataKelasSaya, type PilihanRentang, type StatusKelas } from '../../lib/kelasSaya';
+import { teksKelancaran } from '../../lib/penilaianSetoran';
 import { SERI_TREN, TrenKecil } from '../Laporan/mudir/GrafikMudir';
 import { WARNA } from '../../lib/warnaMudir';
 import { normalisasiKop } from '../../lib/kopLaporan';
@@ -67,7 +68,8 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
   const hp = useHp();
   const data = useMemo(() => dataDariKelasSaya(d), [d]);
   const keadaan = useMemo(() => keadaanKelas(data, undefined, pilihan || undefined), [data, pilihan]);
-  const { rentang, rekapTerakhir, analisis: a, alasan, tanpaHalaqah } = keadaan;
+  const { rentang, rekapTerakhir, analisis: a, alasan, tanpaHalaqah, kelancaran } = keadaan;
+  const kel = (sid: number) => { const r = kelancaran.get(Number(sid)); return teksKelancaran(r?.predikat, r?.nilaiRata); };
   const targetMj = useMemo(() => (a ? rataTargetMurojaah(a.perSantri) : null), [a]);
   const [sibukPdf, setSibukPdf] = useState(false);
   const unduhPdf = async () => {
@@ -77,7 +79,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
       const { data: k } = await (supabase as unknown as { rpc: (f: string) => Promise<{ data: unknown }> }).rpc('rpc_kop_laporan');
       const { buatPdfKelas } = await import('../../lib/kelasSayaPdf');
       const kelas = [d.wali?.marhalah, d.wali?.kelas].filter(Boolean).join(' ');
-      const doc = buatPdfKelas({ lembaga: namaLembaga, kelas, wali: d.wali?.nama || '-', tahun: data.tahunNama, rentang: LABEL_RENTANG[rentang], rekapTerakhir,
+      const doc = buatPdfKelas({ lembaga: namaLembaga, kelas, wali: d.wali?.nama || '-', tahun: data.tahunNama, rentang: LABEL_RENTANG[rentang], rekapTerakhir, kelancaran,
         a, tanpaHalaqah, kop: normalisasiKop(k, namaLembaga) });
       doc.save(`Ringkasan_Kelas_${kelas.replace(/[^\p{L}\p{N}]+/gu, '_')}_${LABEL_RENTANG[rentang].replace(/\s+/g, '_')}.pdf`);
     } catch (e) { tampilkanError(e, 'Gagal membuat PDF'); } finally { setSibukPdf(false); }
@@ -161,6 +163,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
                         {x.ziyadah_per_bulan !== null && ` · ziyadah ${fmtA(x.ziyadah_per_bulan)} hal/bln`}
                         {x.murojaah_juz_per_bulan !== null && ` · murojaah ${fmtA(x.murojaah_juz_per_bulan)} juz/bln`}
                         {x.kehadiran !== null && ` · hadir ${fmtA(x.kehadiran, '%')}`}
+                        {kelancaran.has(x.santri_id) && ` · ${kel(x.santri_id)}`}
                       </div>
                       {murojaahKurang(x) && <div className="text-xs text-amber-700">Murojaah di bawah target ({fmtA(x.target_murojaah)} juz/bln)</div>}
                       {pindahKeluar.has(x.santri_id) && <div className="text-xs text-slate-500">Pindah kelas sejak {tanggalId(pindahKeluar.get(x.santri_id))}</div>}
@@ -173,7 +176,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
           ) : (
             <div className="overflow-x-auto">
               <TabelUrut className="tabel">
-                <thead><tr><th className="text-left">Santri</th><th className="text-right">Hafalan</th><th className="text-right">Ziyadah/bln</th><th className="text-right">Murojaah/bln</th><th className="text-right">Hadir</th><th className="text-left">Target semester</th><th /></tr></thead>
+                <thead><tr><th className="text-left">Santri</th><th className="text-right">Hafalan</th><th className="text-right">Ziyadah/bln</th><th className="text-right">Murojaah/bln</th><th className="text-right">Hadir</th>{kelancaran.size > 0 && <th className="text-left">Kelancaran</th>}<th className="text-left">Target semester</th><th /></tr></thead>
                 <tbody>
                   {tampil.map((x) => (
                     <tr key={x.santri_id} className="cursor-pointer hover:bg-slate-50" onClick={() => setBuka(x.santri_id)}>
@@ -187,6 +190,7 @@ export const KelasSaya: React.FC<{ d: DataKelasSaya; namaLembaga: string }> = ({
                         {x.murojaah_juz_per_bulan === null ? '-' : `${fmtA(x.murojaah_juz_per_bulan)}${x.target_murojaah ? ` / ${fmtA(x.target_murojaah)}` : ''} juz`}
                       </td>
                       <td className="text-right tabular-nums">{fmtA(x.kehadiran, '%')}</td>
+                      {kelancaran.size > 0 && <td className="whitespace-nowrap">{kel(x.santri_id)}</td>}
                       <td><LabelStatus x={x} /></td>
                       <td className="text-right text-slate-400"><ChevronRight size={16} /></td>
                     </tr>

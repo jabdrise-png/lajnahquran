@@ -186,10 +186,10 @@ test('layar baru terpasang: rute absensi, panel kelancaran, arah hafalan', () =>
   const app = read('App.tsx');
   assert.match(app, /AbsensiPage/);
   assert.doesNotMatch(app, /pages\/Attendance['"]/);
-  assert.match(read('components/ReferensiLembagaPanel.tsx'), /fluency_rules/);
+  assert.match(read('components/penilaian/ReferensiPenilaian.tsx'), /rpc_simpan_predikat/);
   assert.match(read('pages/DataMaster/SantriPage.tsx'), /arah_hafalan/);
   const form = read('components/setoran/FormSetoranRingkas.tsx');
-  assert.match(form, /hitungPredikat/);
+  assert.match(form, /hitungPredikatKomponen/);
   assert.match(form, /titikAwalBerikutnya/);
   assert.match(read('hooks/useSupabaseData.tsx'), /rpc_record_attendance/);
 });

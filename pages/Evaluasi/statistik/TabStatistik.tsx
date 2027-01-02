@@ -6,6 +6,7 @@
  *  - Isian santri: komposisi jawaban per bulan.
  * Semua grafik punya menu ⋮ → Unduh grafik (PNG).
  */
+import { bulanPeriode, teksAsliPeriode } from '../../../lib/bulanPeriode';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -79,7 +80,7 @@ export const TombolMode: React.FC<{ mode: Mode; ubah: (m: Mode) => void }> = ({ 
   </div>
 );
 
-export interface TitikLabel { label: string; labelPanjang: string; n: number }
+export interface TitikLabel { /** baris tambahan di tooltip, mis. angka asli periode */ asli?: string; label: string; labelPanjang: string; n: number }
 export interface Seri { kunci: string; nama: string; warna: string; putus?: boolean; satuan: string }
 
 export const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (k: string) => void }> = ({ seri, sembunyi, ketuk }) => (
@@ -99,13 +100,13 @@ export const Legenda: React.FC<{ seri: Seri[]; sembunyi?: Set<string>; ketuk?: (
   </div>
 );
 
-export const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: { dataKey?: string | number; value?: number | null; color?: string; name?: string }[]; seri: Seri[]; titik: TitikLabel[] }> = ({ active, label, payload, seri, titik }) => {
+export const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: { type?: string; dataKey?: string | number; value?: number | null; color?: string; name?: string }[]; seri: Seri[]; titik: TitikLabel[] }> = ({ active, label, payload, seri, titik }) => {
   if (!active || !payload?.length) return null;
   const t = titik.find((x) => x.label === label);
   return (
     <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-lg">
       <div className="mb-1 font-semibold text-slate-900">{t?.labelPanjang || label}</div>
-      {payload.filter((p) => p.value !== null && p.value !== undefined).map((p) => {
+      {payload.filter((p) => p.type !== 'none' && p.value !== null && p.value !== undefined).map((p) => {
         const s = seri.find((x) => x.kunci === p.dataKey);
         return (
           <div key={String(p.dataKey)} className="flex items-center justify-between gap-4">
@@ -114,6 +115,7 @@ export const TooltipIsi: React.FC<{ active?: boolean; label?: string; payload?: 
           </div>
         );
       })}
+      {t?.asli && <div className="mt-1 text-slate-600">{t.asli}</div>}
       {t && t.n > 0 && <div className="mt-1 text-slate-500">{t.n} santri terekap</div>}
     </div>
   );
@@ -241,13 +243,15 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
     { kunci: 'murojaah_juz', nama: 'Murojaah per bulan', warna: ORANYE, satuan: ' juz' },
     { kunci: 'target_murojaah', nama: 'Target murojaah', warna: ORANYE, putus: true, satuan: ' juz' },
   ];
-  const dataJuz = titik.map((t) => ({ label: t.label, hafalan_juz: t.hafalan_juz, target_hafalan: t.target_hafalan, murojaah_juz: t.murojaah_juz, target_murojaah: t.target_murojaah }));
+  const dataJuz = titik.map((t) => ({ label: t.label, hafalan_juz: t.hafalan_juz, target_hafalan: t.target_hafalan, murojaah_juz: t.murojaah_bln, target_murojaah: t.target_bln }));
   const ketuk = (k: string) => setSembunyi(() => { const s = new Set(sembunyiAktif); if (s.has(k)) s.delete(k); else s.add(k); return s; });
 
   if (!titik.length) {
     return <div className="card p-8 text-center text-sm text-slate-500">Belum ada rekap periode pada tahun ajaran ini untuk filter yang dipilih.</div>;
   }
   const akhir = titik[titik.length - 1];
+  const panjang = (id: string) => { const p = periods.find((x) => x.id === id); return p ? bulanPeriode(p.start_date, p.end_date) : 1; };
+  const titikMj = titik.map((t) => ({ ...t, asli: teksAsliPeriode(t.murojaah_juz, t.target_murojaah, 'juz murojaah', t.hari, panjang(t.periode_id)) }));
   const nSub = (n: number, apa = 'santri terekap') => `${n} ${apa} bulan ${akhir.label}`;
 
   // ----- ukuran perbandingan halaqah
@@ -271,10 +275,10 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
   return (
     <div className="space-y-5">
       <KartuGrafik judul="Grafik gabungan"
-        sub={mode === 'juz' ? 'Angka asli dalam juz · garis putus-putus = target' : 'Semua ukuran dalam persen · satu sumbu 0–100 · ketuk nama di legenda untuk menampilkan/menyembunyikan'}
+        sub={mode === 'juz' ? 'Juz · murojaah disetarakan per bulan · garis putus-putus = target' : 'Semua ukuran dalam persen · satu sumbu 0–100 · ketuk nama di legenda untuk menampilkan/menyembunyikan'}
         aksi={<TombolMode mode={mode} ubah={setMode} />}>
         {mode === 'juz'
-          ? (<><Garis data={dataJuz} seri={seriJuz} maks={30} satuan="juz" titik={titik} /><Legenda seri={seriJuz} /></>)
+          ? (<><Garis data={dataJuz} seri={seriJuz} maks={30} satuan="juz" titik={titikMj} /><Legenda seri={seriJuz} /></>)
           : (<><Garis data={dataPersen} seri={seriPersen} sembunyi={sembunyiAktif} maks={100} satuan="%" titik={titik} /><Legenda seri={seriPersen} sembunyi={sembunyiAktif} ketuk={ketuk} /></>)}
       </KartuGrafik>
 
@@ -288,13 +292,13 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
         <KartuGrafik judul="Capaian target murojaah" aksi={<TombolMode mode={mode} ubah={setMode} />}
           sub={mode === 'juz' ? `Juz per bulan · garis putus = target aturan murojaah · ${nSub(akhir.n_murojaah, 'santri')}` : `Rata-rata capaian per santri (maks. 100%) · ${nSub(akhir.n_murojaah, 'santri')}`}>
           {mode === 'juz'
-            ? <Garis tinggi={240} data={dataJuz} seri={seriJuz.slice(2)} maks={Math.max(25, Math.ceil(Math.max(...titik.map((t) => Math.max(t.murojaah_juz || 0, t.target_murojaah || 0))) / 5) * 5)} satuan="juz" titik={titik} />
+            ? <Garis tinggi={240} data={dataJuz} seri={seriJuz.slice(2)} maks={Math.max(25, Math.ceil(Math.max(...titik.map((t) => Math.max(t.murojaah_bln || 0, t.target_bln || 0))) / 5) * 5)} satuan="juz" titik={titikMj} />
             : <Garis tinggi={240} data={dataPersen} seri={seriPersen.slice(1, 2)} maks={100} satuan="%" titik={titik} />}
         </KartuGrafik>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-        <KartuGrafik judul="Ziyadah per santri" sub={`Halaman per bulan · ${nSub(akhir.n_ziyadah, 'santri ziyadah')} (termasuk yang 0)`}>
+        <KartuGrafik judul="Ziyadah per santri" sub={`Halaman, disetarakan per bulan · ${nSub(akhir.n_ziyadah, 'santri ziyadah')} (termasuk yang 0)`}>
           <div style={{ height: 240 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={titik} margin={{ top: 22, right: 8, bottom: 0, left: 0 }}>
@@ -303,7 +307,7 @@ const TabStatistik: React.FC<PropsStatistik> = ({ periodeId, marhalah, kelas, ha
                 <YAxis tick={{ fontSize: 11, fill: '#a1a1a1' }} axisLine={false} tickLine={false} width={44} label={{ value: 'hal', position: 'top', offset: 12, fontSize: 10, fill: '#a1a1a1' }} />
                 <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number) => [`${fmt(v)} hal`, 'Ziyadah per santri']}
                   labelFormatter={(l: string) => titik.find((t) => t.label === l)?.labelPanjang || l} />
-                <Bar dataKey="ziyadah" fill={BIRU} radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false} />
+                <Bar dataKey="ziyadah_bln" fill={BIRU} radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

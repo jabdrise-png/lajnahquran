@@ -8,6 +8,7 @@
  * Fungsi-fungsi murni di sini menerjemahkan bolak-balik agar halaman tidak perlu
  * ditulis ulang sekaligus. Semua fungsi diuji di tests/v2/f2-adapter.test.ts.
  */
+import { kelompokJenis, type KelompokSetoran } from './penilaianSetoran';
 import { SURAHS } from './surahs';
 
 // ------------------------------------------------------------------ referensi
@@ -169,6 +170,9 @@ export interface SetoranRow {
   jumlah_halaman: number;
   kesalahan_kabir: number;
   kesalahan_shoghir: number;
+  /** Paket 40: {id komponen: angka}; null = setoran lama (pakai khoto kabir/shoghir) */
+  nilai_komponen?: Record<string, number | null> | null;
+  kelompok?: KelompokSetoran;
   nilai: string | null;
   /** Paket 29: predikat dipilih manual; predikat_sistem = hitungan Tabel Kelancaran */
   predikat_manual?: boolean;
@@ -229,6 +233,8 @@ export function recitationToSetoranRow(e: any, kinds: RecitationKind[]): Setoran
     jumlah_halaman: Number(e.calculated_pages ?? 0),
     kesalahan_kabir: Number(e.major_mistakes ?? 0),
     kesalahan_shoghir: Number(e.minor_mistakes ?? 0),
+    nilai_komponen: e.nilai_komponen ?? null,
+    kelompok: kelompokJenis(kind ?? { counts_as_murojaah: e.kind !== 'ziyadah' }),
     nilai: e.predicate ?? null,
     predikat_manual: Boolean(e.predikat_manual),
     predikat_sistem: e.predikat_sistem ?? null,
@@ -275,6 +281,8 @@ export function setoranInputToRpcArgs(
     p_calculated_pages: Number(input.jumlah_halaman ?? input.calculated_pages ?? 0) || 0,
     p_minor_mistakes: Number(input.kesalahan_shoghir ?? input.minor_mistakes ?? 0) || 0,
     p_major_mistakes: Number(input.kesalahan_kabir ?? input.major_mistakes ?? 0) || 0,
+    // Paket 40: koreksi lewat adaptor tidak menghapus isi komponen
+    ...(input.nilai_komponen ? { p_nilai: input.nilai_komponen } : {}),
     p_predicate: input.nilai || input.predicate || null,
     // Paket 29: koreksi lewat adaptor tetap mempertahankan predikat manual yang sudah ada
     ...(input.predikat_manual && (input.nilai || input.predicate) ? { p_predikat_manual: input.nilai || input.predicate } : {}),

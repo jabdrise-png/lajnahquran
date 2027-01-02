@@ -42,8 +42,8 @@ test('pola berulang & laju ziyadah dari riwayat terbaru', () => {
     { p: P('a', '2026-08-01', '2026-08-31'), r: R('a', 1, 1, { ziyadah_pages: 6, hadir_count: 20, kehadiran_total: 20 }) },
   ] as any;
   assert.deepEqual(polaBerulang(riw), { ziyadahNol: 2, hadirTurun: 2, hadirTurunPoin: 50 });
-  // 6 halaman dalam 60 hari halaqah → 6 ÷ 60 × 26 = 2,6 per bulan
-  assert.equal(lajuZiyadah(riw), 2.6);
+  // 6 halaman dalam 3 bulan → 2 per bulan
+  assert.equal(lajuZiyadah(riw), 2);
   assert.equal(polaBerulang([{ p: P('c', '2026-10-01', '2026-10-31'), r: R('c', 1, 1, { ziyadah_pages: 0, total_juz: 30 }) }] as any).ziyadahNol, 0, 'khatam tidak dihitung');
 });
 
@@ -88,8 +88,8 @@ test('analisis: proyeksi, pola berulang di daftar perhatian, musammi\', tindak l
   assert.ok(by('Ahmad').alasan.includes('Ziyadah 0 (2 periode berturut-turut)'));
   assert.equal(by('Ahmad').proyeksi?.status, 'diperkirakan_belum', 'laju 0: 4 juz tetap di bawah target 6');
   assert.equal(by('Budi').proyeksi?.status, 'tercapai');
-  // Chandra: 3 juz, 20 hal dalam 20 hari halaqah → 26 hal/bln (1,3 juz) x 2 bulan = 5,6 < 6
-  assert.deepEqual([by('Chandra').proyeksi?.status, by('Chandra').proyeksi?.perkiraan_juz, by('Chandra').proyeksi?.perlu_hal], ['diperkirakan_belum', 5.6, 30]);
+  // Chandra: 3 juz, 20 hal dalam satu bulan (1 juz) x 2 bulan = 5 < 6
+  assert.deepEqual([by('Chandra').proyeksi?.status, by('Chandra').proyeksi?.perkiraan_juz, by('Chandra').proyeksi?.perlu_hal], ['diperkirakan_belum', 5, 30]);
   assert.deepEqual(a.proyeksi.hitung, { tercapai: 1, diperkirakan_tercapai: 0, diperkirakan_belum: 2, belum_bisa: 0 });
   assert.equal(a.proyeksi.sisa_bulan, 2);
   assert.equal(a.musammi.length, 1, "Ust. A mengampu dua halaqah → satu baris");

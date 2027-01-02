@@ -75,7 +75,7 @@ test('Paket 33 UI · fitur dipindah ke tempatnya', () => {
 
 test('Paket 33 UI · referensi: baris ringkas + Edit, aturan bisnis tetap', () => {
   const r = baca('components/ReferensiLembagaPanel.tsx');
-  for (const k of ['ReferensiJenisSetoran', 'ReferensiWaktuHalaqah', 'ReferensiStatusKehadiran', 'ReferensiKelancaran', 'ReferensiJenisHalaqah']) {
+  for (const k of ['ReferensiJenisSetoran', 'ReferensiWaktuHalaqah', 'ReferensiStatusKehadiran', 'ReferensiJenisHalaqah']) {
     assert.match(r, new RegExp(`export const ${k}`), k);
   }
   assert.doesNotMatch(r, /type="checkbox"/, 'tidak ada lagi kotak centang tanpa label');

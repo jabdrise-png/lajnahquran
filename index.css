@@ -555,3 +555,12 @@ input[type="file"] ~ .kepala-halaman { margin-top: 0 !important; }
   .tabel td .btn.btn-sm.btn-secondary:hover { background: #f0f0f0; color: #171717; }
   .tabel td:not(.text-right) > .btn.btn-sm.btn-secondary:first-child { margin-left: -12px; }
 }
+
+/* Paket 39: di HP tombol kepala halaman (maks. tiga: mis. Impor / Ekspor, Tambah, ⋮) tetap sebaris.
+   Sebelumnya ⋮ turun sendirian ke baris kedua bila lebarnya kurang beberapa piksel. */
+@media (max-width: 639px) {
+  .kepala-aksi:not(:has(> :nth-child(4))) { flex-wrap: nowrap; }
+  .kepala-aksi:not(:has(> :nth-child(4))) > * { min-width: 0; }
+  .kepala-aksi:not(:has(> :nth-child(4))) > * > .btn { max-width: 100%; }
+  .kepala-aksi:not(:has(> :nth-child(4))) .btn { overflow: hidden; white-space: nowrap; }
+}

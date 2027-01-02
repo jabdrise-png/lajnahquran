@@ -2,18 +2,16 @@
  * Cakupan Laporan Lembaga (urutan 1 perbaikan laporan):
  *  - pilihan cakupan: satu periode / semester Ganjil / semester Genap / satu tahun ajaran,
  *  - rentang tanggal semester dari tabel `semesters` (cadangan: pengaturan lama SEMESTER_DATES_<id>),
- *  - penyetaraan laju: angka ziyadah/murojaah disetarakan ke SEBULAN = 26 hari halaqah,
+ *  - penyetaraan laju "per bulan": mengikuti panjang periode yang dibuat Admin (lib/bulanPeriode), bukan absensi,
  *  - label periode untuk grafik: judul periode buatan lembaga (judul yang hanya berupa tanggal → nama bulan).
  */
-import type { EvaluationPeriod, PeriodRecap } from './rekapAdapter';
+import { bulanPeriode } from './bulanPeriode';
+import type { EvaluationPeriod } from './rekapAdapter';
 
 export type Cakupan = 'periode' | 'Ganjil' | 'Genap' | 'tahun';
 export const LABEL_CAKUPAN: Record<Cakupan, string> = {
   periode: 'Satu periode', Ganjil: 'Semester Ganjil', Genap: 'Semester Genap', tahun: 'Satu tahun ajaran',
 };
-
-/** Sebulan halaqah normal: 6 hari sepekan (1 hari libur) ≈ 26 hari. Ditetapkan lembaga, bukan diatur pengguna. */
-export const HARI_HALAQAH_SEBULAN = 26;
 
 export interface SemesterBaris { academic_year_id: number | string; name: string; start_date: string | null; end_date: string | null }
 export type SumberRentang = 'tabel_semester' | 'pengaturan_lama' | null;
@@ -64,17 +62,10 @@ export function periodeDalam(list: EvaluationPeriod[], r: Rentang): EvaluationPe
 export const hari = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 864e5) + 1;
 
 /**
- * "Bulan setara" satu rekap: jumlah HARI halaqah santri itu ÷ 26.
- * Paket 30: dulu memakai jumlah sesi absensi; lembaga dengan 2–3 waktu halaqah sehari jadi tercatat
- * 2–3× lebih lambat. Kini memakai period_recaps.hari_halaqah. Rekap lama tanpa hari_halaqah, atau tanpa
- * absensi (Mode Rekap): panjang periode ÷ 30 hari kalender. Jumlah sesi TIDAK lagi dipakai.
+ * "Bulan setara" satu periode: panjang periode menurut tanggal yang dibuat Admin (bulan penuh = 1, sisa hari ÷ 30).
+ * Paket 40: dulu jumlah hari halaqah ÷ 26; angkanya ikut naik-turun oleh disiplin absensi, bukan oleh murojaahnya.
  */
-export function bulanSetara(r: Pick<PeriodRecap, 'kehadiran_total'> & { hari_halaqah?: number | null }, p: Pick<EvaluationPeriod, 'start_date' | 'end_date'> | undefined): { b: number; dariSesi: boolean } {
-  const hariH = Number(r.hari_halaqah);
-  if (Number.isFinite(hariH) && hariH > 0) return { b: hariH / HARI_HALAQAH_SEBULAN, dariSesi: true };
-  if (!p) return { b: 1, dariSesi: false };
-  return { b: Math.max(1, hari(p.start_date, p.end_date)) / 30, dariSesi: false };
-}
+export const bulanSetara = (p: Pick<EvaluationPeriod, 'start_date' | 'end_date'> | undefined): number => (p ? bulanPeriode(p.start_date, p.end_date) : 1);
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const BULAN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

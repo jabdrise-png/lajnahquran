@@ -11,7 +11,8 @@ import { denganMerek } from './merek';
 import { garisTren, batangKomposisi } from './grafikPdf';
 import { WARNA, hexKeRgb } from './warnaMudir';
 import { gambarKopPdf, gambarTtdPdf, kopTerisi, tinggiTtd, type DataKopLaporan } from './kopLaporan';
-import { RENTANG_JUZ, hitungTindakan, isianKelancaran, persenOpsiTerbaik, type DataLaporan, type IsianGabung, type TitikLaporan } from './laporanLembaga';
+import { teksKelancaran } from './penilaianSetoran';
+import { RENTANG_JUZ, hitungTindakan, persenOpsiTerbaik, type DataLaporan, type IsianGabung, type TitikLaporan } from './laporanLembaga';
 
 export interface DataPdfLembaga {
   lembaga: string; judul: string; subjudul: string; d: DataLaporan; kkm: number;
@@ -35,7 +36,8 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
   const lebar = doc.internal.pageSize.getWidth(); const tinggi = doc.internal.pageSize.getHeight(); const isi = lebar - 2 * M;
   const dicetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
   const t = d.titik; const akhir = t[t.length - 1]; const awal = t.length > 1 ? t[0] : undefined;
-  const kel = isianKelancaran(d.isian);
+  const kel = d.lama;
+  const adaKel = !kel && t.some((x) => x.kelancaran.jumlah);
   let y = 12;
 
   const judul = (teks: string, yy: number, besar = 11) => {
@@ -76,7 +78,7 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     if (!baris.length) return;
     perlu(14 + baris.length * 4.6);
     const w = tegak ? isi : isi / 2 - 3;
-    const h = batangKomposisi(doc, M, y, w, { judul: namaJudul || g.label, ket: 'komposisi jawaban per bulan', baris, legenda: g.opsi.map((op, i) => ({ k: op, warna: RAMP[Math.min(i, RAMP.length - 1)] })) });
+    const h = batangKomposisi(doc, M, y, w, { judul: namaJudul || g.label, ket: 'komposisi jawaban per periode', baris, legenda: g.opsi.map((op, i) => ({ k: op, warna: RAMP[Math.min(i, RAMP.length - 1)] })) });
     y += h + 5;
   };
 
@@ -103,8 +105,9 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     { j: 'Santri terekap', v: `${d.terekap} dari ${d.diharapkan}`, k: `${d.baris.length} halaqah · ${akhir.labelPanjang}` },
     { j: 'Rata-rata hafalan', v: f(akhir.hafalan_juz, 1, ' juz'), k: selisih(akhir.hafalan_juz, awal?.hafalan_juz, ' juz') },
     { j: 'Target hafalan tercapai', v: `${akhir.target_tercapai} dari ${akhir.target_dinilai}`, k: `rata-rata capaian ${f(akhir.capaian_hafalan, 1, '%')}` },
-    { j: 'Memenuhi target murojaah', v: f(akhir.murojaah_memenuhi, 1, '%'), k: `rata-rata ${f(akhir.murojaah_juz)} juz/bulan · target ${f(akhir.target_murojaah)} juz` },
+    { j: 'Memenuhi target murojaah', v: f(akhir.murojaah_memenuhi, 1, '%'), k: `rata-rata ${f(akhir.murojaah_juz)}${akhir.target_murojaah ? ` dari ${f(akhir.target_murojaah)}` : ''} juz/periode` },
     { j: 'Kehadiran santri', v: f(akhir.kehadiran, 1, '%'), k: akhir.labelPanjang },
+    ...(adaKel ? [{ j: 'Kelancaran hafalan', v: f(akhir.kelancaran.nilaiRata), k: akhir.kelancaran.predikat || 'belum diisi' }] : []),
     ...(kel ? [{ j: `${kel.label}: ${kel.opsi[0]}`, v: f(lancar, 1, '%'), k: 'dari isian santri' }] : []),
   ];
   const kolK = tegak ? 2 : 3; const kw = (isi - (kolK - 1) * 3) / kolK; const kh = 15.5;
@@ -124,7 +127,7 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     y += 3;
   }
   tren([
-    { judul: 'Capaian target hafalan', ket: '% rata-rata per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.capaian_hafalan })), warna: WARNA.ziyadah, satuan: '%', maks: 100 },
+    { judul: 'Capaian target hafalan', ket: '% rata-rata per periode', titik: t.map((x) => ({ label: x.label, nilai: x.capaian_hafalan })), warna: WARNA.ziyadah, satuan: '%', maks: 100 },
     { judul: 'Memenuhi target murojaah', ket: '% santri', titik: t.map((x) => ({ label: x.label, nilai: x.murojaah_memenuhi })), warna: WARNA.murojaah, satuan: '%', maks: 100 },
     { judul: 'Kehadiran santri', ket: '% hadir', titik: t.map((x) => ({ label: x.label, nilai: x.kehadiran })), warna: WARNA.hadir, satuan: '%', maks: 100 },
   ]);
@@ -134,7 +137,7 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     bagian('Hafalan', 'Perkembangan total hafalan santri dari awal sampai akhir rentang laporan');
     tren([
       { judul: 'Rata-rata total hafalan', ket: 'juz per santri', titik: t.map((x) => ({ label: x.label, nilai: x.hafalan_juz })), warna: WARNA.ziyadah, maks: 30 },
-      { judul: 'Ziyadah (tidak wajib)', ket: 'hal per santri yang ziyadah', titik: t.map((x) => ({ label: x.label, nilai: x.ziyadah_rata })), warna: '#6a95dc' },
+      { judul: 'Ziyadah (tidak wajib)', ket: 'hal per santri yang ziyadah, disetarakan per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.ziyadah_bln })), warna: '#6a95dc' },
     ]);
     perlu(40);
     tabel(['Rentang hafalan', ...(d.sebaran.awal ? [d.sebaran.labelAwal || 'Awal'] : []), d.sebaran.labelAkhir],
@@ -151,11 +154,16 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     // ---------------------------------------------------------------- murojaah & kelancaran
     bagian('Murojaah', 'Wajib bagi semua santri · target mengikuti aturan murojaah lembaga');
     tren([
-      { judul: 'Murojaah per santri', ket: 'juz per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.murojaah_juz })), warna: WARNA.murojaah },
-      { judul: 'Target murojaah (rata-rata)', ket: 'juz per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.target_murojaah })), warna: '#94a3b8' },
+      { judul: 'Murojaah per santri', ket: 'juz, disetarakan per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.murojaah_bln })), warna: WARNA.murojaah },
+      { judul: 'Target murojaah (rata-rata)', ket: 'juz per bulan', titik: t.map((x) => ({ label: x.label, nilai: x.target_bln })), warna: '#94a3b8' },
       { judul: 'Memenuhi target murojaah', ket: '% santri', titik: t.map((x) => ({ label: x.label, nilai: x.murojaah_memenuhi })), warna: WARNA.murojaah, satuan: '%', maks: 100 },
     ]);
-    if (kel) { bagian('Kelancaran hafalan', `Halaqah mode rekap: isian "${kel.label}"`); komposisi(kel, t); }
+    if (kel) { bagian('Kelancaran hafalan', `Dari isian "${kel.label}"`); komposisi(kel, t); }
+    if (adaKel) {
+      bagian('Kelancaran hafalan', `Nilai rata-rata santri, skala 0-100 · ${akhir.labelPanjang}: ${teksKelancaran(akhir.kelancaran.predikat, akhir.kelancaran.nilaiRata)}`);
+      tren([{ judul: 'Kelancaran per periode', ket: 'nilai rata-rata', titik: t.map((x) => ({ label: x.label, nilai: x.kelancaran.nilaiRata })), warna: WARNA.ziyadah, maks: 100 }]);
+      if (akhir.kelancaran.jumlah) tabel(['Predikat', 'Santri', 'Persen'], akhir.kelancaran.sebaran.map((x) => [x.nama, x.jumlah, f((100 * x.jumlah) / akhir.kelancaran.jumlah, 1, '%')]), [1, 2]);
+    }
 
     // ---------------------------------------------------------------- kehadiran
     bagian('Kehadiran santri', 'Dari absensi harian · persen dari seluruh catatan absensi');
@@ -172,10 +180,10 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
   bagian("Musammi' & halaqah", "Seluruh rentang untuk santri yang dipegang di periode terakhir · tanpa skor atau peringkat");
   if (!o.ringkas && d.hadirMusammi.length) tren([{ judul: "Kehadiran musammi'", ket: '% hadir per bulan (badal tidak dihitung)', titik: d.hadirMusammi.map((x) => ({ label: x.label, nilai: x.hadir as number | null })), warna: WARNA_STATUS.hadir, satuan: '%', maks: 100 }]);
   tabel(
-    ['Halaqah', "Musammi'", 'Santri', "Hadir musammi'", 'Tambah hafalan', 'Murojaah/bln', 'Penuhi target murojaah', 'Hadir santri', ...(kel ? ['Lancar'] : []), 'Form'],
+    ['Halaqah', "Musammi'", 'Santri', "Hadir musammi'", 'Tambah hafalan', 'Murojaah/bln', 'Penuhi target murojaah', 'Hadir santri', ...(kel ? ['Lancar'] : adaKel ? ['Kelancaran'] : []), 'Form'],
     d.baris.map((b) => [b.nama, b.musammi, `${b.n}/${b.diharapkan}`, f(b.kehadiran_musammi, 1, '%'), b.pertumbuhan === null ? '-' : `${b.pertumbuhan > 0 ? '+' : ''}${f(b.pertumbuhan)} juz`,
-      f(b.murojaah_rata, 1, ' juz'), f(b.murojaah_memenuhi, 1, '%'), f(b.kehadiran_rentang, 1, '%'), ...(kel ? [f(b.lancar, 1, '%')] : []), `${b.form_terkirim}/${b.form_total}`]),
-    [2, 3, 4, 5, 6, 7, 8, ...(kel ? [9] : [])],
+      f(b.murojaah_rata, 1, ' juz'), f(b.murojaah_memenuhi, 1, '%'), f(b.kehadiran_rentang, 1, '%'), ...(kel ? [f(b.lancar, 1, '%')] : adaKel ? [teksKelancaran(b.kelancaran.predikat, b.kelancaran.nilaiRata)] : []), `${b.form_terkirim}/${b.form_total}`]),
+    [2, 3, 4, 5, 6, 7, kel || adaKel ? 9 : 8, ...(kel ? [8] : [])],
   );
 
   if (!o.ringkas) {
@@ -185,7 +193,7 @@ export function buatPdfLembaga(o: DataPdfLembaga): jsPDF {
     if (ujian.length) tabel(['Jenis', 'Ujian', 'Santri', 'Rata-rata', 'Lulus'], ujian, [2, 3, 4]);
     else { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.6); doc.text('Belum ada nilai ujian di rentang ini.', M, y + 2); y += 8; }
     // Paket 37: isian kualitas hafalan cukup sekali (sudah ada di bagian Kelancaran), sama seperti di layar
-    const isianLain = d.isian.filter((g) => g.kunci !== kel?.kunci);
+    const isianLain = d.isian.filter((g) => g.kunci !== kel?.kunci && g.kunci !== d.isianDipindah);
     if (isianLain.length) { bagian('Isian santri', `Isian pilihan dari form periode${kel ? ` · ${kel.label} ada di bagian Kelancaran` : ''}`); for (const g of isianLain) komposisi(g, t); }
   }
 

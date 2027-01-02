@@ -452,8 +452,8 @@ export const SAAS_ROUTE_MAP: SaaSRouteConfig[] = [
     parentGroupLabel: 'Data Master',
     roles: ['admin', 'superadmin'],
     breadcrumb: ['Data Master', 'Referensi'],
-    description: 'Jenis setoran, waktu halaqah, status kehadiran, kelancaran, dan jenis halaqah.',
-    keywords: ['referensi', 'jenis setoran', 'waktu halaqah', 'status kehadiran', 'kelancaran', 'jenis halaqah', 'metodologi'],
+    description: 'Jenis setoran, waktu halaqah, status kehadiran, penilaian setoran, dan jenis halaqah.',
+    keywords: ['referensi', 'jenis setoran', 'waktu halaqah', 'status kehadiran', 'penilaian setoran', 'kelancaran', 'khoto', 'komponen penilaian', 'predikat', 'jenis halaqah', 'metodologi'],
     showInSidebar: true,
   },
   {

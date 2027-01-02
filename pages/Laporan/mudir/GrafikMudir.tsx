@@ -42,8 +42,8 @@ const selangLabel = (n: number) => (n <= 6 ? 0 : Math.ceil(n / 6) - 1);
 export type SeriTren = { judul: string; ket: string; kunci: 'ziyadah_per_santri' | 'murojaah_juz_per_santri' | 'kehadiran' | 'rata_total_juz'; warna: string; satuan: string; maks?: number; rujukan?: { nilai: number; label: string } | null; /** sumbu tidak dari nol (perubahan kecil pada angka besar, mis. total juz) */ rapat?: boolean };
 export const SERI_TREN = {
   hafalan: { judul: 'Rata-rata hafalan', ket: 'total juz rata-rata santri', kunci: 'rata_total_juz', warna: WARNA.ziyadah, satuan: ' juz', rapat: true },
-  ziyadah: { judul: 'Ziyadah per santri', ket: 'halaman per bulan (26 hari halaqah)', kunci: 'ziyadah_per_santri', warna: WARNA.ziyadah, satuan: ' hal' },
-  murojaah: { judul: 'Murojaah per santri', ket: 'juz per bulan (26 hari halaqah)', kunci: 'murojaah_juz_per_santri', warna: WARNA.murojaah, satuan: ' juz' },
+  ziyadah: { judul: 'Ziyadah per santri', ket: 'halaman, disetarakan per bulan', kunci: 'ziyadah_per_santri', warna: WARNA.ziyadah, satuan: ' hal' },
+  murojaah: { judul: 'Murojaah per santri', ket: 'juz, disetarakan per bulan', kunci: 'murojaah_juz_per_santri', warna: WARNA.murojaah, satuan: ' juz' },
   hadir: { judul: 'Kehadiran santri', ket: '% hadir', kunci: 'kehadiran', warna: WARNA.hadir, satuan: '%', maks: 100 },
 } satisfies Record<string, SeriTren>;
 

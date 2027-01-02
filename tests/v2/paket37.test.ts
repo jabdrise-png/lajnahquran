@@ -38,7 +38,7 @@ test('Paket 37 · Laporan Lembaga: tabel menjadi baris ringkas di HP', () => {
 });
 
 test('Paket 37 · PDF Laporan Lembaga: kualitas hafalan hanya di bagian Kelancaran', () => {
-  assert.match(baca('lib/laporanLembagaPdf.ts'), /isianLain = d\.isian\.filter\(\(g\) => g\.kunci !== kel\?\.kunci\)/);
+  assert.match(baca('lib/laporanLembagaPdf.ts'), /isianLain = d\.isian\.filter\(\(g\) => g\.kunci !== kel\?\.kunci/);
 });
 
 test('Paket 37 · tombol Sembunyikan langkah awal memakai id lembaga yang sudah termuat', () => {

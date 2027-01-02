@@ -21,7 +21,7 @@ export function renderTemplate(tpl: string, vars: Record<string, string | number
 
 export const TEMPLATE_BAWAAN: Record<JenisPesan, string> = {
   setoran:
-    "Assalamu'alaikum. Setoran {jenis} ananda {nama_santri} ({halaqah})\n{tanggal}, {waktu}\nSurat: {surat}\nHalaman: {halaman}\nKhoto kabir/shoghir: {kabir}/{shoghir}\nPredikat: {predikat}{ulang}\nCatatan: {catatan}\n— {lembaga}",
+    "Assalamu'alaikum. Setoran {jenis} ananda {nama_santri} ({halaqah})\n{tanggal}, {waktu}\nSurat: {surat}\nHalaman: {halaman}\nPenilaian: {penilaian}\nPredikat: {predikat}{ulang}\nCatatan: {catatan}\n— {lembaga}",
   mingguan:
     "Assalamu'alaikum. Rekap kehadiran ananda {nama_santri} ({halaqah})\n{mulai} s.d. {selesai}\nHadir: {hadir} dari {total} sesi ({kehadiran})\nRincian: {rincian}\n— {lembaga}",
   periode:
@@ -38,8 +38,9 @@ export const VARIABEL: Record<JenisPesan, { nama: string; ket: string; contoh: s
     { nama: 'jenis', ket: 'Jenis setoran', contoh: 'Ziyadah' },
     { nama: 'surat', ket: 'Surat & ayat', contoh: "An-Naba' 1–10" },
     { nama: 'halaman', ket: 'Jumlah halaman', contoh: '0,5' },
-    { nama: 'kabir', ket: 'Khoto kabir', contoh: '0' },
-    { nama: 'shoghir', ket: 'Khoto shoghir', contoh: '1' },
+    { nama: 'penilaian', ket: 'Semua komponen penilaian setoran itu', contoh: 'Khoto kabir 0 · Khoto shoghir 1' },
+    { nama: 'kabir', ket: 'Khoto kabir (komponen bawaan)', contoh: '0' },
+    { nama: 'shoghir', ket: 'Khoto shoghir (komponen bawaan)', contoh: '1' },
     { nama: 'predikat', ket: 'Predikat kelancaran', contoh: 'Mumtaz' },
     { nama: 'ulang', ket: '" (diulang)" bila Rasib', contoh: '' },
     { nama: 'catatan', ket: 'Catatan musammi\'', contoh: '-' },

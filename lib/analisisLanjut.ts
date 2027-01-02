@@ -49,10 +49,10 @@ export function polaBerulang(riw: { p: EvaluationPeriod; r: PeriodRecap }[] | un
   return { ziyadahNol, hadirTurun, hadirTurunPoin };
 }
 
-/** Laju ziyadah (halaman per bulan = 26 hari halaqah) dari maksimal 3 periode terakhir yang terisi. */
+/** Laju ziyadah (halaman per bulan menurut panjang periode) dari maksimal 3 periode terakhir yang terisi. */
 export function lajuZiyadah(riw: { p: EvaluationPeriod; r: PeriodRecap }[] | undefined): number | null {
   const xs = (riw || []).filter(({ r }) => ada(r.ziyadah_pages)).slice(0, 3);
-  const b = xs.reduce((a, { p, r }) => a + bulanSetara(r, p).b, 0);
+  const b = xs.reduce((a, { p }) => a + bulanSetara(p), 0);
   return xs.length && b > 0 ? bulat(xs.reduce((a, { r }) => a + Number(r.ziyadah_pages), 0) / b) : null;
 }
 

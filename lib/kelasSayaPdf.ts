@@ -9,6 +9,7 @@ import { fmtA, LABEL_PROYEKSI, type AnalisisMudir } from './analisisMudir';
 import { garisTren } from './grafikPdf';
 import { WARNA, hexKeRgb } from './warnaMudir';
 import { gambarKopPdf, gambarTtdPdf, kopTerisi, tinggiTtd, type DataKopLaporan } from './kopLaporan';
+import { teksKelancaran, type RingkasanKelancaran } from './penilaianSetoran';
 import { murojaahKurang, sebaranStatus, statusSantri } from './kelasSaya';
 
 const M = 14;
@@ -19,7 +20,7 @@ const LABEL_STATUS = { tercapai: 'Target tercapai', jalur: 'Sesuai jalur', belum
 
 export interface DataPdfKelas {
   lembaga: string; kelas: string; wali: string; tahun: string; rentang: string; rekapTerakhir: string | null;
-  a: AnalisisMudir; tanpaHalaqah: { nama: string }[]; kop?: DataKopLaporan | null;
+  a: AnalisisMudir; tanpaHalaqah: { nama: string }[]; kelancaran?: Map<number, RingkasanKelancaran>; kop?: DataKopLaporan | null;
 }
 
 export function buatPdfKelas(d: DataPdfKelas): jsPDF {
@@ -77,16 +78,18 @@ export function buatPdfKelas(d: DataPdfKelas): jsPDF {
 
   if (y > tinggi - 40) { doc.addPage(); y = 16; }
   doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...hexKeRgb(WARNA.teks)); doc.text('Daftar santri', M, y);
+  const adaKel = Boolean(d.kelancaran?.size);
   const urut = [...a.perSantri].sort((p, q) => p.nama.localeCompare(q.nama));
   autoTable(doc, {
     startY: y + 2, margin: { left: M, right: M },
-    head: [['No', 'Santri', 'Hafalan', 'Ziyadah/bln', 'Murojaah/bln', 'Hadir', 'Target semester']],
+    head: [['No', 'Santri', 'Hafalan', 'Ziyadah/bln', 'Murojaah/bln', 'Hadir', ...(adaKel ? ['Kelancaran'] : []), 'Target semester']],
     body: urut.map((x, i) => [
       String(i + 1), aman(x.nama),
       x.total_juz === null ? '-' : `${fmtA(x.total_juz)}${x.target_hafalan ? ` / ${fmtA(x.target_hafalan)}` : ''} juz`,
       x.ziyadah_per_bulan === null ? '-' : `${fmtA(x.ziyadah_per_bulan)} hal`,
       x.murojaah_juz_per_bulan === null ? '-' : `${fmtA(x.murojaah_juz_per_bulan)}${x.target_murojaah ? ` / ${fmtA(x.target_murojaah)}` : ''} juz${murojaahKurang(x) ? ' *' : ''}`,
       x.kehadiran === null ? '-' : `${fmtA(x.kehadiran)}%`,
+      ...(adaKel ? [teksKelancaran(d.kelancaran?.get(x.santri_id)?.predikat, d.kelancaran?.get(x.santri_id)?.nilaiRata)] : []),
       x.proyeksi ? LABEL_PROYEKSI[x.proyeksi.status] : LABEL_STATUS[statusSantri(x)],
     ]),
     styles: { fontSize: 7.8, cellPadding: 1.4 }, headStyles: { fillColor: [241, 245, 249], textColor: 30, fontStyle: 'bold' },

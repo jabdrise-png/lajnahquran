@@ -85,7 +85,7 @@ test('antrian setoran: hanya bila token aktif, santri tertaut, Mode Harian & pen
   assert.match(q[0].pesan, /ananda Santri Satu \(Halaqah Uji\)/);
   assert.match(q[0].pesan, /3 November 2026, Shubuh/);
   assert.match(q[0].pesan, /Surat: An-Naba' 11–20/);
-  assert.match(q[0].pesan, /Khoto kabir\/shoghir: 0\/1/);
+  assert.match(q[0].pesan, /Penilaian: Khoto kabir 0 · Khoto shoghir 1/);
   assert.doesNotMatch(q[0].pesan, /\{[a-z_]+\}/, 'semua variabel terisi');
   // Template lama (nama variabel aplikasi sebelumnya) tetap didukung
   await as(db, ID.admin, () => db.query(`update public.telegram_settings set setoran_template = 'Ananda {nama_santri}: {skema} {jumlah_halaman} hal, {nilai}{ulang}' where organization_id = $1`, [ID.org]));

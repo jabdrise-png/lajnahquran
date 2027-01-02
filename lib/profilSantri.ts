@@ -1,9 +1,11 @@
 /**
  * Profil Capaian Santri (urutan 4): seluruh capaian satu santri dalam satu tahun ajaran, dari rekap periode (v2).
- * Angka "per bulan" memakai penyetaraan yang sama dengan Laporan Lembaga (26 hari halaqah).
+ * Angka "per bulan" disetarakan menurut panjang periode, sama dengan Laporan Lembaga.
  */
 import type { EvaluationPeriod, PeriodRecap } from './rekapAdapter';
 import { bulanSetara, labelPeriode } from './cakupanLaporan';
+import { hariPeriode } from './bulanPeriode';
+import { nilaiKelancaran, type PredikatKelancaran } from './penilaianSetoran';
 import { proyeksiTarget, type Proyeksi } from './analisisLanjut';
 import type { Rentang } from './cakupanLaporan';
 import type { SantriMasuk, TargetKelasMasuk } from './analisisMudir';
@@ -12,8 +14,8 @@ import type { PercobaanUjian } from './ujian';
 
 export interface BarisRiwayat {
   periode: EvaluationPeriod; label: string; halaqah: string;
-  ziyadah: number | null; murojaah: number | null; kehadiran: number | null; kelancaran: string | null; total_juz: number | null; catatan: string | null;
-  /** murojaah setara juz per bulan (26 hari halaqah) — sebanding dengan target murojaah */
+  ziyadah: number | null; murojaah: number | null; kehadiran: number | null; kelancaran: string | null; kelancaran_nilai: number | null; total_juz: number | null; catatan: string | null;
+  /** murojaah setara juz per bulan — sebanding dengan target murojaah */
   murojaah_juz_bln: number | null;
 }
 export interface ProfilSantri {
@@ -22,7 +24,7 @@ export interface ProfilSantri {
   ziyadah_per_bulan: number | null; murojaah_juz_per_bulan: number | null; kehadiran: number | null;
   ziyadah_total: number;
   proyeksi: Proyeksi | null;
-  grafik: { label: string; total_juz: number | null; ziyadah: number | null; murojaah_juz_bln: number | null; kehadiran: number | null }[];
+  grafik: { label: string; total_juz: number | null; ziyadah: number | null; ziyadah_bln: number | null; murojaah_juz_bln: number | null; murojaah_juz: number | null; hari: number; kehadiran: number | null }[];
 }
 
 const ada = (v: unknown) => v !== null && v !== undefined && v !== '';
@@ -31,6 +33,7 @@ const r1 = (x: number) => Math.round(x * 10) / 10;
 export function profilSantri(o: {
   santriId: number; periode: EvaluationPeriod[]; recaps: PeriodRecap[];
   namaHalaqah: (id: number | null) => string; target_hafalan: number | null; sisaBulan: number | null;
+  predikat?: PredikatKelancaran[];
 }): ProfilSantri {
   const pMap = new Map(o.periode.filter((p) => !p.needs_review).map((p) => [p.id, p]));
   const rs = o.recaps.filter((r) => Number(r.santri_id) === o.santriId && pMap.has(r.period_id));
@@ -40,15 +43,15 @@ export function profilSantri(o: {
     return {
       periode: p, label: labelPeriode(p), halaqah: o.namaHalaqah(r.halaqah_id === null ? null : Number(r.halaqah_id)),
       ziyadah: ada(r.ziyadah_pages) ? Number(r.ziyadah_pages) : null, murojaah: ada(r.murojaah_pages) ? Number(r.murojaah_pages) : null,
-      kehadiran: kh === null ? null : Math.round(kh), kelancaran: r.kelancaran || null,
+      kehadiran: kh === null ? null : Math.round(kh), kelancaran: r.kelancaran || null, kelancaran_nilai: nilaiKelancaran(r, o.predikat || []),
       total_juz: ada(r.total_juz) ? Number(r.total_juz) : null, catatan: r.notes || null,
-      murojaah_juz_bln: ada(r.murojaah_pages) && bulanSetara(r, p).b > 0 ? r1(Number(r.murojaah_pages) / 20 / bulanSetara(r, p).b) : null,
+      murojaah_juz_bln: ada(r.murojaah_pages) ? r1(Number(r.murojaah_pages) / 20 / bulanSetara(p)) : null,
     };
   }).filter((b) => [b.ziyadah, b.murojaah, b.total_juz, b.kehadiran].some((v) => v !== null && v !== 0) || b.catatan)
     .sort((a, b) => b.periode.start_date.localeCompare(a.periode.start_date));
 
   const zs = rs.filter((r) => ada(r.ziyadah_pages)); const ms = rs.filter((r) => ada(r.murojaah_pages));
-  const b = (xs: PeriodRecap[]) => xs.reduce((a, r) => a + bulanSetara(r, pMap.get(r.period_id)).b, 0);
+  const b = (xs: PeriodRecap[]) => xs.reduce((a, r) => a + bulanSetara(pMap.get(r.period_id)), 0);
   const zB = b(zs); const mB = b(ms);
   const zSum = zs.reduce((a, r) => a + Number(r.ziyadah_pages), 0);
   const hadir = rs.reduce((a, r) => a + (Number(r.hadir_count) || 0), 0); const sesi = rs.reduce((a, r) => a + (Number(r.kehadiran_total) || 0), 0);
@@ -65,7 +68,8 @@ export function profilSantri(o: {
     kehadiran: sesi > 0 ? Math.round((hadir / sesi) * 100) : null,
     ziyadah_total: r1(zSum),
     proyeksi: proyeksiTarget(terakhir, o.target_hafalan, lajuTiga, o.sisaBulan),
-    grafik: [...riwayat].reverse().map((x) => ({ label: x.label, total_juz: x.total_juz, ziyadah: x.ziyadah, murojaah_juz_bln: x.murojaah_juz_bln, kehadiran: x.kehadiran })),
+    grafik: [...riwayat].reverse().map((x) => ({ label: x.label, total_juz: x.total_juz, ziyadah: x.ziyadah, ziyadah_bln: x.ziyadah === null ? null : r1(x.ziyadah / bulanSetara(x.periode)),
+      murojaah_juz_bln: x.murojaah_juz_bln, murojaah_juz: x.murojaah === null ? null : r1(x.murojaah / 20), hari: hariPeriode(x.periode.start_date, x.periode.end_date), kehadiran: x.kehadiran })),
   };
 }
 
@@ -82,6 +86,7 @@ export interface DataCapaian {
   target: TargetKelasMasuk[]; ujian: PercobaanUjian[]; anggota: AnggotaCapaian[];
   ganjil: Rentang; genap: Rentang; tahun: Rentang;
   aturanMurojaah: string | null;
+  predikat?: PredikatKelancaran[];
 }
 
 /** Semester yang sedang berjalan menurut tanggal (untuk target & proyeksi). */

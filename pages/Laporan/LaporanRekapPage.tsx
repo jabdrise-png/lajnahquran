@@ -7,7 +7,7 @@ import SaringHp from '../../components/ui/SaringHp';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
-import { LoadingState, PageHeader } from '../../components/ui/SaaSPrimitives';
+import { EmptyState, ErrorState, LoadingState, PageHeader } from '../../components/ui/SaaSPrimitives';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { tampilkanError } from '../../lib/pesanError';
 import { geserHari, tglLokal, useAnalitik, type FilterAnalitik } from './analitik/bersama';
@@ -41,7 +41,7 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
   const [params, setParams] = useSearchParams();
   const awal = params.get('tab');
   const [tab, setTab] = useState<Tab>(awal === 'kelas' ? 'kelas' : awal === 'sesi' || awal === 'waktu' ? 'sesi' : 'ringkasan');
-  const [periode, setPeriode] = useState<Periode>('bulan_ini');
+  const [periode, setPeriode] = useState<Periode>('30');
   const [dari, setDari] = useState(geserHari(tglLokal(), -29));
   const [sampai, setSampai] = useState(tglLokal());
   const [marhalah, setMarhalah] = useState('');
@@ -63,7 +63,8 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
 
   const [mulai, selesai] = rentang(periode, dari, sampai);
   const f: FilterAnalitik = { mulai, selesai, marhalah, kelas, slot, jenis };
-  const { data, memuat } = useAnalitik(f);
+  const { data, memuat, gagal, muat } = useAnalitik(f);
+  const kosong = !!data && !data.status.some((s) => s.n > 0);
 
   const daftarMarhalah = useMemo(() => [...new Set((allSantri || []).map((s) => s.marhalah || '').filter(Boolean))].sort(), [allSantri]);
   const daftarKelas = useMemo(() => [...new Set((allSantri || []).filter((s) => !marhalah || s.marhalah === marhalah)
@@ -117,10 +118,10 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
         <div className={`grid-filter max-sm:grid-cols-2 ${daftarJenis.length > 1 ? 'xl:grid-cols-5' : ''}`}>
           <label className="kontrol-label max-sm:col-span-2"><span>Periode</span>
             <select className="kontrol-dalam" value={periode} onChange={(e) => setPeriode(e.target.value as Periode)}>
-              <option value="bulan_ini">Bulan ini</option>
-              <option value="bulan_lalu">Bulan lalu</option>
               <option value="30">30 hari terakhir</option>
               <option value="7">7 hari terakhir</option>
+              <option value="bulan_ini">Bulan ini</option>
+              <option value="bulan_lalu">Bulan lalu</option>
               <option value="pilih">Pilih tanggal</option>
             </select>
           </label>
@@ -160,7 +161,12 @@ const LaporanRekapPage: React.FC<Props> = ({ onNavigate }) => {
       </div>
 
       <div ref={isiRef}>
-        {memuat && !data ? <LoadingState label="Menghitung analitik…" rows={6} /> : data && (
+        {memuat && !data ? <LoadingState label="Menghitung analitik…" rows={6} /> : gagal ? (
+          <ErrorState title="Analitik gagal dimuat" message="Periksa koneksi internet, lalu coba lagi." onRetry={muat} />
+        ) : kosong ? (
+          <EmptyState title="Belum ada absensi" description="Belum ada catatan absensi santri pada rentang dan filter ini."
+            actionLabel={periode === '30' ? undefined : 'Lihat 30 hari terakhir'} onAction={() => setPeriode('30')} />
+        ) : data && (
           <div className={memuat ? 'opacity-60 transition-opacity' : ''}>
             {tab === 'ringkasan' && <TabRingkasan d={data} f={f} namaSesi={namaSesi} urutSesi={urutSesi} keBuku={keBuku} />}
             {tab === 'kelas' && <TabKelas d={data} satuMarhalah={!!marhalah || daftarMarhalah.length <= 1} />}

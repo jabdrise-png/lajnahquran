@@ -10,6 +10,7 @@ import { semesterBerjalan, type DataCapaian, type RiwayatKelas, type SantriCapai
 import type { EvaluationPeriod, PeriodRecap } from './rekapAdapter';
 import type { PercobaanUjian } from './ujian';
 import { statusSantriAktif } from './statusAktif';
+import { predikatDariAturan, ringkasKelancaran, type RingkasanKelancaran } from './penilaianSetoran';
 
 export interface DataKelasSaya {
   wali: { id: number; nama: string; kelas: string; marhalah: string; kelas_id: string } | null;
@@ -21,6 +22,8 @@ export interface DataKelasSaya {
   anggota?: AnggotaMasuk[]; target?: TargetKelasMasuk[]; ujian?: PercobaanUjian[];
   riwayat_kelas?: (RiwayatKelas & { student_id: number })[];
   aturan_murojaah?: string | null;
+  /** Paket 40: baris fluency_rules lembaga */
+  predikat?: { id: string; predicate: string; nilai: number | null; sort_order: number; is_repeat: boolean; is_active: boolean }[];
 }
 
 /** Ubah jawaban rpc_kelas_saya menjadi DataCapaian (dipakai daftar kelas & profil santri). */
@@ -33,7 +36,7 @@ export function dataDariKelasSaya(d: DataKelasSaya): DataCapaian {
     tahunId: d.tahun?.id ?? null, tahunNama: d.tahun?.name || '-',
     santri, halaqah: d.halaqah || [], periode: d.periode || [], recaps: d.recaps || [],
     target: d.target || [], ujian: d.ujian || [], anggota: (d.anggota || []) as DataCapaian['anggota'],
-    ganjil, genap, tahun: rentangTahun(ganjil, genap), aturanMurojaah: d.aturan_murojaah ?? null,
+    ganjil, genap, tahun: rentangTahun(ganjil, genap), aturanMurojaah: d.aturan_murojaah ?? null, predikat: predikatDariAturan(d.predikat || [], []),
   };
 }
 
@@ -52,13 +55,15 @@ export interface KeadaanKelas {
   alasan: { judul: string; isi: string } | null;
   /** Santri kelas ini yang tidak masuk analisis (belum tercatat di halaqah mana pun pada semester ini). */
   tanpaHalaqah: DataCapaian['santri'];
+  /** Paket 40: kelancaran tiap santri = rata-rata rekap dalam rentang yang ditampilkan. */
+  kelancaran: Map<number, RingkasanKelancaran>;
 }
 
 export function keadaanKelas(data: DataCapaian, hari?: string, pilihan?: PilihanRentang): KeadaanKelas {
   const semester = semesterBerjalan(data, hari);
   const pilih: PilihanRentang = pilihan || semester;
   const rentang = pilih === 'Tahun' ? data.tahun : pilih === 'Genap' ? data.genap : data.ganjil;
-  const dasar = { semester, rentang: pilih, rekapTerakhir: null as string | null };
+  const dasar = { semester, rentang: pilih, rekapTerakhir: null as string | null, kelancaran: new Map<number, RingkasanKelancaran>() };
   if (!data.santri.length) {
     return { ...dasar, analisis: null, tanpaHalaqah: [], alasan: { judul: 'Belum ada santri di kelas ini', isi: 'Minta admin lembaga mengisi kelas santri (menu Santri) untuk tahun ajaran ini.' } };
   }
@@ -80,7 +85,10 @@ export function keadaanKelas(data: DataCapaian, hari?: string, pilihan?: Pilihan
   const tanpaHalaqah = data.santri.filter((x) => !ada.has(Number(x.id)));
   const terisi = new Set(data.recaps.map((r) => String(r.period_id)));
   const akhir = [...ps].sort((x, y) => y.end_date.localeCompare(x.end_date)).find((p) => terisi.has(String(p.id)));
-  return { ...dasar, rekapTerakhir: akhir?.name ?? null, analisis, alasan: null, tanpaHalaqah };
+  const idP = new Set(ps.map((p) => p.id));
+  const kelancaran = new Map(data.santri.map((x) => [Number(x.id), ringkasKelancaran(data.recaps.filter((r) => Number(r.santri_id) === Number(x.id) && idP.has(r.period_id)), data.predikat || [])] as const)
+    .filter(([, r]) => r.jumlah > 0));
+  return { ...dasar, kelancaran, rekapTerakhir: akhir?.name ?? null, analisis, alasan: null, tanpaHalaqah };
 }
 
 export type BarisKelasSaya = Analisis['perSantri'][number];

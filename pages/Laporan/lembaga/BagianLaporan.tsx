@@ -7,7 +7,10 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, Responsiv
 import TabelUrut from '../../../components/ui/TabelUrut';
 import { Garis, KartuGrafik, Legenda, fmt, ORANYE, type Seri } from '../../Evaluasi/statistik/TabStatistik';
 import { GarisKelas, KomposisiIsian, type DataLaporan } from './RingkasanLaporan';
-import { RENTANG_JUZ, isianKelancaran } from '../../../lib/laporanLembaga';
+import { RENTANG_JUZ, alasanKelancaran, type TitikLaporan } from '../../../lib/laporanLembaga';
+import { teksAsliPeriode } from '../../../lib/bulanPeriode';
+import { teksKelancaran } from '../../../lib/penilaianSetoran';
+import { BlokKelancaran } from '../../../components/penilaian/BlokKelancaran';
 
 const KISI = '#f0f0f0'; const TINTA2 = '#737373';
 const WARNA_STATUS: Record<string, string> = { hadir: '#5fae8b', terlambat: '#e0a63a', izin: '#6a95dc', sakit: '#8a78e0', alpa: '#d9534f', skors: '#737373' };
@@ -107,16 +110,19 @@ export const BagianHafalan: React.FC<{ d: DataLaporan }> = ({ d }) => {
           ) : <p className="mt-3 text-sm text-slate-500">Belum ada santri yang khatam di rentang ini.</p>}
         </section>
           <div className="flex-1">
-        <KartuGrafik judul="Ziyadah" sub={`Tidak wajib · rata-rata halaman di antara santri yang ziyadah · ${akhir.ziyadah_santri} santri ziyadah bulan ${akhir.label}`}>
+        <KartuGrafik judul="Ziyadah" sub={`Tidak wajib · rata-rata halaman di antara santri yang ziyadah · disetarakan per bulan · ${akhir.ziyadah_santri} santri ziyadah periode ${akhir.label}`}>
           <div style={{ height: 330 }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={t} margin={{ top: 22, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke={KISI} />
                 <XAxis dataKey="label" {...sumbuX} />
                 <YAxis {...sumbuY} label={{ value: 'hal', position: 'top', offset: 12, fontSize: 10, fill: '#a1a1a1' }} />
-                <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number, _n: string, p: { payload?: { ziyadah_santri?: number } }) => [`${fmt(v)} hal · ${p.payload?.ziyadah_santri ?? 0} santri`, 'Ziyadah per santri']} />
-                <Bar dataKey="ziyadah_rata" fill="#6a95dc" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
-                  <LabelList dataKey="ziyadah_rata" position="top" fontSize={11} fill={TINTA2} formatter={(v: number) => fmt(v)} />
+                <Tooltip cursor={{ fill: '#f5f5f5' }} formatter={(v: number, _n: string, p: { payload?: TitikLaporan }) => {
+                  const x = p.payload; const asli = x ? teksAsliPeriode(x.ziyadah_rata, null, 'hal', x.hari, x.bulan) : undefined;
+                  return [`${fmt(v)} hal/bulan · ${x?.ziyadah_santri ?? 0} santri${asli ? ` · ${asli.toLowerCase()}` : ''}`, 'Ziyadah per santri'];
+                }} />
+                <Bar dataKey="ziyadah_bln" fill="#6a95dc" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+                  <LabelList dataKey="ziyadah_bln" position="top" fontSize={11} fill={TINTA2} formatter={(v: number) => fmt(v)} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -133,18 +139,19 @@ export const BagianHafalan: React.FC<{ d: DataLaporan }> = ({ d }) => {
 export const BagianMurojaah: React.FC<{ d: DataLaporan }> = ({ d }) => {
   const t = d.titik; const akhir = t[t.length - 1];
   const seriM: Seri[] = [
-    { kunci: 'murojaah_juz', nama: 'Murojaah per santri', warna: ORANYE, satuan: ' juz' },
-    { kunci: 'target_murojaah', nama: 'Target murojaah', warna: ORANYE, putus: true, satuan: ' juz' },
+    { kunci: 'murojaah_bln', nama: 'Murojaah per santri', warna: ORANYE, satuan: ' juz' },
+    { kunci: 'target_bln', nama: 'Target murojaah', warna: ORANYE, putus: true, satuan: ' juz' },
   ];
-  const maksM = Math.max(20, Math.ceil(Math.max(...t.map((x) => Math.max(x.murojaah_juz || 0, x.target_murojaah || 0))) / 5) * 5);
+  const maksM = Math.max(20, Math.ceil(Math.max(...t.map((x) => Math.max(x.murojaah_bln || 0, x.target_bln || 0))) / 5) * 5);
   return (
     <Bagian id="murojaah" judul="Murojaah" sub="Wajib bagi semua santri · target mengikuti aturan murojaah lembaga">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <KartuGrafik judul="Murojaah dibanding target" sub="Rata-rata juz murojaah per santri per bulan · garis putus = target">
-          <Garis data={t.map((x) => ({ label: x.label, murojaah_juz: x.murojaah_juz, target_murojaah: x.target_murojaah }))} seri={seriM} maks={maksM} satuan="juz" titik={t} tinggi={240} />
+        <KartuGrafik judul="Murojaah dibanding target" sub="Rata-rata juz per santri, disetarakan per bulan · garis putus = target">
+          <Garis data={t.map((x) => ({ label: x.label, murojaah_bln: x.murojaah_bln, target_bln: x.target_bln }))} seri={seriM} maks={maksM} satuan="juz"
+            titik={t.map((x) => ({ ...x, asli: teksAsliPeriode(x.murojaah_juz, x.target_murojaah, 'juz', x.hari, x.bulan) }))} tinggi={240} />
           <Legenda seri={seriM} />
         </KartuGrafik>
-        <KartuGrafik judul="Santri memenuhi target murojaah" sub={`Persen santri · ${akhir.n_murojaah_dinilai} santri dinilai bulan ${akhir.label}`}>
+        <KartuGrafik judul="Santri memenuhi target murojaah" sub={`Persen santri · ${akhir.n_murojaah_dinilai} santri dinilai periode ${akhir.label}`}>
           <Garis data={t.map((x) => ({ label: x.label, murojaah_memenuhi: x.murojaah_memenuhi }))} seri={[{ kunci: 'murojaah_memenuhi', nama: 'Memenuhi target', warna: ORANYE, satuan: '%' }]} maks={100} satuan="%" titik={t} tinggi={240} />
         </KartuGrafik>
       </div>
@@ -154,18 +161,19 @@ export const BagianMurojaah: React.FC<{ d: DataLaporan }> = ({ d }) => {
 
 // ------------------------------------------------------------------ Kelancaran
 export const BagianKelancaran: React.FC<{ d: DataLaporan; urutanPredikat: string[] }> = ({ d, urutanPredikat }) => {
-  const kel = isianKelancaran(d.isian); const t = d.titik;
-  const adaPredikat = t.some((x) => Object.keys(x.predikat).length);
-  if (!kel && !adaPredikat) return null;
+  const t = d.titik; const akhir = t[t.length - 1];
+  if (d.lama) {
+    return (
+      <Bagian id="kelancaran" judul="Kelancaran hafalan" sub={`Dari isian "${d.lama.label}". Admin bisa menghubungkannya ke predikat di Referensi › Penilaian setoran`}>
+        <KomposisiIsian g={d.lama} titik={t} judul={d.lama.label} />
+      </Bagian>
+    );
+  }
+  if (!t.some((x) => x.kelancaran.jumlah)) return null;
   return (
-    <Bagian id="kelancaran" judul="Kelancaran hafalan" sub="Halaqah mode harian: predikat dari khoto setoran · halaqah mode rekap: isian Kualitas hafalan">
-      <div className={`grid grid-cols-1 gap-5 ${kel && adaPredikat ? 'xl:grid-cols-2' : ''}`}>
-        {kel && <KomposisiIsian g={kel} titik={t} judul={kel.label} />}
-        {adaPredikat && (
-          <KomposisiIsian g={{ kunci: '__predikat', label: 'Predikat kelancaran setoran', ids: [], opsi: urutanPredikat }}
-            titik={t.map((x) => ({ ...x, isian: { ...x.isian, __predikat: x.predikat } }))} sub="Halaqah mode harian · dari khoto kabir & shoghir setoran" />
-        )}
-      </div>
+    <Bagian id="kelancaran" judul="Kelancaran hafalan" sub={akhir.labelPanjang}>
+      <BlokKelancaran urutanPredikat={urutanPredikat} ringkasan={akhir.kelancaran}
+        perPeriode={t.map((x) => ({ label: x.label, labelPanjang: x.labelPanjang, n: x.kelancaran.jumlah, nilai: x.kelancaran.nilaiRata }))} />
     </Bagian>
   );
 };
@@ -228,6 +236,7 @@ export const BagianKehadiran: React.FC<{ d: DataLaporan }> = ({ d }) => {
 export const BagianMusammi: React.FC<{ d: DataLaporan; labelLancar: string | null }> = ({ d, labelLancar }) => {
   const pct = (v: number | null) => (v === null ? '-' : `${fmt(v)}%`);
   const tm = d.hadirMusammi;
+  const adaKel = d.baris.some((b) => b.kelancaran.jumlah > 0);
   return (
     <Bagian id="musammi" judul="Musammi' & halaqah" sub="Kehadiran musammi' dan perkembangan santri yang dipegangnya · tanpa skor atau peringkat">
       <KartuGrafik judul="Kehadiran musammi' per bulan" sub="Persen hadir (sesi yang digantikan badal tidak dihitung hadir)">
@@ -236,7 +245,7 @@ export const BagianMusammi: React.FC<{ d: DataLaporan; labelLancar: string | nul
       <section className="card overflow-hidden">
         <div className="p-4 pb-3 sm:px-5">
           <h3 className="judul-bagian">Performa per halaqah</h3>
-          <p className="text-xs text-slate-500">Seluruh rentang laporan untuk santri yang dipegang di periode terakhir · Tambah hafalan = rata-rata pertambahan juz per santri · Lancar = isian kualitas hafalan</p>
+          <p className="text-xs text-slate-500">Seluruh rentang laporan untuk santri yang dipegang di periode terakhir · Tambah hafalan = rata-rata pertambahan juz per santri · {labelLancar ? 'Lancar = isian kualitas hafalan' : 'Kelancaran = rata-rata semua setoran'}</p>
         </div>
         <ul className="divide-y divide-slate-100 border-t border-slate-100 md:hidden">
           {d.baris.map((b) => (
@@ -250,7 +259,7 @@ export const BagianMusammi: React.FC<{ d: DataLaporan; labelLancar: string | nul
                 {([
                   ["Hadir musammi'", pct(b.kehadiran_musammi)], ['Hadir santri', pct(b.kehadiran_rentang)],
                   ['Murojaah/bulan', b.murojaah_rata === null ? '-' : `${fmt(b.murojaah_rata)} juz`], ['Penuhi target', pct(b.murojaah_memenuhi)],
-                  ...(labelLancar ? [['Lancar', pct(b.lancar)]] : []), ['Form', `${b.form_terkirim}/${b.form_total}`],
+                  ...(labelLancar ? [['Lancar', pct(b.lancar)]] : b.kelancaran.jumlah ? [['Kelancaran', teksKelancaran(b.kelancaran.predikat, b.kelancaran.nilaiRata)]] : []), ['Form', `${b.form_terkirim}/${b.form_total}`],
                 ] as [string, string][]).map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-2"><dt className="text-slate-500">{k}</dt><dd className={`tabular-nums ${k === 'Form' && b.form_terkirim < b.form_total ? 'text-amber-700' : 'text-slate-900'}`}>{v}</dd></div>
                 ))}
@@ -264,7 +273,7 @@ export const BagianMusammi: React.FC<{ d: DataLaporan; labelLancar: string | nul
               <tr>
                 <th>Halaqah · musammi'</th><th className="text-right">Santri</th><th className="text-right">Hadir musammi'</th>
                 <th className="text-right">Tambah hafalan</th><th className="text-right">Murojaah/bulan</th><th className="text-right">Penuhi target</th>
-                <th className="text-right">Hadir santri</th>{labelLancar && <th className="text-right">Lancar</th>}<th className="text-right">Form</th>
+                <th className="text-right">Hadir santri</th>{labelLancar ? <th className="text-right">Lancar</th> : adaKel && <th>Kelancaran</th>}<th className="text-right">Form</th>
               </tr>
             </thead>
             <tbody>
@@ -277,7 +286,7 @@ export const BagianMusammi: React.FC<{ d: DataLaporan; labelLancar: string | nul
                   <td className="text-right tabular-nums">{b.murojaah_rata === null ? '-' : `${fmt(b.murojaah_rata)} juz`}</td>
                   <td className="text-right tabular-nums">{pct(b.murojaah_memenuhi)}</td>
                   <td className="text-right tabular-nums">{pct(b.kehadiran_rentang)}</td>
-                  {labelLancar && <td className="text-right tabular-nums">{pct(b.lancar)}</td>}
+                  {labelLancar ? <td className="text-right tabular-nums">{pct(b.lancar)}</td> : adaKel && <td>{teksKelancaran(b.kelancaran.predikat, b.kelancaran.nilaiRata)}</td>}
                   <td className={`text-right tabular-nums ${b.form_terkirim < b.form_total ? 'text-amber-700' : ''}`}>{b.form_terkirim}/{b.form_total}</td>
                 </tr>
               ))}
@@ -325,9 +334,9 @@ export const BagianUjian: React.FC<{ d: DataLaporan; kkm: number }> = ({ d, kkm 
 
 // ------------------------------------------------------------------ Isian santri (berdiri sendiri: semua isian pilihan lembaga)
 export const BagianIsian: React.FC<{ d: DataLaporan }> = ({ d }) => {
-  const kel = isianKelancaran(d.isian);
-  const isian = d.isian.filter((g) => g.kunci !== kel?.kunci);
-  if (!isian.length && kel) return null;
+  const kel = d.lama;
+  const isian = d.isian.filter((g) => g.kunci !== kel?.kunci && g.kunci !== d.isianDipindah);
+  if (!isian.length && (kel || d.isianDipindah)) return null;
   return (
     <Bagian id="isian" judul="Isian santri" sub={`Isian pilihan dari form periode${kel ? ` · ${kel.label} ada di bagian Kelancaran` : ''}`}>
       {isian.length ? (
@@ -339,7 +348,7 @@ export const BagianIsian: React.FC<{ d: DataLaporan }> = ({ d }) => {
 
 // ------------------------------------------------------------------ Santri perlu perhatian
 export const BagianPerhatian: React.FC<{ d: DataLaporan }> = ({ d }) => {
-  const kel = isianKelancaran(d.isian);
+  const rendah = alasanKelancaran(d);
   const [saring, setSaring] = useState('semua');
   const [semua, setSemua] = useState(false);
   const kelompok = useMemo(() => [
@@ -347,8 +356,8 @@ export const BagianPerhatian: React.FC<{ d: DataLaporan }> = ({ d }) => {
     { id: 'rekap', label: 'Belum direkap', cocok: (a: string) => a === 'Belum direkap' },
     { id: 'hadir', label: 'Kehadiran turun', cocok: (a: string) => a.startsWith('Kehadiran turun') },
     { id: 'ujian', label: 'Belum lulus ujian', cocok: (a: string) => a === 'Belum lulus ujian' },
-    ...(kel ? [{ id: 'lancar', label: `${kel.label}: ${kel.opsi[kel.opsi.length - 1]}`, cocok: (a: string) => a.startsWith(`${kel.label}:`) }] : []),
-  ].map((x) => ({ ...x, n: d.perhatian.filter((s) => s.alasan.some(x.cocok)).length })).filter((x) => x.n > 0), [d.perhatian, kel]);
+    ...(rendah ? [{ id: 'lancar', label: rendah, cocok: (a: string) => a === rendah }] : []),
+  ].map((x) => ({ ...x, n: d.perhatian.filter((s) => s.alasan.some(x.cocok)).length })).filter((x) => x.n > 0), [d.perhatian, rendah]);
   const tampil = saring === 'semua' ? d.perhatian : d.perhatian.filter((s) => s.alasan.some(kelompok.find((k) => k.id === saring)!.cocok));
   const batas = semua ? tampil : tampil.slice(0, 12);
   return (

@@ -12,6 +12,7 @@ import { exportToExcel } from '../lib/utils';
 import Modal from './Modal';
 import { angkaId, rentangTanggal } from '../lib/tampilanMusammi';
 import type { SetoranRow } from '../lib/v2Adapter';
+import { teksPenilaian } from '../lib/penilaianSetoran';
 import type { Santri } from '../types';
 
 interface Props {
@@ -86,7 +87,7 @@ const rentangAyat = (r: SetoranRow) =>
 const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
   startDate, endDate, filterMarhalah, filterKelas, filterJenisHalaqah, filterHalaqah, filterSkema, searchQuery, batasHalaqah,
 }, ref) => {
-  const { santri, halaqah, setoranHarian, attendance, appSettings } = useSupabaseData();
+  const { santri, halaqah, setoranHarian, attendance, appSettings, komponenSetoran } = useSupabaseData();
   useRiwayat(); // riwayat absensi/setoran dimuat saat halaman ini dibuka
 
   const [dipilih, setDipilih] = useState<BarisRekap | null>(null);
@@ -340,7 +341,7 @@ const SetoranHarianRekap = forwardRef<SetoranHarianRekapRef, Props>(({
                       <div key={r.id} className="flex items-start justify-between gap-3 px-3 py-2.5">
                         <div className="min-w-0">
                           <div className="text-sm text-slate-900"><span className="font-semibold">{r.skema}</span> · {r.tanpa_rentang || !r.surah_start_no ? (r.keterangan || '-') : rentangAyat(r)}{r.mengulang ? ' · mengulang' : ''}</div>
-                          <div className="mt-0.5 text-xs text-slate-500">{r.waktu}{!r.tanpa_rentang && <> · {angkaId(r.jumlah_halaman)} hal · khoto kabir {r.kesalahan_kabir || 0}, shoghir {r.kesalahan_shoghir || 0}</>}</div>
+                          <div className="mt-0.5 text-xs text-slate-500">{r.waktu}{!r.tanpa_rentang && <> · {angkaId(r.jumlah_halaman)} hal · {teksPenilaian(r, komponenSetoran)}</>}</div>
                         </div>
                         {!r.tanpa_rentang && <span className={`badge shrink-0 ${r.is_repeat ? 'badge-merah' : warnaNilai(r.nilai || '')}`}>{r.nilai || '-'}{r.is_repeat ? ' · ulang' : ''}</span>}
                       </div>

@@ -80,6 +80,10 @@ export interface PeriodRecap {
   total_pages: number | null;
   total_juz: number | null;
   kelancaran: string | null;
+  /** Paket 40: rata-rata nilai semua setoran (mode harian); null = pakai nilai predikatnya */
+  kelancaran_nilai?: number | null;
+  /** Paket 40: rincian penilaian; mode rekap: { komponen: {id: nilai} } */
+  penilaian?: { komponen?: Record<string, number | null> } | null;
   hadir_count: number | null;
   kehadiran_total: number | null;
   /** Paket 30: jumlah hari tercatat absensi (dasar bulan setara) */
@@ -123,6 +127,7 @@ export function normalisasiRekap(r: any): PeriodRecap {
     total_pages: angka(r.total_pages),
     total_juz: angka(r.total_juz),
     kehadiran_persen: angka(r.kehadiran_persen),
+    kelancaran_nilai: angka(r.kelancaran_nilai),
     hadir_count: angka(r.hadir_count),
     kehadiran_total: angka(r.kehadiran_total),
     hari_halaqah: angka(r.hari_halaqah),

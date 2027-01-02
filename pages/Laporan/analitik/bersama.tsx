@@ -2,7 +2,7 @@
  * Analitik & Laporan · bagian bersama: data dari rpc_analitik_absensi (dihitung di server),
  * warna status, kartu, legenda, dan format angka.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../../lib/supabaseClient';
 import { tampilkanError } from '../../../lib/pesanError';
 
@@ -31,20 +31,27 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
 export function useAnalitik(f: FilterAnalitik) {
   const [data, setData] = useState<DataAnalitik | null>(null);
   const [memuat, setMemuat] = useState(true);
+  // Paket 40: gagal memuat ditampilkan di halaman (bukan halaman kosong); jawaban saringan lama diabaikan
+  const [gagal, setGagal] = useState(false);
+  const urutan = useRef(0);
   const muat = useCallback(async () => {
-    setMemuat(true);
+    const ini = ++urutan.current;
+    setMemuat(true); setGagal(false);
     try {
-      setData(await rpc<DataAnalitik>('rpc_analitik_absensi', {
+      const hasil = await rpc<DataAnalitik>('rpc_analitik_absensi', {
         p_mulai: f.mulai, p_selesai: f.selesai, p_marhalah: f.marhalah || null, p_kelas: f.kelas || null, p_slot: f.slot || null, p_jenis: f.jenis || null,
-      }));
+      });
+      if (ini === urutan.current) setData(hasil);
     } catch (e) {
+      if (ini !== urutan.current) return;
+      setData(null); setGagal(true);
       tampilkanError(e, 'Gagal memuat analitik absensi');
     } finally {
-      setMemuat(false);
+      if (ini === urutan.current) setMemuat(false);
     }
   }, [f.mulai, f.selesai, f.marhalah, f.kelas, f.slot, f.jenis]);
   useEffect(() => { muat(); }, [muat]);
-  return { data, memuat, muat };
+  return { data, memuat, gagal, muat };
 }
 
 /** Warna status (Terlambat ungu agar tidak mirip Sakit). Teks tetap memakai warna teks biasa. */

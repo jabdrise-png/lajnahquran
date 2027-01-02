@@ -3,7 +3,7 @@
  *   - Jenis setoran (recitation_kinds) + "menambah hafalan" / "dihitung murojaah" / "tanpa ayat"
  *   - Waktu halaqah (session_slots) + jenis setoran bawaan & jam mulai
  *   - Status kehadiran (attendance_statuses) + "dihitung hadir" / "boleh setor"
- *   - Kelancaran (fluency_rules) — predikat otomatis dari khoto kabir/shoghir (Fase 3)
+ *   - Penilaian setoran (setoran_komponen & fluency_rules): components/penilaian/ReferensiPenilaian (Paket 40)
  *   - Jenis halaqah (halaqah_types) — per tahun ajaran; bisa disalin dari tahun sebelumnya (rpc_salin_jenis_halaqah)
  * Paket 33 (UI/UX): tiap referensi = daftar baris ringkas (nama + label) dengan tombol Edit yang membuka
  * formulir di bawah baris itu (satu baris terbuka dalam satu waktu). Tidak ada lagi deretan kotak centang
@@ -17,14 +17,14 @@ import { supabase } from '../lib/supabaseClient';
 import { useSupabaseData } from '../hooks/useSupabaseData';
 import { NotificationStore } from '../lib/NotificationStore';
 import { slug } from '../lib/v2Adapter';
-import { hitungPredikat } from '../lib/kelancaran';
+import { ReferensiPenilaian } from './penilaian/ReferensiPenilaian';
 import { konfirmasiHapus } from './ui/Konfirmasi';
 import { Switch } from './ui/SaaSPrimitives';
 
 /** Baris referensi dari tabel (bentuk kolom berbeda-beda per tabel). */
 type Baris = Record<string, any>;
 
-type TableName = 'recitation_kinds' | 'session_slots' | 'attendance_statuses' | 'halaqah_types' | 'fluency_rules';
+type TableName = 'recitation_kinds' | 'session_slots' | 'attendance_statuses' | 'halaqah_types';
 
 /** Logika bersama: simpan, hapus, tambah (dengan notifikasi & muat ulang data). */
 function useReferensi() {
@@ -330,80 +330,6 @@ export const ReferensiStatusKehadiran: React.FC = () => {
   );
 };
 
-// ───────────────────────── Kelancaran ─────────────────────────
-export const ReferensiKelancaran: React.FC = () => {
-  const r = useReferensi();
-  const [uji, setUji] = useState({ kabir: 0, shoghir: 0, halaman: 1 });
-  // Baris fluency_rules yang belum tersimpan di database (fallback bawaan) tidak punya id.
-  const aturanTersimpan = r.fluencyRules.some((x) => x.id);
-  const numOrNull = (v: string) => (String(v).trim() === '' ? null : Math.max(0, Math.floor(Number(v)) || 0));
-  const urut = [...r.fluencyRules].sort((a, b) => a.sort_order - b.sort_order);
-  const h = hitungPredikat(r.fluencyRules, uji.kabir, uji.shoghir, uji.halaman);
-  return (
-    <>
-      <Petunjuk>Predikat dipilih otomatis: baris pertama (urut nomor) yang batas khoto kabir & shoghirnya terpenuhi. Batas berlaku per halaman: makin banyak halaman yang disetor, makin besar toleransinya. Selebihnya masuk baris “Ulang” (Rasib): setoran diulang dan tidak menambah hafalan. Predikat setoran lama tidak berubah saat tabel diubah.</Petunjuk>
-      {!aturanTersimpan && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
-          Tabel kelancaran lembaga belum tersimpan di database (migrasi 2026_11_28_01 belum dijalankan). Yang tampil adalah nilai bawaan.
-        </p>
-      )}
-      <DaftarEdit<Baris, Baris>
-        items={urut}
-        kunci={(x) => x.id || x.predicate}
-        nama={(x) => x.predicate}
-        bawaan={(x) => Boolean(x.is_repeat)}
-        bisaUbah={(x) => Boolean(x.id)}
-        label={(x) => x.is_repeat
-          ? <><Label t="Selebihnya, setoran diulang" /><LabelAktif aktif={x.is_active} /></>
-          : <><Label t={`Urutan ${x.sort_order}`} /><Label t={`Kabir ≤ ${x.max_major ?? 0}`} /><Label t={`Shoghir ≤ ${x.max_minor ?? 0}`} /><LabelAktif aktif={x.is_active} /></>}
-        awal={(x) => ({ predicate: x?.predicate || '', sort_order: String(x?.sort_order ?? ''), max_major: String(x?.max_major ?? 0), max_minor: String(x?.max_minor ?? 0), is_active: x ? Boolean(x.is_active) : true })}
-        sahkan={(d) => Boolean(d.predicate.trim())}
-        form={(d, ubah, x) => <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Isian label="Predikat"><input className="field" value={d.predicate} placeholder="Mis. Jayyid" onChange={(e) => ubah({ predicate: e.target.value })} /></Isian>
-            {x && <Isian label="Urutan" bantuan="Diperiksa dari nomor terkecil."><input type="number" min={1} className="field" value={d.sort_order} onChange={(e) => ubah({ sort_order: e.target.value })} /></Isian>}
-            {!x?.is_repeat && <>
-              <Isian label="Maks. khoto kabir per halaman"><input type="number" min={0} className="field" value={d.max_major} onChange={(e) => ubah({ max_major: e.target.value })} /></Isian>
-              <Isian label="Maks. khoto shoghir per halaman"><input type="number" min={0} className="field" value={d.max_minor} onChange={(e) => ubah({ max_minor: e.target.value })} /></Isian>
-            </>}
-          </div>
-          {x && <DaftarSakelar><Sakelar label="Aktif" nilai={d.is_active} onUbah={(v) => ubah({ is_active: v })} /></DaftarSakelar>}
-        </>}
-        simpan={(d, x) => {
-          if (x) {
-            const kini: Baris = { predicate: d.predicate.trim(), is_active: d.is_active };
-            if (Number(d.sort_order) > 0) kini.sort_order = Math.floor(Number(d.sort_order));
-            if (!x.is_repeat) { kini.max_major = numOrNull(d.max_major); kini.max_minor = numOrNull(d.max_minor); }
-            return r.update('fluency_rules', x.id, beda({ predicate: x.predicate, is_active: x.is_active, sort_order: x.sort_order, max_major: x.max_major, max_minor: x.max_minor }, kini));
-          }
-          const nonUlang = r.fluencyRules.filter((y) => !y.is_repeat);
-          return r.insert('fluency_rules', {
-            predicate: d.predicate.trim(),
-            max_major: numOrNull(d.max_major) ?? 0,
-            max_minor: numOrNull(d.max_minor) ?? 0,
-            sort_order: r.nextSort(nonUlang),
-            is_repeat: false,
-          }, `Predikat "${d.predicate.trim()}" ditambahkan.`);
-        }}
-        hapus={(x) => r.remove('fluency_rules', x.id, x.predicate)}
-        tambahLabel={aturanTersimpan ? 'Tambah predikat' : undefined}
-        isAdmin={r.isAdmin} busy={r.busy}
-        catatan={(
-          <div className="card card-body space-y-3">
-            <p className="text-sm font-medium text-slate-900">Coba hitung</p>
-            <div className="grid grid-cols-3 gap-3">
-              <Isian label="Kabir"><input type="number" min={0} className="field" value={uji.kabir} onChange={(e) => setUji({ ...uji, kabir: Number(e.target.value) || 0 })} /></Isian>
-              <Isian label="Shoghir"><input type="number" min={0} className="field" value={uji.shoghir} onChange={(e) => setUji({ ...uji, shoghir: Number(e.target.value) || 0 })} /></Isian>
-              <Isian label="Halaman"><input type="number" min={1} step="any" className="field" value={uji.halaman} onChange={(e) => setUji({ ...uji, halaman: Number(e.target.value) || 1 })} /></Isian>
-            </div>
-            <p className="text-sm text-slate-600">Predikat: <span className={`badge ${h.isRepeat ? 'badge-merah' : 'badge-hijau'}`}>{h.predicate}{h.isRepeat ? ' · diulang' : ''}</span></p>
-          </div>
-        )}
-      />
-    </>
-  );
-};
-
 // ───────────────────────── Jenis halaqah ─────────────────────────
 export const ReferensiJenisHalaqah: React.FC = () => {
   const r = useReferensi();
@@ -474,7 +400,7 @@ const ReferensiLembagaPanel: React.FC = () => (
     <ReferensiJenisSetoran />
     <ReferensiWaktuHalaqah />
     <ReferensiStatusKehadiran />
-    <ReferensiKelancaran />
+    <ReferensiPenilaian />
     <ReferensiJenisHalaqah />
   </div>
 );

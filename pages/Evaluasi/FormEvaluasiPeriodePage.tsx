@@ -15,6 +15,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Download, Lock, RefreshCw, RotateCcw, Save, Send, Unlock, Upload } from 'lucide-react';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { komponenDi, nilaiKelancaran, teksNilaiKomponen, type NilaiKomponen } from '../../lib/penilaianSetoran';
+import { IsianRekapSantri } from '../../components/penilaian/IsianRekapSantri';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState } from '../../components/ui/SaaSPrimitives';
 import Modal from '../../components/Modal';
@@ -55,6 +57,8 @@ interface Draf {
   ayah2: string;
   totalJuz: string;
   kelancaran: string;
+  /** Paket 40: komponen kualitas / ya-tidak (mode rekap) */
+  nilaiKomponen: NilaiKomponen;
   bebas: Record<string, any>;
   catatan: string;
 }
@@ -86,6 +90,7 @@ function drafDari(r: RekapBaris): Draf {
     ayah2: dua ? teks(r.posisi_mundur_ayah) : '',
     totalJuz: teks(r.total_juz),
     kelancaran: r.kelancaran || '',
+    nilaiKomponen: { ...(r.penilaian?.komponen || {}) },
     bebas: { ...(r.free_answers || {}) },
     catatan: r.notes || '',
   };
@@ -145,7 +150,7 @@ const isiSisa = (i: number, total: number, kolom: number) => {
 
 const FormEvaluasiPeriodePage: React.FC = () => {
   const {
-    halaqah, musammi, userProfile, loading, evaluationPeriods, periodFormFields, fluencyRules, selectedAcademicYear,
+    halaqah, musammi, userProfile, loading, evaluationPeriods, periodFormFields, komponenSetoran, predikatSetoran, selectedAcademicYear,
     bukaFormPeriode, simpanFormPeriode, bukaKembaliFormPeriode, hitungRekapHarian, halaqahTypes,
   } = useSupabaseData();
   const [params, setParams] = useSearchParams();
@@ -288,7 +293,14 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   const isianSingkat = isianBebas.filter((f) => f.field_type !== 'text');
   const isianPanjang = isianBebas.filter((f) => f.field_type === 'text');
   const pertanyaan = periodFormFields.filter((f) => f.scope === 'kegiatan' && f.is_active).sort((a, b) => a.sort_order - b.sort_order);
-  const predikat = fluencyRules.filter((r) => r.is_active).sort((a, b) => Number(a.is_repeat) - Number(b.is_repeat) || a.sort_order - b.sort_order);
+  const predikat = predikatSetoran.map((x) => x.nama);
+  const komponenRekap = [...komponenDi(komponenSetoran, 'ziyadah', 'rekap'), ...komponenDi(komponenSetoran, 'murojaah', 'rekap')];
+  // Kolom komponen di templat & impor Excel (dibaca seperti isian pilihan / ya-tidak)
+  const isianKomponen = komponenRekap.map((k) => {
+    const kembar = komponenRekap.some((y) => y.id !== k.id && y.nama.toLowerCase() === k.nama.toLowerCase()) || isianBebas.some((f) => f.label.toLowerCase() === k.nama.toLowerCase());
+    return { id: `komponen:${k.id}`, scope: 'santri', system_key: null, label: kembar ? `${k.nama} (${k.kelompok})` : k.nama, field_type: k.jenis === 'yatidak' ? 'boolean' : 'choice',
+      options: (k.skala || []).map((o) => ({ label: o.label, score: o.nilai })), is_active: true, sort_order: k.urutan } as unknown as PeriodFormField;
+  });
 
   const ubah = (sid: number, patch: Partial<Draf>) => {
     setDraf((d) => ({ ...d, [sid]: { ...d[sid], ...patch } }));
@@ -301,13 +313,14 @@ const FormEvaluasiPeriodePage: React.FC = () => {
   const fileImporRef = useRef<HTMLInputElement>(null);
   const unduhTemplat = () => {
     if (!data) return;
-    const kolom = kolomTemplat(isianBebas);
+    const kolom = kolomTemplat([...isianKomponen, ...isianBebas]);
     exportToExcel(data.rows.map((r) => {
       const d = draf[r.santri_id];
       const baris: Record<string, unknown> = { [KOLOM.id]: r.santri_id, [KOLOM.nis]: r.kode || '', [KOLOM.nama]: r.nama };
       if (d) {
         baris[KOLOM.ziyadah] = d.ziyadah; baris[KOLOM.murojaah] = d.murojaah; baris[KOLOM.surah] = d.surah; baris[KOLOM.ayah] = d.ayah;
         baris[KOLOM.surah2] = d.surah2; baris[KOLOM.ayah2] = d.ayah2; baris[KOLOM.totalJuz] = d.totalJuz; baris[KOLOM.kelancaran] = d.kelancaran;
+        isianKomponen.forEach((f) => { const k = komponenRekap.find((x) => `komponen:${x.id}` === f.id)!; const v = d.nilaiKomponen?.[k.id]; baris[f.label] = v === null || v === undefined ? '' : teksNilaiKomponen(k, v); });
         isianBebas.forEach((f) => { const v = d.bebas[f.id]; baris[f.label] = v === true ? 'Ya' : v === false ? 'Tidak' : v ?? ''; });
         baris[KOLOM.catatan] = d.catatan;
       }
@@ -323,7 +336,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       const baris: Record<string, unknown>[] = await parseSpreadsheet(file);
       const hitung = { kosong: 0 };
       const hasil = pratinjauEvaluasi(baris, data.rows.map((r) => ({ santri_id: r.santri_id, nama: r.nama, kode: r.kode, bolehSistem: sistemBisaDiisi(r) && r.sumber !== 'migrasi' })),
-        isianBebas, predikat.map((p) => p.label), hitung);
+        [...isianKomponen, ...isianBebas], predikat, hitung);
       setImporDilewati(hitung.kosong ? `${hitung.kosong} baris kosong dilewati` : '');
       setPratinjauImpor(hasil);
     } catch (e) { tampilkanError(e, 'Gagal membaca file'); }
@@ -335,7 +348,15 @@ const FormEvaluasiPeriodePage: React.FC = () => {
       const next = { ...d };
       pilih.forEach((b) => {
         const { santriId: sid, draf: p } = b.data!;
-        next[sid] = { ...next[sid], ...p, bebas: { ...next[sid].bebas, ...(p.bebas || {}) } } as Draf;
+        const isi = Object.entries(p.bebas || {});
+        const komp = data?.rows.find((r) => r.santri_id === sid)?.sumber === 'rekap' ? isi.filter(([id]) => id.startsWith('komponen:')) : [];
+        next[sid] = {
+          ...next[sid], ...p, bebas: { ...next[sid].bebas, ...Object.fromEntries(isi.filter(([id]) => !id.startsWith('komponen:'))) },
+          nilaiKomponen: { ...(next[sid].nilaiKomponen || {}), ...Object.fromEntries(komp.map(([id, v]) => {
+            const k = komponenRekap.find((x) => `komponen:${x.id}` === id)!;
+            return [k.id, k.jenis === 'yatidak' ? (v ? 1 : 0) : k.skala?.find((s) => s.label === v)?.nilai ?? null];
+          })) },
+        } as Draf;
       });
       return next;
     });
@@ -360,6 +381,7 @@ const FormEvaluasiPeriodePage: React.FC = () => {
         row.total_juz = angkaAtauNull(d.totalJuz);
       }
       row.kelancaran = d.kelancaran || null;
+      if (r.sumber === 'rekap' && komponenRekap.length) row.penilaian = d.nilaiKomponen || {};
       // Kehadiran selalu dari absensi: tidak dikirim
     }
     return row;
@@ -590,14 +612,9 @@ const FormEvaluasiPeriodePage: React.FC = () => {
                       {edit ? <input type="number" min={0} step="any" className={`${inputCls} mt-1.5`} value={d.murojaah} onChange={(e) => ubah(r.santri_id, { murojaah: e.target.value })} />
                         : <div className="mt-1.5 text-sm font-semibold text-slate-800">{angkaId(r.murojaah_pages)} <span className="text-sm sm:text-xs font-normal text-slate-400">hal</span></div>}
                     </label>
-                    <label className="text-sm font-medium text-slate-900">{label.kelancaran}
-                      {edit ? (
-                        <select className={`${inputCls} mt-1.5`} value={d.kelancaran} onChange={(e) => ubah(r.santri_id, { kelancaran: e.target.value })}>
-                          <option value="">—</option>
-                          {predikat.map((p) => <option key={p.predicate} value={p.predicate}>{p.predicate}</option>)}
-                        </select>
-                      ) : <div className="mt-1.5 text-sm font-semibold text-slate-800">{r.kelancaran || '-'}</div>}
-                    </label>
+                    <IsianRekapSantri label={label.kelancaran} rekap={r.sumber === 'rekap'} komponen={komponenSetoran} predikat={predikatSetoran} edit={edit}
+                      nilai={d.nilaiKomponen || {}} kelancaran={d.kelancaran} onUbah={(p) => ubah(r.santri_id, p)}
+                      hasil={{ nama: r.kelancaran, nilaiRata: nilaiKelancaran(r, predikatSetoran) }} />
                     <div className="order-last col-span-2 grid grid-cols-1 gap-x-3 gap-y-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-sm font-medium text-slate-900 md:col-span-4 md:grid-cols-2">
                       <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3 md:col-span-2">
                         <span>{label.posisi}</span>

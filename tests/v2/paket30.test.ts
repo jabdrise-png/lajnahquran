@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { buildTestDb, as, one, ID } from './helpers/db';
-import { bulanSetara, HARI_HALAQAH_SEBULAN } from '../../lib/cakupanLaporan';
+import { bulanSetara } from '../../lib/cakupanLaporan';
 import { tampilNilai } from '../../lib/ujian';
 import { normalTanggal } from '../../lib/imporData';
 
@@ -30,12 +30,9 @@ test('A: hari halaqah = jumlah HARI tercatat, bukan sesi (3 sesi sehari = 1 hari
   assert.match(sql, /'hari_halaqah', r\.hari_halaqah/, 'rpc_kelas_saya mengirim hari_halaqah');
 });
 
-test('A: bulan setara memakai hari halaqah; tanpa itu → panjang periode ÷ 30 (bukan jumlah sesi)', () => {
-  assert.equal(HARI_HALAQAH_SEBULAN, 26);
-  // 26 hari, 78 sesi (3 per hari) → tetap 1 bulan
-  assert.equal(bulanSetara({ kehadiran_total: 78, hari_halaqah: 26 }, undefined).b, 1);
-  assert.equal(bulanSetara({ kehadiran_total: 78 }, { start_date: '2026-11-01', end_date: '2026-11-30' }).b, 1);
-  assert.equal(bulanSetara({ kehadiran_total: 78 }, undefined).b, 1);
+test('A: bulan setara = panjang periode, bukan jumlah sesi atau hari absensi (Paket 40)', () => {
+  assert.equal(bulanSetara({ start_date: '2026-11-01', end_date: '2026-11-30' }), 1);
+  assert.equal(bulanSetara(undefined), 1);
 });
 
 test('B: KPI Beranda menghitung santri yang benar-benar ada di halaqah aktif', async () => {

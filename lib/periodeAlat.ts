@@ -66,7 +66,7 @@ export function periksaPeriode(list: EvaluationPeriod[], semester: Rentang[]): {
     if ((nama.get(p.name.trim().toLowerCase()) || 0) > 1) tambah(p.id, { jenis: 'judul_kembar', teks: 'Judul sama dengan periode lain' });
     if (sem.length && !sem.some((s) => p.start_date >= s.mulai! && p.end_date <= s.selesai!)) tambah(p.id, { jenis: 'di_luar_semester', teks: 'Sebagian/seluruhnya di luar tanggal semester' });
     const h = hari(p.start_date, p.end_date);
-    if (median && urut.length >= 3 && (h < median / 2 || h > median * 1.5)) tambah(p.id, { jenis: 'panjang_beda', teks: `${h} hari, jauh berbeda dari kebanyakan periode (${median} hari). Angka laporan tetap disetarakan per bulan.` });
+    if (median && urut.length >= 3 && (h < median / 2 || h > median * 1.5)) tambah(p.id, { jenis: 'panjang_beda', teks: `${h} hari, jauh berbeda dari kebanyakan periode (${median} hari). Target murojaah dan grafik menyesuaikan panjang periode.` });
   }
   const jeda: Jeda[] = [];
   for (let i = 1; i < urut.length; i += 1) {

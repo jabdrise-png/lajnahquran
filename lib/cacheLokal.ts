@@ -28,6 +28,7 @@ import type {
   SetoranRow,
 } from './v2Adapter';
 import type { FluencyRule } from './kelancaran';
+import type { KomponenPenilaian } from './penilaianSetoran';
 import type { EvaluationPeriod, PeriodForm } from './rekapAdapter';
 import type { PeriodeUjianBulanan } from './ujian';
 
@@ -55,6 +56,7 @@ export interface SnapshotCacheLokal {
   sessionSlots: SessionSlotRef[];
   halaqahTypes: HalaqahTypeRef[];
   fluencyRules: FluencyRule[];
+  komponenSetoran?: KomponenPenilaian[];
   classTargets: ClassTarget[];
   appSettings: AppSetting[];
   masterKelas: MasterKelas[];

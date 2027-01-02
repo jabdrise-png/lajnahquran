@@ -74,7 +74,7 @@ test('lib: isian berlabel sama digabung; kelancaran = isian "Kualitas hafalan"',
   assert.equal(g.length, 1); assert.deepEqual(g[0].ids, ['a', 'b']);
   assert.equal(isianKelancaran(g)?.kunci, 'kualitas hafalan');
   const per = { id: 'p1', start_date: '2026-11-01', end_date: '2026-11-30' } as EvaluationPeriod;
-  const k: KonteksLaporan = { recaps: rs, santri, target: [], semester: () => 'Ganjil', aturan: null, isian: g };
+  const k: KonteksLaporan = { recaps: rs, santri, target: [], semester: () => 'Ganjil', aturan: null, isian: g, predikat: [] };
   assert.deepEqual(ringkasRekap(rs, per, k).isian['kualitas hafalan'], { lancar: 1, hancur: 1 });
 });
 
@@ -82,17 +82,17 @@ test('lib: ziyadah tidak wajib, bulan tanpa data murojaah tidak dinilai', () => 
   const per = { id: 'p1', start_date: '2026-11-01', end_date: '2026-11-30' } as EvaluationPeriod;
   const aturan = [{ marhalah: '*', min_juz: 0, max_juz: 30, target_juz: 10 }] as any;
   const rs = [rekap({ santri_id: 1, period_id: 'p1', total_juz: 5, ziyadah_pages: 10 }), rekap({ santri_id: 2, period_id: 'p1', total_juz: 5 })];
-  const a = ringkasRekap(rs, per, { recaps: rs, santri, target: [], semester: () => 'Ganjil', aturan, isian: [] });
+  const a = ringkasRekap(rs, per, { recaps: rs, santri, target: [], semester: () => 'Ganjil', aturan, isian: [], predikat: [] });
   assert.equal(a.ziyadah_santri, 1); assert.equal(a.ziyadah_rata, 10, 'rata-rata di antara yang ziyadah saja');
   assert.equal(a.murojaah_memenuhi, null, 'tanpa data murojaah sama sekali: tidak dinilai');
   const rs2 = [rekap({ santri_id: 1, period_id: 'p1', total_juz: 5, murojaah_pages: 200 }), rekap({ santri_id: 2, period_id: 'p1', total_juz: 5 })];
-  const b = ringkasRekap(rs2, per, { recaps: rs2, santri, target: [], semester: () => 'Ganjil', aturan, isian: [] });
+  const b = ringkasRekap(rs2, per, { recaps: rs2, santri, target: [], semester: () => 'Ganjil', aturan, isian: [], predikat: [] });
   assert.equal(b.tidak_murojaah, 1);
 });
 
 test('lib: perlu tindakan tanpa "ziyadah"; catatan menyebut ziyadah tidak wajib', () => {
   const d = {
-    isian: [], formBelum: 2,
+    isian: [], lama: null, isianDipindah: null, formBelum: 2,
     perhatian: [{ santri_id: 1, nama: 'A', kelas: '', halaqah: '', alasan: ['Tidak murojaah', 'Belum lulus ujian'] }, { santri_id: 2, nama: 'B', kelas: '', halaqah: '', alasan: ['Belum direkap'] }],
   } as unknown as DataLaporan;
   const t = hitungTindakan(d);

@@ -1,5 +1,5 @@
 /**
- * Paket 29 · bilah predikat setoran: otomatis dari Tabel Kelancaran, bisa diubah manual oleh musammi'.
+ * Paket 29 · bilah predikat setoran: otomatis dari batas kesalahan, bisa diubah manual oleh musammi'.
  *   - otomatis: hijau (merah bila Ulang) + tautan "Ubah"
  *   - manual: kuning, bertanda "diubah manual", pilihan predikat lembaga, "Kembali otomatis"
  */
@@ -19,7 +19,9 @@ const BilahPredikat: React.FC<Props> = ({ otomatis, manual, pilihan, buka, onBuk
   const dipakai = manual ?? otomatis.predicate;
   const ulang = manual ? Boolean(pilihan.find((p) => p.predikat === manual)?.ulang) : otomatis.isRepeat;
 
-  if (!manual && !buka) {
+  // Lembaga tanpa hitungan kesalahan: predikat selalu dipilih musammi'
+  const tanpaHitungan = !otomatis.predicate;
+  if (!manual && !buka && !tanpaHitungan) {
     return (
       <div className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-3 text-sm ${ulang ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
         <span>Predikat</span>
@@ -32,13 +34,15 @@ const BilahPredikat: React.FC<Props> = ({ otomatis, manual, pilihan, buka, onBuk
   }
 
   return (
-    <div className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-900">
+    <div className={`space-y-2.5 rounded-lg border px-3 py-3 text-sm ${tanpaHitungan ? 'border-slate-200 bg-white text-slate-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
       <div className="flex items-center justify-between gap-3">
-        <span>Predikat{manual && <span className="text-xs text-amber-700"> · diubah manual</span>}</span>
-        <button type="button" className="btn-tautan text-sm font-semibold text-blue-700 sm:text-xs"
-          onClick={() => { onPilih(null); onBuka(false); }}>
-          {manual ? 'Kembali otomatis' : 'Batal'}
-        </button>
+        <span>Predikat{manual && !tanpaHitungan && <span className="text-xs text-amber-700"> · diubah manual</span>}</span>
+        {!tanpaHitungan && (
+          <button type="button" className="btn-tautan text-sm font-semibold text-blue-700 sm:text-xs"
+            onClick={() => { onPilih(null); onBuka(false); }}>
+            {manual ? 'Kembali otomatis' : 'Batal'}
+          </button>
+        )}
       </div>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Pilih predikat">
         {pilihan.map((p) => {
@@ -52,7 +56,7 @@ const BilahPredikat: React.FC<Props> = ({ otomatis, manual, pilihan, buka, onBuk
           );
         })}
       </div>
-      <p className="text-xs text-amber-700">Hitungan sistem: {otomatis.predicate}{otomatis.isRepeat ? ' · Ulang' : ''}</p>
+      {!tanpaHitungan && <p className="text-xs text-amber-700">Hitungan sistem: {otomatis.predicate}{otomatis.isRepeat ? ' · Ulang' : ''}</p>}
     </div>
   );
 };

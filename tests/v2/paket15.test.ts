@@ -2,13 +2,13 @@
  * Paket 15 · Laporan Lembaga, perbaikan dasar (urutan 1):
  *  cakupan periode/semester/tahun + tahun ajaran, tanggal semester dari tabel semesters (nama dicocokkan persis),
  *  periode disaring per tahun ajaran, halaqah mengikuti tempat rekap dicatat per periode (halaqah lama/nonaktif ikut),
- *  laju "per bulan" = 26 hari halaqah, label grafik memakai judul periode.
+ *  laju "per bulan" menurut panjang periode, label grafik memakai judul periode.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  HARI_HALAQAH_SEBULAN, bulanSetara, labelPeriode, labelSumbu, periodeDalam, periodeTahun, rentangSemester, rentangTahun, judulHanyaTanggal,
+  bulanSetara, labelPeriode, labelSumbu, periodeDalam, periodeTahun, rentangSemester, rentangTahun, judulHanyaTanggal,
 } from '../../lib/cakupanLaporan';
 import { analisisMudir } from '../../lib/analisisMudir';
 
@@ -57,12 +57,11 @@ test('periode: disaring per tahun ajaran; periode perbatasan masuk semester temp
   assert.deepEqual(periodeDalam(th, { mulai: null, selesai: null, sumber: null }), []);
 });
 
-test('per bulan = 26 hari halaqah; tanpa jumlah sesi → panjang periode ÷ 30', () => {
-  assert.equal(HARI_HALAQAH_SEBULAN, 26);
-  assert.equal(bulanSetara({ kehadiran_total: 39, hari_halaqah: 13 }, undefined).b, 0.5);
-  assert.equal(bulanSetara({ kehadiran_total: 78, hari_halaqah: 26 }, undefined).dariSesi, true);
-  assert.equal(bulanSetara({ kehadiran_total: null }, { start_date: '2026-11-01', end_date: '2026-11-15' }).b, 0.5);
-  // contoh di penjelasan: Desember 12 hari halaqah, 6 halaman → 13 halaman per bulan
+test('per bulan = panjang periode yang dibuat Admin, tidak bergantung pada absensi (Paket 40)', () => {
+  assert.equal(bulanSetara(undefined), 1);
+  assert.equal(bulanSetara({ start_date: '2026-11-01', end_date: '2026-11-15' }), 0.5);
+  assert.equal(bulanSetara({ start_date: '2027-02-01', end_date: '2027-02-28' }), 1);
+  // Desember penuh, hanya 12 hari tercatat absensi: 6 halaman tetap 6 halaman per bulan
   const ps = [P('des', 'Desember 2026', '2026-12-01', '2026-12-31')];
   const a = analisisMudir({
     jenis: 'bulanan', periode: ps as any, semuaPeriode: ps as any,
@@ -71,7 +70,7 @@ test('per bulan = 26 hari halaqah; tanpa jumlah sesi → panjang periode ÷ 30',
     anggota: [{ halaqah_id: 10, student_id: 1, status: 'active', valid_from: '2026-07-01', valid_to: null }],
     target: [], semester: 'Ganjil', aturanMurojaah: null,
   } as any);
-  assert.equal(a.kpi.ziyadah_per_santri, 13);
+  assert.equal(a.kpi.ziyadah_per_santri, 6);
   assert.equal(a.kpi.ziyadah_total, 6, 'total halaman tetap apa adanya');
 });
 
@@ -125,5 +124,5 @@ test('halaman: pilihan tahun ajaran & cakupan, rentang + sumber, peringatan tang
   assert.doesNotMatch(muat, /sem\.name === currSemName \|\| sem\.is_active === true/);
   const g = read('pages/Laporan/mudir/GrafikMudir.tsx');
   assert.ok(g.includes('TickPeriode') && g.includes('selangLabel'));
-  assert.match(read('lib/analisisMudir.ts'), /26 hari halaqah|HARI_HALAQAH_SEBULAN/);
+  assert.match(read('lib/analisisMudir.ts'), /disetarakan menurut panjang periode/);
 });

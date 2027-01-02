@@ -1,0 +1,25 @@
+PAKET 40 (sudah memuat Paket 39) - cara memasang
+================================================
+Cukup pasang zip ini. Zip Paket 39 tidak perlu dipasang terpisah.
+
+1. Cadangkan database dulu (Supabase > Database > Backups, atau pg_dump).
+2. Supabase > SQL Editor, jalankan BERURUTAN:
+     database/migrations/2027_01_01_01_paket39_landing_publik.sql
+     database/migrations/2027_01_02_01_paket40_penilaian_setoran.sql
+   Keduanya aman dijalankan ulang. Bila Paket 39 sudah pernah dijalankan, tidak apa-apa diulang.
+3. Salin semua file zip ke folder proyek (timpa), lalu commit & push.
+4. Setelah Vercel selesai: buka aplikasi, muat ulang sekali.
+
+Urutan SQL dulu baru push. Selama jeda itu aplikasi lama tetap bisa menyimpan setoran.
+
+Yang perlu dilakukan Admin sesudahnya
+-------------------------------------
+- Data Master > Referensi > Penilaian setoran: periksa predikat, nilai, komponen, dan batasnya.
+  Bawaannya Khoto kabir & Khoto shoghir dengan batas yang sama seperti sebelumnya.
+- Di halaman yang sama, bagian paling bawah: "Hubungkan isian lama" untuk memindah jawaban
+  lancar/cukup/hancur ke predikat. Sebelum itu, laporan masih memakai isian lama.
+- Pesan Telegram per setoran: baris "Khoto kabir/shoghir" berubah menjadi "Penilaian: ...".
+
+Membatalkan
+-----------
+Langkahnya tertulis di bagian atas file SQL Paket 40.

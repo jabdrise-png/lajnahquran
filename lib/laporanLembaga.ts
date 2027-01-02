@@ -2,15 +2,19 @@
  * Paket 33 · Laporan Lembaga — hitungan untuk mudir & tim tahfidz.
  *
  * Prinsip:
- *  - Angka per bulan = angka Rekap Periode apa adanya (tanpa disetarakan 26 hari), rumus sama dengan tab Statistik.
+ *  - Angka periode = angka Rekap Periode apa adanya; target murojaah mengikuti panjang periode (Paket 40).
+ *    Grafik murojaah & ziyadah disetarakan per bulan (*_bln), rumus sama dengan tab Statistik.
  *  - Ziyadah TIDAK wajib: santri tanpa ziyadah bukan masalah. Ziyadah ditampilkan sebagai capaian
  *    (berapa santri ziyadah & rata-rata halamannya di antara mereka).
  *  - Murojaah WAJIB: santri yang tidak murojaah / di bawah target (aturan murojaah lembaga) masuk "perlu perhatian".
- *  - Kelancaran: halaqah harian = predikat rekap (dihitung dari khoto setoran); halaqah rekap = isian "Kualitas hafalan".
+ *  - Kelancaran = satu angka per santri per periode (rata-rata semua setoran, atau pilihan musammi' di mode rekap).
+ *    Selama isian lama "Kualitas hafalan" belum dihubungkan ke predikat, laporan masih memakai isian itu.
  *  - Isian pilihan yang labelnya sama (beda huruf besar/kecil) digabung.
  *  - Hanya halaqah utama; halaqah menurut rekap periode itu.
  */
 import type { EvaluationPeriod, PeriodForm, PeriodFormField, PeriodRecap } from './rekapAdapter';
+import { bulanPeriode, hariPeriode } from './bulanPeriode';
+import { ringkasKelancaran, type PredikatKelancaran, type RingkasanKelancaran } from './penilaianSetoran';
 import { santriDiharapkan, targetHafalanSantri, targetMurojaahSantri, type AnggotaMasuk, type HalaqahMasuk, type SantriMasuk, type TargetKelasMasuk } from './analisisMudir';
 import { labelPeriodeStat } from './statistikEvaluasi';
 
@@ -47,8 +51,19 @@ export const jawabanIsian = (r: PeriodRecap, g: IsianGabung): string | null => {
   }
   return null;
 };
-/** Isian "Kualitas hafalan" = sumber kelancaran halaqah mode rekap. */
+/** Isian lama yang dulu dipakai untuk kelancaran ("Kualitas hafalan"). */
 export const isianKelancaran = (gs: IsianGabung[]) => gs.find((g) => /kualitas hafalan|kelancaran/.test(g.kunci)) || null;
+/**
+ * Isian lama masih dipakai sebagai sumber kelancaran selama jawabannya lebih banyak daripada kelancaran yang
+ * sudah tercatat (Admin belum menghubungkannya ke predikat). null = pakai kelancaran baru.
+ */
+export function kelancaranLama(gs: IsianGabung[], recaps: PeriodRecap[]): IsianGabung | null {
+  const g = isianKelancaran(gs);
+  if (!g) return null;
+  let baru = 0; let lama = 0;
+  for (const r of recaps) { if (r.kelancaran) baru++; else if (jawabanIsian(r, g)) lama++; }
+  return lama > baru ? g : null;
+}
 
 export interface TitikLaporan {
   periode_id: string; label: string; labelPanjang: string; n: number;
@@ -58,18 +73,21 @@ export interface TitikLaporan {
   kehadiran: number | null;
   /** kunci isian → { opsi → jumlah } */
   isian: Record<string, Record<string, number>>;
-  /** predikat kelancaran dari setoran harian → jumlah */
-  predikat: Record<string, number>;
+  /** kelancaran santri periode ini (rata-rata nilai, predikat, sebaran) */
+  kelancaran: RingkasanKelancaran;
+  /** disetarakan per bulan, untuk grafik */
+  murojaah_bln: number | null; target_bln: number | null; ziyadah_bln: number | null; hari: number; bulan: number;
   perKelas: Record<string, { n: number; hafalan: number | null; kehadiran: number | null }>;
 }
 
 interface Ukur { tj: number | null; th: number | null; mj: number | null; tm: number | null; z: number | null; h: number; t: number }
-function ukur(r: PeriodRecap, s: SantriMasuk | undefined, target: TargetKelasMasuk[], semester: string, aturan: AturanMurojaah | null): Ukur {
+function ukur(r: PeriodRecap, s: SantriMasuk | undefined, target: TargetKelasMasuk[], semester: string, aturan: AturanMurojaah | null, bulan: number): Ukur {
   const tj = ada(r.total_juz) ? Number(r.total_juz) : null;
   const mj = ada(r.murojaah_pages) ? Number(r.murojaah_pages) / 20 : null;
+  const targetBulan = s ? targetMurojaahSantri(s.marhalah, tj, aturan) : null;
   return {
     tj, th: s ? targetHafalanSantri(s, target, semester) : null,
-    mj, tm: s ? targetMurojaahSantri(s.marhalah, tj, aturan) : null,
+    mj, tm: targetBulan === null ? null : targetBulan * bulan,
     z: ada(r.ziyadah_pages) && Number(r.ziyadah_pages) > 0 ? Number(r.ziyadah_pages) : null,
     h: ada(r.hadir_count) && ada(r.kehadiran_total) && Number(r.kehadiran_total) > 0 ? Number(r.hadir_count) : 0,
     t: ada(r.hadir_count) && ada(r.kehadiran_total) && Number(r.kehadiran_total) > 0 ? Number(r.kehadiran_total) : 0,
@@ -80,10 +98,13 @@ const kelasDari = (s?: SantriMasuk) => `${s?.marhalah || ''} ${s?.kelas || ''}`.
 export interface KonteksLaporan {
   recaps: PeriodRecap[]; santri: Map<number, SantriMasuk>; target: TargetKelasMasuk[]; semester: (p: EvaluationPeriod) => string;
   aturan: AturanMurojaah | null; isian: IsianGabung[];
+  predikat: PredikatKelancaran[];
 }
 
 export function ringkasRekap(rs: PeriodRecap[], p: EvaluationPeriod, k: KonteksLaporan) {
-  const u = rs.map((r) => ({ r, s: k.santri.get(Number(r.santri_id)), m: ukur(r, k.santri.get(Number(r.santri_id)), k.target, k.semester(p), k.aturan) }));
+  const bulan = bulanPeriode(p.start_date, p.end_date);
+  const per = (v: number | null) => (v === null ? null : bulat(v / bulan, 1));
+  const u = rs.map((r) => ({ r, s: k.santri.get(Number(r.santri_id)), m: ukur(r, k.santri.get(Number(r.santri_id)), k.target, k.semester(p), k.aturan, bulan) }));
   const hf = u.filter((x) => x.m.tj !== null);
   const dinilai = hf.filter((x) => x.m.th);
   const mDinilai = u.filter((x) => x.m.tm);
@@ -96,8 +117,6 @@ export function ringkasRekap(rs: PeriodRecap[], p: EvaluationPeriod, k: KonteksL
     for (const x of u) { const j = jawabanIsian(x.r, g); if (j) hit[j] = (hit[j] || 0) + 1; }
     isian[g.kunci] = hit;
   }
-  const predikat: Record<string, number> = {};
-  for (const x of u) if (x.r.kelancaran) predikat[x.r.kelancaran] = (predikat[x.r.kelancaran] || 0) + 1;
   const perKelas: TitikLaporan['perKelas'] = {};
   for (const kls of new Set(u.map((x) => kelasDari(x.s)))) {
     const ux = u.filter((x) => kelasDari(x.s) === kls);
@@ -118,7 +137,9 @@ export function ringkasRekap(rs: PeriodRecap[], p: EvaluationPeriod, k: KonteksL
     ziyadah_santri: zs.length, ziyadah_rata: rata(zs.map((x) => x.m.z!), 1), ziyadah_total: bulat(zs.reduce((a, x) => a + x.m.z!, 0), 1),
     // kehadiran disembunyikan bila datanya terlalu sedikit (< 3 santri atau < 20% santri terekap), sama dengan tab Statistik
     kehadiran: (() => { const nH = u.filter((x) => x.m.t > 0).length; return nH >= 3 && nH >= 0.2 * u.length ? persen(u.reduce((a, x) => a + x.m.h, 0), hadirT) : null; })(),
-    isian, predikat, perKelas,
+    isian, kelancaran: ringkasKelancaran(rs, k.predikat), perKelas,
+    murojaah_bln: per(rata(u.filter((x) => x.m.mj !== null).map((x) => x.m.mj!), 3)), target_bln: per(rata(mDinilai.map((x) => x.m.tm!), 3)),
+    ziyadah_bln: per(rata(zs.map((x) => x.m.z!), 3)), hari: hariPeriode(p.start_date, p.end_date), bulan,
   };
 }
 
@@ -141,7 +162,7 @@ export const persenOpsiTerbaik = (t: TitikLaporan | undefined, g: IsianGabung | 
 export interface BarisHalaqahLaporan {
   halaqah_id: number; nama: string; musammi: string; n: number; diharapkan: number;
   hafalan_juz: number | null; selisih_hafalan: number | null; murojaah_memenuhi: number | null; kehadiran: number | null;
-  lancar: number | null; form: 'terkirim' | 'belum' | '-';
+  lancar: number | null; kelancaran: RingkasanKelancaran; form: 'terkirim' | 'belum' | '-';
   /** rentang laporan */
   kehadiran_musammi: number | null; badal: number; pertumbuhan: number | null; murojaah_rata: number | null;
   kehadiran_rentang: number | null; form_terkirim: number; form_total: number;
@@ -159,7 +180,9 @@ export function halaqahDanSantri(o: {
   const rsAwal = o.awal ? k.recaps.filter((r) => r.period_id === o.awal!.id) : [];
   const harap = santriDiharapkan(p.start_date, p.end_date, o.anggota, o.halaqah, o.santriIds);
   for (const r of rsP) if (r.halaqah_id !== null && hMap.has(Number(r.halaqah_id))) harap.set(Number(r.santri_id), Number(r.halaqah_id));
-  const kel = isianKelancaran(k.isian);
+  const kel = kelancaranLama(k.isian, k.recaps);
+  const ulang = k.predikat.find((x) => x.ulang)?.nama;
+  const bulan = bulanPeriode(p.start_date, p.end_date);
   const rekapSantri = new Map(rsP.map((r) => [Number(r.santri_id), r]));
 
   const baris: BarisHalaqahLaporan[] = [...new Set(harap.values())].filter((hid) => hMap.has(hid)).map((hid) => {
@@ -182,13 +205,19 @@ export function halaqahDanSantri(o: {
     return {
       kehadiran_musammi: hm && hm.t ? persen(hm.h, hm.t) : null, badal: hm?.b || 0,
       pertumbuhan: rata(tumbuh.filter((x) => x.awal < 30).map((x) => x.naik), 1),
-      murojaah_rata: rata(rsR.filter((r) => ada(r.murojaah_pages)).map((r) => Number(r.murojaah_pages) / 20), 1),
+      // per bulan: jumlah juz dibagi panjang periode yang berisi murojaah
+      murojaah_rata: (() => {
+        const xs = rsR.filter((r) => ada(r.murojaah_pages));
+        const b = xs.reduce((t, r) => { const q = o.riwayat.find((x) => x.id === r.period_id)!; return t + bulanPeriode(q.start_date, q.end_date); }, 0);
+        return b ? bulat(xs.reduce((t, r) => t + Number(r.murojaah_pages) / 20, 0) / b, 1) : null;
+      })(),
       kehadiran_rentang: sesi ? persen(rsR.reduce((t, r) => t + (ada(r.hadir_count) ? Number(r.hadir_count) : 0), 0), sesi) : null,
       form_terkirim: fR.filter((x) => x.status === 'submitted').length, form_total: Math.max(pR.size, fR.length),
       halaqah_id: hid, nama: h.nama, musammi: h.musammi?.nama || '-', n: a.n,
       diharapkan: [...harap.values()].filter((x) => x === hid).length,
       hafalan_juz: a.hafalan_juz, selisih_hafalan: o.awal && a.hafalan_juz !== null && awal.hafalan_juz !== null ? bulat(a.hafalan_juz - awal.hafalan_juz, 1) : null,
       murojaah_memenuhi: a.murojaah_memenuhi, kehadiran: a.kehadiran,
+      kelancaran: ringkasKelancaran(rsR, k.predikat),
       lancar: kel && lancarN ? persen(lancarHit[kel.opsi[0]] || 0, lancarN) : null,
       form: (f?.status === 'submitted' ? 'terkirim' : 'belum') as BarisHalaqahLaporan['form'],
     };
@@ -208,14 +237,15 @@ export function halaqahDanSantri(o: {
     const al: string[] = [];
     if (!r) al.push('Belum direkap');
     else {
-      const m = ukur(r, s, k.target, k.semester(p), k.aturan);
+      const m = ukur(r, s, k.target, k.semester(p), k.aturan, bulan);
       if (!m.mj) al.push('Tidak murojaah');
-      else if (m.tm && m.mj < m.tm) al.push(`Murojaah ${String(bulat(m.mj, 1)).replace('.', ',')} dari ${String(m.tm).replace('.', ',')} juz`);
+      else if (m.tm && m.mj < m.tm) al.push(`Murojaah ${String(bulat(m.mj, 1)).replace('.', ',')} dari ${String(bulat(m.tm, 1)).replace('.', ',')} juz`);
       if (tiga.length === 3) {
         const [a, b, c] = tiga.map((x) => hadirS(sid, x));
         if (a !== null && b !== null && c !== null && b < a && c < b && a - c >= 5) al.push(`Kehadiran turun 2 bulan (${String(bulat(c, 0))}%)`);
       }
-      if (kel && jawabanIsian(r, kel) === kel.opsi[kel.opsi.length - 1]) al.push(`${kel.label}: ${kel.opsi[kel.opsi.length - 1]}`);
+      if (kel) { if (jawabanIsian(r, kel) === kel.opsi[kel.opsi.length - 1]) al.push(`${kel.label}: ${kel.opsi[kel.opsi.length - 1]}`); }
+      else if (ulang && r.kelancaran === ulang) al.push(`Kelancaran: ${ulang}`);
     }
     if (o.ujianGagal.has(sid)) al.push('Belum lulus ujian');
     if (al.length) perhatian.push({ santri_id: sid, nama: s.nama, kelas: kelasDari(s), halaqah: hMap.get(hid)?.nama || '-', alasan: al });
@@ -319,11 +349,20 @@ export interface DataLaporan {
   tumbuh: PertumbuhanSantri[];
   ujian: { bulanan: { label: string; rata: number | null; lulus: number | null; n: number }[]; semester: { label: string; rata: number | null; lulus: number | null; n: number }[] };
   diharapkan: number; terekap: number; labelAwal: string | null; formBelum: number;
+  /** isian lama yang masih jadi sumber kelancaran (belum dihubungkan); null = kelancaran baru */
+  lama: IsianGabung | null;
+  /** isian lama sudah dipindah ke kelancaran: tidak diulang di bagian Isian santri */
+  isianDipindah: string | null;
 }
+/** Kelancaran rendah di daftar perhatian: predikat diulang, atau pilihan terendah isian lama. */
+export const alasanKelancaran = (d: DataLaporan): string | null => {
+  if (d.lama) return `${d.lama.label}: ${d.lama.opsi[d.lama.opsi.length - 1]}`;
+  return d.perhatian.flatMap((s) => s.alasan).find((a) => a.startsWith('Kelancaran: ')) || null;
+};
 
 /** Maksimal 5 hal "Perlu tindakan" (ringkasan & PDF). `ke` = id bagian halaman. */
 export function hitungTindakan(d: DataLaporan) {
-  const kel = isianKelancaran(d.isian);
+  const rendah = alasanKelancaran(d);
   const n = (fn: (a: string) => boolean) => d.perhatian.filter((s) => s.alasan.some(fn)).length;
   return [
     { n: n((a) => a.startsWith('Murojaah') || a === 'Tidak murojaah'), teks: 'santri murojaahnya di bawah target atau tidak murojaah', ke: 'perhatian' },
@@ -331,17 +370,17 @@ export function hitungTindakan(d: DataLaporan) {
     { n: d.formBelum, teks: 'form halaqah belum terkirim', ke: 'musammi' },
     { n: n((a) => a.startsWith('Kehadiran turun')), teks: 'santri kehadirannya turun 2 bulan berturut-turut', ke: 'perhatian' },
     { n: n((a) => a === 'Belum lulus ujian'), teks: 'santri belum lulus ujian bulanan terakhir', ke: 'perhatian' },
-    ...(kel ? [{ n: n((a) => a.startsWith(`${kel.label}:`)), teks: `santri ${kel.label.toLowerCase()} "${kel.opsi[kel.opsi.length - 1]}"`, ke: 'perhatian' }] : []),
+    ...(rendah ? [{ n: n((a) => a === rendah), teks: `santri ${rendah.split(': ')[0].toLowerCase()} "${rendah.split(': ')[1]}"`, ke: 'perhatian' }] : []),
   ].filter((x) => x.n > 0).slice(0, 5);
 }
 
 /** Catatan cara menghitung (halaman & PDF). */
 export const catatanLaporan = (): string[] => [
-  'Angka per bulan adalah angka Rekap Periode apa adanya (tidak disetarakan jumlah hari). Hanya halaqah utama; halaqah santri menurut rekap periode itu.',
+  'Angka tiap periode adalah angka Rekap Periode apa adanya. Grafik murojaah dan ziyadah disetarakan per bulan: satu bulan penuh dihitung 1, sisa hari dibagi 30. Hanya halaqah utama; halaqah santri menurut rekap periode itu.',
   'Hafalan = total juz di rekap. Pertumbuhan = total juz rekap terakhir dikurangi rekap pertama di rentang; rekap 0 juz atau lebih dari 30 juz tidak dihitung.',
   'Ziyadah tidak wajib: rata-rata halaman dihitung di antara santri yang ziyadah saja, dan santri yang belum ziyadah tidak dianggap bermasalah.',
-  'Murojaah wajib: target per santri mengikuti aturan murojaah lembaga (berdasarkan total hafalan). Santri di bawah target atau tidak murojaah masuk daftar perhatian.',
-  'Kelancaran: halaqah mode harian dari predikat setoran (khoto kabir & shoghir); halaqah mode rekap dari isian "Kualitas hafalan".',
+  'Murojaah wajib: target per santri mengikuti aturan murojaah lembaga (berdasarkan total hafalan) dan panjang periode: target bulanan x panjang periode. Santri di bawah target atau tidak murojaah masuk daftar perhatian.',
+  'Kelancaran: rata-rata nilai predikat semua setoran santri (ziyadah dan murojaah) dalam periode itu; halaqah mode rekap memakai kelancaran yang dipilih musammi\'.',
   'Kehadiran santri per status dan kehadiran musammi\' dihitung dari absensi harian; sesi musammi\' yang digantikan badal tidak dihitung hadir. Kehadiran per kelas memakai Σ hadir ÷ Σ sesi di rekap.',
   'Ujian: nilai terbaik tiap santri per ujian; lulus bila nilai mencapai batas lulus di Pengaturan Nilai.',
   'Isian pilihan yang labelnya sama (beda huruf besar/kecil) digabung. Kelas dengan kurang dari 3 santri terekap tidak digambar.',

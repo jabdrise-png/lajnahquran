@@ -1,6 +1,8 @@
 /**
  * Tab "Progres Halaqah" di Progres & Evaluasi: capaian, kehadiran, setoran, dan kuesioner musammi' per halaqah.
  */
+import { useSupabaseData } from '../../hooks/useSupabaseData';
+import { nilaiKelancaran, teksKelancaran } from '../../lib/penilaianSetoran';
 import React, { useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { EmptyState, StatCard } from '../ui/SaaSPrimitives';
@@ -23,6 +25,7 @@ export const ProgresHalaqahTab: React.FC<{
   periodId: string;
   namaPeriode: string;
 }> = ({ baris, forms, fields, periodId, namaPeriode }) => {
+  const { predikatSetoran } = useSupabaseData();
   const [dipilih, setDipilih] = useState<number | null>(null);
   const aktif = baris.find((b) => b.halaqahId === dipilih) || null;
   const form = aktif ? forms.find((f) => f.period_id === periodId && Number(f.halaqah_id) === aktif.halaqahId) : null;
@@ -121,7 +124,7 @@ export const ProgresHalaqahTab: React.FC<{
                       <td data-label="Ziyadah" className="text-right tabular-nums">{tampil(s.ziyadah)}</td>
                       <td data-label="Murojaah" className="text-right tabular-nums">{tampil(s.murojaah)}</td>
                       <td data-label="Kehadiran" className="text-right tabular-nums">{tampil(s.kehadiranPersen, '%')}</td>
-                      <td data-label="Kelancaran">{s.kelancaran || '-'}</td>
+                      <td data-label="Kelancaran">{teksKelancaran(s.kelancaran, nilaiKelancaran(s, predikatSetoran))}</td>
                     </tr>
                   ))}
                 </tbody>

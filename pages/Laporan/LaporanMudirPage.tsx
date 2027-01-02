@@ -28,7 +28,7 @@ import {
 import type { EvaluationPeriod, PeriodForm, PeriodRecap } from '../../lib/rekapAdapter';
 import type { PercobaanUjian } from '../../lib/ujian';
 import { useFilterAkademik } from '../../components/FilterAkademik';
-import { catatanLaporan, daftarBulan, halaqahDanSantri, isianGabung, isianKelancaran, kehadiranMusammiBulanan, kehadiranPerStatus, pertumbuhanSantri, sebaranHafalan, seriLaporan, type BarisHadirMusammi, type BarisHadirSantri, type KonteksLaporan } from '../../lib/laporanLembaga';
+import { catatanLaporan, daftarBulan, halaqahDanSantri, isianGabung, isianKelancaran, kelancaranLama, kehadiranMusammiBulanan, kehadiranPerStatus, pertumbuhanSantri, sebaranHafalan, seriLaporan, type BarisHadirMusammi, type BarisHadirSantri, type KonteksLaporan } from '../../lib/laporanLembaga';
 import { TabRingkasan, type DataLaporan } from './lembaga/RingkasanLaporan';
 import { BagianHafalan, BagianIsian, BagianKehadiran, BagianKelancaran, BagianMurojaah, BagianMusammi, BagianPerhatian, BagianUjian } from './lembaga/BagianLaporan';
 import { normalisasiKop, kopTerisi, type DataKopLaporan } from '../../lib/kopLaporan';
@@ -59,7 +59,7 @@ const LaporanMudirPage: React.FC = () => {
   const {
     loading, evaluationPeriods, periodRecaps, periodForms, halaqah, santri, orgName, selectedAcademicYear,
     getOrgId, halaqahTypes, halaqahMemberships, classTargets, appSettings,
-    examAttempts, periodeUjianBulanan, rubrikAktif, fluencyRules, periodFormFields, musammi, attendanceStatuses,
+    examAttempts, periodeUjianBulanan, rubrikAktif, predikatSetoran, periodFormFields, musammi, attendanceStatuses,
   } = useSupabaseData();
   const { academicYears, activeAcademicYear, openArchivedYear, returnToActiveYear } = useAcademicYear();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
@@ -168,7 +168,7 @@ const LaporanMudirPage: React.FC = () => {
     const peta = new Map<number, SantriMasuk>(ss.map((x) => [Number(x.id), x as unknown as SantriMasuk] as const));
     const isianG = isianGabung(periodFormFields as unknown as PeriodFormField[], recaps);
     const k: KonteksLaporan = {
-      recaps, santri: peta, target: classTargets as unknown as TargetKelasMasuk[], semester: (p) => semesterPeriode(p), isian: isianG,
+      recaps, santri: peta, target: classTargets as unknown as TargetKelasMasuk[], semester: (p) => semesterPeriode(p), isian: isianG, predikat: predikatSetoran,
       aturan: bacaAturanMurojaah((appSettings as { key: string; value: string }[]).find((x) => x.key === 'TARGET_MUROJAAH_GLOBAL')?.value),
     };
     const titik = seriLaporan(rentangP, k);
@@ -209,6 +209,8 @@ const LaporanMudirPage: React.FC = () => {
     const ujianB = ringkasUjian(gB, (k) => labelUjian.get(k)?.label || 'Ujian').sort((x, y) => (labelUjian.get(x.kunci)?.ke ?? 0) - (labelUjian.get(y.kunci)?.ke ?? 0));
     const idUrut = rentangP.map((p) => p.id);
     return {
+      lama: kelancaranLama(isianG, recaps),
+      isianDipindah: (() => { const g = isianKelancaran(isianG); return g && (periodFormFields as { id: string; peta_kelancaran?: unknown }[]).some((f) => g.ids.includes(f.id) && f.peta_kelancaran) ? g.kunci : null; })(),
       titik, isian: isianG, baris: hd.baris, perhatian: hd.perhatian, diharapkan: hd.diharapkan, terekap: hd.terekap,
       labelAwal: titik.length > 1 ? titik[0].labelPanjang : null, formBelum: hd.baris.filter((b) => b.form === 'belum').length,
       hadir: { titik: hs2.titik, total: hs2.total, status: (attendanceStatuses as { code: string; name: string; sort_order?: number }[]).slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)).map((x) => ({ code: x.code.toLowerCase(), name: x.name })) },
@@ -217,8 +219,8 @@ const LaporanMudirPage: React.FC = () => {
       tumbuh: pertumbuhanSantri(recaps, idUrut, peta, (id) => (id === null ? '-' : hs.find((h) => Number(h.id) === id)?.nama || '-')),
       ujian: { bulanan: ujianB, semester: ringkasUjian(gS, (k) => `Semester ${k}`) },
     };
-  }, [rentangP, hadirBulanan, attendanceStatuses, periodeDipakai, daftarPeriode, cakupan, halaqah, halaqahLain, halaqahTypes, santri, fa.filter, periodRecaps, periodFormFields, classTargets, appSettings, rubrikAktif, periodeUjianBulanan, examAttempts, halaqahMemberships, periodForms]); // eslint-disable-line react-hooks/exhaustive-deps
-  const kelData = dataLaporan ? isianKelancaran(dataLaporan.isian) : null;
+  }, [rentangP, hadirBulanan, attendanceStatuses, periodeDipakai, daftarPeriode, cakupan, halaqah, halaqahLain, halaqahTypes, santri, fa.filter, periodRecaps, periodFormFields, predikatSetoran, classTargets, appSettings, rubrikAktif, periodeUjianBulanan, examAttempts, halaqahMemberships, periodForms]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kelData = dataLaporan?.lama ?? null;
 
   const judul = cakupan === 'periode' ? 'Laporan Periode' : cakupan === 'tahun' ? 'Laporan Tahunan' : `Laporan Semester ${semester}`;
   const subjudul = jenis === 'bulanan'
@@ -302,7 +304,7 @@ const LaporanMudirPage: React.FC = () => {
               <section id="laporan-ringkasan" className="scroll-mt-20"><TabRingkasan d={dataLaporan} keTab={(t) => document.getElementById(`laporan-${t}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} /></section>
               <BagianHafalan d={dataLaporan} />
               <BagianMurojaah d={dataLaporan} />
-              <BagianKelancaran d={dataLaporan} urutanPredikat={[...fluencyRules].filter((f) => f.is_active).sort((x, y) => x.sort_order - y.sort_order).map((f) => f.predicate)} />
+              <BagianKelancaran d={dataLaporan} urutanPredikat={predikatSetoran.map((x) => x.nama)} />
               <BagianKehadiran d={dataLaporan} />
               <BagianMusammi d={dataLaporan} labelLancar={kelData ? `${kelData.label}: ${kelData.opsi[0]}` : null} />
               <BagianUjian d={dataLaporan} kkm={kkm} />

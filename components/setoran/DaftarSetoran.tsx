@@ -8,6 +8,7 @@ import { angkaId, rentangTanggal } from '../../lib/tampilanMusammi';
 import { MenuLainnya, type ItemMenu } from '../ActionDropdown';
 import type { Halaqah, Santri } from '../../types';
 import { isiSetoran, type SetoranRow } from '../../lib/v2Adapter';
+import { teksPenilaian } from '../../lib/penilaianSetoran';
 import { supabase } from '../../lib/supabaseClient';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { tampilkanError } from '../../lib/pesanError';
@@ -31,7 +32,7 @@ const rentang = (r: SetoranRow) =>
   r.surat_mulai === r.surat_selesai ? `${r.surat_mulai} ${r.ayat_mulai}–${r.ayat_selesai}` : `${r.surat_mulai} ${r.ayat_mulai} – ${r.surat_selesai} ${r.ayat_selesai}`;
 
 const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriList, showDate, emptyText, tanpaBingkai }) => {
-  const { deleteSetoranHarianRecord } = useSupabaseData();
+  const { deleteSetoranHarianRecord, komponenSetoran } = useSupabaseData();
   const [koreksi, setKoreksi] = useState<SetoranRow | null>(null);
   const [batal, setBatal] = useState<SetoranRow | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,17 +61,17 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
       {/* Laptop: tabel */}
       <div className={`${tanpaBingkai ? '' : 'card '}hidden overflow-x-auto md:block`}>
         <table className="tabel">
-          <thead><tr>{showDate && <th>Tanggal</th>}<th>Santri</th><th>Jenis</th><th>Surat &amp; ayat</th><th className="text-right">Halaman</th><th>Khoto'</th><th>Predikat</th><th className="w-12"><span className="sr-only">Tindakan</span></th></tr></thead>
+          <thead><tr>{showDate && <th>Tanggal</th>}<th>Santri</th><th>Jenis</th><th>Surat &amp; ayat</th><th className="text-right">Halaman</th><th>Penilaian</th><th>Predikat</th><th className="w-12"><span className="sr-only">Tindakan</span></th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
                 {showDate && <td className="whitespace-nowrap"><div className="text-slate-700">{rentangTanggal(r.tanggal)}</div><div className="text-xs text-slate-500">{r.waktu}</div></td>}
-                <td><div className="font-medium text-slate-900">{nama(r.santri_id)}</div><div className="text-xs text-slate-500">{halaqahNama(r.halaqah_id)}</div></td>
+                <td className="whitespace-nowrap"><div className="font-medium text-slate-900">{nama(r.santri_id)}</div><div className="text-xs text-slate-500">{halaqahNama(r.halaqah_id)}</div></td>
                 <td>{r.skema}</td>
                 <td>{r.tanpa_rentang ? (r.keterangan || '-') : rentang(r)}</td>
                 <td className="text-right tabular-nums">{r.tanpa_rentang ? '-' : angkaId(r.jumlah_halaman)}</td>
-                <td className="whitespace-nowrap text-xs tabular-nums">{r.tanpa_rentang ? '-' : `Kabir ${r.kesalahan_kabir} · Shoghir ${r.kesalahan_shoghir}`}</td>
-                <td>{!r.tanpa_rentang && (r.is_repeat ? <span className="badge badge-merah">{r.nilai || '-'} · ulang</span> : <span className="text-slate-700">{r.nilai || '-'}</span>)}</td>
+                <td className="min-w-[200px] text-xs text-slate-600">{r.tanpa_rentang ? '-' : teksPenilaian(r, komponenSetoran)}</td>
+                <td className="whitespace-nowrap">{!r.tanpa_rentang && (r.is_repeat ? <span className="badge badge-merah">{r.nilai || '-'} · ulang</span> : <span className="text-slate-700">{r.nilai || '-'}</span>)}</td>
                 <td className="text-right"><MenuLainnya items={tindakan(r)} /></td>
               </tr>
             ))}
@@ -87,7 +88,7 @@ const DaftarSetoran: React.FC<Props> = ({ rows, isAdmin, halaqahOptions, santriL
                 {!r.tanpa_rentang && (r.is_repeat ? <span className="badge badge-merah shrink-0">{r.nilai || '-'} · ulang</span> : <span className="shrink-0 text-xs text-slate-600">{r.nilai || '-'}</span>)}
               </div>
               <div className="text-xs text-slate-600">{r.skema} · {isiSetoran(r, rentang(r), angkaId(r.jumlah_halaman))}</div>
-              <div className="truncate text-xs text-slate-500">{showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{!r.tanpa_rentang && <>Kabir {r.kesalahan_kabir} · Shoghir {r.kesalahan_shoghir}</>}</div>
+              <div className="text-xs text-slate-500">{showDate && <>{rentangTanggal(r.tanggal)} {r.waktu} · </>}{!r.tanpa_rentang && <>{teksPenilaian(r, komponenSetoran)}</>}</div>
             </div>
             <MenuLainnya items={tindakan(r)} />
           </li>

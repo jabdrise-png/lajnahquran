@@ -5,21 +5,22 @@
  *  3. Rentang surat:ayat — titik awal otomatis dari setoran terakhir sesuai ARAH HAFALAN santri;
  *     setoran Rasib terakhir diulang pada rentang yang sama
  *  4. Halaman otomatis dari Mushaf Madinah 15 baris
- *  5. Khoto kabir & shoghir -> predikat otomatis dari Tabel Kelancaran (Rasib = ulang)
+ *  5. Komponen penilaian lembaga -> predikat otomatis dari batas kesalahan (Rasib = ulang)
  *  6. Simpan -> setoran langsung sah, pesan Telegram ke wali (bila diaktifkan), lanjut ke santri berikutnya
  * Lembar Setoran: satu lembar yang sama untuk Admin & musammi', untuk catat maupun koreksi.
  * Mode koreksi: tampil "Tercatat sebelumnya", wajib alasan; Admin juga bisa membatalkan setoran.
  * Server menghitung ulang halaman & predikat; nilai di layar hanya pratinjau.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Minus, Plus } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { SpinnerRing } from '../ui/IndikatorMuat';
 import type { Halaqah } from '../../types';
 import { useSupabaseData } from '../../hooks/useSupabaseData';
 import { SURAHS_DATA } from '../../lib/quranPageMap';
 import PilihSurat from './PilihSurat';
 import { tulisDraf, useDrafHp } from '../../lib/drafHp';
-import { DEFAULT_FLUENCY_RULES, hitungPredikat } from '../../lib/kelancaran';
+import { hitungPredikatKomponen, kelompokJenis, komponenDariServer, komponenDi, nilaiSetoran, teksPenilaian, type NilaiKomponen } from '../../lib/penilaianSetoran';
+import { IsianKomponen } from '../penilaian/IsianKomponen';
 import BilahPredikat from './BilahPredikat';
 import { titikAwalBerikutnya, labelArah, arahSantri, sisiSetoran, halamanSetoran, type ArahHafalan } from '../../lib/arahHafalan';
 import RentangZiyadah, { type Rentang } from './RentangZiyadah';
@@ -46,18 +47,6 @@ interface Props {
   bolehBatal?: boolean;
 }
 
-const Stepper: React.FC<{ label: string; value: number; onChange: (n: number) => void }> = ({ label, value, onChange }) => (
-  <div className="min-w-0">
-    <div className="field-label">{label}</div>
-    <div className="flex h-12 items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <button type="button" aria-label={`Kurangi ${label}`} onClick={() => onChange(Math.max(0, value - 1))} className="flex w-12 items-center justify-center text-slate-600 active:bg-slate-100"><Minus size={18} /></button>
-      <input type="number" inputMode="numeric" min={0} value={value} aria-label={label} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className="w-full min-w-0 border-0 text-center text-base font-medium text-slate-900 focus:ring-0" />
-      <button type="button" aria-label={`Tambah ${label}`} onClick={() => onChange(value + 1)} className="flex w-12 items-center justify-center text-slate-600 active:bg-slate-100"><Plus size={18} /></button>
-    </div>
-  </div>
-);
-
 const namaSurat = (n?: number | null) => (n ? SURAHS_DATA[n - 1]?.name || String(n) : '');
 /** "Al-Kahf 31–40" atau "An-Nas 1 – Al-Kafirun 6" */
 export const teksRentang = (r: { surah_start_no?: number | null; ayat_mulai?: any; surah_end_no?: number | null; ayat_selesai?: any; keterangan?: string | null }) =>
@@ -71,7 +60,7 @@ const kapan = (tgl: string, hariIniStr: string) => {
 
 const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId, date: dateProp, slot: slotProp, lockContext, editEntry, onDone, santriTetap, bolehBatal }) => {
   const {
-    allSantri, setoranHarian, attendance, attendanceStatuses, recitationKinds, sessionSlots, fluencyRules,
+    allSantri, setoranHarian, attendance, attendanceStatuses, recitationKinds, sessionSlots, komponenSetoran, predikatSetoran,
     simpanSetoran, deleteSetoranHarianRecord,
   } = useSupabaseData();
   const { pastikanTanggal } = useSupabaseData();
@@ -122,12 +111,12 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   const [salahAyat, setSalahAyat] = useState<'mulai' | 'selesai' | null>(null);
   // Paket 31: kunci anti-ganda ikut disimpan di draf HP bila simpan gagal / terputus
   const [idemDraf, setIdemDraf] = useState<string | null>(null);
-  const [kabir, setKabir] = useState<number>(editEntry?.kesalahan_kabir || 0);
-  const [shoghir, setShoghir] = useState<number>(editEntry?.kesalahan_shoghir || 0);
+  // Paket 40: isi komponen penilaian {id komponen: angka}
+  const [nilai, setNilai] = useState<NilaiKomponen>(() => (editEntry ? nilaiSetoran(editEntry, komponenSetoran) : {}));
   const [catatan, setCatatan] = useState<string>(editEntry?.keterangan || '');
   const [bukaCatatan, setBukaCatatan] = useState(Boolean(editEntry?.keterangan));
   const [salahCatatan, setSalahCatatan] = useState(false);
-  // Paket 29: predikat manual (null = otomatis dari Tabel Kelancaran)
+  // Paket 29: predikat manual (null = otomatis dari batas kesalahan)
   const [predManual, setPredManual] = useState<string | null>(editEntry?.predikat_manual ? editEntry?.nilai || null : null);
   const [bukaPred, setBukaPred] = useState(false);
   const [alasan, setAlasan] = useState('');
@@ -179,7 +168,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
     );
     // Paket 31: surat terisi otomatis, ayat dibiarkan kosong untuk diisi musammi'
     setS1(awal.surah); setA1(null); setS2(awal.surah); setA2(null); setSalahAyat(null);
-    setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false);
+    setNilai({}); setCatatan(''); setPredManual(null); setBukaPred(false);
   }, [santriId, kind, sisiKunci]); // eslint-disable-line
 
   // Setoran ziyadah (tambah hafalan) yang baru dicatat memakai RentangZiyadah: titik awal otomatis
@@ -203,19 +192,18 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   [setoranHarian, santriId]);
   useEffect(() => {
     if (!sederhana || !santriId) return;
-    setKabir(0); setShoghir(0); setCatatan(''); setPredManual(null); setBukaPred(false); idemKey.current = null;
+    setNilai({}); setCatatan(''); setPredManual(null); setBukaPred(false); idemKey.current = null;
   }, [santriId, sederhana]);
-  // Paket 30 (A1): draf setoran (khoto, catatan, predikat; rentang bila bukan ziyadah) disimpan di HP
+  // Paket 30 (A1): draf setoran (penilaian, catatan, predikat; rentang bila bukan ziyadah) disimpan di HP
   const disentuh = useRef(false);
   const kunciDraf = !isEdit && santriId ? `setoran:${santriId}:${date}:${slot}:${kind}` : null;
   useEffect(() => { disentuh.current = false; }, [kunciDraf]);
   const drafSetoran = useMemo<Record<string, unknown>>(() => (!disentuh.current ? {} : {
-    kabir, shoghir, catatan, predManual, ...(sederhana ? {} : { s1, a1, s2, a2 }), ...(idemDraf ? { idem: idemDraf } : {}),
-  }), [kabir, shoghir, catatan, predManual, sederhana, s1, a1, s2, a2, idemDraf]); // eslint-disable-line
+    nilai, catatan, predManual, ...(sederhana ? {} : { s1, a1, s2, a2 }), ...(idemDraf ? { idem: idemDraf } : {}),
+  }), [nilai, catatan, predManual, sederhana, s1, a1, s2, a2, idemDraf]); // eslint-disable-line
   useDrafHp(kunciDraf, drafSetoran, (d: any) => {
     disentuh.current = true;
-    if (typeof d.kabir === 'number') setKabir(d.kabir);
-    if (typeof d.shoghir === 'number') setShoghir(d.shoghir);
+    if (d.nilai && typeof d.nilai === 'object') setNilai(d.nilai);
     if (typeof d.catatan === 'string') { setCatatan(d.catatan); if (d.catatan) setBukaCatatan(true); }
     if (typeof d.predManual === 'string') setPredManual(d.predManual);
     if (!sederhana && typeof d.s1 === 'number') { setS1(d.s1); setA1(d.a1 ?? null); setS2(d.s2); setA2(d.a2 ?? null); }
@@ -229,10 +217,18 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
   };
 
   const halaman = useMemo(() => (a1 == null || a2 == null ? 0 : halamanSetoran(s1, a1, s2, a2)), [s1, a1, s2, a2]);
-  const pred = hitungPredikat(fluencyRules, kabir, shoghir, halaman);
-  const daftarPredikat = useMemo(() => ((fluencyRules && fluencyRules.length ? fluencyRules : DEFAULT_FLUENCY_RULES) as any[])
-    .filter((r) => r.is_active).sort((a, b) => a.sort_order - b.sort_order)
-    .map((r) => ({ predikat: String(r.predicate), ulang: Boolean(r.is_repeat) })), [fluencyRules]);
+  // Paket 40: komponen mengikuti kelompok jenis setoran (ziyadah / murojaah)
+  const kelompok = kelompokJenis(kindRef);
+  const komponen = useMemo(() => komponenDi(komponenSetoran, kelompok, 'harian'), [komponenSetoran, kelompok]);
+  const hasil = hitungPredikatKomponen(predikatSetoran, komponen, nilai, halaman);
+  const pred = { predicate: hasil?.nama || '', isRepeat: Boolean(hasil?.ulang) };
+  const daftarPredikat = useMemo(() => predikatSetoran.map((p) => ({ predikat: p.nama, ulang: p.ulang })), [predikatSetoran]);
+  const khoto = (kode: 'kabir' | 'shoghir') => Number(nilai[komponen.find((k) => k.kode === kode)?.id || ''] || 0);
+  // kualitas boleh kosong; hitungan & ya/tidak yang tidak disentuh = 0. Komponen yang sudah diarsipkan ikut saat koreksi.
+  const nilaiKirim = Object.fromEntries([
+    ...(isEdit && kelompok === editEntry?.kelompok ? Object.entries(nilai).filter(([id]) => !komponen.some((k) => k.id === id)) : []),
+    ...komponen.map((k) => [k.id, nilai[k.id] ?? (k.jenis === 'kualitas' ? null : 0)]),
+  ]) as Record<string, number | null>;
   const maxA = (s: number) => SURAHS_DATA[s - 1]?.totalAyah || 1;
   const lastAtt = santriId ? statusOf(santriId) : undefined;
   const santriBolehSetor = !lastAtt || bolehSetor(lastAtt, attendanceStatuses);
@@ -281,13 +277,20 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
       NotificationStore.addNotification('Nomor ayat melebihi jumlah ayat surat.', 'error');
       return;
     }
+    if (!tanpa && !predManual && !pred.predicate) {
+      setBukaPred(true);
+      NotificationStore.addNotification('Pilih predikat kelancaran.', 'error');
+      return;
+    }
     setSaving(true);
     try {
       const result = await simpanSetoran({
         p_santri_id: santriId, p_halaqah_id: halaqah.id, p_recitation_date: date, p_session_slot: slot, p_kind: kind,
         ...(tanpa
           ? { p_surah_start_no: null, p_ayah_start: null, p_surah_end_no: null, p_ayah_end: null, p_calculated_pages: 0, p_minor_mistakes: 0, p_major_mistakes: 0 }
-          : { p_surah_start_no: s1, p_ayah_start: a1, p_surah_end_no: s2, p_ayah_end: a2, p_calculated_pages: halaman, p_minor_mistakes: shoghir, p_major_mistakes: kabir }),
+          : { p_surah_start_no: s1, p_ayah_start: a1, p_surah_end_no: s2, p_ayah_end: a2, p_calculated_pages: halaman,
+            p_minor_mistakes: khoto('shoghir'), p_major_mistakes: khoto('kabir'),
+            ...(komponenDariServer(komponenSetoran) ? { p_nilai: nilaiKirim } : {}) }),
         // Paket 32: sisi dipilih di form; ziyadah "mengulang" bila Sampai sebelum Mulai
         p_sisi: tanpa ? null : sederhana ? (rentangZ.current?.sisi ?? null) : !isEdit ? (arah === 'maju' ? 'depan' : 'belakang') : null,
         p_mengulang: sederhana && Boolean(rentangZ.current?.mengulang),
@@ -401,7 +404,7 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
               <div className="keterangan">Tercatat sebelumnya</div>
               <div className="text-sm text-slate-800">
-                {namaJenis(editEntry.kind)} · {teksRentang(editEntry)} · kabir {editEntry.kesalahan_kabir || 0}, shoghir {editEntry.kesalahan_shoghir || 0}
+                {namaJenis(editEntry.kind)} · {teksRentang(editEntry)} · {teksPenilaian(editEntry, komponenSetoran)}
               </div>
             </div>
           ) : santriTetap ? (
@@ -479,13 +482,10 @@ const FormSetoranRingkas: React.FC<Props> = ({ halaqahOptions, initialHalaqahId,
             </div>
           )}
 
-          {/* Khoto & predikat (tidak untuk jenis tanpa rentang) */}
+          {/* Penilaian & predikat (tidak untuk jenis tanpa rentang) */}
           {!tanpa && (
             <>
-              <div className="grid grid-cols-2 gap-3">
-                <Stepper label="Khoto kabir" value={kabir} onChange={setKabir} />
-                <Stepper label="Khoto shoghir" value={shoghir} onChange={setShoghir} />
-              </div>
+              <IsianKomponen komponen={komponen} nilai={nilai} onUbah={(id, v) => { disentuh.current = true; setNilai((n) => ({ ...n, [id]: v })); }} />
               <BilahPredikat otomatis={pred} manual={predManual} pilihan={daftarPredikat} buka={bukaPred}
                 onBuka={setBukaPred} onPilih={setPredManual} />
             </>

@@ -98,7 +98,7 @@ test('laporan tahunan: "Satu tahun ajaran" memakai semua periode tahun itu (Pake
 });
 
 // ------------------------------------------------------------------ urutan 4
-test('profil santri: per bulan = 26 hari halaqah, riwayat terbaru di atas, proyeksi, pesan wali santri', () => {
+test('profil santri: per bulan menurut panjang periode, riwayat terbaru di atas, proyeksi, pesan wali santri', () => {
   const ps = [P('s', 'September 2026', '2026-09-01', '2026-09-30'), P('o', 'Oktober 2026', '2026-10-01', '2026-10-31')];
   const recaps = [
     R('s', 7, { ziyadah_pages: 10, murojaah_pages: 200, total_juz: 10, hadir_count: 13, kehadiran_total: 13 }),
@@ -108,9 +108,9 @@ test('profil santri: per bulan = 26 hari halaqah, riwayat terbaru di atas, proye
   const p = profilSantri({ santriId: 7, periode: ps as any, recaps: recaps as any, namaHalaqah: () => 'H1', target_hafalan: 12, sisaBulan: 2 });
   assert.equal(p.riwayat[0].label, 'Oktober 2026');
   assert.equal(p.riwayat[0].catatan, 'lancar');
-  // (10 + 16) halaman dalam 39 hari halaqah → 26 ÷ 39 × 26 = 17,3 per bulan
-  assert.equal(p.ziyadah_per_bulan, 17.3);
-  assert.equal(p.murojaah_juz_per_bulan, 15.3); // 460 hal ÷ 1,5 bulan ÷ 20
+  // (10 + 16) halaman dalam 2 bulan → 13 per bulan
+  assert.equal(p.ziyadah_per_bulan, 13);
+  assert.equal(p.murojaah_juz_per_bulan, 11.5); // 460 hal ÷ 2 bulan ÷ 20
   assert.equal(p.kehadiran, 95);
   assert.equal(p.total_juz, 10.8);
   assert.equal(p.proyeksi?.status, 'diperkirakan_tercapai');

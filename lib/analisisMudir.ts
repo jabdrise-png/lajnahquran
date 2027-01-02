@@ -15,7 +15,7 @@
  *  - Target hafalan = target total juz kelas untuk semester aktif (Target & Periode Evaluasi).
  *  - Target murojaah = target bulanan (juz) per marhalah menurut capaian hafalan (TARGET_MUROJAAH_GLOBAL).
  */
-import { bulanSetara, labelPeriode, HARI_HALAQAH_SEBULAN } from './cakupanLaporan';
+import { bulanSetara, labelPeriode } from './cakupanLaporan';
 import type { PeriodRecap, PeriodForm, EvaluationPeriod } from './rekapAdapter';
 import type { PercobaanUjian } from './ujian';
 import {
@@ -235,7 +235,7 @@ export function targetMurojaahSantri(marhalah: string | null | undefined, totalJ
 // ------------------------------------------------------------------ agregat satu jendela periode
 interface AgSantri {
   hid: number | null; berisi: boolean;
-  /** zB/mB = "bulan setara" (hari halaqah ÷ 26) dari rekap yang berisi ziyadah/murojaah */
+  /** zB/mB = "bulan setara" (panjang periode) dari rekap yang berisi ziyadah/murojaah */
   zSum: number; zN: number; zB: number; mSum: number; mN: number; mB: number;
   rs: PeriodRecap[]; total_juz: number | null; kelancaran: string | null;
 }
@@ -244,7 +244,7 @@ function agregat(periode: EvaluationPeriod[], recaps: PeriodRecap[], santriIds: 
   const ids = new Set(periode.map((p) => p.id));
   const akhir = new Map(periode.map((p) => [p.id, p.end_date]));
   const pMap = new Map(periode.map((p) => [p.id, p]));
-  const bs = (r: PeriodRecap) => bulanSetara(r, pMap.get(r.period_id)).b;
+  const bs = (r: PeriodRecap) => bulanSetara(pMap.get(r.period_id));
   const per = new Map<number, PeriodRecap[]>();
   for (const r of recaps) {
     if (!ids.has(r.period_id) || !santriIds.has(Number(r.santri_id))) continue;
@@ -325,7 +325,7 @@ function hitungKpi(inp: InputAnalisis, periode: EvaluationPeriod[], santriIds: S
   };
 }
 
-/** Laju per bulan (disetarakan ke 26 hari halaqah). */
+/** Laju per bulan (disetarakan menurut panjang periode). */
 const lajuZ = (a: Pick<AgSantri, 'zSum' | 'zB'>) => (a.zB > 0 ? a.zSum / a.zB : null);
 const lajuMJuz = (a: Pick<AgSantri, 'mSum' | 'mB'>) => (a.mB > 0 ? a.mSum / a.mB / 20 : null);
 
@@ -707,9 +707,9 @@ export function catatanMetodologi(jenis: 'bulanan' | 'semester'): string[] {
     'Laporan ini tidak memakai ambang batas: yang disajikan adalah angka, perbandingan dengan periode lalu, urutan, dan target milik lembaga (target hafalan kelas, target murojaah, KKM rubrik).',
     'Santri aktif = santri yang tercatat di halaqah utama selama periode (riwayat keanggotaan), termasuk yang belum direkap. Kelengkapan = santri-periode yang rekapnya terisi.',
     'Halaqah: setiap periode dihitung di halaqah tempat rekapnya dicatat (tanpa rekap: riwayat keanggotaan). Halaqah yang sudah dinonaktifkan/diganti tetap tampil untuk masa aktifnya; santri yang pindah dihitung di kedua halaqah sesuai masanya.',
-    `"Per bulan" = disetarakan ke ${HARI_HALAQAH_SEBULAN} hari halaqah (6 hari sepekan): ziyadah ÷ jumlah hari halaqah santri × ${HARI_HALAQAH_SEBULAN}. Periode pendek, panjang, atau berisi libur jadi sebanding. Bila jumlah hari halaqah tidak tercatat, dipakai panjang periode (÷ 30 hari).`,
+    '"Per bulan" = disetarakan menurut panjang periode yang dibuat Admin: satu bulan penuh dihitung 1, sisa hari dibagi 30. Periode pendek dan panjang jadi sebanding.',
     'Nilai kosong tidak dihitung sebagai 0. Santri yang sudah 30 juz tidak ikut rata-rata ziyadah. Total ziyadah tetap jumlah halaman apa adanya.',
-    ...(jenis === 'semester' ? ['Semester/tahun: ziyadah & murojaah per bulan dihitung dari seluruh hari halaqah dalam rentang; kehadiran = total hadir / total sesi; total hafalan & kelancaran dari periode terakhir.'] : ['Pembanding = periode sebelumnya, untuk kelompok santri yang sama.']),
+    ...(jenis === 'semester' ? ['Semester/tahun: ziyadah & murojaah per bulan dihitung dari panjang semua periode dalam rentang; kehadiran = total hadir / total sesi; total hafalan & kelancaran dari periode terakhir.'] : ['Pembanding = periode sebelumnya, untuk kelompok santri yang sama.']),
     'Proyeksi target = total hafalan sekarang + laju ziyadah (rata-rata 3 periode terakhir yang terisi) x sisa bulan semester, dibanding target total juz kelas.',
     "Kehadiran musammi' = sesi yang dihadiri musammi' sendiri (badal dihitung terpisah). Ujian bulanan: nilai tertinggi tiap santri per ujian; lulus = sesuai KKM rubrik.",
     'Daftar perhatian santri: belum direkap, ziyadah 0 (ditandai bila berturut-turut), kehadiran turun 2 periode atau lebih berturut-turut, atau belum lulus ujian. Halaqah: form belum terkirim, ada santri belum direkap/ziyadah 0/belum lulus, atau angka turun dari periode lalu.',

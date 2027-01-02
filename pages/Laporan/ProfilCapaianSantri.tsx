@@ -20,6 +20,7 @@ import { Kartu } from './analitik/bersama';
 import { WARNA } from '../../lib/warnaMudir';
 import { bacaAturanMurojaah, fmtA, targetHafalanSantri, targetMurojaahSantri, type TargetKelasMasuk } from '../../lib/analisisMudir';
 import { LABEL_PROYEKSI, sisaBulan } from '../../lib/analisisLanjut';
+import { teksKelancaran } from '../../lib/penilaianSetoran';
 import { periodeTahun, labelSumbu } from '../../lib/cakupanLaporan';
 import { normalisasiKop } from '../../lib/kopLaporan';
 import {
@@ -30,6 +31,9 @@ import type { EvaluationPeriod, PeriodRecap } from '../../lib/rekapAdapter';
 import type { PercobaanUjian } from '../../lib/ujian';
 import TabelUrut from '../../components/ui/TabelUrut';
 
+/** Angka asli periode, hanya bila berbeda dari angka per bulan (periode tidak tepat satu bulan). */
+const asli = (v: number, a: number | null | undefined, satuan: string, hari?: number) => (a === null || a === undefined || a === v ? '' : ` (asli ${fmtA(a)} ${satuan} dalam ${hari} hari)`);
+type TitikProfil = { ziyadah: number | null; murojaah_juz: number | null; hari: number };
 const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 const tg = (d?: string | null) => { if (!d) return '-'; const t = new Date(`${d}T12:00:00`); return `${t.getDate()} ${BULAN[t.getMonth()]} ${t.getFullYear()}`; };
 const SUMBU = { fontSize: 11, fill: WARNA.teksLemah };
@@ -56,7 +60,7 @@ export const ProfilCapaianSantri: React.FC<{
       santriId, periode: ps, recaps: data.recaps,
       namaHalaqah: (id) => (id === null ? '-' : hMap.get(id)?.nama || `Halaqah #${id}`),
       target_hafalan: targetHafalanSantri(s, data.target, semester),
-      sisaBulan: akhir ? sisaBulan(hari, akhir) : null,
+      sisaBulan: akhir ? sisaBulan(hari, akhir) : null, predikat: data.predikat,
     });
   }, [s, data, semester, hMap, santriId, hari]);
   const ujian = useMemo(() => data.ujian
@@ -146,7 +150,7 @@ export const ProfilCapaianSantri: React.FC<{
           </div>
         )}
 
-        <Kartu judul="Perkembangan hafalan" ket="Garis: total hafalan (juz) · Batang: ziyadah per periode (halaman)">
+        <Kartu judul="Perkembangan hafalan" ket="Garis: total hafalan (juz) · Batang: ziyadah disetarakan per bulan (halaman)">
           <div className={hp ? 'h-[190px]' : 'h-[240px]'}>
             <ResponsiveContainer>
               <ComposedChart data={prof.grafik} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
@@ -157,8 +161,8 @@ export const ProfilCapaianSantri: React.FC<{
                   )} />
                 <YAxis yAxisId="juz" tick={SUMBU} tickLine={false} axisLine={false} />
                 <YAxis yAxisId="hal" orientation="right" hide />
-                <Tooltip formatter={(v: number, k: string) => (k === 'total_juz' ? [`${fmtA(v)} juz`, 'Total hafalan'] : [`${fmtA(v)} hal`, 'Ziyadah'])} />
-                <Bar yAxisId="hal" dataKey="ziyadah" fill={WARNA.ziyadah} fillOpacity={0.35} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+                <Tooltip formatter={(v: number, k: string, p: { payload?: TitikProfil }) => (k === 'total_juz' ? [`${fmtA(v)} juz`, 'Total hafalan'] : [`${fmtA(v)} hal/bulan${asli(v, p.payload?.ziyadah, 'hal', p.payload?.hari)}`, 'Ziyadah'])} />
+                <Bar yAxisId="hal" dataKey="ziyadah_bln" fill={WARNA.ziyadah} fillOpacity={0.35} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                 <Line yAxisId="juz" dataKey="total_juz" stroke={WARNA.ziyadah} strokeWidth={2} dot={{ r: 4 }} connectNulls isAnimationActive={false} />
               </ComposedChart>
             </ResponsiveContainer>
@@ -166,7 +170,7 @@ export const ProfilCapaianSantri: React.FC<{
         </Kartu>
 
         <div className="grid grid-cols-1 gap-4">
-          <Kartu judul="Murojaah per periode" ket={`juz per bulan (26 hari halaqah)${targetMj ? ` · garis putus: target ${fmtA(targetMj)} juz` : ''}`}>
+          <Kartu judul="Murojaah per periode" ket={`Disetarakan per bulan (juz)${targetMj ? ` · garis putus: target ${fmtA(targetMj)} juz` : ''}`}>
             <div className={hp ? 'h-[170px]' : 'h-[200px]'}>
               {!prof.grafik.some((g) => g.murojaah_juz_bln !== null) ? <div className="flex h-full items-center justify-center text-sm text-slate-500">Belum ada data murojaah</div> : (
               <ResponsiveContainer>
@@ -177,7 +181,7 @@ export const ProfilCapaianSantri: React.FC<{
                       <text x={x} y={y + 12} textAnchor="middle" fontSize={11} fill={WARNA.teksLemah}>{labelSumbu(payload.value).map((b, i) => <tspan key={i} x={x} dy={i ? 12 : 0}>{b}</tspan>)}</text>
                     )} />
                   <YAxis tick={SUMBU} tickLine={false} axisLine={false} allowDecimals={false} domain={[0, (m: number) => Math.ceil(Math.max(m, targetMj ?? 0) * 1.1)]} />
-                  <Tooltip formatter={(v: number) => [`${fmtA(v)} juz/bulan`, 'Murojaah']} />
+                  <Tooltip formatter={(v: number, _k: string, p: { payload?: TitikProfil }) => [`${fmtA(v)} juz/bulan${asli(v, p.payload?.murojaah_juz, 'juz', p.payload?.hari)}`, 'Murojaah']} />
                   {targetMj && <ReferenceLine y={targetMj} stroke={WARNA.rujukan} strokeDasharray="4 4" label={{ value: 'target', position: 'insideTopRight', fontSize: 11, fill: WARNA.teksLemah }} />}
                   <Bar dataKey="murojaah_juz_bln" fill={WARNA.murojaah} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
                 </BarChart>
@@ -212,7 +216,7 @@ export const ProfilCapaianSantri: React.FC<{
                     <span className="text-sm tabular-nums text-slate-900">{b.total_juz === null ? '-' : `${fmtA(b.total_juz)} juz`}</span>
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">
-                    {[b.halaqah, b.ziyadah !== null && `ziyadah ${fmtA(b.ziyadah)} hal`, b.murojaah !== null && `murojaah ${fmtA(b.murojaah)} hal`, b.kehadiran !== null && `hadir ${b.kehadiran}%`, b.kelancaran].filter(Boolean).join(' · ')}
+                    {[b.halaqah, b.ziyadah !== null && `ziyadah ${fmtA(b.ziyadah)} hal`, b.murojaah !== null && `murojaah ${fmtA(b.murojaah)} hal`, b.kehadiran !== null && `hadir ${b.kehadiran}%`, b.kelancaran && teksKelancaran(b.kelancaran, b.kelancaran_nilai)].filter(Boolean).join(' · ')}
                   </div>
                   {b.catatan && <div className="mt-0.5 text-xs text-slate-500">{b.catatan}</div>}
                 </li>
@@ -233,7 +237,7 @@ export const ProfilCapaianSantri: React.FC<{
                     <td data-label="Ziyadah" className="text-right tabular-nums">{b.ziyadah === null ? '-' : `${fmtA(b.ziyadah)} hal`}</td>
                     <td data-label="Murojaah" className="text-right tabular-nums">{b.murojaah === null ? '-' : `${fmtA(b.murojaah)} hal`}</td>
                     <td data-label="Hadir" className="text-right tabular-nums">{fmtA(b.kehadiran, '%')}</td>
-                    {adaKel && <td data-label="Kelancaran">{b.kelancaran || '-'}</td>}
+                    {adaKel && <td data-label="Kelancaran" className="whitespace-nowrap">{teksKelancaran(b.kelancaran, b.kelancaran_nilai)}</td>}
                     <td data-label="Total hafalan" className="text-right tabular-nums">{b.total_juz === null ? '-' : `${fmtA(b.total_juz)} juz`}</td>
                   </tr>
                 ))}
@@ -292,7 +296,7 @@ const ProfilCapaianSantriPage: React.FC<{ santriId?: number; onKembali?: () => v
   const params = useParams();
   const navigate = useNavigate();
   const santriId = idProp ?? Number(params.studentId);
-  const { loading, santri, halaqah, evaluationPeriods, periodRecaps, classTargets, examAttempts, halaqahMemberships, selectedAcademicYear, appSettings, orgName, getOrgId } = useSupabaseData();
+  const { loading, santri, halaqah, evaluationPeriods, periodRecaps, classTargets, examAttempts, halaqahMemberships, selectedAcademicYear, appSettings, orgName, getOrgId, predikatSetoran } = useSupabaseData();
   const { dataBeratTermuat } = useDataBerat();
   const { tahun, ganjil, genap } = useRentangSemester();
   const [riwayatKelas, setRiwayatKelas] = useState<RiwayatKelas[]>([]);
@@ -335,8 +339,9 @@ const ProfilCapaianSantriPage: React.FC<{ santriId?: number; onKembali?: () => v
     target: classTargets as unknown as TargetKelasMasuk[], ujian: examAttempts as PercobaanUjian[],
     anggota: (halaqahMemberships || []) as unknown as AnggotaCapaian[],
     ganjil, genap, tahun,
+    predikat: predikatSetoran,
     aturanMurojaah: (appSettings as { key: string; value: string }[]).find((x) => x.key === 'TARGET_MUROJAAH_GLOBAL')?.value ?? null,
-  }), [selectedAcademicYear, santri, lain, halaqah, evaluationPeriods, periodRecaps, classTargets, examAttempts, halaqahMemberships, ganjil, genap, tahun, appSettings]);
+  }), [selectedAcademicYear, santri, lain, halaqah, evaluationPeriods, periodRecaps, classTargets, examAttempts, halaqahMemberships, ganjil, genap, tahun, appSettings, predikatSetoran]);
 
   if ((loading && !santri.length) || !dataBeratTermuat) return <LoadingState label="Memuat profil capaian…" />;
   return <ProfilCapaianSantri santriId={santriId} data={data} riwayatKelas={riwayatKelas} namaLembaga={orgName || 'Lembaga'} bolehKirim

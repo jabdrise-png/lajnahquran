@@ -8,7 +8,7 @@ import { ArrowRight } from 'lucide-react';
 import { StatCard } from '../../../components/ui/SaaSPrimitives';
 import { Garis, KartuGrafik, Legenda, RAMP_OPSI, fmt, HIJAU, ORANYE, AQUA, type Seri } from '../../Evaluasi/statistik/TabStatistik';
 import {
-  hitungTindakan, isianKelancaran, persenOpsiTerbaik,
+  hitungTindakan, persenOpsiTerbaik,
   type DataLaporan, type IsianGabung, type TitikLaporan,
 } from '../../../lib/laporanLembaga';
 
@@ -28,7 +28,8 @@ const selisih = (a: number | null | undefined, b: number | null | undefined, sat
 export const TabRingkasan: React.FC<{ d: DataLaporan; keTab: (t: string) => void }> = ({ d, keTab }) => {
   const akhir = d.titik[d.titik.length - 1]; const awal = d.titik.length > 1 ? d.titik[0] : undefined;
   const awalHadir = d.titik.length > 1 ? d.titik.find((t) => t.kehadiran !== null) : undefined;
-  const kel = isianKelancaran(d.isian);
+  const kel = d.lama;
+  const adaKel = !kel && d.titik.some((t) => t.kelancaran.jumlah);
   const lancar = persenOpsiTerbaik(akhir, kel); const lancarAwal = persenOpsiTerbaik(awal, kel);
   const tindak = hitungTindakan(d);
 
@@ -36,9 +37,9 @@ export const TabRingkasan: React.FC<{ d: DataLaporan; keTab: (t: string) => void
     { kunci: 'capaian_hafalan', nama: 'Capaian target hafalan', warna: HIJAU, satuan: '%' },
     { kunci: 'murojaah_memenuhi', nama: 'Memenuhi target murojaah', warna: ORANYE, satuan: '%' },
     { kunci: 'kehadiran', nama: 'Kehadiran', warna: AQUA, satuan: '%' },
-    ...(kel ? [{ kunci: 'lancar', nama: `${kel.label}: ${kel.opsi[0]}`, warna: UNGU, satuan: '%' }] : []),
+    ...(kel ? [{ kunci: 'lancar', nama: `${kel.label}: ${kel.opsi[0]}`, warna: UNGU, satuan: '%' }] : adaKel ? [{ kunci: 'kelancaran', nama: 'Kelancaran (nilai)', warna: UNGU, satuan: '' }] : []),
   ];
-  const data = d.titik.map((t) => ({ label: t.label, capaian_hafalan: t.capaian_hafalan, murojaah_memenuhi: t.murojaah_memenuhi, kehadiran: t.kehadiran, lancar: persenOpsiTerbaik(t, kel) }));
+  const data = d.titik.map((t) => ({ label: t.label, capaian_hafalan: t.capaian_hafalan, murojaah_memenuhi: t.murojaah_memenuhi, kehadiran: t.kehadiran, lancar: persenOpsiTerbaik(t, kel), kelancaran: t.kelancaran.nilaiRata }));
 
   return (
     <div className="space-y-5">
@@ -46,13 +47,14 @@ export const TabRingkasan: React.FC<{ d: DataLaporan; keTab: (t: string) => void
         <StatCard label="Santri terekap" value={`${d.terekap} dari ${d.diharapkan}`} meta={`${d.baris.length} halaqah · ${akhir.labelPanjang}`} />
         <StatCard label="Rata-rata hafalan" value={`${fmt(akhir.hafalan_juz)} juz`} meta={selisih(akhir.hafalan_juz, awal?.hafalan_juz, ' juz', d.labelAwal) || akhir.labelPanjang} />
         <StatCard label="Target hafalan tercapai" value={`${akhir.target_tercapai} dari ${akhir.target_dinilai}`} meta={`rata-rata capaian ${fmt(akhir.capaian_hafalan)}%`} />
-        <StatCard label="Memenuhi target murojaah" value={akhir.murojaah_memenuhi === null ? '—' : `${fmt(akhir.murojaah_memenuhi)}%`} meta={`rata-rata ${fmt(akhir.murojaah_juz)} juz/bulan · ${akhir.target_murojaah ? `target ${fmt(akhir.target_murojaah)} juz` : 'target belum diatur'}`} />
+        <StatCard label="Memenuhi target murojaah" value={akhir.murojaah_memenuhi === null ? '—' : `${fmt(akhir.murojaah_memenuhi)}%`} meta={`rata-rata ${fmt(akhir.murojaah_juz)}${akhir.target_murojaah ? ` dari ${fmt(akhir.target_murojaah)} juz/periode` : ' juz/periode · target belum diatur'}`} />
         <StatCard label="Kehadiran santri" value={`${fmt(akhir.kehadiran)}%`} meta={selisih(akhir.kehadiran, awalHadir?.kehadiran, ' poin', awalHadir?.labelPanjang ?? null) || akhir.labelPanjang} />
+        {adaKel && <StatCard label="Kelancaran hafalan" value={akhir.kelancaran.nilaiRata === null ? '—' : fmt(akhir.kelancaran.nilaiRata)} meta={akhir.kelancaran.predikat || 'Belum diisi'} />}
         {kel && <StatCard label={`${kel.label}: ${kel.opsi[0]}`} value={`${fmt(lancar)}%`} meta={selisih(lancar, lancarAwal, ' poin', d.labelAwal) || 'dari isian santri'} />}
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 [&>*:first-child]:xl:col-span-2">
-        <KartuGrafik judul="Perkembangan per bulan" sub="Persen santri terekap · ketuk legenda untuk menampilkan/menyembunyikan">
+        <KartuGrafik judul="Perkembangan per periode" sub="Persen santri terekap · ketuk legenda untuk menampilkan/menyembunyikan">
           <Garis data={data} seri={seri} maks={100} satuan="%" titik={d.titik} tinggi={280} />
           <Legenda seri={seri} />
         </KartuGrafik>

@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calculator, Download, ExternalLink, RefreshCw, Search, Unlock } from 'lucide-react';
 import { useSupabaseData, useRiwayat, useDataBerat } from '../../hooks/useSupabaseData';
+import { nilaiKelancaran, teksKelancaran } from '../../lib/penilaianSetoran';
 import { rentangTanggal } from '../../lib/tampilanMusammi';
 import { normalizeRole } from '../../lib/permissions';
 import { PageHeader, LoadingState, EmptyState, StatCard } from '../../components/ui/SaaSPrimitives';
@@ -58,7 +59,7 @@ const ProgresEvaluasiPage: React.FC = () => {
   const {
     santri, allSantri, halaqah, halaqahSemua, attendance, setoranHarian, studentProgress, studentEvaluations, classTargets, appSettings,
     evaluationSettings, userProfile, loading, evaluationPeriods, periodeEvaluasi, periodRecaps, periodForms, periodFormFields,
-    masterMarhalahs, selectedAcademicYear, statusPeriode, hitungRekapHarian, bukaKembaliFormPeriode,
+    masterMarhalahs, selectedAcademicYear, predikatSetoran, statusPeriode, hitungRekapHarian, bukaKembaliFormPeriode,
   } = useSupabaseData();
   useDataBerat(); // rekap evaluasi/ujian/raport dimuat saat halaman ini dibuka (hemat egress)
   useRiwayat(); // Fase 7: riwayat absensi/setoran dimuat saat halaman ini dibuka
@@ -199,7 +200,7 @@ const ProgresEvaluasiPage: React.FC = () => {
         Sumber: r.sumber === 'harian' ? 'Harian' : r.sumber === 'rekap' ? 'Rekap' : 'Data lama',
         [`${label.ziyadah}`]: r.ziyadah_pages ?? '', [`${label.murojaah}`]: r.murojaah_pages ?? '',
         [label.posisi]: teksPosisi(r), 'Total Hafalan (juz)': r.total_juz ?? '', 'Total Hafalan (halaman)': r.total_pages ?? '',
-        [label.kelancaran]: r.kelancaran || '', [`${label.kehadiran} (%)`]: r.kehadiran_persen ?? '',
+        [label.kelancaran]: r.kelancaran || '', [`${label.kelancaran} (nilai)`]: nilaiKelancaran(r, predikatSetoran) ?? '', [`${label.kehadiran} (%)`]: r.kehadiran_persen ?? '',
       };
       isianBebas.forEach((f) => { row[f.label] = nilaiBebas(r.free_answers?.[f.id]); });
       row.Catatan = r.notes || '';
@@ -373,7 +374,7 @@ const ProgresEvaluasiPage: React.FC = () => {
                     <td data-label={label.murojaah} className="text-right tabular-nums">{r.murojaah_pages ?? '-'}</td>
                     <td data-label={label.posisi} className="text-slate-600 whitespace-nowrap">{teksPosisi(r) || '-'}</td>
                     <td data-label="Total (juz)" className="text-right tabular-nums font-semibold">{r.total_juz ?? '-'}</td>
-                    <td data-label={label.kelancaran}>{r.kelancaran || '-'}</td>
+                    <td data-label={label.kelancaran} className="whitespace-nowrap">{teksKelancaran(r.kelancaran, nilaiKelancaran(r, predikatSetoran))}</td>
                     <td data-label={label.kehadiran} className="text-right tabular-nums">{r.kehadiran_persen !== null ? `${r.kehadiran_persen}%` : '-'}</td>
                     {isianBebas.map((f) => <td key={f.id} data-label={f.label} className="text-slate-600">{String(nilaiBebas(r.free_answers?.[f.id]) || '-')}</td>)}
                   </tr>

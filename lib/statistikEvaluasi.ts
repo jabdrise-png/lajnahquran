@@ -5,15 +5,16 @@
  *  - Hanya periode tahun ajaran terpilih (periode tanpa tahun ajaran / perlu dicek tidak ikut).
  *  - Hanya santri yang TEREKAP pada periode itu; jumlahnya selalu disebut (n). Santri tanpa rekap tidak dihitung 0.
  *  - Halaqah menurut rekap periode itu (pr.halaqah_id), bukan halaqah santri hari ini.
- *  - Ziyadah & murojaah = angka rekap periode itu (periode evaluasi bulanan), tanpa disetarakan ke 26 hari,
- *    agar bulan dengan hari halaqah sedikit tidak tampak melonjak. Ziyadah 0 ikut dihitung;
+ *  - Ziyadah & murojaah = angka rekap periode itu. Target murojaah mengikuti panjang periode (Paket 40); untuk
+ *    grafik keduanya disetarakan per bulan (kolom *_bln) supaya periode berbeda panjang sebanding. Ziyadah 0 ikut dihitung;
  *    santri khatam (≥ 30 juz) tidak ikut rata-rata ziyadah.
  *  - Capaian target hafalan = rata-rata min(total juz ÷ target kelas, 100%).
- *  - Capaian target murojaah = rata-rata min(juz murojaah per bulan ÷ target menurut aturan murojaah, 100%).
+ *  - Capaian target murojaah = rata-rata min(juz murojaah ÷ target aturan murojaah × panjang periode, 100%).
  *  - Kehadiran = Σhadir ÷ Σsesi; titik disembunyikan bila datanya terlalu sedikit.
  *  - Isian pilihan = PERSEN SANTRI per jawaban (bukan skor rata-rata). Pilihan pertama dianggap yang terbaik.
  */
 import type { EvaluationPeriod, PeriodFormField, PeriodRecap } from './rekapAdapter';
+import { bulanPeriode, hariPeriode } from './bulanPeriode';
 import { targetHafalanSantri, targetMurojaahSantri, type SantriMasuk, type TargetKelasMasuk } from './analisisMudir';
 
 type AturanMurojaah = Parameters<typeof targetMurojaahSantri>[2];
@@ -27,6 +28,8 @@ export interface TitikStatistik {
   murojaah_juz: number | null; target_murojaah: number | null; capaian_murojaah: number | null; n_murojaah: number;
   ziyadah: number | null; n_ziyadah: number;
   kehadiran: number | null; n_kehadiran: number;
+  /** disetarakan per bulan, untuk grafik */
+  murojaah_bln: number | null; target_bln: number | null; ziyadah_bln: number | null; hari: number;
   /** id isian → { label pilihan → jumlah santri } */
   isian: Record<string, Record<string, number>>;
 }
@@ -102,6 +105,7 @@ interface Ukuran {
 }
 
 function ukur(r: PeriodRecap, k: Konteks): Ukuran {
+  const pp = k.periods.find((p) => p.id === r.period_id);
   const s = k.santri.get(Number(r.santri_id));
   const out: Ukuran = {};
   const tj = ada(r.total_juz) ? Number(r.total_juz) : null;
@@ -111,7 +115,8 @@ function ukur(r: PeriodRecap, k: Konteks): Ukuran {
   }
   if (ada(r.murojaah_pages) && s) {
     const mj = Number(r.murojaah_pages) / 20;
-    const tm = targetMurojaahSantri(s.marhalah, tj, k.aturan);
+    const perBulan = targetMurojaahSantri(s.marhalah, tj, k.aturan);
+    const tm = perBulan === null ? null : perBulan * (pp ? bulanPeriode(pp.start_date, pp.end_date) : 1);
     out.murojaah = { juz: mj, target: tm, capai: tm ? Math.min(mj / tm, 1) * 100 : null };
   }
   if (ada(r.ziyadah_pages) && !(tj !== null && tj >= 30)) out.ziyadah = Number(r.ziyadah_pages);
@@ -163,7 +168,12 @@ export function statistikPerPeriode(o: {
   const label = labelPeriodeStat(o.periods);
   const perP = new Map<string, PeriodRecap[]>();
   for (const r of o.recaps) { const l = perP.get(r.period_id); if (l) l.push(r); else perP.set(r.period_id, [r]); }
-  return o.periods.map((p, i) => ({ periode_id: p.id, label: label[i].pendek, labelPanjang: label[i].panjang, ...kumpul(perP.get(p.id) || [], k) }))
+  return o.periods.map((p, i) => {
+    const x = kumpul(perP.get(p.id) || [], k); const b = bulanPeriode(p.start_date, p.end_date);
+    const per = (v: number | null) => (v === null ? null : bulat(v / b, 2));
+    return { periode_id: p.id, label: label[i].pendek, labelPanjang: label[i].panjang, ...x,
+      murojaah_bln: per(x.murojaah_juz), target_bln: per(x.target_murojaah), ziyadah_bln: per(x.ziyadah), hari: hariPeriode(p.start_date, p.end_date) };
+  })
     // periode yang belum punya rekap sama sekali tidak ditampilkan (mis. libur, atau belum diisi)
     .filter((t) => t.n > 0);
 }
@@ -188,7 +198,7 @@ export function perbandinganHalaqah(o: {
   }
   return [...perH.entries()].map(([hid, rs]) => {
     const a = kumpul(rs, k);
-    const t = { ...a, periode_id: '', label: '', labelPanjang: '' } as TitikStatistik;
+    const t = { ...a, periode_id: '', label: '', labelPanjang: '' } as unknown as TitikStatistik;
     return {
       halaqah_id: hid, nama: o.namaHalaqah.get(hid) || `Halaqah ${hid}`, n: a.n,
       capaian_hafalan: a.capaian_hafalan, capaian_murojaah: a.capaian_murojaah, ziyadah: a.ziyadah, kehadiran: a.kehadiran,

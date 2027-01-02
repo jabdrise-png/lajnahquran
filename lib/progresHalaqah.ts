@@ -26,7 +26,7 @@ export interface RingkasanProgresHalaqah {
   hariSetoran: number;
   statusForm: FormStatus;
   formId: string | null;
-  santri: { id: number; nama: string; kelas: string; ziyadah: number | null; murojaah: number | null; kehadiranPersen: number | null; kelancaran: string }[];
+  santri: { id: number; nama: string; kelas: string; ziyadah: number | null; murojaah: number | null; kehadiranPersen: number | null; kelancaran: string; kelancaran_nilai?: number | null }[];
 }
 
 const angka = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0);
@@ -74,7 +74,7 @@ export function ringkasProgresHalaqah(args: {
           return {
             id: Number(r.santri_id), nama: s?.nama || `#${r.santri_id}`, kelas: String(s?.kelas || ''),
             ziyadah: r.ziyadah_pages ?? null, murojaah: r.murojaah_pages ?? null,
-            kehadiranPersen: r.kehadiran_persen ?? null, kelancaran: r.kelancaran || '',
+            kehadiranPersen: r.kehadiran_persen ?? null, kelancaran: r.kelancaran || '', kelancaran_nilai: r.kelancaran_nilai ?? null,
           };
         }).sort((a, b) => a.nama.localeCompare(b.nama, 'id')),
       };

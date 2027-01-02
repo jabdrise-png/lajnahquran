@@ -95,8 +95,8 @@ test('kosong ≠ 0; ziyadah dibandingkan per santri per bulan; santri khatam tid
   assert.ok(!chandra.alasan.includes('Ziyadah 0'), 'santri 30 juz tidak ditandai ziyadah 0');
   assert.equal(chandra.ziyadah_per_bulan, null);
   assert.ok(a.perSantri.find((s) => s.nama === 'Eko')!.alasan.includes('Ziyadah 0'));
-  // rata-rata dari Ahmad 12 & Eko 0 (Budi kosong, Chandra khatam), disetarakan: 20 hari halaqah → ×26/20
-  assert.equal(a.kpi.ziyadah_per_santri, 7.8);
+  // rata-rata dari Ahmad 12 & Eko 0 (Budi kosong, Chandra khatam), Oktober satu bulan penuh (Paket 40: menurut panjang periode)
+  assert.equal(a.kpi.ziyadah_per_santri, 6);
   assert.equal(a.kelengkapan.ziyadah_kosong, 2, 'Budi kosong + Dani tanpa rekap');
 });
 
@@ -117,9 +117,9 @@ test('target hafalan (semester aktif) & target murojaah bulanan menurut capaian'
 test('pembanding periode lalu: kelompok santri yang sama; delta per halaqah', () => {
   const a = jalankan();
   assert.equal(a.labelLalu, 'September 2026');
-  assert.equal(a.kpiLalu!.ziyadah_per_santri, 13, 'Sep: Ahmad 10, Budi 10 (Chandra khatam) × 26/20 hari halaqah');
+  assert.equal(a.kpiLalu!.ziyadah_per_santri, 10, 'Sep: Ahmad 10, Budi 10 (Chandra khatam)');
   const ab = a.perHalaqah.find((h) => h.halaqah === 'Abu Bakar')!;
-  assert.equal(ab.selisih_ziyadah, 2.6, 'Abu Bakar: (Okt 12 − Sep 10) × 26/20');
+  assert.equal(ab.selisih_ziyadah, 2, 'Abu Bakar: Okt 12 − Sep 10');
   assert.deepEqual(a.tren.map((t) => t.label), ['September 2026', 'Oktober 2026']);
   assert.match(a.kesimpulan.join(' '), /turun 40% dari September 2026/);
 });
@@ -155,8 +155,8 @@ test('semester: periode berjalan tidak membuat semua santri "belum ada rekap"', 
   const dani = a.perSantri.find((s) => s.nama === 'Dani')!;
   assert.deepEqual(dani.alasan, ['Belum ada rekap'], 'Dani tidak pernah direkap');
   assert.equal(a.kpiLalu, null);
-  // Ahmad: 22 halaman dalam 40 hari halaqah → 22 ÷ 40 × 26 = 14,3 per bulan
-  assert.equal(a.perSantri.find((s) => s.nama === 'Ahmad')!.ziyadah_per_bulan, 14.3);
+  // Ahmad: 22 halaman dalam 2 bulan → 11 per bulan
+  assert.equal(a.perSantri.find((s) => s.nama === 'Ahmad')!.ziyadah_per_bulan, 11);
 });
 
 test('bantu: label periode, rekap berisi, warna kelancaran', () => {

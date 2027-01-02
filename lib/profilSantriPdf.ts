@@ -2,6 +2,7 @@
  * PDF Profil Capaian Santri (tegak, A4): kop lembaga, identitas, angka utama, grafik total hafalan,
  * riwayat per periode, ujian, riwayat halaqah & kelas, tanda tangan (bila diatur di kop laporan).
  */
+import { teksKelancaran } from './penilaianSetoran';
 import { denganMerek } from './merek';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
@@ -88,9 +89,10 @@ export function buatPdfProfil(d: DataPdfProfil): jsPDF {
     });
     y = (doc.lastAutoTable?.finalY ?? y) + 8;
   };
-  tabel('Riwayat per periode', ['Periode', 'Halaqah', 'Ziyadah', 'Murojaah', 'Hadir', 'Total hafalan'],
+  const adaKel = p.riwayat.some((b) => b.kelancaran);
+  tabel('Riwayat per periode', ['Periode', 'Halaqah', 'Ziyadah', 'Murojaah', 'Hadir', ...(adaKel ? ['Kelancaran'] : []), 'Total hafalan'],
     p.riwayat.map((b) => [b.label, b.halaqah, b.ziyadah === null ? '-' : `${fmtA(b.ziyadah)} hal`, b.murojaah === null ? '-' : `${fmtA(b.murojaah)} hal`,
-      b.kehadiran === null ? '-' : `${b.kehadiran}%`, b.total_juz === null ? '-' : `${fmtA(b.total_juz)} juz`]), [2, 3, 4, 5]);
+      b.kehadiran === null ? '-' : `${b.kehadiran}%`, ...(adaKel ? [teksKelancaran(b.kelancaran, b.kelancaran_nilai)] : []), b.total_juz === null ? '-' : `${fmtA(b.total_juz)} juz`]), adaKel ? [2, 3, 4, 6] : [2, 3, 4, 5]);
   if (d.ujian.length) {
     tabel('Ujian', ['Ujian', 'Nilai', 'Hasil'], d.ujian.map((u) => [
       `${u.exam_type === 'semester' ? 'Ujian semester' : 'Ujian bulanan'} ${u.semester_name}${u.is_remedial ? ' (remedial)' : ''}`,
